@@ -47,7 +47,7 @@ function DeploymentCard({
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="grid gap-1">
-          <strong style={{ color: "var(--dashboard-text)", fontSize: 15 }}>{title}</strong>
+          <strong style={{ color: "var(--dashboard-text)", fontSize: 16 }}>{title}</strong>
           <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
             {subtitle}
           </span>

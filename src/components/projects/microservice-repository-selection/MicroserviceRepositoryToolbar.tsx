@@ -108,10 +108,10 @@ export function MicroserviceRepositoryToolbar({
                   >
                     <RepoProviderMark provider={option} compact />
                     <div className="grid min-w-0 gap-0.75">
-                      <span className="text-[14px] font-semibold leading-[1.1] text-(--dashboard-text)">
+                      <span className="text-[16px] font-semibold leading-[1.1] text-(--dashboard-text)">
                         {getRepositoryProviderLabel(option)}
                       </span>
-                      <span className="text-[12px] text-(--dashboard-muted)">
+                      <span className="text-base text-(--dashboard-muted)">
                         {option === "github"
                           ? "Browse GitHub repositories"
                           : "Browse GitLab repositories"}
@@ -137,7 +137,7 @@ export function MicroserviceRepositoryToolbar({
             value={searchValue}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Search repositories"
-            className="min-h-10 w-full rounded-[18px] border border-(--dashboard-border) bg-(--dashboard-panel) pl-9 pr-3 text-[14px] text-(--dashboard-text) outline-none"
+            className="min-h-10 w-full rounded-[18px] border border-(--dashboard-border) bg-(--dashboard-panel) pl-9 pr-3 text-[16px] text-(--dashboard-text) outline-none"
           />
 
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-(--dashboard-muted)">
@@ -151,12 +151,12 @@ export function MicroserviceRepositoryToolbar({
           <strong className="text-[16px] font-semibold text-(--dashboard-text)">
             {getRepositoryProviderLabel(provider)} repositories
           </strong>
-          <span className="text-[14px] text-(--dashboard-muted)">
+          <span className="text-[16px] text-(--dashboard-muted)">
             {statusMessage}
           </span>
         </div>
 
-        <span className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_28%,var(--dashboard-border)_72%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
+        <span className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_28%,var(--dashboard-border)_72%)] bg-(--dashboard-accent-soft) px-3 text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
           <Workflow size={12} />
           {importMode === "mono-repo"
             ? selectedCount === 1

@@ -216,7 +216,7 @@ function ReadonlyField({
                 "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
               color:
                 copyState === "copied"
-                  ? "var(--dashboard-accent)"
+                  ? "#10b981"
                   : "var(--dashboard-text)",
               cursor: "pointer",
               flexShrink: 0,
@@ -236,7 +236,7 @@ function ReadonlyField({
               borderRadius: borderRadius.lg,
               background:
                 "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
-              color: "var(--dashboard-accent)",
+              color: "#10b981",
               cursor: "pointer",
               flexShrink: 0,
             }}
@@ -527,8 +527,8 @@ export function ClusterDeploymentSuccessPageContent({
                 width: 56,
                 height: 56,
                 borderRadius: borderRadius.circle,
-                background: "var(--dashboard-accent-soft)",
-                color: "var(--dashboard-accent)",
+                background: "color-mix(in srgb, #10b981 12%, transparent)",
+                color: "#10b981",
               }}
             >
               <LoaderCircle size={24} className="animate-spin" />
@@ -612,7 +612,7 @@ export function ClusterDeploymentSuccessPageContent({
             margin: "0 auto",
             padding: "32px",
             background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 8%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 94%, transparent) 20%, var(--dashboard-panel) 100%)",
+              "linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 8%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 94%, transparent) 20%, var(--dashboard-panel) 100%)",
             alignSelf: "center",
             boxShadow: "0 24px 48px var(--dashboard-shadow)",
           }}
@@ -636,7 +636,7 @@ export function ClusterDeploymentSuccessPageContent({
                   padding: "0 12px",
                   background:
                     "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-                  color: "var(--dashboard-accent)",
+                  color: "#10b981",
                   ...typography.caption,
                 }}
               >
@@ -660,9 +660,9 @@ export function ClusterDeploymentSuccessPageContent({
                     height: 58,
                     borderRadius: borderRadius.circle,
                     background:
-                      "color-mix(in srgb, var(--dashboard-accent-soft) 40%, transparent)",
+                      "color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 40%, transparent)",
                     border:
-                      "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
+                      "1px solid color-mix(in srgb, #10b981 18%, var(--dashboard-border) 82%)",
                     overflow: "hidden",
                     flexShrink: 0,
                   }}
@@ -686,8 +686,8 @@ export function ClusterDeploymentSuccessPageContent({
                     width: 58,
                     height: 58,
                     borderRadius: borderRadius.circle,
-                    background: "var(--dashboard-accent-soft)",
-                    color: "var(--dashboard-accent)",
+                    background: "color-mix(in srgb, #10b981 12%, transparent)",
+                    color: "#10b981",
                     flexShrink: 0,
                   }}
                 >
@@ -775,7 +775,7 @@ export function ClusterDeploymentSuccessPageContent({
               ) : null}
               <h3
                 className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest"
-                style={{ fontSize: 11 }}
+                style={{ fontSize: 16 }}
               >
                 Access Details
               </h3>

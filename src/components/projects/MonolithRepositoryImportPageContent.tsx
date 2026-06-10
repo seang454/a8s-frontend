@@ -1010,7 +1010,7 @@ export function MonolithRepositoryImportPageContent() {
 
     let cancelled = false;
 
-    toast.success("Successfully linked private repositories!", {
+    toast.success("Connected repository successfully.", {
       description: "Refreshing your repository list...",
     });
 
@@ -1600,7 +1600,7 @@ export function MonolithRepositoryImportPageContent() {
                           <span
                             className="type-body-strong"
                             style={{
-                              fontSize: 14,
+                              fontSize: 16,
                               lineHeight: 1.1,
                               color: "var(--dashboard-text)",
                             }}
@@ -1880,7 +1880,7 @@ export function MonolithRepositoryImportPageContent() {
                   <strong
                     className="type-body-strong"
                     style={{
-                      fontSize: 15,
+                      fontSize: 16,
                     }}
                   >
                     {isProviderNotConfigured
@@ -1927,7 +1927,7 @@ export function MonolithRepositoryImportPageContent() {
                 type="button"
                 disabled={isLoadingMoreRepositories}
                 onClick={handleLoadMoreRepositories}
-                className="min-h-9 inline-flex items-center justify-center gap-2 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[13px] font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
+                className="min-h-9 inline-flex items-center justify-center gap-2 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-base font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
               >
                 {isLoadingMoreRepositories ? (
                   <LoaderCircle size={16} className="animate-spin" />
@@ -1952,7 +1952,7 @@ export function MonolithRepositoryImportPageContent() {
                 color: selectedZipSource
                   ? "var(--dashboard-accent)"
                   : "var(--dashboard-text)",
-                fontSize: 13,
+                fontSize: 16,
                 fontWeight: fontWeights.bold,
               }}
             >
@@ -1976,7 +1976,7 @@ export function MonolithRepositoryImportPageContent() {
                 boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
                 cursor: selectedRepository || selectedZipSource ? "pointer" : "not-allowed",
                 opacity: selectedRepository || selectedZipSource ? 1 : 0.7,
-                fontSize: 13,
+                fontSize: 16,
                 fontWeight: fontWeights.bold,
               }}
             >

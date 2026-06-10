@@ -969,11 +969,11 @@ export function MicroserviceDeploymentLoadingPageContent({
               <div
                 className="grid h-full place-items-center opacity-60"
                 style={{
-                  background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                  background: "#1F2937",
                   color: "var(--dashboard-text)",
                   fontFamily:
                     "ui-monospace, SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
-                  fontSize: 13,
+                  fontSize: 16,
                 }}
               >
                 Waiting for the first deployment log line...

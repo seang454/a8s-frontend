@@ -49,7 +49,7 @@ export function DeploymentActionButton({
     textDecoration: "none",
     ...styles,
     ...typography.button,
-    fontSize: 13,
+    fontSize: 16,
   } as const;
 
   if (!href) {

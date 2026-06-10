@@ -6,7 +6,7 @@ import type {
 
 const siteNavigationConfig = {
   navbar: [
-    { key: "docs", href: "https://doc.autonomous-istad.com" },
+    { key: "docs", href: "https://doc.autonomous-istad.com", external: true },
     {
       key: "features",
       href: "/features/deployment-features",
@@ -40,7 +40,7 @@ const siteNavigationConfig = {
   footer: [
     { key: "home", href: "/home" },
     { key: "features", href: "/features/deployment-features" },
-    { key: "doc", href: "https://doc.autonomous-istad.com" },
+    { key: "doc", href: "https://doc.autonomous-istad.com", external: true },
     { key: "aboutUs", href: "/about" },
   ],
 } as const;
@@ -51,7 +51,7 @@ function getSiteNavigation(
 ) {
   return {
     navbar: [
-      { label: navbarCopy.docs, href: siteNavigationConfig.navbar[0].href },
+      { label: navbarCopy.docs, href: siteNavigationConfig.navbar[0].href, external: siteNavigationConfig.navbar[0].external },
       {
         label: navbarCopy.features,
         href: siteNavigationConfig.navbar[1].href,
@@ -96,7 +96,7 @@ function getSiteNavigation(
         label: footerCopy.features,
         href: siteNavigationConfig.footer[1].href,
       },
-      { label: footerCopy.doc, href: siteNavigationConfig.footer[2].href },
+      { label: footerCopy.doc, href: siteNavigationConfig.footer[2].href, external: siteNavigationConfig.footer[2].external },
       {
         label: footerCopy.aboutUs,
         href: siteNavigationConfig.footer[3].href,

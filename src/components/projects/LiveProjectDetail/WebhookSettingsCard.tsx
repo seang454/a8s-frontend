@@ -319,7 +319,7 @@ export function WebhookSettingsCard({
               </h3>
               <span
                 className="type-body-sm"
-                style={{ color: "var(--dashboard-muted)", fontSize: 13 }}
+                style={{ color: "var(--dashboard-muted)", fontSize: 16 }}
               >
                 Auto-deploy from repository events
               </span>
@@ -327,7 +327,7 @@ export function WebhookSettingsCard({
           </div>
           {isActive && (
             <span
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-base font-bold uppercase tracking-wider"
               style={{
                 background:
                   "linear-gradient(135deg, color-mix(in srgb, #34d399 12%, transparent) 0%, color-mix(in srgb, #10b981 8%, transparent) 100%)",
@@ -382,7 +382,7 @@ export function WebhookSettingsCard({
 
           <label className="grid gap-1.5">
             <span
-              className="text-[11px] font-bold uppercase"
+              className="text-base font-bold uppercase"
               style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
             >
               {selectedTrigger === "POLLING"
@@ -396,7 +396,7 @@ export function WebhookSettingsCard({
                 value={selectedBranchOptionValue}
                 onChange={(event) => setBranchValue(event.target.value)}
                 disabled={branchesLoading && branchSelectOptions.length === 0}
-                className="w-full rounded-lg border px-3 text-sm outline-none disabled:opacity-60"
+                className="w-full rounded-lg border px-3 text-base outline-none disabled:opacity-60"
                 style={{
                   height: 40,
                   borderColor: "var(--dashboard-border)",
@@ -417,7 +417,7 @@ export function WebhookSettingsCard({
               <input
                 value={branchValue}
                 onChange={(event) => setBranchValue(event.target.value)}
-                className="w-full rounded-lg border px-3 text-sm outline-none"
+                className="w-full rounded-lg border px-3 text-base outline-none"
                 style={{
                   height: 40,
                   borderColor: "var(--dashboard-border)",
@@ -428,7 +428,7 @@ export function WebhookSettingsCard({
             )}
             {isMonolith && branchStatusMessage && (
               <span
-                className="text-xs"
+                className="text-base"
                 style={{
                   color:
                     branchesError && branchSelectOptions.length === 0
@@ -445,7 +445,7 @@ export function WebhookSettingsCard({
           {isMonolith && selectedTrigger === "RELEASE" && (
             <label className="grid gap-1.5">
               <span
-                className="text-[11px] font-bold uppercase"
+                className="text-base font-bold uppercase"
                 style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
               >
                 Release Tag Pattern
@@ -454,7 +454,7 @@ export function WebhookSettingsCard({
                 value={tagPatternValue}
               onChange={(event) => setTagPatternValue(event.target.value)}
               placeholder="v*"
-              className="w-full rounded-lg border px-3 text-sm outline-none"
+              className="w-full rounded-lg border px-3 text-base outline-none"
                 style={{
                   height: 40,
                   borderColor: "var(--dashboard-border)",
@@ -517,7 +517,7 @@ export function WebhookSettingsCard({
                 ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent) 100%, #000 8%) 0%, color-mix(in srgb, var(--dashboard-accent) 92%, #000 20%) 100%)"
                 : "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 85%, #000 15%) 100%)",
               color: "#ffffff",
-              fontSize: 14,
+              fontSize: 16,
               letterSpacing: "0.01em",
               cursor: configuring ? "wait" : "pointer",
               boxShadow: buttonHovered
@@ -558,7 +558,7 @@ function WebhookModeButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold"
+      className="inline-flex items-center justify-center gap-2 rounded-lg border px-3 text-base font-semibold"
       style={{
         height: 40,
         borderColor: active
@@ -631,7 +631,7 @@ function WebhookMetricRow({
           {icon}
         </span>
         <span
-          className="text-[11px] font-bold uppercase tracking-wider"
+          className="text-base font-bold uppercase tracking-wider"
           style={{ color: "var(--dashboard-muted)", letterSpacing: "0.08em" }}
         >
           {label}
@@ -650,11 +650,11 @@ function WebhookMetricRow({
         }}
       >
         <span
-          className="text-sm font-medium truncate flex-1 font-mono"
+          className="text-base font-medium truncate flex-1 font-mono"
           style={{
             minWidth: 0,
             color: "var(--dashboard-text)",
-            fontSize: 13,
+            fontSize: 16,
             lineHeight: 1.5,
           }}
         >

@@ -44,12 +44,12 @@ function Field({
 }) {
   return (
     <label className="grid gap-2">
-      <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
+      <span className="text-base font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
         {label}
       </span>
       {children}
       {helper ? (
-        <span className="text-[12px] leading-5 text-(--dashboard-muted)">
+        <span className="text-base leading-5 text-(--dashboard-muted)">
           {helper}
         </span>
       ) : null}
@@ -58,7 +58,7 @@ function Field({
 }
 
 const inputClassName =
-  "min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 text-[14px] text-(--dashboard-text) outline-none";
+  "min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 text-[16px] text-(--dashboard-text) outline-none";
 
 function ToggleCheckbox({
   checked,
@@ -302,7 +302,7 @@ function GeneratedEnvNameList({
           }}
         >
           <span
-            className="block text-[12px] font-semibold text-(--dashboard-text)"
+            className="block text-base font-semibold text-(--dashboard-text)"
             style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
           >
             {envName}
@@ -428,7 +428,7 @@ export function CanvasInspector({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-0.5">
-          <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
+          <span className="text-base font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
             Inspector
           </span>
           <span className="text-[20px] font-extrabold text-(--dashboard-text)">
@@ -454,7 +454,7 @@ export function CanvasInspector({
       {selectedNode ? (
         <>
           <div className="rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) p-3">
-            <p className="text-[14px] leading-6 text-(--dashboard-muted-strong)">
+            <p className="text-[16px] leading-6 text-(--dashboard-muted-strong)">
               {serviceConfig?.description}
             </p>
           </div>
@@ -521,16 +521,16 @@ export function CanvasInspector({
           </div>
 
           <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
-            <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
+            <span className="text-base font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
               Public Access
             </span>
 
             <label className="flex items-start justify-between gap-3 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-3">
               <div className="grid gap-1">
-                <span className="text-[14px] font-semibold text-(--dashboard-text)">
+                <span className="text-[16px] font-semibold text-(--dashboard-text)">
                   Expose this service publicly
                 </span>
-                <span className="text-[12px] leading-5 text-(--dashboard-muted)">
+                <span className="text-base leading-5 text-(--dashboard-muted)">
                   Creates a public endpoint instead of keeping the service
                   internal-only.
                 </span>
@@ -545,10 +545,10 @@ export function CanvasInspector({
 
             <label className="flex items-start justify-between gap-3 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-3">
               <div className="grid gap-1">
-                <span className="text-[14px] font-semibold text-(--dashboard-text)">
+                <span className="text-[16px] font-semibold text-(--dashboard-text)">
                   Use as primary project URL
                 </span>
-                <span className="text-[12px] leading-5 text-(--dashboard-muted)">
+                <span className="text-base leading-5 text-(--dashboard-muted)">
                   This becomes the default deploy URL shown for the whole
                   project.
                 </span>
@@ -565,7 +565,7 @@ export function CanvasInspector({
 
           {serviceConfig ? (
             <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
-              <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
+              <span className="text-base font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
                 Suggested Inputs
               </span>
 
@@ -575,7 +575,7 @@ export function CanvasInspector({
                     key={template.name}
                     type="button"
                     onClick={() => onAddEnvTemplate(template)}
-                    className="inline-flex min-h-9 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[13px] font-semibold text-(--dashboard-text)"
+                    className="inline-flex min-h-9 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-text)"
                   >
                     {template.name}
                   </button>
@@ -585,7 +585,7 @@ export function CanvasInspector({
           ) : null}
 
           <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
-            <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
+            <span className="text-base font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
               Environment Variables
             </span>
 
@@ -607,7 +607,7 @@ export function CanvasInspector({
               <button
                 type="button"
                 onClick={() => envImportInputRef.current?.click()}
-                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[14px] font-bold text-(--dashboard-text)"
+                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[16px] font-bold text-(--dashboard-text)"
               >
                 <Upload size={14} />
                 Import .env
@@ -616,7 +616,7 @@ export function CanvasInspector({
               <button
                 type="button"
                 onClick={onAddEnv}
-                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[14px] font-bold text-(--dashboard-text)"
+                className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[16px] font-bold text-(--dashboard-text)"
               >
                 <Plus size={14} />
                 Add
@@ -624,7 +624,7 @@ export function CanvasInspector({
             </div>
 
             {selectedNode.data.env.length === 0 ? (
-              <div className="rounded-[14px] border border-dashed border-(--dashboard-border) px-3 py-3 text-[13px] leading-5 text-(--dashboard-muted)">
+              <div className="rounded-[14px] border border-dashed border-(--dashboard-border) px-3 py-3 text-base leading-5 text-(--dashboard-muted)">
                 No environment variables yet.
               </div>
             ) : null}
@@ -661,10 +661,10 @@ export function CanvasInspector({
                   />
                   {managedRelationship ? (
                     <div className="grid gap-2 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-3">
-                      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
+                      <span className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
                         Managed by Relationship
                       </span>
-                      <span className="text-[13px] leading-5 text-(--dashboard-text)">
+                      <span className="text-base leading-5 text-(--dashboard-text)">
                         Deploy uses the{" "}
                         {getRelationshipLabel(managedRelationship.kind).toLowerCase()}{" "}
                         target for {managedRelationship.targetName}, so you do not
@@ -678,22 +678,22 @@ export function CanvasInspector({
                         }}
                       >
                         <div className="rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-2">
-                          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
+                          <span className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
                             Effective Runtime Value
                           </span>
                           <span
-                            className="mt-1 block text-[12px] font-semibold text-(--dashboard-text)"
+                            className="mt-1 block text-base font-semibold text-(--dashboard-text)"
                             style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
                           >
                             {managedRelationship.previewValue}
                           </span>
                         </div>
                         <div className="rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-2">
-                          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
+                          <span className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
                             Scanned Source Fallback
                           </span>
                           <span
-                            className="mt-1 block text-[12px] text-(--dashboard-muted-strong)"
+                            className="mt-1 block text-base text-(--dashboard-muted-strong)"
                             style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
                           >
                             {managedRelationship.sourceFallbackValue || "Empty"}
@@ -703,7 +703,7 @@ export function CanvasInspector({
                     </div>
                   ) : null}
                   <label className="flex items-center justify-between gap-3 rounded-xl border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_78%,transparent)] px-3 py-2">
-                    <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                    <span className="text-base font-semibold text-(--dashboard-text)">
                       Store as secret
                     </span>
                     <ToggleCheckbox
@@ -714,7 +714,7 @@ export function CanvasInspector({
                   <button
                     type="button"
                     onClick={() => onRemoveEnv(entry.id)}
-                    className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] px-3 text-[14px] font-bold text-[#b24a3a]"
+                    className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] px-3 text-[16px] font-bold text-[#b24a3a]"
                   >
                     <Trash2 size={14} />
                     Remove
@@ -725,12 +725,12 @@ export function CanvasInspector({
           </div>
 
           <div className="grid gap-3 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)] p-3">
-            <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
+            <span className="text-base font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
               Relationships
             </span>
 
             {outgoingEdges.length === 0 ? (
-              <div className="rounded-[14px] border border-dashed border-(--dashboard-border) px-3 py-3 text-[13px] leading-5 text-(--dashboard-muted)">
+              <div className="rounded-[14px] border border-dashed border-(--dashboard-border) px-3 py-3 text-base leading-5 text-(--dashboard-muted)">
                 Draw a connection from this service to another node to create a
                 relationship.
               </div>
@@ -744,7 +744,7 @@ export function CanvasInspector({
                   key={edge.id}
                   className="grid gap-2 rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) p-3"
                 >
-                  <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-(--dashboard-text)">
+                  <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-(--dashboard-text)">
                     <span
                       className="inline-flex min-h-7 max-w-full items-center justify-center rounded-full bg-(--dashboard-accent-soft) px-3 text-(--dashboard-accent)"
                       style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
@@ -764,13 +764,13 @@ export function CanvasInspector({
                   </div>
 
                   <div className="grid gap-1.5 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
+                    <span className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
                       Generated Settings
                     </span>
-                    <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                    <span className="text-base font-semibold text-(--dashboard-text)">
                       {getRelationshipLabel(edge.data?.kind)}
                     </span>
-                    <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
+                    <span className="text-base leading-5 text-(--dashboard-muted-strong)">
                       {getRelationshipDescription(edge.data?.kind)}
                     </span>
                     {targetNode ? (
@@ -798,17 +798,17 @@ export function CanvasInspector({
                 <GitBranchPlus size={18} />
               </span>
               <div className="grid gap-0.5">
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
+                <span className="text-base font-bold uppercase tracking-[0.14em] text-(--dashboard-muted)">
                   Service Dependency
                 </span>
-                <span className="text-[14px] font-semibold text-(--dashboard-text)">
+                <span className="text-[16px] font-semibold text-(--dashboard-text)">
                   Service-to-service relationship
                 </span>
               </div>
             </div>
 
             <div className="grid gap-2 py-6 rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_56%,var(--dashboard-panel)_44%)] p-3">
-              <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold pb-5">
+              <div className="flex flex-wrap items-center gap-2 text-base font-semibold pb-5">
                 <span className="inline-flex min-h-8 items-center justify-center rounded-full bg-(--dashboard-panel) px-3 text-(--dashboard-text)">
                   {selectedEdgeSourceName}
                 </span>
@@ -861,7 +861,7 @@ export function CanvasInspector({
 
                 {edgeRelationshipMode === "preset" ? (
                   <div className="grid gap-1.5 rounded-xl border border-[color-mix(in_srgb,var(--dashboard-accent)_16%,var(--dashboard-border)_84%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_52%,var(--dashboard-panel)_48%)] px-3 py-2">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
+                    <span className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-accent)">
                       Generated Setting
                     </span>
                     {(() => {
@@ -879,7 +879,7 @@ export function CanvasInspector({
 
                       if (!generatedEnvNames.length) {
                         return (
-                          <span className="text-[13px] font-semibold text-(--dashboard-text)">
+                          <span className="text-base font-semibold text-(--dashboard-text)">
                             {getRelationshipOption(
                               selectedEdge.data?.kind || "depends_on",
                             )?.envName || "No env var generated"}
@@ -891,7 +891,7 @@ export function CanvasInspector({
                         <GeneratedEnvNameList envNames={generatedEnvNames} />
                       );
                     })()}
-                    <span className="text-[13px] leading-5 text-(--dashboard-muted-strong)">
+                    <span className="text-base leading-5 text-(--dashboard-muted-strong)">
                       {getRelationshipDescription(selectedEdgeKind)}
                     </span>
                   </div>
@@ -919,7 +919,7 @@ export function CanvasInspector({
           <button
             type="button"
             onClick={onDeleteSelectedEdge}
-            className="inline-flex min-h-10 w-full items-center justify-center self-center gap-2 rounded-xl border border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] px-3.5 text-[13px] font-bold text-[#b24a3a]"
+            className="inline-flex min-h-10 w-full items-center justify-center self-center gap-2 rounded-xl border border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] px-3.5 text-base font-bold text-[#b24a3a]"
           >
             <Trash2 size={14} />
             Remove relationship

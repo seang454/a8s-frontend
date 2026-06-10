@@ -23,7 +23,7 @@ export function OperationsIndicator() {
         <div className="flex items-center gap-3 p-3 rounded-xl bg-primary text-primary-foreground shadow-2xl animate-in slide-in-from-right fade-in">
           <LoaderCircle className="w-5 h-5 animate-spin" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold truncate">{activeCount} background task{activeCount > 1 ? 's' : ''} running</p>
+            <p className="text-base font-bold truncate">{activeCount} background task{activeCount > 1 ? 's' : ''} running</p>
           </div>
         </div>
       )}
@@ -42,7 +42,7 @@ export function OperationsIndicator() {
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-foreground truncate uppercase tracking-wider">{op.type}</p>
+                <p className="text-base font-bold text-foreground truncate uppercase tracking-wider">{op.type}</p>
                 <button 
                   onClick={() => dispatch(removeOperation(op.id))}
                   className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-muted rounded"
@@ -50,8 +50,8 @@ export function OperationsIndicator() {
                   <X className="w-3 h-3 text-muted-foreground" />
                 </button>
               </div>
-              <p className="text-sm text-foreground font-medium truncate">{op.projectName}</p>
-              {op.message && <p className="text-xs text-muted-foreground truncate mt-0.5">{op.message}</p>}
+              <p className="text-base text-foreground font-medium truncate">{op.projectName}</p>
+              {op.message && <p className="text-base text-muted-foreground truncate mt-0.5">{op.message}</p>}
             </div>
           </div>
         ))}
@@ -60,7 +60,7 @@ export function OperationsIndicator() {
       {opList.some(op => op.status === "COMPLETED" || op.status === "FAILED") && (
         <button 
           onClick={() => dispatch(clearCompletedOperations())}
-          className="self-end text-xs font-bold text-muted-foreground hover:text-foreground transition-colors px-2 py-1"
+          className="self-end text-base font-bold text-muted-foreground hover:text-foreground transition-colors px-2 py-1"
         >
           Clear completed
         </button>

@@ -52,7 +52,7 @@ function SummaryPill({ label, value }: { label: string; value: string }) {
         background: "var(--dashboard-panel)",
         color: "var(--dashboard-muted-strong)",
         lineHeight: 1,
-        fontSize: 11,
+        fontSize: 16,
       }}
     >
       <strong
@@ -106,7 +106,7 @@ function NoMatchState() {
   return (
     <div className="py-12 text-center text-(--dashboard-muted)">
       <p className="type-body-sm mb-1">No deployments match your current filters.</p>
-      <p className="text-[11px] opacity-60">Try adjusting your search query or filters.</p>
+      <p className="text-base opacity-60">Try adjusting your search query or filters.</p>
     </div>
   );
 }
@@ -282,8 +282,8 @@ export function LiveDeploymentsPageContent() {
   return (
     <section className="grid gap-5 w-full">
       <WorkspacePageHeader
-        title="Deployments"
-        description="Track every live rollout across database, monolith, microservice, and cluster projects in one place."
+        title="Live deployments"
+        description="Monitor active rollouts, inspect deployment logs, and review historical releases across your entire workspace."
       />
 
       <div className="grid gap-4" ref={filtersRef}>
@@ -309,7 +309,7 @@ export function LiveDeploymentsPageContent() {
                 outline: "none",
                 background: "transparent",
                 color: "var(--dashboard-text)",
-                fontSize: 13,
+                fontSize: 16,
                 fontWeight: 500,
               }}
             />
@@ -330,7 +330,7 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedKind(option.value); setOpenFilter(null); }}
-                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/4"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-base font-medium transition-colors hover:bg-white/4"
                     style={{
                       padding: "0 12px",
                       borderRadius: borderRadius.md,
@@ -364,7 +364,7 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedStatus(option.value); setOpenFilter(null); }}
-                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-[12px] font-medium transition-colors hover:bg-white/4"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-base font-medium transition-colors hover:bg-white/4"
                     style={{
                       padding: "0 12px",
                       borderRadius: borderRadius.md,
@@ -450,7 +450,7 @@ export function LiveDeploymentsPageContent() {
                               ...typography.bodyStrong,
                               margin: 0,
                               color: "var(--dashboard-text)",
-                              fontSize: 14.5,
+                              fontSize: 16.5,
                               textDecoration: "none",
                               fontWeight: 700,
                             }}
@@ -467,7 +467,7 @@ export function LiveDeploymentsPageContent() {
                               background: "var(--dashboard-panel-soft)",
                               color: "var(--dashboard-muted-strong)",
                               ...typography.caption,
-                              fontSize: 9,
+                              fontSize: 16,
                               textTransform: "uppercase",
                               letterSpacing: "0.02em",
                             }}
@@ -475,7 +475,7 @@ export function LiveDeploymentsPageContent() {
                             {item.kindLabel}
                           </span>
                         </div>
-                        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)", fontSize: 12 }}>
+                        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)", fontSize: 16 }}>
                           {item.subtitle}
                         </span>
                       </div>
@@ -490,7 +490,7 @@ export function LiveDeploymentsPageContent() {
                             border: `1px solid ${item.statusPalette.border}`,
                             background: item.statusPalette.background,
                             color: item.statusPalette.text,
-                            fontSize: 10,
+                            fontSize: 16,
                             textTransform: "uppercase",
                             letterSpacing: "0.05em",
                             minWidth: 80,
@@ -501,13 +501,13 @@ export function LiveDeploymentsPageContent() {
                       </div>
 
                       <div className="hidden lg:grid gap-0.5 min-w-0 text-right">
-                        <span className="text-[10px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Runtime</span>
-                        <span className="text-[12px] text-(--dashboard-text) truncate font-medium">{item.runtimeLabel}</span>
+                        <span className="text-base uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Runtime</span>
+                        <span className="text-base text-(--dashboard-text) truncate font-medium">{item.runtimeLabel}</span>
                       </div>
 
                       <div className="hidden lg:grid gap-0.5 min-w-0 text-right">
-                        <span className="text-[10px] uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Updated</span>
-                        <span className="text-[12px] text-(--dashboard-muted) font-medium">{item.timestamp}</span>
+                        <span className="text-base uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Updated</span>
+                        <span className="text-base text-(--dashboard-muted) font-medium">{item.timestamp}</span>
                       </div>
 
                       <div

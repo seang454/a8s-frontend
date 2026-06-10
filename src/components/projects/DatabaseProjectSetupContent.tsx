@@ -124,10 +124,8 @@ type ConfigureFieldErrors = Partial<
 
 type RedisAclUserMode = DatabaseSetupState["redisAclUserMode"];
 
-const configureErrorBorderColor =
-  "color-mix(in srgb, #f87171 14%, var(--dashboard-border) 86%)";
-const configureErrorTextColor =
-  "color-mix(in srgb, #fca5a5 64%, var(--dashboard-muted-strong) 36%)";
+const configureErrorBorderColor = "color-mix(in srgb, #ef4444 30%, var(--dashboard-border) 70%)";
+const configureErrorTextColor = "#ef4444";
 const clusterDefaultTargetName = "k8s-cluster2";
 const redisReservedAclUsers = new Set(["default", "readonly", "admin"]);
 const redisDefaultAclPermissions = [
@@ -247,7 +245,7 @@ function ValidationMessage({ message }: { message?: string | null }) {
       aria-live="polite"
       style={{
         ...typography.caption,
-        fontSize: 12,
+        fontSize: 16,
         lineHeight: 1.25,
         color: configureErrorTextColor,
         marginTop: 2,
@@ -274,9 +272,9 @@ function ConfigField({
   style?: CSSProperties;
 }) {
   return (
-    <div className={`grid gap-2.5 ${className || ""}`} style={style}>
+    <div className={`flex flex-col gap-2.5 ${className || ""}`} style={style}>
       <span style={fieldLabelStyle}>{label}</span>
-      <div className="grid gap-2">
+      <div className="flex flex-col gap-2">
         {children}
         <ValidationMessage message={error} />
         {helper && !error ? (
@@ -878,6 +876,8 @@ const controlSurfaceStyle: CSSProperties = {
   color: "var(--dashboard-text)",
   outline: "none",
   boxSizing: "border-box",
+  appearance: "none",
+  WebkitAppearance: "none",
   ...typography.body,
 };
 
@@ -926,7 +926,7 @@ function StepRail({ currentStep }: { currentStep: number }) {
                       ? "rgba(16, 185, 129, 0.4)"
                       : isCurrent
                         ? "var(--dashboard-accent)"
-                        : "var(--dashboard-border)"
+                        : "color-mix(in srgb, var(--dashboard-text) 25%, transparent)"
                   }`,
                   background:
                     isComplete
@@ -942,7 +942,7 @@ function StepRail({ currentStep }: { currentStep: number }) {
                         : "var(--dashboard-muted)",
                   ...typography.caption,
                   fontWeight: 800,
-                  fontSize: 13,
+                  fontSize: 16,
                 }}
               >
                 {isComplete ? <Check size={16} strokeWidth={3} /> : step.number}
@@ -950,7 +950,7 @@ function StepRail({ currentStep }: { currentStep: number }) {
               <span
                 style={{
                   ...typography.caption,
-                  fontSize: 11,
+                  fontSize: 16,
                   fontWeight: isCurrent ? 700 : 500,
                   textTransform: "uppercase",
                   letterSpacing: "0.05em",
@@ -974,8 +974,8 @@ function StepRail({ currentStep }: { currentStep: number }) {
                   width: 60,
                   height: 1,
                   margin: "0 -8px 24px",
-                  background: isComplete ? "#10b981" : "var(--dashboard-border)",
-                  opacity: isComplete ? 0.4 : 0.2,
+                  background: isComplete ? "#10b981" : "color-mix(in srgb, var(--dashboard-text) 25%, transparent)",
+                  opacity: isComplete ? 0.4 : 1,
                 }}
               />
             ) : null}
@@ -1275,7 +1275,7 @@ function DatabaseStagePanel({
                   style={{
                     ...typography.bodyStrong,
                     color: "var(--dashboard-text)",
-                    fontSize: 15,
+                    fontSize: 16,
                     lineHeight: 1.05,
                   }}
                 >
@@ -1368,7 +1368,7 @@ function DatabaseStagePanel({
                             style={{
                               ...typography.bodyStrong,
                               color: "var(--dashboard-text)",
-                              fontSize: 14,
+                              fontSize: 16,
                               lineHeight: 1.1,
                             }}
                           >
@@ -1378,7 +1378,7 @@ function DatabaseStagePanel({
                             style={{
                               ...typography.bodySm,
                               color: "var(--dashboard-muted)",
-                              fontSize: 12,
+                              fontSize: 16,
                             }}
                           >
                             {option.description}
@@ -1770,13 +1770,7 @@ function ConfigureStagePanel({
           ) : null}
         </div>
 
-        <div
-          className="grid gap-x-10 gap-y-6"
-          style={{
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
-          }}
-        >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
           <ConfigField
             label="Project name"
             error={visibleFieldErrors.projectName}
@@ -1810,7 +1804,7 @@ function ConfigureStagePanel({
                   aria-live="polite"
                   style={{
                     ...typography.caption,
-                    fontSize: 12,
+                    fontSize: 16,
                     lineHeight: 1.25,
                     color: configureErrorTextColor,
                   }}
@@ -1823,7 +1817,7 @@ function ConfigureStagePanel({
                     className="no-underline hover:underline"
                     style={{
                       ...typography.caption,
-                      fontSize: 12,
+                      fontSize: 16,
                       lineHeight: 1.25,
                       color: "var(--dashboard-accent)",
                     }}
@@ -1915,7 +1909,7 @@ function ConfigureStagePanel({
                             style={{
                               ...typography.bodyStrong,
                               color: "var(--dashboard-text)",
-                              fontSize: 15,
+                              fontSize: 16,
                             }}
                           >
                             {selectedRedisAclUserType.label}
@@ -1976,7 +1970,7 @@ function ConfigureStagePanel({
                                     style={{
                                       ...typography.bodyStrong,
                                       color: "var(--dashboard-text)",
-                                      fontSize: 14,
+                                      fontSize: 16,
                                     }}
                                   >
                                     {option.label}
@@ -2117,7 +2111,7 @@ function ConfigureStagePanel({
                                 style={{
                                   ...typography.bodyStrong,
                                   color: "var(--dashboard-text)",
-                                  fontSize: 14,
+                                  fontSize: 16,
                                 }}
                               >
                                 {permission.label}
@@ -2166,7 +2160,7 @@ function ConfigureStagePanel({
                           style={{
                             ...typography.bodyStrong,
                             color: "var(--dashboard-text)",
-                            fontSize: 14,
+                            fontSize: 16,
                           }}
                         >
                           Enable follower replicas
@@ -2249,7 +2243,7 @@ function ConfigureStagePanel({
                     color: version
                       ? "var(--dashboard-text)"
                       : "var(--dashboard-muted)",
-                    fontSize: 15,
+                    fontSize: 16,
                   }}
                 >
                   {version || "Version"}
@@ -2286,7 +2280,7 @@ function ConfigureStagePanel({
                         style={{
                           ...typography.bodyStrong,
                           color: "var(--dashboard-text)",
-                          fontSize: 14,
+                          fontSize: 16,
                         }}
                       >
                         {option}
@@ -2327,7 +2321,7 @@ function ConfigureStagePanel({
                       color: selectedSizeOption
                         ? "var(--dashboard-text)"
                         : "var(--dashboard-muted)",
-                      fontSize: 15,
+                      fontSize: 16,
                     }}
                   >
                     {selectedSizeOption
@@ -2398,7 +2392,7 @@ function ConfigureStagePanel({
                             style={{
                               ...typography.bodyStrong,
                               color: "var(--dashboard-text)",
-                              fontSize: 14,
+                              fontSize: 16,
                             }}
                           >
                             {optionLabel}
@@ -2594,7 +2588,7 @@ function ReviewStagePanel({
                 style={{
                   ...typography.body,
                   color: "var(--dashboard-muted-strong)",
-                  fontSize: 15,
+                  fontSize: 16,
                 }}
               >
                 {requireIdentity
@@ -2650,7 +2644,7 @@ function ReviewStagePanel({
                 style={{
                   ...typography.bodyStrong,
                   color: "var(--dashboard-text)",
-                  fontSize: 15,
+                  fontSize: 16,
                   overflowWrap: "anywhere",
                 }}
               >
@@ -2696,7 +2690,9 @@ function ReviewStagePanel({
               className="no-underline"
               style={{
                 ...typography.caption,
-                color: "var(--dashboard-accent)",
+                fontSize: 16,
+                color: "#ef4444",
+                marginTop: 4,
               }}
             >
               Go to the existing project
@@ -2939,7 +2935,7 @@ function DeploymentStatusPanel({
             className="rounded-lg border border-(--dashboard-border)"
             style={{
               overflow: "hidden",
-              background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+              background: "#1F2937",
             }}
           >
             {deploymentLogEntries.length > 0 ? (
@@ -2955,7 +2951,7 @@ function DeploymentStatusPanel({
                 className="grid h-80 place-items-center px-4 py-3 text-center"
                 style={{
                   color: "var(--dashboard-muted)",
-                  fontSize: 13,
+                  fontSize: 16,
                 }}
               >
                 {deployResponse?.statusMessage ||
@@ -3806,7 +3802,7 @@ export function DatabaseProjectSetupContent() {
                 >
                   New Project
                 </h1>
-                <p className="m-0 text-[14px] leading-6 text-(--dashboard-muted)">
+                <p className="m-0 text-[16px] leading-6 text-(--dashboard-muted)">
                   Set up the database engine, topology, and starter
                   configuration.
                 </p>
@@ -3840,7 +3836,7 @@ export function DatabaseProjectSetupContent() {
         <div
           className="grid w-full gap-5 justify-self-center"
           style={{
-            maxWidth: 860,
+            width: "100%",
           }}
         >
           {stage === "database" ? (

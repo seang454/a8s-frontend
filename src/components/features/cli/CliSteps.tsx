@@ -174,7 +174,7 @@ export function CliSteps({
                     color: line.startsWith("$")
                       ? item.accent
                       : themeColors.textSoft,
-                    fontSize: 13.5,
+                    fontSize: 16.5,
                     lineHeight: 1.62,
                   }}
                 >

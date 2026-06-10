@@ -233,7 +233,7 @@ export function ContactInfoCard({
       </div>
 
       <div
-        className={`contact-info-card-detail relative z-1 mt-auto flex gap-2.5 border-t pt-4 text-sm text-soft type-body weight-semibold ${
+        className={`contact-info-card-detail relative z-1 mt-auto flex gap-2.5 border-t pt-4 text-base text-soft type-body weight-semibold ${
           detailLines.length > 1 ? "items-start" : "items-center"
         }`}
         style={{

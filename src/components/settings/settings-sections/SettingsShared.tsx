@@ -391,7 +391,7 @@ export function EmptyChannelState({
           color: "var(--dashboard-accent)",
           cursor: "pointer",
           opacity: 1,
-          fontSize: 13,
+          fontSize: 16,
         }}
       >
         <Plus size={14} />
@@ -477,7 +477,7 @@ export function AlertConfigCard({
               border: "none",
               padding: "0 2px",
               background: "transparent",
-              fontSize: 15,
+              fontSize: 16,
               fontWeight: fontWeights.bold,
             }}
           />

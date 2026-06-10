@@ -50,14 +50,14 @@ export function MicroserviceRepositorySelectionSummary({
     <div className="grid gap-4 rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="grid gap-1">
-          <span className="text-[14px] font-semibold text-(--dashboard-text)">
+          <span className="text-[16px] font-semibold text-(--dashboard-text)">
             {hasLocalSourceDraft
               ? "Local source workspace"
               : importMode === "mono-repo"
               ? "Mono repo workspace"
               : "Multi repo workspace"}
           </span>
-          <span className="text-[13px] leading-6 text-(--dashboard-muted)">
+          <span className="text-base leading-6 text-(--dashboard-muted)">
             {hasLocalSourceDraft
               ? "This path scans one uploaded zip file and detects the services inside it before opening the canvas."
               : importMode === "mono-repo"
@@ -67,7 +67,7 @@ export function MicroserviceRepositorySelectionSummary({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+          <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-muted-strong)">
             {hasLocalSourceDraft
               ? `${resolvedLocalSourceDraft?.detectedServices ?? 0} detected`
               : `${selectedRepositories.length} selected`}
@@ -76,7 +76,7 @@ export function MicroserviceRepositorySelectionSummary({
             <button
               type="button"
               onClick={onClearSelection}
-              className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_72%,transparent)] px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)"
+              className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_72%,transparent)] px-3 text-base font-semibold text-(--dashboard-muted-strong)"
             >
               Clear selection
             </button>
@@ -89,7 +89,7 @@ export function MicroserviceRepositorySelectionSummary({
           {selectedRepositories.map((repository) => (
             <span
               key={repositoryKey(repository)}
-              className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-semibold text-(--dashboard-accent)"
+              className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)"
             >
               <RepoProviderMark provider={repository.provider} compact />
               <span className="max-w-88 truncate">
@@ -109,7 +109,7 @@ export function MicroserviceRepositorySelectionSummary({
         </div>
       ) : hasLocalSourceDraft ? (
         <div className="flex flex-wrap gap-2">
-          <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-semibold text-(--dashboard-accent)">
+          <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)">
             <Sparkles size={13} />
             <span className="max-w-96 truncate">
               {resolvedLocalSourceDraft?.sourceLabel || "Uploaded zip"}
@@ -117,7 +117,7 @@ export function MicroserviceRepositorySelectionSummary({
           </span>
         </div>
       ) : (
-        <div className="rounded-[18px] border border-dashed border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_84%,transparent)] px-4 py-3 text-[13px] leading-6 text-(--dashboard-muted)">
+        <div className="rounded-[18px] border border-dashed border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_84%,transparent)] px-4 py-3 text-base leading-6 text-(--dashboard-muted)">
           {importMode === "mono-repo"
             ? "Select one repository to continue into the scan step."
             : "Add the repositories that belong to this microservice workspace, then continue to scan them together."}
@@ -126,14 +126,14 @@ export function MicroserviceRepositorySelectionSummary({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--dashboard-border) pt-2.5">
         <div className="grid gap-1">
-          <span className="text-[14px] font-semibold text-(--dashboard-text)">
+          <span className="text-[16px] font-semibold text-(--dashboard-text)">
             {hasLocalSourceDraft
               ? "Resume the local source scan or switch back to repositories."
               : importMode === "mono-repo"
               ? "Pick the repository you want to scan next."
               : "Build the repo set you want to scan together."}
           </span>
-          <span className="text-[12px] text-(--dashboard-muted)">
+          <span className="text-base text-(--dashboard-muted)">
             {hasLocalSourceDraft
               ? "Your uploaded source is already staged. Open the local scan page to rescan it or continue into the canvas."
               : selectedRepositories.length > 0
@@ -146,7 +146,7 @@ export function MicroserviceRepositorySelectionSummary({
           <button
             type="button"
             onClick={onImportLocal}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-4 text-[14px] font-bold text-(--dashboard-text)"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-4 text-[16px] font-bold text-(--dashboard-text)"
           >
             <Sparkles size={15} />
             {importLocalLabel}
@@ -156,7 +156,7 @@ export function MicroserviceRepositorySelectionSummary({
             type="button"
             onClick={onContinue}
             disabled={!canContinue}
-            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-[18px] px-4 text-[14px] font-bold ${
+            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-[18px] px-4 text-[16px] font-bold ${
               canContinue
                 ? "bg-[linear-gradient(135deg,var(--primary),var(--secondary))] text-[#fff7ed] shadow-[0_6px_14px_rgb(255_106_24/0.14)]"
                 : "cursor-not-allowed bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,white_20%)] text-white/80"

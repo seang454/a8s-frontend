@@ -2162,7 +2162,7 @@ function MonolithProjectSetupContent() {
                           <span
                             className="type-body-strong"
                             style={{
-                              fontSize: 14,
+                              fontSize: 16,
                               lineHeight: 1.1,
                               color: "var(--dashboard-text)",
                             }}
@@ -2713,7 +2713,7 @@ function MonolithProjectSetupContent() {
                   <strong
                     className="type-body-strong"
                     style={{
-                      fontSize: 15,
+                      fontSize: 16,
                     }}
                   >
                     {isProviderNotConfigured
@@ -2981,7 +2981,7 @@ function MonolithProjectSetupContent() {
                     <strong className="type-body-strong"
                       style={{
                         color: "var(--dashboard-text)",
-                        fontSize: 15,
+                        fontSize: 16,
                       }}
                     >
                       Live Jenkins Logs

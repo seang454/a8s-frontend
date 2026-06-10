@@ -50,8 +50,8 @@ export function LogsPageContent() {
   return (
     <section className="grid gap-5 w-full">
       <WorkspacePageHeader
-        title="Workspace Logs"
-        description="Live Kubernetes logs from every pod in your workspace namespace."
+        title="Logs explorer"
+        description="Stream live logs from running project pods and containers."
       />
 
       <NamespaceLogsWorkspace namespace={resolvedNamespace} />

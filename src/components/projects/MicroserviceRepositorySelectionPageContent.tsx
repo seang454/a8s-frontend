@@ -418,7 +418,7 @@ export function MicroserviceRepositorySelectionPageContent() {
 
     async function refreshAfterGithubInstall() {
       if (setupAction === "install" || setupAction === "update") {
-        toast.success("Successfully linked private repositories.", {
+        toast.success("Connected repository successfully.", {
           description: "Refreshing your GitHub repository list...",
         });
       }
@@ -870,7 +870,7 @@ export function MicroserviceRepositorySelectionPageContent() {
     return (
       <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
         <div className="grid gap-3 text-center">
-          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+          <span className="text-base font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
             Preparing Setup
           </span>
           <span className="text-[16px] text-(--dashboard-muted)">
@@ -911,7 +911,7 @@ export function MicroserviceRepositorySelectionPageContent() {
                 <h1 className="m-0 text-[clamp(28px,4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.04em] text-(--dashboard-text)">
                   Import Repositories
                 </h1>
-                <p className="m-0 text-[14px] leading-6 text-(--dashboard-muted)">
+                <p className="m-0 text-[16px] leading-6 text-(--dashboard-muted)">
                   Start the microservice workspace with either one mono repo or
                   a selected set of repos.
                 </p>
@@ -921,11 +921,11 @@ export function MicroserviceRepositorySelectionPageContent() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/project/new/import?source=local"
-                className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-text) no-underline"
+                className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-3 text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-text) no-underline"
               >
                 Import Zip
               </Link>
-              <span className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
+              <span className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
                 <Sparkles size={14} />
                 Step 2 of 4
               </span>
@@ -1022,7 +1022,7 @@ export function MicroserviceRepositorySelectionPageContent() {
                   <strong className="text-[16px] font-semibold text-(--dashboard-text)">
                     Connect {getRepositoryProviderLabel(provider)}
                   </strong>
-                  <span className="text-[14px] leading-6 text-(--dashboard-muted)">
+                  <span className="text-[16px] leading-6 text-(--dashboard-muted)">
                     {activeState.message ||
                       `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
                   </span>
@@ -1035,7 +1035,7 @@ export function MicroserviceRepositorySelectionPageContent() {
                   handleConnectProvider("private");
                 }}
                 disabled={isProviderConnecting}
-                className="inline-flex min-h-10.5 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-80"
+                className="inline-flex min-h-10.5 items-center justify-center gap-2 rounded-xl px-4 text-base font-bold text-white disabled:cursor-wait disabled:opacity-80"
                 style={{
                   border: "none",
                   backgroundImage:
@@ -1073,7 +1073,7 @@ export function MicroserviceRepositorySelectionPageContent() {
                     setVisibleLimit((current) => current + repositoryLimitStep);
                   });
                 }}
-                className="min-h-10.5 inline-flex items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-6 text-sm font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
+                className="min-h-10.5 inline-flex items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-6 text-base font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
               >
                 {isLoadingMoreRepositories ? (
                   <LoaderCircle size={16} className="animate-spin" />

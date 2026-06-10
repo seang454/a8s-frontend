@@ -19,6 +19,9 @@ const imageCacheHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    root: __dirname,
+  },
   experimental: {
     proxyClientMaxBodySize,
   },

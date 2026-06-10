@@ -63,14 +63,14 @@ export function GlobalCommandSearch() {
             onChange={(e) => setQuery(e.target.value)}
           />
           <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded border border-(--dashboard-border) bg-muted/30">
-            <span className="text-[10px] font-medium text-muted-foreground/60 uppercase">Esc</span>
+            <span className="text-base font-medium text-muted-foreground/60 uppercase">Esc</span>
           </div>
         </div>
 
         <div className="max-h-[400px] overflow-y-auto p-2 scrollbar-hide">
           {query && filteredProjects.length > 0 && (
             <div className="mb-4">
-              <div className="px-3 py-1.5 text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
+              <div className="px-3 py-1.5 text-base font-semibold text-muted-foreground/50 uppercase tracking-wider">
                 Projects
               </div>
               {filteredProjects.map((project) => (
@@ -80,15 +80,15 @@ export function GlobalCommandSearch() {
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/50 text-left transition-colors"
                 >
                   <FolderKanban className="w-4 h-4 text-primary/60" />
-                  <span className="flex-1 text-sm font-medium">{project.name}</span>
-                  <span className="text-[11px] text-muted-foreground/40">{project.kind}</span>
+                  <span className="flex-1 text-base font-medium">{project.name}</span>
+                  <span className="text-base text-muted-foreground/40">{project.kind}</span>
                 </button>
               ))}
             </div>
           )}
 
           <div className="mb-2">
-            <div className="px-3 py-1.5 text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
+            <div className="px-3 py-1.5 text-base font-semibold text-muted-foreground/50 uppercase tracking-wider">
               System
             </div>
             <button
@@ -96,21 +96,21 @@ export function GlobalCommandSearch() {
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/50 text-left transition-colors"
             >
               <Command className="w-4 h-4 text-muted-foreground/60" />
-              <span className="flex-1 text-sm font-medium">Go to Dashboard</span>
+              <span className="flex-1 text-base font-medium">Go to Dashboard</span>
             </button>
             <button
               onClick={() => handleSelect("/settings")}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/50 text-left transition-colors"
             >
               <Settings className="w-4 h-4 text-muted-foreground/60" />
-              <span className="flex-1 text-sm font-medium">Settings</span>
+              <span className="flex-1 text-base font-medium">Settings</span>
             </button>
             <button
               onClick={() => handleSelect("/profile")}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/50 text-left transition-colors"
             >
               <User className="w-4 h-4 text-muted-foreground/60" />
-              <span className="flex-1 text-sm font-medium">Profile</span>
+              <span className="flex-1 text-base font-medium">Profile</span>
             </button>
           </div>
         </div>
@@ -119,12 +119,12 @@ export function GlobalCommandSearch() {
           <div className="px-4 py-3 border-t border-(--dashboard-border) flex items-center justify-between bg-muted/10">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground/50 font-medium border border-(--dashboard-border) px-1 rounded bg-muted/20">↑↓</span>
-                <span className="text-[10px] text-muted-foreground/40 font-medium">Navigate</span>
+                <span className="text-base text-muted-foreground/50 font-medium border border-(--dashboard-border) px-1 rounded bg-muted/20">↑↓</span>
+                <span className="text-base text-muted-foreground/40 font-medium">Navigate</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground/50 font-medium border border-(--dashboard-border) px-1 rounded bg-muted/20">↵</span>
-                <span className="text-[10px] text-muted-foreground/40 font-medium">Select</span>
+                <span className="text-base text-muted-foreground/50 font-medium border border-(--dashboard-border) px-1 rounded bg-muted/20">↵</span>
+                <span className="text-base text-muted-foreground/40 font-medium">Select</span>
               </div>
             </div>
           </div>

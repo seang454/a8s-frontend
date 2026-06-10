@@ -306,7 +306,7 @@ export function CliOperations({
                               index === 1
                                 ? featuredOperation.accent
                                 : themeColors.textMuted,
-                            fontSize: 12.5,
+                            fontSize: 16.5,
                             fontWeight:
                               index === 1
                                 ? fontWeights.semibold

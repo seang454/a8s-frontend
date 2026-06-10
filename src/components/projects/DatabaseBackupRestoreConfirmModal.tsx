@@ -168,7 +168,7 @@ export function DatabaseBackupRestoreConfirmModal({
           {run.filePath ? (
             <span 
               className="truncate" 
-              style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 12, opacity: 0.6 }}
+              style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 16, opacity: 0.6 }}
               title={run.filePath.split("/").pop() || ""}
             >
               {run.filePath.split("/").pop()}
@@ -180,7 +180,7 @@ export function DatabaseBackupRestoreConfirmModal({
           <div className="flex items-center gap-2 p-3 rounded-lg bg-red-500/5 border border-red-500/10">
             <p
               className="m-0"
-              style={{ ...typography.bodySm, color: "#ff6b6b", fontSize: 12 }}
+              style={{ ...typography.bodySm, color: "#ff6b6b", fontSize: 16 }}
             >
               Restore is destructive. This will replace all live data.
             </p>

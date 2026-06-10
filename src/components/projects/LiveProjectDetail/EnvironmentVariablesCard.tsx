@@ -138,7 +138,7 @@ export function EnvironmentVariablesCard({
                             overflowWrap: "anywhere",
                             fontFamily:
                               'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-                            fontSize: 13,
+                            fontSize: 16,
                             lineHeight: 1.6,
                           }}
                         >

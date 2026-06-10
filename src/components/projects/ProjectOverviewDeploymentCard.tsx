@@ -209,7 +209,7 @@ export function ProjectOverviewDeploymentCard({
             <span className="type-body-strong"
               style={{
                 color: "var(--dashboard-text)",
-                fontSize: 14,
+                fontSize: 16,
               }}
             >
               Deployment Settings
@@ -251,7 +251,7 @@ export function ProjectOverviewDeploymentCard({
                 border: "1px solid var(--dashboard-border)",
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
-                fontSize: 13,
+                fontSize: 16,
               }}
             >
               <Rows3 size={15} />

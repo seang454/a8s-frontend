@@ -142,7 +142,7 @@ export function AboutHeroMemberCard({
         className="about-editorial-index absolute top-2.5 right-2.5 weight-medium uppercase pointer-events-none"
         style={{
           fontFamily: "var(--font-body-latin), Arial, Helvetica, sans-serif",
-          fontSize: 10,
+          fontSize: 16,
           letterSpacing: "0.12em",
           color: withThemeOpacity("text", 0.38),
         }}

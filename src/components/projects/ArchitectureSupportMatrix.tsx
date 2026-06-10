@@ -21,21 +21,24 @@ function SupportBadge({
 }) {
   return (
     <div
-      className="flex items-center gap-3 transition-colors group"
+      className="flex items-center gap-4 transition-colors group hover:bg-(--dashboard-panel)"
       style={{
-        padding: "10px 12px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid transparent",
+        padding: "16px 20px",
+        borderRadius: borderRadius.xl,
+        background: "var(--dashboard-panel-soft)",
+        border: "1px solid var(--dashboard-border-soft)",
+        boxShadow: "0 2px 8px var(--dashboard-shadow)",
       }}
     >
       <div 
-        className="flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+        className="flex items-center justify-center shrink-0 transition-transform group-hover:scale-110"
         style={{
-          width: 32,
-          height: 32,
+          width: 44,
+          height: 44,
           borderRadius: borderRadius.md,
-          background: "rgba(255, 255, 255, 0.03)",
-          border: "1px solid var(--dashboard-border-soft)",
+          background: "var(--dashboard-panel)",
+          border: "1px solid var(--dashboard-border)",
+          boxShadow: "0 2px 4px var(--dashboard-shadow)",
           overflow: "hidden",
         }}
       >
@@ -43,15 +46,15 @@ function SupportBadge({
           <Image
             src={item.logoSrc}
             alt={`${item.name} logo`}
-            width={18}
-            height={18}
-            style={{ width: 18, height: 18, objectFit: "contain" }}
+            width={24}
+            height={24}
+            style={{ width: 24, height: 24, objectFit: "contain" }}
           />
         ) : (
           <span
             style={{
               ...typography.bodyStrong,
-              fontSize: 12,
+              fontSize: 16,
               color: item.accent || "var(--dashboard-accent)",
             }}
           >
@@ -60,12 +63,12 @@ function SupportBadge({
         )}
       </div>
 
-      <div className="grid gap-0 min-w-0">
+      <div className="grid gap-1 min-w-0">
         <span
           className="type-body-strong truncate"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 13,
+            fontSize: 16,
             lineHeight: 1.2,
           }}
         >
@@ -76,8 +79,7 @@ function SupportBadge({
             className="type-caption truncate"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 10,
-              opacity: 0.8,
+              fontSize: 16,
             }}
           >
             {item.subtitle}
@@ -123,7 +125,7 @@ export function ArchitectureSupportMatrix({
           </div>
           <span
             className="type-caption uppercase tracking-[0.1em] font-bold"
-            style={{ color: "var(--dashboard-muted)", fontSize: 10 }}
+            style={{ color: "var(--dashboard-muted)", fontSize: 16 }}
           >
             {content.kicker}
           </span>
@@ -162,7 +164,7 @@ export function ArchitectureSupportMatrix({
                 className="type-caption uppercase tracking-[0.2em] font-black"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: 10,
+                  fontSize: 16,
                   opacity: 0.5,
                   whiteSpace: "nowrap",
                 }}
@@ -173,9 +175,9 @@ export function ArchitectureSupportMatrix({
             </div>
 
             <div
-              className="grid gap-x-3 gap-y-2"
+              className="grid gap-4"
               style={{
-                gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
               }}
             >
               {group.items.map((item) => (

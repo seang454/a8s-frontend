@@ -81,7 +81,7 @@ export function LiveProjectDetailPageContent({
           </div>
           <div className="space-y-2">
             <h2 className="text-xl font-semibold tracking-tight">Project not found</h2>
-            <p className="text-sm text-muted-foreground">The project you are looking for does not exist or has been removed.</p>
+            <p className="text-base text-muted-foreground">The project you are looking for does not exist or has been removed.</p>
           </div>
           <button 
             onClick={() => router.push("/dashboard")}
@@ -104,7 +104,7 @@ export function LiveProjectDetailPageContent({
           </div>
           <div className="space-y-2">
             <h2 className="text-xl font-semibold tracking-tight text-red-700 dark:text-red-400">Error loading project</h2>
-            <p className="text-sm text-red-600/80 dark:text-red-400/80">{error}</p>
+            <p className="text-base text-red-600/80 dark:text-red-400/80">{error}</p>
           </div>
           <button 
             onClick={() => router.push("/dashboard")}

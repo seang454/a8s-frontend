@@ -5,6 +5,7 @@ type SiteMenuItem = {
   icon?: string;
   badge?: string;
   children?: SiteMenuItem[];
+  external?: boolean;
 };
 
 type NavbarNavigationCopy = {

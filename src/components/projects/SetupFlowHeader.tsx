@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
@@ -44,29 +44,34 @@ function StepRail({
                   height: 34,
                   borderRadius: borderRadius.circle,
                   border: `1px solid ${
-                    isComplete || isCurrent
-                      ? "color-mix(in srgb, var(--dashboard-accent) 50%, var(--dashboard-border) 50%)"
-                      : "var(--dashboard-border)"
+                    isComplete
+                      ? "color-mix(in srgb, #10b981 50%, color-mix(in srgb, var(--dashboard-text) 25%, transparent) 50%)"
+                      : isCurrent
+                        ? "color-mix(in srgb, var(--dashboard-accent) 50%, color-mix(in srgb, var(--dashboard-text) 25%, transparent) 50%)"
+                        : "color-mix(in srgb, var(--dashboard-text) 25%, transparent)"
                   }`,
-                  background:
-                    isComplete || isCurrent
+                  background: isComplete
+                    ? "color-mix(in srgb, #10b981 12%, transparent)"
+                    : isCurrent
                       ? "var(--dashboard-accent-soft)"
                       : "transparent",
-                  color:
-                    isComplete || isCurrent
+                  color: isComplete
+                    ? "#10b981"
+                    : isCurrent
                       ? "var(--dashboard-accent)"
                       : "var(--dashboard-muted)",
                   ...typography.caption,
                   fontWeight: 700,
                 }}
               >
-                {step.number}
+                {isComplete ? <Check size={16} /> : step.number}
               </span>
               <span
                 style={{
                   ...typography.caption,
-                  color:
-                    isComplete || isCurrent
+                  color: isComplete
+                    ? "#10b981"
+                    : isCurrent
                       ? "var(--dashboard-accent)"
                       : "var(--dashboard-muted)",
                   opacity: isUpcoming ? 0.82 : 1,
@@ -82,10 +87,11 @@ function StepRail({
                 style={{
                   width: "clamp(30px, 5vw, 60px)",
                   height: 1,
-                  background:
-                    step.number < currentStep
+                  background: isComplete
+                    ? "color-mix(in srgb, #10b981 72%, transparent)"
+                    : step.number < currentStep
                       ? "color-mix(in srgb, var(--dashboard-accent) 72%, transparent)"
-                      : "var(--dashboard-border)",
+                      : "color-mix(in srgb, var(--dashboard-text) 25%, transparent)",
                   display: "block",
                   marginInline: 8,
                 }}

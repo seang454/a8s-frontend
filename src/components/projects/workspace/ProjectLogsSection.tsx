@@ -1767,7 +1767,7 @@ export function ProjectLogsSection({
                       setFollowLogs((current) => !current);
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-sm text-(--dashboard-text)"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-(--dashboard-text)"
                   >
                     {followLogs ? <Pause size={14} /> : <Play size={14} />}
                     {followLogs ? "Unfollow logs" : "Follow logs"}
@@ -1778,7 +1778,7 @@ export function ProjectLogsSection({
                       setStreaming((current) => !current);
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-sm text-(--dashboard-text)"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-(--dashboard-text)"
                   >
                     {streaming ? <Pause size={14} /> : <Play size={14} />}
                     {streaming ? "Pause stream" : "Resume stream"}
@@ -1815,7 +1815,7 @@ export function ProjectLogsSection({
                       }
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-sm text-red-400"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-red-400"
                   >
                     <RotateCcw size={14} />
                     Clear logs
@@ -1927,7 +1927,7 @@ export function ProjectLogsSection({
                     background: "var(--dashboard-panel)",
                     color: "var(--dashboard-text)",
                     outline: "none",
-                    fontSize: 14,
+                    fontSize: 16,
                     boxShadow:
                       "inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent)",
                   }}
@@ -1949,7 +1949,7 @@ export function ProjectLogsSection({
                   <Filter size={16} />
                   Filters
                   {selectedLevels.size < 4 && (
-                    <span className="flex items-center justify-center bg-white/20 rounded-full w-5 h-5 text-[10px]">
+                    <span className="flex items-center justify-center bg-white/20 rounded-full w-5 h-5 text-base">
                       {selectedLevels.size}
                     </span>
                   )}
@@ -1980,7 +1980,7 @@ export function ProjectLogsSection({
                               background: levelTone(level),
                             }}
                           />
-                          <span className="capitalize text-sm text-(--dashboard-text)">
+                          <span className="capitalize text-base text-(--dashboard-text)">
                             {levelLabel(level)}
                           </span>
                         </div>
@@ -1992,7 +1992,7 @@ export function ProjectLogsSection({
                         <button
                           type="button"
                           onClick={() => setSelectedLevels(new Set(["info", "warn", "error", "success"]))}
-                          className="flex items-center justify-center w-full px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors text-xs text-(--dashboard-accent) font-medium"
+                          className="flex items-center justify-center w-full px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors text-base text-(--dashboard-accent) font-medium"
                         >
                           <RotateCcw size={12} className="mr-2" />
                           Reset filters
@@ -2028,7 +2028,7 @@ export function ProjectLogsSection({
                       onClick={() => setWrapText(!wrapText)}
                       className="flex items-center justify-between w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors"
                     >
-                      <span className="text-sm text-(--dashboard-text)">Wrap text</span>
+                      <span className="text-base text-(--dashboard-text)">Wrap text</span>
                       {wrapText && <Check size={14} className="text-(--dashboard-accent)" />}
                     </button>
                     <button
@@ -2036,7 +2036,7 @@ export function ProjectLogsSection({
                       onClick={() => setShowTimestamps(!showTimestamps)}
                       className="flex items-center justify-between w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors"
                     >
-                      <span className="text-sm text-(--dashboard-text)">Show timestamps</span>
+                      <span className="text-base text-(--dashboard-text)">Show timestamps</span>
                       {showTimestamps && <Check size={14} className="text-(--dashboard-accent)" />}
                     </button>
                   </div>
@@ -2058,7 +2058,7 @@ export function ProjectLogsSection({
               background:
                 filteredEntries.length > 0
                   ? "transparent"
-                  : "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                  : "#1F2937",
               alignContent:
                 showRuntimePlaceholder ||
                 showDatabaseRuntimePlaceholder ||

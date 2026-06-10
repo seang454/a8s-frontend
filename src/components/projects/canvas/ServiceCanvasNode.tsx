@@ -38,24 +38,24 @@ export function ServiceCanvasNode({
           </span>
 
           <div className="grid min-w-0 gap-0.5">
-            <span className="text-[15px] font-bold text-(--dashboard-text)">
+            <span className="text-[16px] font-bold text-(--dashboard-text)">
               {compactServiceCardTitle(data.name)}
             </span>
           </div>
         </div>
 
-        <span className="inline-flex min-h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)] px-2.5 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+        <span className="inline-flex min-h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)] px-2.5 text-base font-semibold text-(--dashboard-muted-strong)">
           :{data.appPort}
         </span>
       </div>
 
       <div className="grid min-w-0 gap-2">
-        <span className="truncate text-[12px] leading-5 text-(--dashboard-muted)">
+        <span className="truncate text-base leading-5 text-(--dashboard-muted)">
           {data.summary}
         </span>
 
         <div className="flex flex-wrap gap-2">
-          <span className="inline-flex min-h-6 max-w-full items-center justify-center truncate rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 text-[12px] font-medium text-(--dashboard-muted-strong)">
+          <span className="inline-flex min-h-6 max-w-full items-center justify-center truncate rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 text-base font-medium text-(--dashboard-muted-strong)">
             {data.serviceType}
           </span>
         </div>

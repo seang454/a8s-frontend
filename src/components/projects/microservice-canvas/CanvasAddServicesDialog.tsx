@@ -53,7 +53,7 @@ type CanvasAddServicesDialogProps = {
 type ImportRouteErrorCode = "AUTH_SESSION_REQUIRED" | "KEYCLOAK_TOKEN_REQUIRED";
 
 const inputClassName =
-  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
+  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[16px] text-(--dashboard-text) outline-none";
 
 const dialogImportMode = "multi-repo";
 const addServicesKeycloakRetryStorageKey =
@@ -92,12 +92,12 @@ function Field({
 }) {
   return (
     <label className="grid gap-2">
-      <span className="text-[12px] font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
+      <span className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
         {label}
       </span>
       {children}
       <span
-        className={`min-h-10 text-[12px] leading-5 text-(--dashboard-muted) ${helper ? "" : "invisible"}`}
+        className={`min-h-10 text-base leading-5 text-(--dashboard-muted) ${helper ? "" : "invisible"}`}
         aria-hidden={helper ? undefined : true}
       >
         {helper || " "}
@@ -530,13 +530,13 @@ export function CanvasAddServicesDialog({
       <div className="grid w-full max-w-3xl overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] shadow-[0_28px_54px_var(--dashboard-shadow)] max-h-[calc(100vh-3rem)] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
         <div className="flex items-start justify-between gap-4">
           <div className="grid gap-2 px-6 pt-6">
-            <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
+            <span className="text-base font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
               Add Services
             </span>
             <h2 className="text-[28px] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
               Import Another Repository
             </h2>
-            <p className="text-[15px] leading-7 text-(--dashboard-muted)">
+            <p className="text-[16px] leading-7 text-(--dashboard-muted)">
               Scan another repository through the backend detection flow and
               merge its detected services into this canvas.
             </p>
@@ -610,7 +610,7 @@ export function CanvasAddServicesDialog({
 
         {message ? (
           <div
-            className={`grid gap-3 rounded-4.5 border px-4 py-3 text-[14px] leading-6 ${
+            className={`grid gap-3 rounded-4.5 border px-4 py-3 text-[16px] leading-6 ${
               status === "error"
                 ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
                 : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text)"
@@ -619,7 +619,7 @@ export function CanvasAddServicesDialog({
           >
             <span>{message}</span>
             {status === "error" && errorCode ? (
-              <span className="text-[12px] leading-5 text-current/80">
+              <span className="text-base leading-5 text-current/80">
                 Sign in again to continue if the redirect did not complete.
               </span>
             ) : null}
@@ -630,7 +630,7 @@ export function CanvasAddServicesDialog({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[15px] font-bold text-(--dashboard-text)"
+            className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
           >
             Cancel
           </button>
@@ -639,7 +639,7 @@ export function CanvasAddServicesDialog({
             type="button"
             onClick={handleImport}
             disabled={status === "loading" || selectedRepositories.length === 0}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold ${
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold ${
               status === "loading" || !selectedRepositories
                 ? "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"
                 : "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed]"

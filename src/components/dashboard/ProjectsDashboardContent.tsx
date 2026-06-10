@@ -19,8 +19,8 @@ export function ProjectsDashboardContent({
     <section className="grid gap-5 w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <WorkspacePageHeader
-          title="Project workspace"
-          description="Open active projects here, then import repositories from the create-project flow when you start a new deployment."
+          title="Legacy Workspace"
+          description="A consolidated view of all legacy repositories attached to this workspace."
         />
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-2.5 w-full md:w-auto">
@@ -45,7 +45,7 @@ export function ProjectsDashboardContent({
               backgroundImage:
                 "linear-gradient(135deg, var(--primary), var(--secondary))",
               boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-              fontSize: 14,
+              fontSize: 16,
             }}
           >
             Create Project

@@ -168,7 +168,7 @@ export function MonitorSignalCard({
             className="type-body weight-medium"
             style={{
               color: isDarkTheme ? "rgba(255,255,255,0.86)" : themeColors.text,
-              fontSize: 12.5,
+              fontSize: 16.5,
               fontFamily: "var(--font-mono), var(--font-body-latin), monospace",
             }}
           >
@@ -189,7 +189,7 @@ export function MonitorSignalCard({
           className="type-body weight-bold"
           style={{
             color: accent,
-            fontSize: 13,
+            fontSize: 16,
             whiteSpace: "nowrap",
           }}
         >
@@ -248,7 +248,7 @@ export function MonitorAlertPanel({
         <span
           className="text-content type-body weight-semibold"
           style={{
-            fontSize: 13,
+            fontSize: 16,
             fontFamily: "var(--font-mono), var(--font-body-latin), monospace",
           }}
         >
@@ -260,7 +260,7 @@ export function MonitorAlertPanel({
             padding: "4px 10px",
             background: "rgba(251, 113, 133, 0.12)",
             color: "#fb7185",
-            fontSize: 11,
+            fontSize: 16,
           }}
         >
           2 firing
@@ -282,7 +282,7 @@ export function MonitorAlertPanel({
                 background: `${item.accent}14`,
                 border: `1px solid ${item.accent}2f`,
                 color: item.accent,
-                fontSize: 13,
+                fontSize: 16,
               }}
             >
               {item.status === "resolved" ? "✓" : "!"}
@@ -292,7 +292,7 @@ export function MonitorAlertPanel({
                 <span
                   className="text-content type-body weight-semibold"
                   style={{
-                    fontSize: 13.5,
+                    fontSize: 16.5,
                   }}
                 >
                   {item.title}
@@ -300,7 +300,7 @@ export function MonitorAlertPanel({
                 <span
                   className="text-muted type-body"
                   style={{
-                    fontSize: 11.5,
+                    fontSize: 16.5,
                     whiteSpace: "nowrap",
                   }}
                 >
@@ -312,7 +312,7 @@ export function MonitorAlertPanel({
                   className="type-body weight-bold uppercase"
                   style={{
                     color: item.accent,
-                    fontSize: 11,
+                    fontSize: 16,
                   }}
                 >
                   {item.statusLabel}
@@ -321,7 +321,7 @@ export function MonitorAlertPanel({
               <p
                 className="m-0 text-muted type-body"
                 style={{
-                  fontSize: 12.5,
+                  fontSize: 16.5,
                   lineHeight: 1.5,
                 }}
               >
@@ -377,7 +377,7 @@ export function MonitorUptimePanel({
         <div
           className="text-content type-body weight-semibold"
           style={{
-            fontSize: 13,
+            fontSize: 16,
             fontFamily: "var(--font-mono), var(--font-body-latin), monospace",
           }}
         >
@@ -387,7 +387,7 @@ export function MonitorUptimePanel({
           className="type-body weight-bold"
           style={{
             color: "#22c55e",
-            fontSize: 12,
+            fontSize: 16,
           }}
         >
           99.98% avg
@@ -406,7 +406,7 @@ export function MonitorUptimePanel({
             key={service}
             style={{
               gridTemplateColumns: "12px minmax(0, 1fr) auto",
-              fontSize: 12.5,
+              fontSize: 16.5,
             }}
           >
             <span
@@ -522,7 +522,7 @@ export function MonitorPreviewBoard({
             color: isDarkTheme
               ? "rgba(255,255,255,0.78)"
               : themeColors.textMuted,
-            fontSize: 11.5,
+            fontSize: 16.5,
           }}
         >
           a8s.io / monitoring / team-prod
@@ -551,7 +551,7 @@ export function MonitorPreviewBoard({
               background: "rgba(34,197,94,0.14)",
               border: "1px solid rgba(34,197,94,0.24)",
               color: isDarkTheme ? "#86efac" : "#15803d",
-              fontSize: 11.5,
+              fontSize: 16.5,
             }}
           >
             Live · updates every 10s
@@ -603,7 +603,7 @@ export function MonitorPreviewBoard({
                   color: isDarkTheme
                     ? "rgba(255,255,255,0.52)"
                     : themeColors.textMuted,
-                  fontSize: 11.5,
+                  fontSize: 16.5,
                 }}
               >
                 <LocalizedText text={String(label)} />
@@ -639,7 +639,7 @@ export function MonitorPreviewBoard({
               className="type-body weight-semibold"
               style={{
                 color: isDarkTheme ? "#ffffff" : themeColors.text,
-                fontSize: 13,
+                fontSize: 16,
               }}
             >
               <LocalizedText text={responseChartLabel} />
@@ -651,7 +651,7 @@ export function MonitorPreviewBoard({
                 color: isDarkTheme
                   ? "rgba(255,255,255,0.48)"
                   : themeColors.textMuted,
-                fontSize: 12,
+                fontSize: 16,
               }}
             >
               <LocalizedText text={description} />
@@ -786,7 +786,7 @@ export function MonitorPreviewBoard({
                   className="type-body weight-semibold mb-0.75"
                   style={{
                     color: isDarkTheme ? "#ffffff" : themeColors.text,
-                    fontSize: 12.8,
+                    fontSize: 16.8,
                   }}
                 >
                   {alert}
@@ -797,7 +797,7 @@ export function MonitorPreviewBoard({
                     color: isDarkTheme
                       ? "rgba(255,255,255,0.48)"
                       : themeColors.textMuted,
-                    fontSize: 11.5,
+                    fontSize: 16.5,
                   }}
                 >
                   {meta}

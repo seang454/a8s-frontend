@@ -429,7 +429,7 @@ export function LiveDatabaseDeploymentsPageContent() {
                           style={{
                             ...typography.bodySm,
                             color: "var(--dashboard-muted)",
-                            fontSize: 12.5,
+                            fontSize: 16.5,
                           }}
                         >
                           {deployment.subtitle}
@@ -448,7 +448,7 @@ export function LiveDatabaseDeploymentsPageContent() {
                         color: status.text,
                         ...typography.caption,
                         flexShrink: 0,
-                        fontSize: 11,
+                        fontSize: 16,
                       }}
                     >
                       {status.label}
@@ -460,7 +460,7 @@ export function LiveDatabaseDeploymentsPageContent() {
                     style={{
                       ...typography.bodySm,
                       color: "var(--dashboard-muted)",
-                      fontSize: 12.5,
+                      fontSize: 16.5,
                     }}
                   >
                     <span>{deployment.meta}</span>
@@ -475,7 +475,7 @@ export function LiveDatabaseDeploymentsPageContent() {
                     style={{
                       ...typography.bodySm,
                       color: "var(--dashboard-muted)",
-                      fontSize: 12.5,
+                      fontSize: 16.5,
                     }}
                   >
                     <span>{deployment.serviceLabel}</span>

@@ -557,7 +557,7 @@ export function CliSetup({
                         background: `${activeItem.accent}18`,
                         border: `1px solid ${activeItem.accent}30`,
                         color: activeItem.accent,
-                        fontSize: 10,
+                        fontSize: 16,
                         fontWeight: 800,
                         flexShrink: 0,
                       }}

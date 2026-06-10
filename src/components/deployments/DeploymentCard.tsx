@@ -43,7 +43,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 13,
+            fontSize: 16,
           }}
         >
           {row.id}
@@ -53,7 +53,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
             className="type-body-sm"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 12,
+              fontSize: 16,
             }}
           >
             {row.environment}
@@ -68,7 +68,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
                   "1px solid color-mix(in srgb, #2670ff 34%, var(--dashboard-border) 66%)",
                 color: "#4a97ff",
                 width: "fit-content",
-                fontSize: 11,
+                fontSize: 16,
                 lineHeight: 1,
               }}
             >
@@ -88,7 +88,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="inline-flex items-center gap-1.75 type-body-strong"
           style={{
             color: status.text,
-            fontSize: 13,
+            fontSize: 16,
           }}
         >
           <span
@@ -104,7 +104,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
-            fontSize: 12,
+            fontSize: 16,
           }}
         >
           {row.duration}
@@ -138,7 +138,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
             className="type-body-strong min-w-0 overflow-hidden"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 13,
+              fontSize: 16,
               whiteSpace: "nowrap",
               textOverflow: "ellipsis",
             }}
@@ -150,7 +150,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="type-body-sm overflow-hidden"
           style={{
             color: "var(--dashboard-muted)",
-            fontSize: 12,
+            fontSize: 16,
             whiteSpace: "nowrap",
             textOverflow: "ellipsis",
           }}
@@ -169,7 +169,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 12.5,
+            fontSize: 16.5,
           }}
         >
           <GitBranch size={14} />
@@ -187,7 +187,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
-            fontSize: 12.5,
+            fontSize: 16.5,
           }}
         >
           <GitCommitHorizontal size={14} />
@@ -214,7 +214,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           style={{
             color: "var(--dashboard-muted)",
             whiteSpace: "nowrap",
-            fontSize: 12,
+            fontSize: 16,
           }}
         >
           {row.createdAt}
@@ -226,7 +226,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
             background:
               "radial-gradient(circle at 30% 30%, #7ec3ff 0%, #3779ff 46%, #1941c4 100%)",
             color: "#ffffff",
-            fontSize: 11,
+            fontSize: 16,
           }}
         >
           {initials}

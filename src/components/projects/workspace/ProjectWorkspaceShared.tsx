@@ -138,7 +138,7 @@ export function StatusPill({
         border: `1px solid ${tone.border}`,
         background: tone.background,
         color: tone.text,
-        fontSize: 12,
+        fontSize: 16,
       }}
     >
       {label}

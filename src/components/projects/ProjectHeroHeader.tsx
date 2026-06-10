@@ -41,7 +41,7 @@ export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove, 
               </h1>
               {status && (
                 <span 
-                  className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border whitespace-nowrap"
+                  className="px-2 py-0.5 rounded-full text-base font-bold uppercase tracking-wider border whitespace-nowrap"
                   style={{
                     backgroundColor: status.background,
                     color: status.text,
@@ -52,7 +52,7 @@ export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove, 
                 </span>
               )}
             </div>
-            <p className="text-sm text-muted-foreground">{subtitle}</p>
+            <p className="text-base text-muted-foreground">{subtitle}</p>
           </div>
         </div>
 
@@ -68,16 +68,16 @@ export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove, 
       </div>
 
       {operatorNote && (
-        <div className="mt-2 p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 text-sm text-yellow-700 dark:text-yellow-400">
+        <div className="mt-2 p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 text-base text-yellow-700 dark:text-yellow-400">
           <strong className="mr-2 opacity-80">Operator Note:</strong>
           {operatorNote}
         </div>
       )}
 
       {maintenanceMode && (
-        <div className="mt-2 p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-sm text-sky-700 dark:text-sky-400 flex items-center gap-2">
+        <div className="mt-2 p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-base text-sky-700 dark:text-sky-400 flex items-center gap-2">
           <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
-          <span className="text-xs">
+          <span className="text-base">
             <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
             This project is under active maintenance. Some operations may be suspended.
           </span>

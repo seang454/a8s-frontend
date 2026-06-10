@@ -398,9 +398,9 @@ export function DatabaseDeploymentLoadingPageContent({
                 <div
                   className="grid h-full place-items-center rounded-lg border border-(--dashboard-border) px-3 py-2 opacity-60"
                   style={{
-                    background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                    background: "#1F2937",
                     color: "var(--dashboard-text)",
-                    fontSize: 13,
+                    fontSize: 16,
                   }}
                 >
                   Waiting for log output...

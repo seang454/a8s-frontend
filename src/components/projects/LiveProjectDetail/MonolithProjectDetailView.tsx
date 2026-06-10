@@ -276,9 +276,9 @@ export function MonolithProjectDetailView({
       />
 
       {project.maintenanceMode && (
-        <div className="p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-sm text-sky-700 dark:text-sky-400 flex items-center gap-2">
+        <div className="p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-base text-sky-700 dark:text-sky-400 flex items-center gap-2">
           <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
-          <span className="text-xs">
+          <span className="text-base">
             <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
             This project is under active maintenance. Some operations may be suspended.
           </span>
@@ -371,7 +371,7 @@ export function MonolithProjectDetailView({
               }}
             >
               <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
-                <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
                   Latest Deployment
                 </h3>
               </div>
@@ -412,7 +412,7 @@ export function MonolithProjectDetailView({
               }}
             >
               <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
-                <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>
+                <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
                   Deployment Preview
                 </h3>
               </div>
@@ -432,7 +432,7 @@ export function MonolithProjectDetailView({
                           <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
                         </div>
                         <div 
-                          className="flex-grow mx-8 px-2 py-0.5 rounded bg-white/5 text-[10px] text-white/50 text-center truncate select-all cursor-pointer hover:bg-white/10 hover:text-white transition-colors"
+                          className="flex-grow mx-8 px-2 py-0.5 rounded bg-white/5 text-base text-white/50 text-center truncate select-all cursor-pointer hover:bg-white/10 hover:text-white transition-colors"
                           onClick={() => handleCopy(normalizedPreviewUrl)}
                         >
                           {project.deployUrl}
@@ -465,7 +465,7 @@ export function MonolithProjectDetailView({
                               <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
                                 {project.name}
                               </span>
-                              <span style={{ ...typography.caption, color: "var(--dashboard-muted)", fontSize: 11 }}>
+                              <span style={{ ...typography.caption, color: "var(--dashboard-muted)", fontSize: 16 }}>
                                 Live Preview Active
                               </span>
                             </div>
@@ -476,7 +476,7 @@ export function MonolithProjectDetailView({
                             href={normalizedPreviewUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 rounded-lg bg-black/80 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-md border border-white/10"
+                            className="px-3 py-1.5 rounded-lg bg-black/80 hover:bg-black text-white text-base font-semibold flex items-center gap-1.5 transition-colors shadow-md border border-white/10"
                           >
                             <span>Open Live</span>
                             <ExternalLink size={12} />
@@ -513,11 +513,11 @@ export function MonolithProjectDetailView({
             className="flex items-center justify-between gap-4 flex-wrap"
             style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}
           >
-            <h3 className="type-body-strong m-0" style={{ fontSize: 15 }}>Deployment History</h3>
+            <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>Deployment History</h3>
             {historicalReleases.length > 0 && (
               <span
                 className="type-body-sm"
-                style={{ color: "var(--dashboard-muted)", fontSize: 12 }}
+                style={{ color: "var(--dashboard-muted)", fontSize: 16 }}
               >
                 Select a previous version below to roll back
               </span>
@@ -536,7 +536,7 @@ export function MonolithProjectDetailView({
                 />
               ))
             ) : (
-              <div className="px-5 py-8 text-center" style={{ color: "var(--dashboard-muted)", fontSize: 13 }}>
+              <div className="px-5 py-8 text-center" style={{ color: "var(--dashboard-muted)", fontSize: 16 }}>
                 No previous versions yet.
               </div>
             )}

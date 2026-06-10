@@ -171,8 +171,8 @@ function CompactSwitch({
       style={{ background: "color-mix(in srgb, var(--dashboard-panel) 60%, transparent)" }}
     >
       <div className="grid gap-0.5">
-        <span className="text-xs font-semibold" style={{ color: "var(--dashboard-text)" }}>{label}</span>
-        <span className="text-[10px]" style={{ color: "var(--dashboard-muted)" }}>{description}</span>
+        <span className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>{label}</span>
+        <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>{description}</span>
       </div>
       <input
         type="checkbox"
@@ -611,7 +611,7 @@ export function ProjectSettingsSection({
 
               {/* Dynamic Alert Coverage Toggles */}
               <div className="grid gap-2 pl-14 mt-1">
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Alert Subscriptions:</span>
+                <span className="text-base font-semibold text-muted-foreground uppercase tracking-wider">Alert Subscriptions:</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <CompactSwitch
                     label="Failure Alerts"
@@ -682,12 +682,12 @@ export function ProjectSettingsSection({
                       </div>
                       <div className="grid gap-1.5">
                         <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                          Bot Token
+                          Bot Token (Optional)
                         </span>
                         <input
                           value={settings.telegramBotToken}
                           onChange={(e) => setSettings(s => ({ ...s, telegramBotToken: e.target.value }))}
-                          placeholder="7123..."
+                          placeholder="Leave empty to use system bot"
                           style={inputStyle}
                           type="password"
                         />
@@ -751,7 +751,7 @@ export function ProjectSettingsSection({
 
               {/* Dynamic Alert Coverage Toggles */}
               <div className="grid gap-2 pl-14 mt-1">
-                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Alert Subscriptions:</span>
+                <span className="text-base font-semibold text-muted-foreground uppercase tracking-wider">Alert Subscriptions:</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <CompactSwitch
                     label="Failure Alerts"

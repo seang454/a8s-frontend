@@ -176,7 +176,7 @@ function renderLogLine(line: string, index: number, isLatest: boolean) {
           style={{
             flexShrink: 0,
             color: "#f8fafc",
-            fontSize: 11,
+            fontSize: 16,
             lineHeight: 1.5,
             letterSpacing: "0.03em",
             opacity: 0.9,
@@ -682,7 +682,7 @@ export function ClusterPodTopologyPanel({
               background: "#0f172a",
               fontFamily:
                 "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
-              fontSize: 12,
+              fontSize: 16,
               lineHeight: 1.6,
               color: "#e2e8f0",
               whiteSpace: "pre-wrap",

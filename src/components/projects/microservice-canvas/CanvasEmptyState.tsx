@@ -24,7 +24,7 @@ export function CanvasEmptyState({
           <h2 className="text-[28px] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
             Start placing detected services
           </h2>
-          <p className="text-[15px] leading-7 text-(--dashboard-muted)">
+          <p className="text-[16px] leading-7 text-(--dashboard-muted)">
             Your import scan found {serviceCount} component
             {serviceCount === 1 ? "" : "s"}. Open the component list to drag
             them in one by one, or add everything and refine the flow after.
@@ -35,7 +35,7 @@ export function CanvasEmptyState({
           <button
             type="button"
             onClick={onOpenPalette}
-            className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[15px] font-bold text-(--dashboard-text)"
+            className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
           >
             <Sparkles size={16} />
             Open detected components
@@ -44,7 +44,7 @@ export function CanvasEmptyState({
           <button
             type="button"
             onClick={onAddAll}
-            className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-(--dashboard-accent) px-4 text-[15px] font-bold text-white"
+            className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-(--dashboard-accent) px-4 text-[16px] font-bold text-white"
           >
             <Plus size={16} />
             Add all services

@@ -821,7 +821,7 @@ export function ProjectAnalyticsSection({
                               <span
                                 style={{
                                   color: "var(--dashboard-muted)",
-                                  fontSize: 11,
+                                  fontSize: 16,
                                 }}
                               >
                                 Downloading...

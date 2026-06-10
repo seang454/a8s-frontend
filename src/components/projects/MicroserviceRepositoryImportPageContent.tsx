@@ -64,7 +64,7 @@ import { LocalImportPage } from "./microservice-repository-selection/LocalImport
 import { ServiceCard } from "./microservice-repository-selection/ServiceCard";
 
 const inputClassName =
-  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
+  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[16px] text-(--dashboard-text) outline-none";
 
 function validateProjectName(value: string): string | null {
   const trimmed = value.trim();
@@ -546,7 +546,7 @@ export function MicroserviceRepositoryImportPageContent() {
     return (
       <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
         <div className="grid gap-3 text-center">
-          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+          <span className="text-base font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
             Preparing Import
           </span>
           <span className="text-[16px] text-(--dashboard-muted)">
@@ -813,13 +813,13 @@ export function MicroserviceRepositoryImportPageContent() {
               Import Repository Scan
             </h1>
 
-            <span className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
+            <span className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
               <Sparkles size={14} />
               Step 3 of 4
             </span>
           </div>
 
-          <p className="max-w-3xl text-[15px] leading-7 text-(--dashboard-muted)">
+          <p className="max-w-3xl text-[16px] leading-7 text-(--dashboard-muted)">
             {resolvedImportMode === "mono-repo"
               ? "This workspace starts from one repository and detects multiple service candidates inside it before the canvas."
               : "This workspace starts from several repositories. We scan them one by one, then merge the detected services into one deployment canvas."}
@@ -829,13 +829,13 @@ export function MicroserviceRepositoryImportPageContent() {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/project/new/setup?architecture=microservice"
-            className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-4 text-[15px] font-bold text-(--dashboard-text)"
+            className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-4 text-[16px] font-bold text-(--dashboard-text)"
           >
             Change Repositories
           </Link>
           <Link
             href="/project/new/canvas"
-            className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-4 text-[15px] font-bold text-(--dashboard-text)"
+            className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-4 text-[16px] font-bold text-(--dashboard-text)"
           >
             <Workflow size={16} />
             Open Canvas
@@ -846,13 +846,13 @@ export function MicroserviceRepositoryImportPageContent() {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
         <section className="grid gap-5 rounded-4xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_20px_36px_var(--dashboard-shadow)] lg:sticky lg:top-6">
           <div className="grid gap-2">
-            <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+            <span className="text-base font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
               Selected Sources
             </span>
             <h2 className="text-[24px] font-extrabold tracking-[-0.03em] text-(--dashboard-text)">
               Prepare the workspace scan
             </h2>
-            <p className="text-[14px] leading-6 text-(--dashboard-muted)">
+            <p className="text-[16px] leading-6 text-(--dashboard-muted)">
               {resolvedImportMode === "mono-repo"
                 ? "The repository is already chosen. This step now focuses only on scan controls and the detected output."
                 : "Your repository set is already chosen. This step now focuses on scanning all selected repos and reviewing the combined result."}
@@ -861,7 +861,7 @@ export function MicroserviceRepositoryImportPageContent() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4">
             <div className="grid gap-1">
-              <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
+              <span className="text-base font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
                 Workspace mode
               </span>
               <span className="text-[16px] font-bold text-(--dashboard-text)">
@@ -871,7 +871,7 @@ export function MicroserviceRepositoryImportPageContent() {
               </span>
             </div>
 
-            <span className="inline-flex min-h-7 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-semibold text-(--dashboard-accent)">
+            <span className="inline-flex min-h-7 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)">
               {resolvedImportMode === "mono-repo" ? (
                 <FolderGit2 size={12} />
               ) : (
@@ -900,18 +900,18 @@ export function MicroserviceRepositoryImportPageContent() {
                       href={repository.htmlUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[12px] text-(--dashboard-muted)"
+                      className="text-base text-(--dashboard-muted)"
                     >
                       Open repository
                     </a>
                   </div>
-                  <span className="inline-flex min-h-7 items-center justify-center gap-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 text-[12px] font-semibold text-(--dashboard-text)">
+                  <span className="inline-flex min-h-7 items-center justify-center gap-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 text-base font-semibold text-(--dashboard-text)">
                     <GitBranch size={12} />
                     {repository.defaultBranch}
                   </span>
                 </div>
 
-                <span className="text-[12px] text-(--dashboard-muted)">
+                <span className="text-base text-(--dashboard-muted)">
                   {repository.privateRepo
                     ? "Private repository"
                     : "Public repository"}
@@ -937,7 +937,7 @@ export function MicroserviceRepositoryImportPageContent() {
               placeholder="flower-shop-workspace"
               className={`${inputClassName} ${projectNameError ? "border-[#ff8a7a]" : ""}`}
             />
-            <span className="flex items-center justify-between text-[12px]">
+            <span className="flex items-center justify-between text-base">
               <span
                 className={
                   projectNameError
@@ -965,7 +965,7 @@ export function MicroserviceRepositoryImportPageContent() {
               type="button"
               disabled={isBusy || !resolvedUserId}
               onClick={handleScan}
-              className={`inline-flex min-h-11.5 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold ${
+              className={`inline-flex min-h-11.5 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold ${
                 isBusy || !resolvedUserId
                   ? "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"
                   : "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
@@ -985,7 +985,7 @@ export function MicroserviceRepositoryImportPageContent() {
               type="button"
               disabled={!canContinue}
               onClick={() => router.push("/project/new/canvas")}
-              className={`inline-flex min-h-11.5 flex-1 items-center justify-center gap-2 rounded-2xl border px-4 text-[15px] font-bold ${
+              className={`inline-flex min-h-11.5 flex-1 items-center justify-center gap-2 rounded-2xl border px-4 text-[16px] font-bold ${
                 canContinue
                   ? "border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] text-(--dashboard-text)"
                   : "cursor-not-allowed border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted)"
@@ -1002,7 +1002,7 @@ export function MicroserviceRepositoryImportPageContent() {
         <section className="grid gap-4 overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
           <div className="grid gap-3">
             <div className="grid max-w-4xl gap-2">
-              <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+              <span className="text-base font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
                 Detection Preview
               </span>
               <h2 className="max-w-3xl text-[clamp(24px,2.6vw,32px)] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
@@ -1010,7 +1010,7 @@ export function MicroserviceRepositoryImportPageContent() {
                   ? "Services ready for mapping"
                   : "Run the scan to generate component candidates"}
               </h2>
-              <p className="max-w-3xl text-[15px] leading-6 text-(--dashboard-muted)">
+              <p className="max-w-3xl text-[16px] leading-6 text-(--dashboard-muted)">
                 {resolvedImportMode === "mono-repo"
                   ? "The scan will verify what the backend detected inside the selected repo before you shape the service graph on the canvas."
                   : "The scan will merge all detected services from the selected repositories before you shape the shared service graph on the canvas."}
@@ -1018,17 +1018,17 @@ export function MicroserviceRepositoryImportPageContent() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-muted-strong)">
                 {previewServices.length} detected
               </span>
-              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-muted-strong)">
                 {resolvedSelectedRepositories.length} repo
                 {resolvedSelectedRepositories.length === 1 ? "" : "s"}
               </span>
               {Object.entries(serviceBreakdown).map(([label, count]) => (
                 <span
                   key={label}
-                  className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-semibold text-(--dashboard-accent)"
+                  className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)"
                 >
                   {label}: {count}
                 </span>
@@ -1061,7 +1061,7 @@ export function MicroserviceRepositoryImportPageContent() {
             </div>
 
             <div className="grid h-fit gap-4 rounded-3xl border border-[color-mix(in_srgb,var(--dashboard-accent)_20%,var(--dashboard-border)_80%)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-accent-soft)_68%,var(--dashboard-panel)_32%)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] p-5 xl:sticky xl:top-6">
-              <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-muted)">
+              <span className="text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-muted)">
                 Ready Check
               </span>
 
@@ -1084,7 +1084,7 @@ export function MicroserviceRepositoryImportPageContent() {
                     key={label}
                     className="flex items-center justify-between gap-3"
                   >
-                    <span className="text-[14px] font-medium text-(--dashboard-muted-strong)">
+                    <span className="text-[16px] font-medium text-(--dashboard-muted-strong)">
                       {label}
                     </span>
                     <CheckCircle2 size={16} color={readinessTone(ready)} />
@@ -1096,7 +1096,7 @@ export function MicroserviceRepositoryImportPageContent() {
                 type="button"
                 disabled={!canContinue}
                 onClick={() => router.push("/project/new/canvas")}
-                className={`inline-flex min-h-11.5 w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold ${
+                className={`inline-flex min-h-11.5 w-full items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold ${
                   canContinue
                     ? "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
                     : "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"

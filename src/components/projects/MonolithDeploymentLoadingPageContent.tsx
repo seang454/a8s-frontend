@@ -1132,9 +1132,9 @@ export function MonolithDeploymentLoadingPageContent({
               <div
                 className="grid h-full place-items-center opacity-60"
                 style={{
-                  background: "linear-gradient(180deg, #090909 0%, #060606 100%)",
+                  background: "#1F2937",
                   color: "var(--dashboard-text)",
-                  fontSize: 13,
+                  fontSize: 16,
                 }}
               >
                 Waiting for Jenkins log output...

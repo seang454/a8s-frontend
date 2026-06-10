@@ -22,11 +22,10 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
 
   const isPricingTestMode =
     Boolean(pricingData?.testMode) && Number(pricingData?.testPrice) > 0;
-  const estimatedMonthlyCost = isPricingTestMode
-    ? Number(pricingData?.testPrice || 0.01)
-    : (pricingData?.premiumBase || 29) +
-      Math.max(0, customStorage - normalizedMinimumStorage) *
-        (pricingData?.premiumExtraStoragePerGb || 0.5);
+  const estimatedMonthlyCost = 
+    (pricingData?.premiumBase || 29) +
+    Math.max(0, customStorage - normalizedMinimumStorage) *
+      (pricingData?.premiumExtraStoragePerGb || 0.5);
 
 
   if (!isOpen) return null;
@@ -63,7 +62,7 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
         </div>
 
         <div className="p-6">
-          <p className="text-sm text-muted mb-6">
+          <p className="text-base text-muted mb-6">
             {isPricingTestMode
               ? `Test mode is active. Premium checkout will use the demo price.`
               : `Premium includes ${normalizedMinimumStorage}GB storage. Extra storage is billed at $${(pricingData?.premiumExtraStoragePerGb || 0.5).toFixed(2)}/GB per month.`}
@@ -77,11 +76,11 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
             }}
           >
             <div className="flex justify-between items-end mb-4">
-              <label className="text-sm font-semibold text-content">
+              <label className="text-base font-semibold text-content">
                 Requested Storage
               </label>
               <div className="text-2xl font-bold text-primary">
-                {customStorage} <span className="text-sm font-normal text-muted">GB</span>
+                {customStorage} <span className="text-base font-normal text-muted">GB</span>
               </div>
             </div>
             
@@ -95,7 +94,7 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
               className="w-full cursor-pointer"
               style={{ accentColor: brandColors.primary }}
             />
-            <div className="flex justify-between mt-2 text-xs text-muted">
+            <div className="flex justify-between mt-2 text-base text-muted">
               <span>{normalizedMinimumStorage} GB</span>
               <span>500 GB</span>
             </div>
@@ -108,7 +107,7 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
               borderColor: withBrandOpacity("primary", 0.2),
             }}
           >
-            <span className="text-sm font-medium text-content">Estimated Monthly Cost</span>
+            <span className="text-base font-medium text-content">Estimated Monthly Cost</span>
             <span className="text-xl font-bold text-primary">
               ${estimatedMonthlyCost.toFixed(2)}
             </span>
@@ -136,7 +135,7 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
                 onClose();
               }}
               className="flex-1 py-2.5 rounded-full font-semibold text-white transition-all hover:scale-105 active:scale-95 shadow-[0_4px_14px_0_rgba(var(--primary-rgb),0.32)]"
-              style={{ background: brandColors.primary }}
+              style={{ background: "linear-gradient(90deg, #ff6a18, #ff2055)" }}
             >
               Confirm & Continue
             </button>

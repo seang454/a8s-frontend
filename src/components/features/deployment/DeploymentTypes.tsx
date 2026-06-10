@@ -222,7 +222,7 @@ export function DeploymentTypes({
                       className="type-caption uppercase weight-black"
                       style={{
                         color: item.accent,
-                        fontSize: 11,
+                        fontSize: 16,
                         letterSpacing: "0.08em",
                       }}
                     >
@@ -368,7 +368,7 @@ export function DeploymentTypes({
                       className="type-caption uppercase font-bold mb-3 block"
                       style={{
                         color: withThemeOpacity("text", 0.42),
-                        fontSize: 10,
+                        fontSize: 16,
                         letterSpacing: "0.06em",
                       }}
                     >
@@ -400,7 +400,7 @@ export function DeploymentTypes({
                           ) : (
                             <span
                               style={{
-                                fontSize: 10,
+                                fontSize: 16,
                                 fontWeight: 800,
                                 color: item.accent,
                               }}

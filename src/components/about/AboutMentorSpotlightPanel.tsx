@@ -175,7 +175,7 @@ export function AboutMentorSpotlightPanel({
                   borderRadius: "var(--radius-pill)",
                   border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
                   background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.12)} 0%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
-                  fontSize: 11,
+                  fontSize: 16,
                   letterSpacing: "0.1em",
                 }}
               >

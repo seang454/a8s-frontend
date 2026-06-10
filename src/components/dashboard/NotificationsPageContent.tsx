@@ -24,8 +24,8 @@ export function NotificationsPageContent() {
   return (
     <section className="grid gap-5 w-full">
       <WorkspacePageHeader
-        title="Notification Center"
-        description="Choose what should interrupt you, and review recent platform events in one place."
+        title="Activity feed"
+        description="Monitor automated system events, build logs, and project health alerts."
       />
 
       <div

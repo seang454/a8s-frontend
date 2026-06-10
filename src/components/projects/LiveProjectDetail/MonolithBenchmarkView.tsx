@@ -170,25 +170,25 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
             </div>
             <div>
               <h3 className="text-lg font-bold m-0">Apache Benchmark (`ab`) Testing Kit</h3>
-              <p className="text-xs text-muted-foreground m-0">Stress-test your live monolithic deployment with real-time latency percentiles</p>
+              <p className="text-base text-muted-foreground m-0">Stress-test your live monolithic deployment with real-time latency percentiles</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => applyPreset(10, 100, "Gentle Smoke Test")}
-              className="px-3 py-1.5 rounded-lg border border-(--dashboard-border) text-xs font-medium hover:bg-panel transition-all"
+              className="px-3 py-1.5 rounded-lg border border-(--dashboard-border) text-base font-medium hover:bg-panel transition-all"
             >
               Smoke Test (10c/100n)
             </button>
             <button
               onClick={() => applyPreset(50, 1000, "Standard Load")}
-              className="px-3 py-1.5 rounded-lg border border-(--dashboard-border) text-xs font-medium hover:bg-panel transition-all"
+              className="px-3 py-1.5 rounded-lg border border-(--dashboard-border) text-base font-medium hover:bg-panel transition-all"
             >
               Standard Load (50c/1kn)
             </button>
             <button
               onClick={() => applyPreset(100, 5000, "Heavy Storm")}
-              className="px-3 py-1.5 rounded-lg border border-red-500/30 text-xs font-medium text-red-500 hover:bg-red-500/10 transition-all"
+              className="px-3 py-1.5 rounded-lg border border-red-500/30 text-base font-medium text-red-500 hover:bg-red-500/10 transition-all"
             >
               Heavy Storm (100c/5kn)
             </button>
@@ -199,7 +199,7 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
           {/* Sliders */}
           <div className="grid gap-4 content-start">
             <div className="grid gap-1.5">
-              <div className="flex justify-between text-sm font-semibold">
+              <div className="flex justify-between text-base font-semibold">
                 <span>Concurrency Level (-c)</span>
                 <span className="text-primary">{concurrency} concurrent users</span>
               </div>
@@ -216,11 +216,11 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                 className="w-full accent-primary cursor-pointer" 
                 disabled={running}
               />
-              <span className="text-[11px] text-muted-foreground">Number of multiple requests to perform at a time</span>
+              <span className="text-base text-muted-foreground">Number of multiple requests to perform at a time</span>
             </div>
 
             <div className="grid gap-1.5 mt-2">
-              <div className="flex justify-between text-sm font-semibold">
+              <div className="flex justify-between text-base font-semibold">
                 <span>Total Requests (-n)</span>
                 <span className="text-primary">{totalRequests} requests</span>
               </div>
@@ -234,32 +234,32 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                 className="w-full accent-primary cursor-pointer" 
                 disabled={running}
               />
-              <span className="text-[11px] text-muted-foreground">Total number of requests to perform for the benchmarking session</span>
+              <span className="text-base text-muted-foreground">Total number of requests to perform for the benchmarking session</span>
             </div>
           </div>
 
           {/* Inputs & Headers */}
           <div className="grid gap-4 content-start">
             <div className="grid gap-1.5">
-              <label className="text-sm font-semibold">Target Path</label>
+              <label className="text-base font-semibold">Target Path</label>
               <input 
                 type="text" 
                 value={targetPath} 
                 onChange={(e) => setTargetPath(e.target.value)}
                 placeholder="/api/v1/health" 
-                className="px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel text-sm focus:outline-none focus:border-primary"
+                className="px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel text-base focus:outline-none focus:border-primary"
                 disabled={running}
               />
-              <span className="text-[11px] text-muted-foreground">Appended to your live project deployment domain</span>
+              <span className="text-base text-muted-foreground">Appended to your live project deployment domain</span>
             </div>
 
             <div className="grid gap-2 mt-1">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-semibold">Custom Headers (-H)</label>
+                <label className="text-base font-semibold">Custom Headers (-H)</label>
                 <button 
                   onClick={addHeader} 
                   disabled={running}
-                  className="flex items-center gap-1 text-xs text-primary font-medium hover:underline"
+                  className="flex items-center gap-1 text-base text-primary font-medium hover:underline"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Header
                 </button>
@@ -272,7 +272,7 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                       placeholder="Header Name (e.g. Authorization)" 
                       value={h.key} 
                       onChange={(e) => updateHeader(i, e.target.value, h.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-(--dashboard-border) bg-panel text-xs"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-(--dashboard-border) bg-panel text-base"
                       disabled={running}
                     />
                     <input 
@@ -280,7 +280,7 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                       placeholder="Value (e.g. Bearer token)" 
                       value={h.value} 
                       onChange={(e) => updateHeader(i, h.key, e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-(--dashboard-border) bg-panel text-xs"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-(--dashboard-border) bg-panel text-base"
                       disabled={running}
                     />
                     <button 
@@ -340,9 +340,9 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
+          <table className="w-full text-left border-collapse text-base">
             <thead>
-              <tr className="border-b border-(--dashboard-border-soft) text-xs text-muted-foreground uppercase bg-panel/50">
+              <tr className="border-b border-(--dashboard-border-soft) text-base text-muted-foreground uppercase bg-panel/50">
                 <th className="py-3 px-5 font-semibold">Run ID / Date</th>
                 <th className="py-3 px-5 font-semibold">Target URL</th>
                 <th className="py-3 px-5 font-semibold">Config</th>
@@ -354,11 +354,11 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
             <tbody className="divide-y divide-(--dashboard-border-soft)">
               {loadingRuns && runs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-muted-foreground text-xs">Loading historical runs...</td>
+                  <td colSpan={6} className="py-8 text-center text-muted-foreground text-base">Loading historical runs...</td>
                 </tr>
               ) : runs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-muted-foreground text-xs">No benchmark stress tests executed yet.</td>
+                  <td colSpan={6} className="py-8 text-center text-muted-foreground text-base">No benchmark stress tests executed yet.</td>
                 </tr>
               ) : (
                 runs.map((r) => (
@@ -366,23 +366,23 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                     key={r.id} 
                     className="hover:bg-panel/50 transition-colors"
                   >
-                    <td className="py-3.5 px-5 font-mono text-xs">
+                    <td className="py-3.5 px-5 font-mono text-base">
                       <div className="font-bold text-foreground">{r.id.split("-")[0]}</div>
-                      <div className="text-[10px] text-muted-foreground mt-0.5">{new Date(r.createdAt).toLocaleString()}</div>
+                      <div className="text-base text-muted-foreground mt-0.5">{new Date(r.createdAt).toLocaleString()}</div>
                     </td>
-                    <td className="py-3.5 px-5 text-xs font-mono max-w-[200px] truncate" title={r.targetUrl}>
+                    <td className="py-3.5 px-5 text-base font-mono max-w-[200px] truncate" title={r.targetUrl}>
                       {r.targetUrl}
                     </td>
-                    <td className="py-3.5 px-5 text-xs">
+                    <td className="py-3.5 px-5 text-base">
                       <span className="font-semibold">{r.concurrency}c</span> / <span className="font-semibold">{r.totalRequests}n</span>
                     </td>
-                    <td className="py-3.5 px-5 text-xs font-semibold">
+                    <td className="py-3.5 px-5 text-base font-semibold">
                       {r.requestsPerSecond ? `${r.requestsPerSecond.toFixed(1)} rps` : "N/A"}
                     </td>
                     <td className="py-3.5 px-5">
-                      {r.status === "COMPLETED" && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">COMPLETED</span>}
-                      {r.status === "FAILED" && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/10 text-red-500 border border-red-500/20">FAILED</span>}
-                      {(r.status === "RUNNING" || r.status === "QUEUED") && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 animate-pulse">{r.status}</span>}
+                      {r.status === "COMPLETED" && <span className="px-2 py-0.5 rounded-full text-base font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">COMPLETED</span>}
+                      {r.status === "FAILED" && <span className="px-2 py-0.5 rounded-full text-base font-bold bg-red-500/10 text-red-500 border border-red-500/20">FAILED</span>}
+                      {(r.status === "RUNNING" || r.status === "QUEUED") && <span className="px-2 py-0.5 rounded-full text-base font-bold bg-yellow-500/10 text-yellow-500 border border-yellow-500/20 animate-pulse">{r.status}</span>}
                     </td>
                     <td className="py-3.5 px-5 text-right">
                       <div
@@ -413,7 +413,7 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                                 router.push(`/project/${projectId}/benchmark/${r.id}`);
                                 setOpenActionRunId(null);
                               }}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-panel transition-colors"
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-base font-medium hover:bg-panel transition-colors"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               View
@@ -426,7 +426,7 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                                   toast.success("Benchmark report downloaded.");
                                 });
                               }}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-panel transition-colors"
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-base font-medium hover:bg-panel transition-colors"
                             >
                               <Download className="w-3.5 h-3.5" />
                               Download PDF
@@ -447,7 +447,7 @@ export function MonolithBenchmarkView({ projectId }: { projectId: string }) {
                                     toast.error(message);
                                   });
                               }}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-red-500 hover:bg-red-500/10 transition-colors"
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-base font-medium text-red-500 hover:bg-red-500/10 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Delete

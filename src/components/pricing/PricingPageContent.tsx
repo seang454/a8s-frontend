@@ -87,7 +87,7 @@ const allFeatures: PlatformFeature[] = [
 ];
 
 const proStorageGi = 50;
-const fallbackPremiumIncludedStorageGi = 100;
+const fallbackPremiumIncludedStorageGi = 60;
 
 function normalizePlanName(planName: string | null | undefined): PlanTier | null {
   const normalized = planName?.trim().toUpperCase();
@@ -192,7 +192,7 @@ const pricingPlans: PricingPlan[] = [
   {
     key: "plus",
     name: "Plus",
-    eyebrow: "For production basics",
+    eyebrow: "Production ready",
     price: "$21",
     suffix: "/mo",
     resources: "6 CPU, 6 RAM, 30GB storage",
@@ -319,36 +319,10 @@ function PlanCard({
   const isPopular = Boolean(plan.badge);
 
   return (
-    <article
-      className="pricing-rise relative flex h-full flex-col overflow-hidden rounded-2xl p-6 sm:p-7"
-      style={{
-        animationDelay: `${0.08 + index * 0.07}s`,
-        background: isPopular
-          ? `linear-gradient(155deg, ${withBrandOpacity("primary", 0.18)} 0%, ${withThemeOpacity("surfaceStrong", 0.98)} 36%, ${withThemeOpacity("surface", 0.93)} 100%)`
-          : createGlassSurface({
-              angle: 155,
-              strongOpacity: 0.95,
-              surfaceOpacity: 0.88,
-              accentOpacity: 0.045,
-            }),
-        border: `1px solid ${isPopular ? withBrandOpacity("primary", 0.7) : themeColors.borderStrong}`,
-        boxShadow: isPopular
-          ? `0 24px 60px ${withBrandOpacity("primary", 0.12)}, ${createGlassShadow(0.13)}`
-          : createGlassShadow(0.08),
-      }}
-    >
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{
-          background: isPopular
-            ? brandGradients.horizontal
-            : `linear-gradient(90deg, transparent, ${withBrandOpacity("primary", 0.3)}, transparent)`,
-        }}
-      />
-
+    <div className="pricing-rise relative h-full" style={{ animationDelay: `${0.08 + index * 0.07}s` }}>
       {plan.badge ? (
         <span
-          className="absolute right-5 top-5 rounded-full px-3 py-1 text-xs font-bold uppercase text-white"
+          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full px-3 py-1 text-base font-bold uppercase text-white"
           style={{
             background: brandGradients.horizontal,
             boxShadow: `0 10px 24px ${withBrandOpacity("primary", 0.22)}`,
@@ -358,14 +332,40 @@ function PlanCard({
         </span>
       ) : null}
 
+      <article
+        className="relative flex h-full flex-col overflow-hidden rounded-2xl p-6 sm:p-7"
+        style={{
+          background: isPopular
+            ? `linear-gradient(155deg, ${withBrandOpacity("primary", 0.18)} 0%, ${withThemeOpacity("surfaceStrong", 0.98)} 36%, ${withThemeOpacity("surface", 0.93)} 100%)`
+            : createGlassSurface({
+                angle: 155,
+                strongOpacity: 0.95,
+                surfaceOpacity: 0.88,
+                accentOpacity: 0.045,
+              }),
+          border: `1px solid ${isPopular ? withBrandOpacity("primary", 0.7) : themeColors.borderStrong}`,
+          boxShadow: isPopular
+            ? `0 24px 60px ${withBrandOpacity("primary", 0.12)}, ${createGlassShadow(0.13)}`
+            : createGlassShadow(0.08),
+        }}
+      >
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-px"
+          style={{
+            background: isPopular
+              ? brandGradients.horizontal
+              : `linear-gradient(90deg, transparent, ${withBrandOpacity("primary", 0.3)}, transparent)`,
+          }}
+        />
+
       <div className="flex min-h-[172px] flex-col">
-        <p className="mb-3 min-h-10 text-sm font-semibold uppercase tracking-[0.12em] text-primary">
+        <p className="mb-3 min-h-10 text-base font-semibold uppercase tracking-[0.12em] text-primary">
           {plan.eyebrow}
         </p>
         <h2 className="mb-3 text-3xl font-black tracking-tight text-content">
           {plan.name}
         </h2>
-        <p className="mt-auto min-h-12 text-sm leading-6 text-muted">
+        <p className="mt-auto min-h-12 text-base leading-6 text-muted">
           {plan.resources}
         </p>
       </div>
@@ -378,7 +378,7 @@ function PlanCard({
                 Usage
               </span>
             </div>
-            <p className="mt-2 text-sm font-semibold text-muted">Custom storage pricing</p>
+            <p className="mt-2 text-base font-semibold text-muted">Custom storage pricing</p>
           </div>
         ) : (
           <div className="flex min-h-[82px] items-end gap-1.5">
@@ -390,16 +390,16 @@ function PlanCard({
         )}
       </div>
 
-      <p className="mt-5 min-h-[120px] text-sm leading-6 text-muted">
+      <p className="mt-5 min-h-[120px] text-base leading-6 text-muted">
         {plan.description}
       </p>
 
       <button
         type="button"
         onClick={() => onSelect(plan)}
-        className="mt-2 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-white no-underline transition duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        className="mt-2 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-base font-bold text-white no-underline transition duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         style={{
-          background: isPopular ? brandGradients.horizontal : brandColors.primary,
+          background: brandGradients.horizontal,
           boxShadow: `0 16px 30px ${withBrandOpacity("primary", 0.18)}`,
         }}
       >
@@ -409,12 +409,12 @@ function PlanCard({
 
       <div className="mt-8 grid gap-5">
         <div>
-          <h3 className="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-content">
+          <h3 className="mb-3 text-base font-bold uppercase tracking-[0.12em] text-content">
             Included
           </h3>
           <ul className="grid gap-3">
             {plan.included.map((item) => (
-              <li key={item} className="flex items-start gap-3 text-sm leading-6 text-muted">
+              <li key={item} className="flex items-start gap-3 text-base leading-6 text-muted">
                 <Check className="mt-1 h-4 w-4 shrink-0 text-green-400" />
                 <span>{item}</span>
               </li>
@@ -424,12 +424,12 @@ function PlanCard({
 
         {plan.notIncluded.length > 0 ? (
           <div>
-            <h3 className="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-content">
+            <h3 className="mb-3 text-base font-bold uppercase tracking-[0.12em] text-content">
               Not included
             </h3>
             <ul className="grid gap-3">
               {plan.notIncluded.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm leading-6 text-muted">
+                <li key={item} className="flex items-start gap-3 text-base leading-6 text-muted">
                   <X className="mt-1 h-4 w-4 shrink-0 opacity-55" />
                   <span>{item}</span>
                 </li>
@@ -439,20 +439,18 @@ function PlanCard({
         ) : null}
       </div>
     </article>
+    </div>
   );
 }
 
 function ComparisonMark({ enabled }: { enabled: boolean }) {
   return (
     <span
-      className="inline-flex h-8 w-8 items-center justify-center rounded-full"
-      style={{
-        background: enabled
-          ? withBrandOpacity("primary", 0.12)
-          : withThemeOpacity("text", 0.045),
-        color: enabled ? brandColors.primary : themeColors.textMuted,
-        border: `1px solid ${enabled ? withBrandOpacity("primary", 0.22) : themeColors.border}`,
-      }}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-full border ${
+        enabled
+          ? "bg-green-500/10 border-green-500/20 text-green-500"
+          : "bg-red-500/10 border-red-500/20 text-red-500"
+      }`}
     >
       {enabled ? <Check size={16} /> : <X size={15} />}
     </span>
@@ -569,26 +567,18 @@ export function PricingPageContent() {
     let priceStr = "0";
 
     if (planName === "Plus") {
-      priceStr = pricingData?.testMode
-        ? pricingData.testPrice.toString()
-        : (pricingData?.plusPlan ? pricingData.plusPlan.toString() : "21");
+      priceStr = pricingData?.plusPlan ? pricingData.plusPlan.toString() : "21";
     }
 
     if (planName === "Pro") {
-      priceStr = pricingData?.testMode
-        ? pricingData.testPrice.toString()
-        : (pricingData?.proPlan ? pricingData.proPlan.toString() : "29");
+      priceStr = pricingData?.proPlan ? pricingData.proPlan.toString() : "29";
     }
 
     if (planName === "Premium") {
-      if (pricingData?.testMode) {
-        priceStr = pricingData.testPrice.toString();
-      } else {
-        const base = pricingData?.premiumBase || 29;
-        const extraPerGb = pricingData?.premiumExtraStoragePerGb || 0.5;
-        const extraStorage = Math.max(0, parseInt(storage, 10) - premiumIncludedStorageGi);
-        priceStr = (base + extraStorage * extraPerGb).toFixed(0);
-      }
+      const base = pricingData?.premiumBase || 29;
+      const extraPerGb = pricingData?.premiumExtraStoragePerGb || 0.5;
+      const extraStorage = Math.max(0, parseInt(storage, 10) - premiumIncludedStorageGi);
+      priceStr = (base + extraStorage * extraPerGb).toFixed(0);
     }
 
     const nextPlan = normalizePlanName(planName);
@@ -781,7 +771,7 @@ export function PricingPageContent() {
 
       <section className="mx-auto max-w-7xl">
         <div className="pricing-rise mx-auto max-w-3xl text-center">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold text-primary"
+          <p className="mb-4 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-base font-bold text-primary"
             style={{
               borderColor: withBrandOpacity("primary", 0.22),
               background: withBrandOpacity("primary", 0.08),
@@ -823,7 +813,7 @@ export function PricingPageContent() {
               <h2 className="m-0 text-xl font-black tracking-tight text-content">
                 {educationPlan.name}
               </h2>
-              <span className="rounded-full border px-3 py-1 text-xs font-bold uppercase text-primary"
+              <span className="rounded-full border px-3 py-1 text-base font-bold uppercase text-primary"
                 style={{
                   borderColor: withBrandOpacity("primary", 0.24),
                   background: withBrandOpacity("primary", 0.08),
@@ -832,7 +822,7 @@ export function PricingPageContent() {
                 {educationPlan.price}{educationPlan.suffix}
               </span>
             </div>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
+            <p className="mt-2 max-w-3xl text-base leading-6 text-muted">
               Free for verified students. Includes monolithic deployments, basic single databases,
               and automated backups. Database clusters stay locked for this tier.
             </p>
@@ -840,9 +830,9 @@ export function PricingPageContent() {
           <button
             type="button"
             onClick={handleEducationSelect}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-white no-underline transition duration-300 hover:-translate-y-0.5"
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-base font-bold text-white no-underline transition duration-300 hover:-translate-y-0.5"
             style={{
-              background: brandColors.primary,
+              background: brandGradients.horizontal,
               boxShadow: `0 14px 28px ${withBrandOpacity("primary", 0.16)}`,
             }}
           >
@@ -854,16 +844,11 @@ export function PricingPageContent() {
         <div className="mt-8 grid gap-6 lg:grid-cols-2 xl:grid-cols-4 xl:gap-7">
           {mainPricingPlans.map((plan, index) => {
             const displayPlan = { ...plan };
-            if (pricingData?.testMode && (plan.key === "plus" || plan.key === "pro" || plan.key === "premium")) {
-              displayPlan.price = `$${pricingData.testPrice}`;
-              displayPlan.suffix = " (Test)";
-            } else {
-              if (plan.key === "plus" && pricingData?.plusPlan) {
-                displayPlan.price = `$${pricingData.plusPlan}`;
-              }
-              if (plan.key === "pro" && pricingData?.proPlan) {
-                displayPlan.price = `$${pricingData.proPlan}`;
-              }
+            if (plan.key === "plus" && pricingData?.plusPlan) {
+              displayPlan.price = `$${pricingData.plusPlan}`;
+            }
+            if (plan.key === "pro" && pricingData?.proPlan) {
+              displayPlan.price = `$${pricingData.proPlan}`;
             }
 
             return (
@@ -892,7 +877,7 @@ export function PricingPageContent() {
         >
           <div className="relative grid gap-6 md:grid-cols-[0.9fr_1.1fr] md:items-center">
             <div>
-              <p className="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-primary">
+              <p className="mb-3 text-base font-bold uppercase tracking-[0.12em] text-primary">
                 Included platform value
               </p>
               <h2 className="text-3xl font-black tracking-tight text-content sm:text-4xl">
@@ -912,8 +897,8 @@ export function PricingPageContent() {
                     <Icon size={20} />
                   </span>
                   <span>
-                    <span className="block text-sm font-bold text-content">{title}</span>
-                    <span className="mt-1 block text-sm leading-6 text-muted">{description}</span>
+                    <span className="block text-base font-bold text-content">{title}</span>
+                    <span className="mt-1 block text-base leading-6 text-muted">{description}</span>
                   </span>
                 </div>
               ))}
@@ -927,7 +912,7 @@ export function PricingPageContent() {
           style={{ animationDelay: "0.52s" }}
         >
           <div>
-            <p className="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-primary">
+            <p className="mb-3 text-base font-bold uppercase tracking-[0.12em] text-primary">
               Detailed comparison
             </p>
             <h2 className="text-3xl font-black tracking-tight text-content sm:text-4xl">
@@ -936,7 +921,7 @@ export function PricingPageContent() {
           </div>
           <Link
             href="/contact"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-5 text-sm font-bold text-content no-underline transition duration-300 hover:-translate-y-0.5"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-5 text-base font-bold text-content no-underline transition duration-300 hover:-translate-y-0.5"
             style={{
               borderColor: withBrandOpacity("primary", 0.26),
               background: withBrandOpacity("primary", 0.08),
@@ -965,11 +950,11 @@ export function PricingPageContent() {
             <table className="w-full min-w-[880px] border-collapse text-left">
               <thead>
                 <tr style={{ borderBottom: `1px solid ${themeColors.borderStrong}` }}>
-                  <th className="px-5 py-5 text-sm font-bold uppercase tracking-[0.12em] text-muted">
+                  <th className="px-5 py-5 text-base font-bold uppercase tracking-[0.12em] text-muted">
                     Feature
                   </th>
                   {pricingPlans.map((plan) => (
-                    <th key={plan.key} className="px-5 py-5 text-center text-sm font-black text-content">
+                    <th key={plan.key} className="px-5 py-5 text-center text-base font-black text-content">
                       {plan.name}
                     </th>
                   ))}
@@ -978,7 +963,7 @@ export function PricingPageContent() {
               <tbody>
                 {comparisonRows.map((row) => (
                   <tr key={row.label} style={{ borderBottom: `1px solid ${themeColors.border}` }}>
-                    <td className="px-5 py-4 text-sm font-semibold text-content">{row.label}</td>
+                    <td className="px-5 py-4 text-base font-semibold text-content">{row.label}</td>
                     {pricingPlans.map((plan) => (
                       <td key={plan.key} className="px-5 py-4 text-center">
                         <ComparisonMark enabled={row[plan.key]} />
@@ -1013,13 +998,13 @@ export function PricingPageContent() {
               <HardDrive size={22} />
             </span>
             <div>
-              <p className="mb-2 text-sm font-bold uppercase tracking-[0.12em] text-primary">
+              <p className="mb-2 text-base font-bold uppercase tracking-[0.12em] text-primary">
                 Premium custom capacity
               </p>
               <h2 className="text-2xl font-black tracking-tight text-content sm:text-3xl">
                 Need more storage or an account-guided rollout?
               </h2>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-muted sm:text-base">
+              <p className="mt-3 max-w-3xl text-base leading-7 text-muted sm:text-base">
                 Premium keeps the base workspace simple, then calculates custom storage needs
                 before payment so the total is clear before the team upgrades.
               </p>
@@ -1028,7 +1013,7 @@ export function PricingPageContent() {
           <button
             type="button"
             onClick={() => handleSelectPlan(pricingPlans.find((plan) => plan.key === "premium") as PricingPlan)}
-            className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold text-white no-underline transition duration-300 hover:-translate-y-0.5"
+            className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-white no-underline transition duration-300 hover:-translate-y-0.5"
             style={{
               background: brandGradients.horizontal,
               boxShadow: `0 18px 34px ${withBrandOpacity("primary", 0.2)}`,
@@ -1055,11 +1040,11 @@ export function PricingPageContent() {
                 borderColor: themeColors.border,
               }}
             >
-              <div className="mb-3 flex items-center gap-2 text-sm font-bold text-content">
+              <div className="mb-3 flex items-center gap-2 text-base font-bold text-content">
                 <GraduationCap className="h-4 w-4 text-primary" />
                 {title}
               </div>
-              <p className="m-0 text-sm leading-6 text-muted">{body}</p>
+              <p className="m-0 text-base leading-6 text-muted">{body}</p>
             </div>
           ))}
         </div>
@@ -1107,7 +1092,7 @@ export function PricingPageContent() {
                   <>
                     <div className="mb-6 pr-8">
                       <h2 className="text-xl font-bold text-content">Confirm plan changes</h2>
-                      <p className="mt-1 text-sm text-muted">
+                      <p className="mt-1 text-base text-muted">
                         Review the workspace resources before payment.
                       </p>
                     </div>
@@ -1118,7 +1103,7 @@ export function PricingPageContent() {
                           <div className="font-semibold text-content">
                             {pendingPlanData.name} subscription
                           </div>
-                          <div className="text-sm text-muted">Billed monthly, starting today</div>
+                          <div className="text-base text-muted">Billed monthly, starting today</div>
                         </div>
                         <div className="font-semibold text-content">
                           ${parseFloat(pendingPlanData.price || "0").toFixed(2)}
@@ -1127,7 +1112,7 @@ export function PricingPageContent() {
 
                       <div className="border-t pt-4" style={{ borderColor: themeColors.border }}>
                         <div className="mb-3 font-medium text-content">Plan specifications</div>
-                        <ul className="space-y-2 text-sm text-muted">
+                        <ul className="space-y-2 text-base text-muted">
                           <li className="flex justify-between">
                             <span>CPU Allocation</span>
                             <span className="font-medium text-content">{pendingPlanData.cpu} Cores</span>
@@ -1148,7 +1133,7 @@ export function PricingPageContent() {
                         style={{ borderColor: themeColors.border }}
                       >
                         <div className="font-medium text-content">Payment method</div>
-                        <div className="text-sm font-semibold tracking-wide text-muted">BAKONG KHQR</div>
+                        <div className="text-base font-semibold tracking-wide text-muted">BAKONG KHQR</div>
                       </div>
 
                       <div className="mt-8 flex justify-end gap-3">
@@ -1167,7 +1152,7 @@ export function PricingPageContent() {
                           type="button"
                           onClick={executePlanUpgrade}
                           className="rounded-full px-6 py-2.5 font-semibold text-white shadow-[0_4px_14px_0_rgba(var(--primary-rgb),0.32)] transition-all hover:scale-105 active:scale-95"
-                          style={{ background: brandColors.primary }}
+                          style={{ background: brandGradients.horizontal }}
                         >
                           Pay now
                         </button>
@@ -1206,7 +1191,7 @@ export function PricingPageContent() {
                         }}
                       />
                       <h2 className="text-2xl font-bold text-content">Preparing payment</h2>
-                      <p className="mt-2 max-w-sm text-sm text-muted">
+                      <p className="mt-2 max-w-sm text-base text-muted">
                         Creating your KHQR payment code. This should only take a moment.
                       </p>
                     </div>
@@ -1217,11 +1202,11 @@ export function PricingPageContent() {
                       <div className="mb-6 flex w-full items-start justify-between gap-4 pr-9 text-left">
                         <div>
                           <h2 className="text-2xl font-bold text-content">Scan to Upgrade</h2>
-                          <p className="mt-1 text-sm text-muted">Scan with your Bakong or ABA app</p>
+                          <p className="mt-1 text-base text-muted">Scan with your Bakong or ABA app</p>
                         </div>
                         {pendingPlanData && (
                           <div className="shrink-0 text-right">
-                            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                            <div className="text-base font-bold uppercase tracking-[0.12em] text-muted">
                               Total
                             </div>
                             <div className="text-xl font-bold leading-tight text-content">
@@ -1258,7 +1243,7 @@ export function PricingPageContent() {
                         style={{ background: withBrandOpacity("primary", 0.1) }}
                       >
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
-                        <span className="text-sm font-bold tracking-wide">Waiting for payment...</span>
+                        <span className="text-base font-bold tracking-wide">Waiting for payment...</span>
                       </div>
                     </div>
                   )}
@@ -1303,7 +1288,7 @@ export function PricingPageContent() {
               <AlertTriangle size={24} />
             </div>
             <h2 className="mb-2 text-2xl font-bold text-content">Downgrade current plan?</h2>
-            <p className="mb-5 text-sm leading-6 text-muted">
+            <p className="mb-5 text-base leading-6 text-muted">
               You are currently on the <strong className="text-content">{currentPlan}</strong> plan
               {currentPeriodEndLabel ? (
                 <> until <strong className="text-content">{currentPeriodEndLabel}</strong></>
@@ -1312,7 +1297,7 @@ export function PricingPageContent() {
               <strong className="text-content">{pendingPlanData?.name}</strong> immediately and remove features from the higher plan.
             </p>
             <div
-              className="mb-6 rounded-xl border px-4 py-3 text-sm text-content"
+              className="mb-6 rounded-xl border px-4 py-3 text-base text-content"
               style={{
                 borderColor: withBrandOpacity("primary", 0.2),
                 background: withBrandOpacity("primary", 0.08),
@@ -1337,7 +1322,7 @@ export function PricingPageContent() {
                   setPlanPaymentStep("confirm");
                 }}
                 className="flex-1 rounded-full px-4 py-2.5 font-semibold text-white transition-all hover:scale-105 active:scale-95"
-                style={{ background: brandColors.primary }}
+                style={{ background: brandGradients.horizontal }}
               >
                 Continue
               </button>
@@ -1356,7 +1341,7 @@ export function PricingPageContent() {
               <CheckCircle2 className="h-10 w-10 text-green-500" />
             </div>
             <h2 className="mb-2 text-2xl font-bold text-content">Payment Successful!</h2>
-            <p className="mb-8 text-sm text-muted">
+            <p className="mb-8 text-base text-muted">
               Your workspace has been successfully upgraded to the{" "}
               <strong className="text-content">{selectedPlan}</strong> plan.
             </p>
@@ -1364,7 +1349,7 @@ export function PricingPageContent() {
               type="button"
               onClick={() => setIsSuccessModalOpen(false)}
               className="w-full rounded-full px-5 py-2.5 font-semibold text-white transition-all hover:scale-105 active:scale-95"
-              style={{ background: brandColors.primary }}
+              style={{ background: brandGradients.horizontal }}
             >
               Close
             </button>
@@ -1382,7 +1367,7 @@ export function PricingPageContent() {
               <XCircle className="h-10 w-10 text-red-500" />
             </div>
             <h2 className="mb-2 text-2xl font-bold text-content">Payment Failed</h2>
-            <p className="mb-8 text-sm text-muted">
+            <p className="mb-8 text-base text-muted">
               Your payment was rejected or failed. Your workspace plan has not been changed.
             </p>
             <button

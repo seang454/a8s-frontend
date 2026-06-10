@@ -61,7 +61,7 @@ export function LocalImportPage({
     ready ? "#59b45a" : "var(--dashboard-muted)";
 
   const inputClassName =
-    "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[15px] text-(--dashboard-text) outline-none";
+    "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[16px] text-(--dashboard-text) outline-none";
 
   return (
     <section className="grid w-full gap-6">
@@ -78,7 +78,7 @@ export function LocalImportPage({
               Import Local Source
             </h1>
           </div>
-          <p className="max-w-3xl text-[15px] leading-7 text-(--dashboard-muted)">
+          <p className="max-w-3xl text-[16px] leading-7 text-(--dashboard-muted)">
             Upload a local zip file, scan it into the canvas, and then continue shaping the detected services.
           </p>
         </div>
@@ -87,20 +87,20 @@ export function LocalImportPage({
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
         <section className="grid gap-5 rounded-4xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_20px_36px_var(--dashboard-shadow)] lg:sticky lg:top-6">
           <div className="grid gap-2">
-            <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+            <span className="text-base font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
               Selected Sources
             </span>
             <h2 className="text-[24px] font-extrabold tracking-[-0.03em] text-(--dashboard-text)">
               Prepare the workspace scan
             </h2>
-            <p className="text-[14px] leading-6 text-(--dashboard-muted)">
+            <p className="text-[16px] leading-6 text-(--dashboard-muted)">
               The local source is staged here. This step now focuses on scan controls and the detected output, just like the repository import flow.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4">
             <div className="grid gap-1">
-              <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
+              <span className="text-base font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
                 Workspace mode
               </span>
               <span className="text-[16px] font-bold text-(--dashboard-text)">
@@ -108,7 +108,7 @@ export function LocalImportPage({
               </span>
             </div>
 
-            <span className="inline-flex min-h-7 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-semibold text-(--dashboard-accent)">
+            <span className="inline-flex min-h-7 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)">
               <FileArchive size={12} />
               1 source
             </span>
@@ -135,7 +135,7 @@ export function LocalImportPage({
             <button
               type="button"
               onClick={() => localArchiveInputRef.current?.click()}
-              className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[14px] font-bold text-(--dashboard-text)"
+              className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
             >
               <FileArchive size={16} />
               {localArchiveFile ? "Replace Zip" : "Choose Zip"}
@@ -147,7 +147,7 @@ export function LocalImportPage({
                       : "border border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted-strong)"}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="grid min-w-0 gap-1">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
+                  <span className="text-base font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
                     Source Archive
                   </span>
                   <span className="truncate text-[18px] font-bold text-(--dashboard-text)">
@@ -156,7 +156,7 @@ export function LocalImportPage({
                 </div>
 
                 <span
-                  className={`inline-flex min-h-7 items-center justify-center rounded-full px-3 text-[10px] font-semibold ${
+                  className={`inline-flex min-h-7 items-center justify-center rounded-full px-3 text-base font-semibold ${
                     localArchiveFile
                       ? "border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) text-(--dashboard-accent)"
                       : "border border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted-strong)"
@@ -166,7 +166,7 @@ export function LocalImportPage({
                 </span>
               </div>
 
-              <span className="text-[13px] leading-6 text-(--dashboard-muted)">
+              <span className="text-base leading-6 text-(--dashboard-muted)">
                 {localArchiveFile
                   ? "Replace the archive anytime before scanning."
                   : "Upload one project zip to run a stable local microservice scan."}
@@ -179,7 +179,7 @@ export function LocalImportPage({
               type="button"
               disabled={isBusy || !hasLocalSourceSelection || !resolvedUserId}
               onClick={onScan}
-              className={`inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold ${
+              className={`inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold ${
                 isBusy || !hasLocalSourceSelection || !resolvedUserId
                   ? "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"
                   : "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
@@ -197,7 +197,7 @@ export function LocalImportPage({
               type="button"
               disabled={!canContinue}
               onClick={() => router.push("/project/new/canvas")}
-              className={`inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border px-4 text-[15px] font-bold ${
+              className={`inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border px-4 text-[16px] font-bold ${
                 canContinue
                   ? "border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] text-(--dashboard-text)"
                   : "cursor-not-allowed border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted)"
@@ -214,7 +214,7 @@ export function LocalImportPage({
         <section className="grid gap-4 overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
           <div className="grid gap-3">
             <div className="grid max-w-4xl gap-2">
-              <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+              <span className="text-base font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
                 Detection Preview
               </span>
               <h2 className="max-w-3xl text-[clamp(24px,2.6vw,32px)] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
@@ -222,22 +222,22 @@ export function LocalImportPage({
                   ? "Services ready for mapping"
                   : "Run the scan to generate component candidates"}
               </h2>
-              <p className="max-w-3xl text-[15px] leading-6 text-(--dashboard-muted)">
+              <p className="max-w-3xl text-[16px] leading-6 text-(--dashboard-muted)">
                 The scan will verify what the backend detected inside the uploaded zip before you shape the service graph on the canvas.
               </p>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-muted-strong)">
                 {previewServices.length} detected
               </span>
-              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-[12px] font-semibold text-(--dashboard-muted-strong)">
+              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-muted-strong)">
                 local source
               </span>
               {Object.entries(serviceBreakdown).map(([label, count]) => (
                 <span
                   key={label}
-                  className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-[12px] font-semibold text-(--dashboard-accent)"
+                  className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)"
                 >
                   {label}: {count}
                 </span>
@@ -270,7 +270,7 @@ export function LocalImportPage({
             </div>
 
             <div className="grid h-fit gap-4 rounded-3xl border border-[color-mix(in_srgb,var(--dashboard-accent)_20%,var(--dashboard-border)_80%)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-accent-soft)_68%,var(--dashboard-panel)_32%)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] p-5 xl:sticky xl:top-6">
-              <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-(--dashboard-muted)">
+              <span className="text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-muted)">
                 Ready Check
               </span>
 
@@ -293,7 +293,7 @@ export function LocalImportPage({
                     key={label}
                     className="flex items-center justify-between gap-3"
                   >
-                    <span className="text-[14px] font-medium text-(--dashboard-muted-strong)">
+                    <span className="text-[16px] font-medium text-(--dashboard-muted-strong)">
                       {label}
                     </span>
                     <CheckCircle2 size={16} color={readinessTone(ready)} />
@@ -305,7 +305,7 @@ export function LocalImportPage({
                 type="button"
                 disabled={!canContinue}
                 onClick={() => router.push("/project/new/canvas")}
-                className={`inline-flex min-h-11.5 w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold ${
+                className={`inline-flex min-h-11.5 w-full items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold ${
                   canContinue
                     ? "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
                     : "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"

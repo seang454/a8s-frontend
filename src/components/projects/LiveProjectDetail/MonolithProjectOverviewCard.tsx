@@ -34,7 +34,7 @@ function MetricBox({ label, value, icon, actionButtons, className }: MetricBoxPr
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 opacity-60" style={{ ...typography.caption, fontSize: 11 }}>
+        <div className="flex items-center gap-1.5 opacity-60" style={{ ...typography.caption, fontSize: 16 }}>
           {icon}
           <span>{label}</span>
         </div>
@@ -44,7 +44,7 @@ function MetricBox({ label, value, icon, actionButtons, className }: MetricBoxPr
           </div>
         )}
       </div>
-      <div style={{ ...typography.bodySm, fontWeight: 500, color: "var(--dashboard-text)", fontSize: 13, minHeight: 20 }} className="truncate">
+      <div style={{ ...typography.bodySm, fontWeight: 500, color: "var(--dashboard-text)", fontSize: 16, minHeight: 20 }} className="truncate">
         {value}
       </div>
     </div>
@@ -255,14 +255,14 @@ export function MonolithProjectOverviewCard({
                       background: statusPalette.background,
                       color: statusPalette.text,
                       border: `1px solid ${statusPalette.border}`,
-                      fontSize: 10,
+                      fontSize: 16,
                     }}
                   >
                     {statusPalette.label}
                   </span>
                 </div>
               </div>
-              <div style={{ ...typography.bodySm, opacity: 0.6, fontSize: 13, marginTop: 2 }}>
+              <div style={{ ...typography.bodySm, opacity: 0.6, fontSize: 16, marginTop: 2 }}>
                 {metaSummary || `Monolith Application · Version ${version || "N/A"}`}
               </div>
             </div>
@@ -271,7 +271,7 @@ export function MonolithProjectOverviewCard({
         </div>
         
         {operatorNote && (
-          <div className="text-sm text-foreground/80 bg-black/20 p-3 rounded-lg border border-white/5">
+          <div className="text-base text-foreground/80 bg-black/20 p-3 rounded-lg border border-white/5">
             <span className="font-semibold text-white/50 mr-2">Operator Note:</span>
             {operatorNote}
           </div>

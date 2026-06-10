@@ -71,7 +71,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 width: "fit-content",
                 lineHeight: 1,
                 flexShrink: 0,
-                fontSize: 11,
+                fontSize: 16,
               }}
             >
               {status.label}
@@ -92,7 +92,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 className="type-body-sm overflow-hidden"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: 13,
+                  fontSize: 16,
                   whiteSpace: "nowrap",
                   textOverflow: "ellipsis",
                 }}
@@ -103,7 +103,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 className="type-caption"
                 style={{
                   color: "var(--dashboard-muted)",
-                  fontSize: 11,
+                  fontSize: 16,
                 }}
               >
                 {getRepositoryProviderLabel(project.repoProvider)}
@@ -117,7 +117,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 13,
+              fontSize: 16,
             }}
           >
             <Globe2 size={15} color="var(--dashboard-muted)" />
@@ -136,7 +136,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 type-caption"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 11,
+              fontSize: 16,
             }}
           >
             Latest deploy {latestDeployment.createdAt}
@@ -148,7 +148,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 13,
+              fontSize: 16,
             }}
           >
             <GitBranch size={15} color="var(--dashboard-muted)" />
@@ -167,7 +167,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 13,
+              fontSize: 16,
             }}
           >
             <GitCommitHorizontal size={15} color="var(--dashboard-muted)" />
@@ -193,7 +193,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
                 lineHeight: 1,
-                fontSize: 11,
+                fontSize: 16,
               }}
             >
               <FolderKanban size={13} />
@@ -208,7 +208,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
                 lineHeight: 1,
-                fontSize: 11,
+                fontSize: 16,
               }}
             >
               <Rocket size={13} />
@@ -220,7 +220,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 type-caption"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 11,
+              fontSize: 16,
             }}
           >
             Open project

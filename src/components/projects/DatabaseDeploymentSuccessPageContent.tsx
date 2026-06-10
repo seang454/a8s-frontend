@@ -159,7 +159,7 @@ function ReadonlyField({
                 "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
               color:
                 copyState === "copied"
-                  ? "var(--dashboard-accent)"
+                  ? "#10b981"
                   : "var(--dashboard-text)",
               cursor: "pointer",
               flexShrink: 0,
@@ -318,8 +318,8 @@ export function DatabaseDeploymentSuccessPageContent({
                 width: 56,
                 height: 56,
                 borderRadius: borderRadius.circle,
-                background: "var(--dashboard-accent-soft)",
-                color: "var(--dashboard-accent)",
+                background: "color-mix(in srgb, #10b981 12%, transparent)",
+                color: "#10b981",
               }}
             >
               <LoaderCircle size={24} className="animate-spin" />
@@ -392,7 +392,7 @@ export function DatabaseDeploymentSuccessPageContent({
             margin: "0 auto",
             padding: "24px",
             background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 12%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 20%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+              "linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 12%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 20%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
             alignSelf: "center",
           }}
         >
@@ -415,7 +415,7 @@ export function DatabaseDeploymentSuccessPageContent({
                   padding: "0 12px",
                   background:
                     "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-                  color: "var(--dashboard-accent)",
+                  color: "#10b981",
                   ...typography.caption,
                 }}
               >
@@ -431,9 +431,9 @@ export function DatabaseDeploymentSuccessPageContent({
                     height: 58,
                     borderRadius: borderRadius.circle,
                     background:
-                      "color-mix(in srgb, var(--dashboard-accent-soft) 40%, transparent)",
+                      "color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 40%, transparent)",
                     border:
-                      "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
+                      "1px solid color-mix(in srgb, #10b981 18%, var(--dashboard-border) 82%)",
                     overflow: "hidden",
                     flexShrink: 0,
                   }}
@@ -457,8 +457,8 @@ export function DatabaseDeploymentSuccessPageContent({
                     width: 58,
                     height: 58,
                     borderRadius: borderRadius.circle,
-                    background: "var(--dashboard-accent-soft)",
-                    color: "var(--dashboard-accent)",
+                    background: "color-mix(in srgb, #10b981 12%, transparent)",
+                    color: "#10b981",
                     flexShrink: 0,
                   }}
                 >

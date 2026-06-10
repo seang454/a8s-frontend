@@ -73,7 +73,7 @@ export function NotificationPreferencesCard({
       <div className="grid gap-1">
         <h3
           className="type-body-strong m-0 uppercase tracking-widest"
-          style={{ color: "var(--dashboard-text)", fontSize: 11, opacity: 0.5 }}
+          style={{ color: "var(--dashboard-text)", fontSize: 16, opacity: 0.5 }}
         >
           Alert preferences
         </h3>
@@ -91,13 +91,13 @@ export function NotificationPreferencesCard({
               <div className="grid gap-0.5">
                 <span
                   className="type-body-strong"
-                  style={{ color: "var(--dashboard-text)", fontSize: 13 }}
+                  style={{ color: "var(--dashboard-text)", fontSize: 16 }}
                 >
                   {item.title}
                 </span>
                 <p
                   className="type-body-sm m-0"
-                  style={{ color: "var(--dashboard-muted)", fontSize: 12, opacity: 0.7 }}
+                  style={{ color: "var(--dashboard-muted)", fontSize: 16, opacity: 0.7 }}
                 >
                   {item.description}
                 </p>
@@ -139,10 +139,10 @@ export function NotificationActivityFeed({
             <Bell size={32} />
           </div>
           <div className="grid gap-1">
-            <p className="type-body-strong m-0" style={{ color: "var(--dashboard-text)", fontSize: 14 }}>
+            <p className="type-body-strong m-0" style={{ color: "var(--dashboard-text)", fontSize: 16 }}>
               No recent activity
             </p>
-            <p className="type-body-sm m-0" style={{ color: "var(--dashboard-muted)", fontSize: 12 }}>
+            <p className="type-body-sm m-0" style={{ color: "var(--dashboard-muted)", fontSize: 16 }}>
               Your platform events and alerts will appear here in real-time.
             </p>
           </div>
@@ -153,7 +153,7 @@ export function NotificationActivityFeed({
             <div className="flex items-center gap-4">
               <span
                 className="type-caption uppercase tracking-[0.2em] font-black"
-                style={{ color: "var(--dashboard-text)", fontSize: 10, opacity: 0.4 }}
+                style={{ color: "var(--dashboard-text)", fontSize: 16, opacity: 0.4 }}
               >
                 {date}
               </span>
@@ -173,21 +173,21 @@ export function NotificationActivityFeed({
                     />
                     <div className="flex items-baseline justify-between gap-4">
                       <span
-                        className="type-body-strong"
-                        style={{ color: "var(--dashboard-text)", fontSize: 14 }}
+                        className="type-body-strong truncate"
+                        style={{ color: "var(--dashboard-text)", fontSize: 16, minWidth: 0, flex: 1 }}
                       >
                         {entry.title}
                       </span>
                       <span
-                        className="type-caption uppercase tracking-wider font-bold"
-                        style={{ color: "var(--dashboard-muted)", fontSize: 9, opacity: 0.6 }}
+                        className="type-caption uppercase tracking-wider font-bold shrink-0"
+                        style={{ color: "var(--dashboard-muted)", fontSize: 16, opacity: 0.6 }}
                       >
                         {type}
                       </span>
                     </div>
                     <p
-                      className="type-body-sm m-0"
-                      style={{ color: "var(--dashboard-muted)", fontSize: 13, lineHeight: 1.5, opacity: 0.8 }}
+                      className="type-body-sm m-0 line-clamp-2"
+                      style={{ color: "var(--dashboard-muted)", fontSize: 16, lineHeight: 1.5, opacity: 0.8, overflowWrap: "anywhere" }}
                     >
                       {entry.body}
                     </p>

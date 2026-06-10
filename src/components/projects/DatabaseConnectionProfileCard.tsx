@@ -65,7 +65,7 @@ function ConnectionMetric({
     >
       <span
         className="inline-flex items-center gap-1.5 opacity-60"
-        style={{ ...typography.caption, fontSize: 11 }}
+        style={{ ...typography.caption, fontSize: 16 }}
       >
 
         {icon}
@@ -200,7 +200,7 @@ export function DatabaseConnectionProfileCard({
               color: "var(--dashboard-text)",
               ...typography.caption,
               fontWeight: 600,
-              fontSize: 12,
+              fontSize: 16,
             }}
           >
 
