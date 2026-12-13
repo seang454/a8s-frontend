@@ -18,7 +18,7 @@ import {
   List,
   Lock,
   Search,
-  Sparkles,
+  RefreshCw,
 } from "lucide-react";
 import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { MicroserviceJenkinsStatusBridge } from "@/components/projects/MicroserviceJenkinsStatusBridge";
@@ -852,7 +852,7 @@ export function LiveProjectsDashboardContent() {
                                 </span>
                                 {project.autoDeployEnabled ? (
                                   <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                    <Sparkles size={9} />
+                                    <RefreshCw size={9} />
                                     Auto-deploy
                                   </span>
                                 ) : null}

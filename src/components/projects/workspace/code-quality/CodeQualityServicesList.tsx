@@ -3,13 +3,17 @@
 import { useMemo, useState } from "react";
 import {
   ArrowDownAZ,
+  ArrowRight,
   ArrowUpAZ,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Code2,
   Download,
+  Layers,
   RefreshCw,
   Search,
+  ShieldCheck,
   Star,
   X,
   XCircle,
@@ -368,6 +372,21 @@ export function CodeQualityServicesList({
 
   const maxCount = Math.max(1, normalized.length);
 
+  const portfolioStats = useMemo(() => {
+    const passed = normalized.filter((i) => i.qg === "OK").length;
+    const totalIssues = normalized.reduce(
+      (sum, i) => sum + Number(i.secIssues || 0) + Number(i.relIssues || 0) + Number(i.maintIssues || 0),
+      0,
+    );
+    const totalLoc = normalized.reduce((sum, i) => sum + Number(i.ncloc || 0), 0);
+    const covItems = normalized.filter((i) => i.coverage !== undefined);
+    const avgCov =
+      covItems.length > 0
+        ? covItems.reduce((sum, i) => sum + Number(i.coverage || 0), 0) / covItems.length
+        : null;
+    return { passed, total: normalized.length, totalIssues, totalLoc, avgCov };
+  }, [normalized]);
+
   const handleExport = (format: "csv" | "json") => {
     setExportOpen(false);
     if (format === "json") {
@@ -631,6 +650,78 @@ export function CodeQualityServicesList({
 
       {/* Right Main Area */}
       <div className="min-w-0 space-y-4">
+        {/* Portfolio KPI Summary Strip */}
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
+              <span>Quality Gates</span>
+              <ShieldCheck size={15} className="text-emerald-500" />
+            </div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-extrabold tabular-nums text-content">
+                {portfolioStats.passed}
+              </span>
+              <span className="text-xs font-semibold text-muted">
+                / {portfolioStats.total} passed
+              </span>
+            </div>
+            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--app-border)]">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all"
+                style={{
+                  width: `${portfolioStats.total > 0 ? Math.round((portfolioStats.passed / portfolioStats.total) * 100) : 0}%`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
+              <span>Open Issues</span>
+              <Layers size={15} className="text-amber-500" />
+            </div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-extrabold tabular-nums text-content">
+                {portfolioStats.totalIssues}
+              </span>
+              <span className="text-xs text-muted">across {portfolioStats.total} services</span>
+            </div>
+            <p className="mt-2 text-[11px] text-muted">Security · Reliability · Maintainability</p>
+          </div>
+
+          <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
+              <span>Avg Coverage</span>
+              <CoverageDonut value={portfolioStats.avgCov} size={18} />
+            </div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-extrabold tabular-nums text-content">
+                {portfolioStats.avgCov !== null ? `${portfolioStats.avgCov.toFixed(1)}%` : "—"}
+              </span>
+            </div>
+            <p className="mt-2 text-[11px] text-muted">Automated test line coverage</p>
+          </div>
+
+          <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
+              <span>Analyzed Code</span>
+              <Code2 size={15} className="text-primary" />
+            </div>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-extrabold tabular-nums text-content">
+                {formatLoc(portfolioStats.totalLoc)}
+              </span>
+              <span className="text-xs text-muted">Lines of Code</span>
+            </div>
+            <p className="mt-2 text-[11px] text-muted">
+              {facetCounts.langs
+                .slice(0, 3)
+                .map(([l]) => formatLanguageLabel(l))
+                .join(" · ") || "Multi-language"}
+            </p>
+          </div>
+        </div>
+
         {/* Toolbar */}
         <div className="a8s-glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--app-border)] p-3.5">
           <div className="flex flex-1 flex-wrap items-center gap-2.5">
@@ -801,9 +892,10 @@ export function CodeQualityServicesList({
                       <button
                         type="button"
                         onClick={() => onSelectComponent(item.key, { tab: "overview" })}
-                        className="truncate text-left text-sm font-bold text-primary hover:underline"
+                        className="inline-flex items-center gap-1.5 truncate text-left text-[15px] font-bold text-content transition hover:text-primary"
                       >
-                        {item.name}
+                        <span className="truncate">{item.name}</span>
+                        <ArrowRight size={13} className="shrink-0 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 text-primary" />
                       </button>
                       {item.visibility ? (
                         <span className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[10px] font-semibold capitalize text-muted">

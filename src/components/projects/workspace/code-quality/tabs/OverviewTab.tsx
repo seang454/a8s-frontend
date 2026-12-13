@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowRight,
+  Bug,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   LoaderCircle,
+  ShieldAlert,
   ShieldCheck,
+  Wrench,
   XCircle,
 } from "lucide-react";
 import { fetchCodeQualityOverview } from "../api";
@@ -302,13 +306,17 @@ export function OverviewTab({
           {
             title: "Security",
             quality: "SECURITY",
+            icon: ShieldAlert,
+            accent: "#ef4444",
             count: secCount,
             rating: secRating,
-            hint: "Security vulnerabilities & weaknesses",
+            hint: "Vulnerabilities & security weaknesses",
           },
           {
             title: "Reliability",
             quality: "RELIABILITY",
+            icon: Bug,
+            accent: "#f59e0b",
             count: relCount,
             rating: relRating,
             hint: "Bugs & runtime reliability defects",
@@ -316,40 +324,56 @@ export function OverviewTab({
           {
             title: "Maintainability",
             quality: "MAINTAINABILITY",
+            icon: Wrench,
+            accent: "#3b82f6",
             count: maintCount,
             rating: maintRating,
             hint: maintDebt ? `Estimated debt: ${formatMinutesToEffort(maintDebt)}` : "Code smells & technical debt",
           },
-        ].map((card) => (
-          <button
-            key={card.title}
-            type="button"
-            onClick={() =>
-              onNavigate({
-                tab: "issues",
-                issueFilters: {
-                  impactSoftwareQualities: card.quality,
-                  ...(isNew ? { inNewCodePeriod: "true" } : {}),
-                },
-              })
-            }
-            className="a8s-glass-card group flex flex-col justify-between rounded-2xl border border-[var(--app-border)] p-4 text-left transition hover:border-primary/40 hover:shadow-md"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                {card.title}
-              </span>
-              <RatingBadge value={card.rating} size="md" />
-            </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold tabular-nums text-content">
-                {card.count}
-              </span>
-              <span className="text-xs text-muted">open issue{card.count === "1" ? "" : "s"}</span>
-            </div>
-            <p className="mt-1.5 text-[11px] text-muted">{card.hint}</p>
-          </button>
-        ))}
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.title}
+              type="button"
+              onClick={() =>
+                onNavigate({
+                  tab: "issues",
+                  issueFilters: {
+                    impactSoftwareQualities: card.quality,
+                    ...(isNew ? { inNewCodePeriod: "true" } : {}),
+                  },
+                })
+              }
+              className="a8s-glass-card group flex flex-col justify-between rounded-2xl border border-[var(--app-border)] p-4.5 text-left transition hover:border-primary/40 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
+                  <span
+                    className="flex h-6 w-6 items-center justify-center rounded-lg"
+                    style={{ background: `${card.accent}15`, color: card.accent }}
+                  >
+                    <Icon size={13} />
+                  </span>
+                  {card.title}
+                </span>
+                <RatingBadge value={card.rating} size="md" />
+              </div>
+              <div className="mt-3.5 flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold tabular-nums text-content">
+                  {card.count}
+                </span>
+                <span className="text-xs text-muted">open issue{card.count === "1" ? "" : "s"}</span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted">
+                <span className="truncate">{card.hint}</span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-primary opacity-0 transition group-hover:opacity-100">
+                  Inspect <ArrowRight size={11} />
+                </span>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* Secondary Metric Cards (Accepted, Coverage, Duplications, Hotspots) */}

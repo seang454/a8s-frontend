@@ -9,7 +9,12 @@ export type SystemCapabilityKey =
   | "aiCopilot"
   | "monitoring"
   | "backups"
-  | "notifications";
+  | "notifications"
+  | "deployments"
+  | "dbaas"
+  | "gitIntegration"
+  | "clusterProvisioning"
+  | "customDomains";
 
 export interface SystemCapabilityRecord {
   key: SystemCapabilityKey | string;

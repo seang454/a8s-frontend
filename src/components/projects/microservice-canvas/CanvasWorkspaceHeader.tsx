@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Rocket, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, Boxes, Plus, Rocket, ShieldCheck } from "lucide-react";
 import { TargetClusterSelector } from "@/components/projects/TargetClusterSelector";
 
 type CanvasWorkspaceHeaderProps = {
@@ -206,7 +206,7 @@ export function CanvasWorkspaceHeader({
               {title}
             </h1>
             <span className="inline-flex h-5.5 items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-primary">
-              <Sparkles size={10} />
+              <Boxes size={10} />
               Step 4 of 4
             </span>
           </div>

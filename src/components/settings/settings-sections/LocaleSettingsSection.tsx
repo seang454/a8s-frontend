@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages, Sparkles } from "lucide-react";
+import { Globe, Languages } from "lucide-react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { useLocale } from "@/hooks/useLocale";
 import {
@@ -64,8 +64,7 @@ export function LocaleSettingsSection() {
             padding: "16px 18px",
             borderRadius: radius.panel,
             border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent-soft) 38%, transparent) 0%, var(--dashboard-panel) 100%)",
+            background: "var(--dashboard-panel-soft)",
           }}
         >
           <div
@@ -78,7 +77,7 @@ export function LocaleSettingsSection() {
               border: "1px solid var(--dashboard-border)",
             }}
           >
-            <Sparkles size={18} />
+            <Globe size={18} />
           </div>
           <div className="grid gap-1.25">
             <p

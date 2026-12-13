@@ -1,6 +1,6 @@
 "use client";
 import React, { useRef } from "react";
-import { useScroll, useTransform, motion, MotionValue } from "motion/react";
+import { useScroll, useSpring, useTransform, motion, MotionValue } from "motion/react";
 
 export const ContainerScroll = ({
   titleComponent,
@@ -12,6 +12,11 @@ export const ContainerScroll = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
+  });
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 100,
+    damping: 24,
+    mass: 0.35,
   });
   const [isMobile, setIsMobile] = React.useState(false);
 
@@ -30,9 +35,9 @@ export const ContainerScroll = ({
     return isMobile ? [0.7, 0.9] : [1.05, 1];
   };
 
-  const rotate = useTransform(scrollYProgress, [0, 1], [20, 0]);
-  const scale = useTransform(scrollYProgress, [0, 1], scaleDimensions());
-  const translate = useTransform(scrollYProgress, [0, 1], [0, -100]);
+  const rotate = useTransform(smoothProgress, [0, 1], [18, 0]);
+  const scale = useTransform(smoothProgress, [0, 1], scaleDimensions());
+  const translate = useTransform(smoothProgress, [0, 1], [0, -90]);
 
   return (
     <div
@@ -65,6 +70,7 @@ export const Header = ({
     <motion.div
       style={{
         translateY: translate,
+        willChange: "transform",
       }}
       className="div max-w-5xl mx-auto text-center"
     >
@@ -88,6 +94,7 @@ export const Card = ({
       style={{
         rotateX: rotate,
         scale,
+        willChange: "transform",
         filter: "drop-shadow(0 32px 52px rgb(0 0 0 / 0.18))",
       }}
       className="max-w-5xl -mt-12 mx-auto h-[30rem] md:h-[40rem] w-full"

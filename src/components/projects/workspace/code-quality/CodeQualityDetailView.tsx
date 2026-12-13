@@ -6,7 +6,9 @@ import {
   ArrowLeft,
   BarChart3,
   Bug,
+  Check,
   Code2,
+  Copy,
   GitBranch,
   Info,
   LayoutDashboard,
@@ -80,6 +82,7 @@ export function CodeQualityDetailView({
 
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoData, setInfoData] = useState<Record<string, unknown> | null>(null);
+  const [copiedKey, setCopiedKey] = useState(false);
 
   useEffect(() => {
     if (!infoOpen) return;
@@ -102,6 +105,11 @@ export function CodeQualityDetailView({
 
   const ncloc = resolveMetric(selectedComponent.measures, "ncloc") ?? "0";
   const qgStatus = resolveMetric(selectedComponent.measures, "alert_status");
+  const totalOpenIssues =
+    Number(resolveMetric(selectedComponent.measures, "software_quality_security_issues", "vulnerabilities") || 0) +
+    Number(resolveMetric(selectedComponent.measures, "software_quality_reliability_issues", "bugs") || 0) +
+    Number(resolveMetric(selectedComponent.measures, "software_quality_maintainability_issues", "code_smells") || 0);
+  const hotspotsCount = Number(resolveMetric(selectedComponent.measures, "security_hotspots") || 0);
 
   return (
     <div className="space-y-4">
@@ -188,6 +196,28 @@ export function CodeQualityDetailView({
               >
                 <Icon size={14} />
                 <span>{t.label}</span>
+                {t.id === "issues" && totalOpenIssues > 0 ? (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-[var(--app-surface-subtle)] text-muted"
+                    }`}
+                  >
+                    {totalOpenIssues}
+                  </span>
+                ) : null}
+                {t.id === "hotspots" && hotspotsCount > 0 ? (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
+                    {hotspotsCount}
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -266,9 +296,23 @@ export function CodeQualityDetailView({
                 <span className="text-muted">Component Name</span>
                 <span className="font-bold text-content">{selectedComponent.name}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-muted">Component Key</span>
-                <span className="font-mono text-content">{selectedComponent.key}</span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-content">
+                  <span className="max-w-[260px] truncate">{selectedComponent.key}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(selectedComponent.key);
+                      setCopiedKey(true);
+                      window.setTimeout(() => setCopiedKey(false), 1500);
+                    }}
+                    className="rounded-md border border-[var(--app-border)] p-1 text-muted hover:text-content"
+                    title="Copy component key"
+                  >
+                    {copiedKey ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                  </button>
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Lines of Code</span>

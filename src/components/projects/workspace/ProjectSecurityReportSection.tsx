@@ -1,40 +1,52 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  Check,
-  Copy,
-  Download,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  KeyRound,
+  FileSpreadsheet,
+  History,
+  LayoutGrid,
   LoaderCircle,
-  Lock,
+  Package,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
-  User,
 } from "lucide-react";
-import { toast } from "sonner";
 import { fetchLiveDefectDojoDashboardAccess } from "@/lib/live-project-client";
 import type { LiveDefectDojoDashboardAccessRecord } from "@/types/live-project";
+import {
+  fetchSecurityDependencies,
+  fetchSecurityFindings,
+  fetchSecurityOverview,
+  fetchSecurityRiskAcceptances,
+  fetchSecurityScans,
+} from "./security-report/api";
+import { SecurityGradeBadge } from "./security-report/SecurityBadges";
+import { DependenciesTab } from "./security-report/tabs/DependenciesTab";
+import { OverviewTab } from "./security-report/tabs/OverviewTab";
+import { RiskAndExportTab } from "./security-report/tabs/RiskAndExportTab";
+import { ScanHistoryTab } from "./security-report/tabs/ScanHistoryTab";
+import { VulnerabilitiesTab } from "./security-report/tabs/VulnerabilitiesTab";
+import type {
+  SecurityDependenciesResponse,
+  SecurityFindingsResponse,
+  SecurityOverviewResponse,
+  SecurityReportTab,
+  SecurityRiskAcceptancesResponse,
+  SecurityScansResponse,
+} from "./security-report/types";
 
-const REPORT_FORMATS = [
-  { value: "pdf", label: "PDF Report" },
-  { value: "excel", label: "Excel Spreadsheet" },
-  { value: "csv", label: "CSV Export" },
-  { value: "json", label: "JSON Data" },
-] as const;
-
-type SecurityReportFormat = (typeof REPORT_FORMATS)[number]["value"];
-
-function resolveDownloadFileName(
-  contentDisposition: string | null,
-  fallback: string,
-) {
-  const filenameMatch = contentDisposition?.match(/filename="?([^";]+)"?/i);
-  return filenameMatch?.[1]?.trim() || fallback;
-}
+const TABS: Array<{
+  id: SecurityReportTab;
+  label: string;
+  icon: typeof LayoutGrid;
+}> = [
+  { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "vulnerabilities", label: "Vulnerabilities", icon: ShieldAlert },
+  { id: "dependencies", label: "Dependencies", icon: Package },
+  { id: "scans", label: "Scan History", icon: History },
+  { id: "risk-export", label: "Risk & Export", icon: FileSpreadsheet },
+];
 
 export function ProjectSecurityReportSection({
   projectId,
@@ -43,322 +55,352 @@ export function ProjectSecurityReportSection({
   projectId: string;
   projectName: string;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const initialTab = (searchParams.get("tab") as SecurityReportTab) || "overview";
+  const [activeTab, setActiveTab] = useState<SecurityReportTab>(
+    TABS.some((t) => t.id === initialTab) ? initialTab : "overview",
+  );
+
+  // Filters synced for Vulnerabilities tab
+  const [severity, setSeverity] = useState(searchParams.get("severity") || "");
+  const [status, setStatus] = useState(searchParams.get("status") || "");
+  const [service, setService] = useState(searchParams.get("service") || "");
+  const [slaBreached, setSlaBreached] = useState(searchParams.get("slaBreached") === "true");
+  const [hasFix, setHasFix] = useState(searchParams.get("hasFix") === "true");
+  const [query, setQuery] = useState(searchParams.get("q") || "");
+  const [page, setPage] = useState(Number(searchParams.get("page") || "1") || 1);
+
   const [access, setAccess] = useState<LiveDefectDojoDashboardAccessRecord | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [productName, setProductName] = useState("");
+  const [overview, setOverview] = useState<SecurityOverviewResponse | null>(null);
+  const [findingsData, setFindingsData] = useState<SecurityFindingsResponse | null>(null);
+  const [depsData, setDepsData] = useState<SecurityDependenciesResponse | null>(null);
+  const [scansData, setScansData] = useState<SecurityScansResponse | null>(null);
+  const [riskData, setRiskData] = useState<SecurityRiskAcceptancesResponse | null>(null);
+
+  const [loadingOverview, setLoadingOverview] = useState(true);
+  const [loadingTab, setLoadingTab] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [showPassword, setShowPassword] = useState(false);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
-  const [downloadingFormat, setDownloadingFormat] = useState<SecurityReportFormat | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (!downloadMenuOpen) return;
-    const handleOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setDownloadMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [downloadMenuOpen]);
+  const syncUrl = useCallback(
+    (nextTab: SecurityReportTab) => {
+      const next = new URLSearchParams(searchParams.toString());
+      next.set("tab", nextTab);
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
+  const handleTabSelect = (tab: SecurityReportTab) => {
+    setActiveTab(tab);
+    syncUrl(tab);
+  };
+
+  // Resolve workspace product name from access record (if provisioned)
   useEffect(() => {
     let active = true;
-    const load = async () => {
-      setLoading(true);
-      const result = await fetchLiveDefectDojoDashboardAccess(projectId);
-      if (!active) return;
-      if (result.ok && result.data) {
-        setAccess(result.data);
-        setMessage(result.data.message || null);
-      } else {
-        setAccess(null);
-        setMessage(
-          result.message ||
-            "Container vulnerability findings will appear here after the first completed security scan.",
-        );
-      }
-      setLoading(false);
-    };
-    void load();
+    fetchLiveDefectDojoDashboardAccess(projectId)
+      .then((res) => {
+        if (!active) return;
+        if (res.ok && res.data) {
+          setAccess(res.data);
+          if (res.data.projectName) {
+            setProductName(res.data.projectName);
+          }
+        }
+      })
+      .catch(() => {
+        // Non-blocking: backend also resolves via fallbackProjectName
+      });
     return () => {
       active = false;
     };
-  }, [projectId, refreshTick]);
+  }, [projectId]);
 
-  const handleCopy = async (value: string, field: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedField(field);
-      window.setTimeout(() => setCopiedField(null), 1800);
-    } catch {
-      // Ignore clipboard errors.
+  const effectiveProductName = productName || projectName || "";
+
+  // Load Overview
+  useEffect(() => {
+    let active = true;
+    setLoadingOverview(true);
+    setErrorMessage(null);
+    fetchSecurityOverview(projectId, effectiveProductName, projectName)
+      .then((res) => {
+        if (active) setOverview(res);
+      })
+      .catch((err) => {
+        if (active) {
+          setErrorMessage(
+            err instanceof Error ? err.message : "Could not load security overview.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingOverview(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId, effectiveProductName, projectName, refreshTick]);
+
+  // Load active tab data on demand
+  useEffect(() => {
+    let active = true;
+    if (activeTab === "overview") return;
+    setLoadingTab(true);
+
+    if (activeTab === "vulnerabilities") {
+      fetchSecurityFindings(projectId, {
+        productName: effectiveProductName,
+        fallbackProjectName: projectName,
+        severity,
+        status,
+        service,
+        slaBreached: slaBreached || undefined,
+        hasFix: hasFix || undefined,
+        query,
+        page,
+        pageSize: 25,
+      })
+        .then((res) => {
+          if (active) setFindingsData(res);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingTab(false);
+        });
+    } else if (activeTab === "dependencies") {
+      fetchSecurityDependencies(projectId, effectiveProductName, projectName)
+        .then((res) => {
+          if (active) setDepsData(res);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingTab(false);
+        });
+    } else if (activeTab === "scans") {
+      fetchSecurityScans(projectId, effectiveProductName, projectName)
+        .then((res) => {
+          if (active) setScansData(res);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingTab(false);
+        });
+    } else if (activeTab === "risk-export") {
+      Promise.all([
+        fetchSecurityRiskAcceptances(projectId, effectiveProductName, projectName),
+        depsData
+          ? Promise.resolve(depsData)
+          : fetchSecurityDependencies(projectId, effectiveProductName, projectName),
+      ])
+        .then(([risks, deps]) => {
+          if (!active) return;
+          setRiskData(risks);
+          setDepsData(deps);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingTab(false);
+        });
     }
-  };
 
-  const handleDownloadReport = async (format: SecurityReportFormat) => {
-    if (downloadingFormat) return;
-    setDownloadingFormat(format);
-    try {
-      const response = await fetch(
-        `/api/projects/live/${encodeURIComponent(projectId)}/defectdojo?tool=defectdojo-report&format=${format}`,
-        { method: "GET", cache: "no-store" },
-      );
-      if (!response.ok) {
-        toast.error("Could not download the security report yet.");
-        return;
-      }
-      const blob = await response.blob();
-      const extension = format === "excel" ? "xlsx" : format;
-      const filename = resolveDownloadFileName(
-        response.headers.get("content-disposition"),
-        `${projectName || "workspace"}-security-report.${extension}`,
-      );
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-      setDownloadMenuOpen(false);
-      toast.success("Security report downloaded.");
-    } catch {
-      toast.error("Could not download the security report right now.");
-    } finally {
-      setDownloadingFormat(null);
-    }
-  };
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    activeTab,
+    projectId,
+    effectiveProductName,
+    projectName,
+    severity,
+    status,
+    service,
+    slaBreached,
+    hasFix,
+    query,
+    page,
+    refreshTick,
+  ]);
 
-  const isAvailable = Boolean(access?.available);
+  const jumpToVulnerabilities = (patch: {
+    severity?: string;
+    service?: string;
+    slaBreached?: boolean;
+    query?: string;
+  }) => {
+    setSeverity(patch.severity ?? "");
+    setService(patch.service ?? "");
+    setSlaBreached(Boolean(patch.slaBreached));
+    setQuery(patch.query ?? "");
+    setStatus("");
+    setHasFix(false);
+    setPage(1);
+    handleTabSelect("vulnerabilities");
+  };
 
   return (
-    <div className="grid gap-5">
-      <div className="a8s-glass-card rounded-[24px] p-5 grid gap-5">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--app-border)] pb-4">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <span className="a8s-glass-elevated inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-emerald-500">
-              <ShieldCheck size={20} />
-            </span>
-            <div className="grid gap-1 min-w-0">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h2 className="m-0 text-lg font-bold tracking-tight text-content">
-                  Security &amp; Vulnerability Report
+    <section className="grid w-full min-w-0 gap-4">
+      {/* Sticky Top Header & Navigation */}
+      <div className="sticky top-0 z-20 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel)/95 p-4 shadow-sm backdrop-blur-md">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-(--dashboard-border) bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold text-(--dashboard-text)">
+                  Security Report
                 </h2>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                    isAvailable
-                      ? "border-emerald-500/30 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
-                      : "border-(--dashboard-border) bg-(--dashboard-panel-soft) text-muted"
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      isAvailable ? "bg-emerald-500" : "bg-slate-400"
-                    }`}
-                  />
-                  {isAvailable ? "Connected" : "Pending Scan"}
-                </span>
+                {overview?.configured && (
+                  <SecurityGradeBadge grade={overview.grade} size="sm" />
+                )}
               </div>
-              <p className="m-0 text-xs text-muted">
-                Automated container vulnerability scanning and workspace security portal for{" "}
-                <strong className="text-content">{projectName || "this workspace"}</strong>.
+              <p className="text-xs text-(--dashboard-muted)">
+                {projectName || "Workspace"} · Container, Dependency & Secret Security Posture
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setRefreshTick((t) => t + 1)}
-              disabled={loading}
-              className="a8s-btn-glass h-9 px-3.5 text-xs font-semibold cursor-pointer"
-            >
-              <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-              Refresh
-            </button>
-
-            {isAvailable && access?.dashboardUrl ? (
-              <a
-                href={access.dashboardUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="a8s-btn-glass inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold no-underline"
-              >
-                <ExternalLink size={13} />
-                Open Security Portal
-              </a>
-            ) : null}
-
-            {isAvailable ? (
-              <div ref={menuRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setDownloadMenuOpen((open) => !open)}
-                  className="a8s-btn-primary inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold cursor-pointer"
-                >
-                  <Download size={13} />
-                  Download Report
-                </button>
-
-                {downloadMenuOpen ? (
-                  <div
-                    className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 overflow-hidden rounded-2xl border border-(--dashboard-border) p-1.5 shadow-2xl"
-                    style={{
-                      background:
-                        "color-mix(in srgb, var(--dashboard-panel) 98%, white 2%)",
-                      backdropFilter: "blur(20px)",
-                    }}
-                  >
-                    <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">
-                      Export Format
-                    </div>
-                    {REPORT_FORMATS.map((fmt) => (
-                      <button
-                        key={fmt.value}
-                        type="button"
-                        disabled={Boolean(downloadingFormat)}
-                        onClick={() => void handleDownloadReport(fmt.value)}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-content transition hover:bg-[var(--glass-tray-bg)] cursor-pointer disabled:opacity-50"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <Download size={12} className="text-primary" />
-                          {fmt.label}
-                        </span>
-                        {downloadingFormat === fmt.value ? (
-                          <LoaderCircle size={12} className="animate-spin text-primary" />
-                        ) : null}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <span className="a8s-glass-subcard inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium text-muted">
-                <ExternalLink size={13} />
-                Portal link pending
-              </span>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => setRefreshTick((t) => t + 1)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 py-1.5 text-xs font-medium text-(--dashboard-text) transition hover:border-(--dashboard-accent)"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview || loadingTab ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
         </div>
 
-        {loading ? (
-          <div className="a8s-glass-subcard flex items-center justify-center gap-2.5 rounded-2xl px-5 py-8 text-xs text-muted">
-            <LoaderCircle size={15} className="animate-spin text-primary" />
-            <span>Loading security report status...</span>
-          </div>
-        ) : (
-          <>
-            {message ? (
-              <div className="a8s-glass-subcard rounded-2xl px-4 py-3 text-xs text-muted">
-                {message
-                  .replace(/DefectDojo/gi, "Security Portal")
-                  .replace(/Trivy/gi, "Container Scanner")
-                  .replace(/Jenkins/gi, "CI/CD pipeline")}
-              </div>
-            ) : null}
+        {/* Tab Bar */}
+        <div className="mt-3.5 flex flex-wrap items-center gap-1.5 border-t border-(--dashboard-border-soft) pt-3">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            const badgeCount =
+              tab.id === "vulnerabilities"
+                ? overview?.summary?.active
+                : tab.id === "dependencies"
+                  ? depsData?.totalPackages
+                  : undefined;
 
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
-              <div className="a8s-glass-subcard rounded-2xl p-4 grid gap-2">
-                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  <span>Portal Status</span>
-                  <ShieldCheck size={14} className="text-emerald-500" />
-                </div>
-                <strong className="text-lg font-bold text-content">
-                  {isAvailable ? "Ready" : "Pending"}
-                </strong>
-                <span className="text-xs text-muted">
-                  {access?.dashboardUrl
-                    ? "Security portal link is ready for this workspace."
-                    : "Waiting for the first completed container security scan."}
-                </span>
-              </div>
-
-              <div className="a8s-glass-subcard rounded-2xl p-4 grid gap-2">
-                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  <span>Workspace Account</span>
-                  <User size={14} className="text-sky-500" />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <strong className="truncate font-mono text-sm font-bold text-content">
-                    {access?.username || "Pending"}
-                  </strong>
-                  {access?.username ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleCopy(access.username || "", "user")}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[var(--glass-tray-bg)] text-muted hover:text-content cursor-pointer"
-                      title="Copy username"
-                    >
-                      {copiedField === "user" ? (
-                        <Check size={13} className="text-emerald-500" />
-                      ) : (
-                        <Copy size={13} />
-                      )}
-                    </button>
-                  ) : null}
-                </div>
-                <span className="text-xs text-muted">
-                  Workspace-linked security portal login
-                </span>
-              </div>
-
-              <div className="a8s-glass-subcard rounded-2xl p-4 grid gap-2">
-                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  <span>Access Password</span>
-                  <KeyRound size={14} className="text-violet-500" />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <strong className="truncate font-mono text-sm font-bold text-content">
-                    {access?.password
-                      ? showPassword
-                        ? access.password
-                        : "••••••••••••••••"
-                      : "Pending"}
-                  </strong>
-                  {access?.password ? (
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[var(--glass-tray-bg)] text-muted hover:text-content cursor-pointer"
-                        title={showPassword ? "Hide password" : "Show password"}
-                      >
-                        {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleCopy(access.password || "", "pass")}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg hover:bg-[var(--glass-tray-bg)] text-muted hover:text-content cursor-pointer"
-                        title="Copy password"
-                      >
-                        {copiedField === "pass" ? (
-                          <Check size={13} className="text-emerald-500" />
-                        ) : (
-                          <Copy size={13} />
-                        )}
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-                <span className="text-xs text-muted">
-                  Workspace-linked security portal password
-                </span>
-              </div>
-            </div>
-
-            <div className="a8s-glass-subcard flex items-start gap-2.5 rounded-2xl px-4 py-3 text-xs text-muted">
-              <Lock size={14} className="mt-0.5 shrink-0 text-primary" />
-              <span>
-                Workspace service credentials are stored encrypted for automated CI/CD security uploads. This view shows your linked security portal account without exposing internal service tokens.
-              </span>
-            </div>
-          </>
-        )}
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleTabSelect(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+                  isActive
+                    ? "bg-(--dashboard-accent) text-white shadow-sm"
+                    : "text-(--dashboard-muted) hover:bg-(--dashboard-panel-soft) hover:text-(--dashboard-text)"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
+                {typeof badgeCount === "number" && badgeCount > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-(--dashboard-panel-soft) text-(--dashboard-text)"
+                    }`}
+                  >
+                    {badgeCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
-    </div>
+
+      {/* Main Content */}
+      {errorMessage ? (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-700 dark:text-rose-300">
+          {errorMessage}
+        </div>
+      ) : loadingOverview && !overview ? (
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) py-16 text-xs text-(--dashboard-muted)">
+          <LoaderCircle className="h-4 w-4 animate-spin" />
+          Loading real-time security posture...
+        </div>
+      ) : overview && !overview.configured ? (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center text-xs text-amber-800 dark:text-amber-200">
+          {overview.message ||
+            "Security Report Engine is not configured yet. Set DEFECTDOJO_URL and DEFECTDOJO_TOKEN in your backend secrets."}
+        </div>
+      ) : (
+        <>
+          {activeTab === "overview" && overview && (
+            <OverviewTab
+              overview={overview}
+              onSelectSeverity={(sev) => jumpToVulnerabilities({ severity: sev })}
+              onSelectService={(svc) => jumpToVulnerabilities({ service: svc })}
+              onSelectSlaBreached={() => jumpToVulnerabilities({ slaBreached: true })}
+            />
+          )}
+
+          {activeTab === "vulnerabilities" && (
+            <VulnerabilitiesTab
+              projectId={projectId}
+              productName={effectiveProductName}
+              fallbackProjectName={projectName}
+              data={findingsData}
+              loading={loadingTab}
+              severity={severity}
+              status={status}
+              service={service}
+              slaBreached={slaBreached}
+              hasFix={hasFix}
+              query={query}
+              page={page}
+              onChangeFilter={(patch) => {
+                if (patch.severity !== undefined) setSeverity(patch.severity);
+                if (patch.status !== undefined) setStatus(patch.status);
+                if (patch.service !== undefined) setService(patch.service);
+                if (patch.slaBreached !== undefined) setSlaBreached(patch.slaBreached);
+                if (patch.hasFix !== undefined) setHasFix(patch.hasFix);
+                if (patch.query !== undefined) setQuery(patch.query);
+                if (patch.page !== undefined) setPage(patch.page);
+              }}
+              onRefresh={() => setRefreshTick((t) => t + 1)}
+            />
+          )}
+
+          {activeTab === "dependencies" && (
+            <DependenciesTab
+              projectName={projectName}
+              dependencies={depsData?.dependencies ?? []}
+              loading={loadingTab}
+              onInspectPackage={(pkg) => jumpToVulnerabilities({ query: pkg })}
+            />
+          )}
+
+          {activeTab === "scans" && (
+            <ScanHistoryTab
+              scans={scansData?.scans ?? []}
+              loading={loadingTab}
+              onInspectService={(svc) => jumpToVulnerabilities({ service: svc })}
+            />
+          )}
+
+          {activeTab === "risk-export" && (
+            <RiskAndExportTab
+              projectId={projectId}
+              projectName={projectName}
+              riskAcceptances={riskData?.riskAcceptances ?? []}
+              dependencies={depsData?.dependencies ?? []}
+              access={access}
+            />
+          )}
+        </>
+      )}
+    </section>
   );
 }

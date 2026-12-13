@@ -990,18 +990,18 @@ export function IssuesTab({
                   </div>
                 )
               ) : inspectorTab === "why" ? (
-                <div className="space-y-4 text-xs leading-relaxed text-content">
+                <div className="space-y-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 text-xs leading-relaxed text-content">
                   {whySections.length > 0 ? (
                     whySections.map((sec, idx) => (
                       <div
                         key={idx}
-                        className="prose prose-sm max-w-none dark:prose-invert"
+                        className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11.5px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
                         dangerouslySetInnerHTML={{ __html: sec.content }}
                       />
                     ))
                   ) : ruleDetail?.htmlDesc ? (
                     <div
-                      className="prose prose-sm max-w-none dark:prose-invert"
+                      className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11.5px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
                       dangerouslySetInnerHTML={{ __html: ruleDetail.htmlDesc }}
                     />
                   ) : (
@@ -1009,24 +1009,24 @@ export function IssuesTab({
                   )}
                 </div>
               ) : inspectorTab === "fix" ? (
-                <div className="space-y-4 text-xs leading-relaxed text-content">
+                <div className="space-y-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 text-xs leading-relaxed text-content">
                   {fixSections.length > 0 ? (
                     fixSections.map((sec, idx) => (
-                      <div key={idx} className="space-y-1.5">
+                      <div key={idx} className="space-y-2">
                         {sec.context?.displayName ? (
                           <span className="inline-block rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-bold text-primary">
                             {sec.context.displayName}
                           </span>
                         ) : null}
                         <div
-                          className="prose prose-sm max-w-none dark:prose-invert"
+                          className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11.5px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
                           dangerouslySetInnerHTML={{ __html: sec.content }}
                         />
                       </div>
                     ))
                   ) : ruleDetail?.htmlDesc ? (
                     <div
-                      className="prose prose-sm max-w-none dark:prose-invert"
+                      className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11.5px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
                       dangerouslySetInnerHTML={{ __html: ruleDetail.htmlDesc }}
                     />
                   ) : (
@@ -1198,10 +1198,17 @@ export function IssuesTab({
                     0,
                   );
                   const checked = selectedKeys.includes(iss.key);
+                  const topSev = (iss.impacts?.[0]?.severity || iss.severity || "").toUpperCase();
+                  const sevBorder =
+                    topSev === "BLOCKER" || topSev === "HIGH" || topSev === "CRITICAL"
+                      ? "border-l-[3px] border-l-rose-500"
+                      : topSev === "MEDIUM" || topSev === "MAJOR"
+                        ? "border-l-[3px] border-l-amber-500"
+                        : "border-l-[3px] border-l-sky-500";
                   return (
                     <div
                       key={iss.key}
-                      className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4 transition hover:border-primary/40"
+                      className={`a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4 transition hover:border-primary/40 hover:shadow-sm ${sevBorder}`}
                     >
                       <p className="mb-1.5 truncate font-mono text-[11px] text-muted" title={filePath}>
                         {filePath}

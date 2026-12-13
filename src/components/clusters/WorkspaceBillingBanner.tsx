@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CreditCard, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, CreditCard } from "lucide-react";
 
 type EntitlementsData = {
   planTier?: string;
@@ -79,7 +79,7 @@ export function WorkspaceBillingBanner() {
           </>
         ) : (
           <>
-            <Sparkles size={13} /> Upgrade Plan
+            <ArrowUpRight size={13} /> Upgrade Plan
           </>
         )}
       </Link>

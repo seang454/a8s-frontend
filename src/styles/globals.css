@@ -1225,19 +1225,47 @@ html[data-theme="dark"] .dashboard-nav-item[data-active="true"] {
 }
 
 /* Arctic Harbor Elevated Surface & High-Contrast Pill Utilities */
+:root {
+  --a8s-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --a8s-ease-smooth: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 @keyframes pageFadeSlideIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes panelScaleIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .animate-page-enter {
-  animation: pageFadeSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: pageFadeSlideIn 0.28s var(--a8s-ease-out) backwards;
+  will-change: transform, opacity;
+}
+
+.animate-panel-enter {
+  animation: panelScaleIn 0.2s var(--a8s-ease-out) backwards;
+  will-change: transform, opacity;
 }
 
 .a8s-glass-card {
@@ -1275,7 +1303,7 @@ html[data-theme="dark"] .a8s-card-selected {
   border: 1px solid rgb(245 158 11 / 0.32);
   background: rgb(245 158 11 / 0.12);
   color: #b45309;
-  transition: all 0.16s ease;
+  transition: background-color 180ms var(--a8s-ease-out), border-color 180ms var(--a8s-ease-out), transform 180ms var(--a8s-ease-out);
   cursor: pointer;
 }
 .a8s-btn-warning:hover {
@@ -1796,13 +1824,17 @@ html[data-theme="dark"] .a8s-form-section {
   border: 1px solid var(--form-section-border);
   color: var(--app-text-muted);
   cursor: pointer;
-  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+  transition: background-color 180ms var(--a8s-ease-out), color 180ms var(--a8s-ease-out), transform 200ms var(--a8s-ease-out);
 }
 
 .a8s-form-close-btn:hover {
   background: rgb(var(--primary-rgb) / 0.15);
   color: var(--app-text);
   transform: scale(1.04);
+}
+
+.a8s-form-close-btn:active {
+  transform: scale(0.96);
 }
 
 .a8s-form-cancel-btn {
@@ -1843,12 +1875,16 @@ html[data-theme="dark"] .a8s-form-section {
   gap: 8px;
   box-shadow: 0 8px 22px rgb(var(--primary-rgb) / 0.28);
   cursor: pointer;
-  transition: opacity 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  transition: opacity 180ms var(--a8s-ease-out), transform 200ms var(--a8s-ease-out), box-shadow 200ms var(--a8s-ease-out);
 }
 
 .a8s-form-submit-btn:hover:not(:disabled) {
   opacity: 0.94;
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
+}
+
+.a8s-form-submit-btn:active:not(:disabled) {
+  transform: translate3d(0, 0, 0) scale(0.985);
 }
 
 .a8s-form-submit-btn:disabled {

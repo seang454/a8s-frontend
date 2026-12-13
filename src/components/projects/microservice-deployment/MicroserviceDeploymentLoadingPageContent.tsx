@@ -335,6 +335,12 @@ export function MicroserviceDeploymentLoadingPageContent({
   const router = useRouter();
   const wsStreamRef = useRef<WebSocket | null>(null);
   const sseStreamRef = useRef<EventSource | null>(null);
+  const sseReconnectTimerRef = useRef<number | null>(null);
+  const sseReconnectAttemptsRef = useRef(0);
+  const latestBuildNumberRef = useRef<number | null>(buildNumber ?? null);
+  const latestJobNameRef = useRef<string | null>(null);
+  const pendingReconnectResetRef = useRef(false);
+  const unmountedRef = useRef(false);
   const streamLogContainerRef = useRef<HTMLDivElement | null>(null);
   const streamDoneRef = useRef(false);
   const streamFailureHintRef = useRef<string | null>(null);
@@ -515,7 +521,9 @@ export function MicroserviceDeploymentLoadingPageContent({
   }, [router]);
 
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       if (wsStreamRef.current) {
         wsStreamRef.current.close(1000, "Page cleanup");
         wsStreamRef.current = null;
@@ -523,6 +531,10 @@ export function MicroserviceDeploymentLoadingPageContent({
       if (sseStreamRef.current) {
         sseStreamRef.current.close();
         sseStreamRef.current = null;
+      }
+      if (sseReconnectTimerRef.current) {
+        window.clearTimeout(sseReconnectTimerRef.current);
+        sseReconnectTimerRef.current = null;
       }
       if (redirectTimeoutRef.current) {
         window.clearTimeout(redirectTimeoutRef.current);
@@ -580,15 +592,24 @@ export function MicroserviceDeploymentLoadingPageContent({
       jobName: string,
       buildNumber?: number | null,
       queueId?: number | null,
+      isReconnect = false,
     ) {
-      if (typeof window === "undefined" || sseStreamRef.current) {
+      if (
+        typeof window === "undefined" ||
+        unmountedRef.current ||
+        streamDoneRef.current ||
+        sseStreamRef.current
+      ) {
         return;
       }
 
-      const rawSseUrl = buildNumber
-        ? buildJenkinsSseUrl(jobName, buildNumber)
+      const effectiveBuildNumber = buildNumber ?? latestBuildNumberRef.current;
+      const effectiveJobName = latestJobNameRef.current || jobName;
+
+      const rawSseUrl = effectiveBuildNumber
+        ? buildJenkinsSseUrl(effectiveJobName, effectiveBuildNumber)
         : queueId
-          ? buildJenkinsQueueSseUrl(jobName, queueId)
+          ? buildJenkinsQueueSseUrl(effectiveJobName, queueId)
           : null;
       if (!rawSseUrl) {
         handleEarlyStreamDisconnect();
@@ -602,14 +623,21 @@ export function MicroserviceDeploymentLoadingPageContent({
       if (pipelineId) {
         enrichedSseUrl.searchParams.set("pipelineId", pipelineId);
       }
+      if (isReconnect) {
+        pendingReconnectResetRef.current = true;
+      }
       const eventSource = new EventSource(enrichedSseUrl.toString());
       sseStreamRef.current = eventSource;
-      setPhase(buildNumber ? "streaming" : "queued");
+      setPhase(effectiveBuildNumber ? "streaming" : "queued");
       setStreamError(null);
-      setMessage("Connected to live deployment stream.");
+      setMessage(
+        isReconnect
+          ? "Reconnected to live deployment stream."
+          : "Connected to live deployment stream.",
+      );
       setStreamStatus(
-        buildNumber
-          ? `Streaming Jenkins build #${buildNumber} logs...`
+        effectiveBuildNumber
+          ? `Streaming Jenkins build #${effectiveBuildNumber} logs...`
           : "Connected to Jenkins stream. Waiting for build to start...",
       );
 
@@ -622,17 +650,21 @@ export function MicroserviceDeploymentLoadingPageContent({
       };
 
       eventSource.addEventListener("open", (event: Event) => {
+        sseReconnectAttemptsRef.current = 0;
         const raw = (event as MessageEvent<string>).data || "";
         const message = parseStreamMessage(raw);
         if (typeof message?.build === "number" && message.build > 0) {
+          latestBuildNumberRef.current = message.build;
           setCurrentBuildNumber(message.build);
         }
         if (typeof message?.job === "string" && message.job.trim()) {
+          latestJobNameRef.current = message.job.trim();
           setCurrentStreamJobName(message.job.trim());
         }
       });
 
       eventSource.addEventListener("log", (event: Event) => {
+        sseReconnectAttemptsRef.current = 0;
         const raw = (event as MessageEvent<string>).data || "";
         const message = parseStreamMessage(raw);
         const rawObj = parseSseJson(raw);
@@ -643,6 +675,7 @@ export function MicroserviceDeploymentLoadingPageContent({
               ? rawObj.buildNumber
               : null;
         if (buildNum && buildNum > 0) {
+          latestBuildNumberRef.current = buildNum;
           setCurrentBuildNumber(buildNum);
           setPhase("streaming");
           setStreamStatus(`Streaming Jenkins build #${buildNum} logs...`);
@@ -655,11 +688,17 @@ export function MicroserviceDeploymentLoadingPageContent({
             : null);
         if (chunkText) {
           notePotentialBuildFailure(chunkText);
-          setStreamOutput((current) => appendLogChunk(current, chunkText));
+          if (pendingReconnectResetRef.current) {
+            pendingReconnectResetRef.current = false;
+            setStreamOutput(chunkText);
+          } else {
+            setStreamOutput((current) => appendLogChunk(current, chunkText));
+          }
         }
       });
 
       eventSource.addEventListener("status", (event: Event) => {
+        sseReconnectAttemptsRef.current = 0;
         const rawObj = parseSseJson((event as MessageEvent<string>).data || "");
         if (typeof rawObj?.message === "string" && rawObj.message.trim()) {
           setStreamStatus(rawObj.message.trim());
@@ -667,6 +706,7 @@ export function MicroserviceDeploymentLoadingPageContent({
       });
 
       eventSource.addEventListener("queued", (event: Event) => {
+        sseReconnectAttemptsRef.current = 0;
         const message = parseStreamMessage(
           (event as MessageEvent<string>).data || "",
         );
@@ -679,6 +719,8 @@ export function MicroserviceDeploymentLoadingPageContent({
       });
 
       const handleSseComplete = (event: Event) => {
+        sseReconnectAttemptsRef.current = 0;
+        pendingReconnectResetRef.current = false;
         const raw = (event as MessageEvent<string>).data || "";
         const message = parseStreamMessage(raw);
         const rawObj = parseSseJson(raw);
@@ -706,22 +748,47 @@ export function MicroserviceDeploymentLoadingPageContent({
       eventSource.addEventListener("complete", handleSseComplete);
 
       eventSource.addEventListener("error", () => {
-        if (streamDoneRef.current) {
-          if (sseStreamRef.current === eventSource) {
-            eventSource.close();
-            sseStreamRef.current = null;
-          }
-          return;
-        }
-
-        setPhase("error");
-        setMessage("Live deployment streaming failed.");
-        setStreamError("Fallback stream failed. Please try the deployment again.");
-        setStreamStatus("Stream failed.");
         if (sseStreamRef.current === eventSource) {
           eventSource.close();
           sseStreamRef.current = null;
         }
+        if (streamDoneRef.current || unmountedRef.current) {
+          return;
+        }
+
+        // Long Jenkins builds (e.g. 6 parallel services) can exceed proxy/SSE idle
+        // timeouts while the parent orchestrator waits for child builds. Auto-reconnect
+        // seamlessly to the resolved build instead of falsely marking the deployment failed.
+        const nextAttempt = sseReconnectAttemptsRef.current + 1;
+        sseReconnectAttemptsRef.current = nextAttempt;
+        const maxReconnectAttempts = 20;
+
+        if (nextAttempt <= maxReconnectAttempts) {
+          const retryDelayMs = Math.min(2000 + nextAttempt * 1000, 6000);
+          const reconnectBuild = latestBuildNumberRef.current ?? buildNumber ?? null;
+          setPhase(reconnectBuild ? "streaming" : "queued");
+          setStreamError(null);
+          setStreamStatus(
+            reconnectBuild
+              ? `Stream paused — reconnecting to Jenkins build #${reconnectBuild} (${nextAttempt}/${maxReconnectAttempts})...`
+              : `Stream paused — reconnecting to Jenkins (${nextAttempt}/${maxReconnectAttempts})...`,
+          );
+          if (sseReconnectTimerRef.current) {
+            window.clearTimeout(sseReconnectTimerRef.current);
+          }
+          sseReconnectTimerRef.current = window.setTimeout(() => {
+            sseReconnectTimerRef.current = null;
+            startSseFallbackStream(effectiveJobName, reconnectBuild, queueId, true);
+          }, retryDelayMs);
+          return;
+        }
+
+        setPhase("error");
+        setMessage("Live deployment streaming disconnected.");
+        setStreamError(
+          "Lost connection to the live log stream after multiple retries. Your Jenkins build may still be running — refresh the page to re-attach.",
+        );
+        setStreamStatus("Stream disconnected.");
       });
     }
 
@@ -1048,113 +1115,164 @@ export function MicroserviceDeploymentLoadingPageContent({
       },
     }));
 
-    const source = new EventSource(sseUrl);
-    childSseRef.current = source;
+    let childCancelled = false;
+    let childCompleted = false;
+    let childReconnectAttempts = 0;
+    let childReconnectTimer: number | null = null;
+    let pendingChildReset = false;
 
-    const handleChildEvent = (event: MessageEvent) => {
-      let rawText = "";
-      let isComplete = false;
-      let eventStatus = "";
-      try {
-        const parsed = JSON.parse(event.data);
-        if (parsed && typeof parsed === "object") {
-          if (typeof parsed.text === "string") rawText = parsed.text;
-          else if (typeof parsed.chunk === "string") rawText = parsed.chunk;
-          else if (typeof parsed.data === "string") rawText = parsed.data;
-          if (parsed.complete === true || parsed.done === true) isComplete = true;
-          if (typeof parsed.status === "string") eventStatus = parsed.status.toUpperCase();
-          else if (typeof parsed.result === "string") eventStatus = parsed.result.toUpperCase();
-        }
-      } catch {
-        if (typeof event.data === "string") {
-          rawText = event.data;
-        }
+    const connectChildStream = (isReconnect = false) => {
+      if (childCancelled || childCompleted) {
+        return;
       }
 
-      const cleaned = rawText ? sanitizeJenkinsConsoleText(rawText) : "";
-      const serviceMatch = cleaned.match(/SERVICE_NAME=([A-Za-z0-9._-]+)/);
-      const finishedMatch = cleaned.match(/Finished:\s*(SUCCESS|FAILURE|ABORTED|UNSTABLE)/i);
+      if (isReconnect) {
+        pendingChildReset = true;
+      }
 
-      setChildLogsByKey((prev) => {
-        const current = prev[tabKey] ?? {
-          output: "",
-          serviceName: activeChildTab.serviceName,
-          status: activeChildTab.status,
-          completed: false,
-          error: null,
-        };
-        const nextOutput = cleaned ? appendLogChunk(current.output, cleaned) : current.output;
-        const nextServiceName = serviceMatch?.[1] || current.serviceName;
-        const resolvedTerminal = (finishedMatch?.[1] || eventStatus).toUpperCase();
-        const nextStatus: ChildLogState["status"] =
-          resolvedTerminal === "SUCCESS"
-            ? "success"
-            : resolvedTerminal === "FAILURE" ||
-                resolvedTerminal === "ABORTED" ||
-                resolvedTerminal === "UNSTABLE" ||
-                resolvedTerminal === "FAILED"
-              ? "failed"
-              : current.status;
-        return {
-          ...prev,
-          [tabKey]: {
-            output: nextOutput,
-            serviceName: nextServiceName,
-            status: nextStatus,
-            completed: isComplete || current.completed,
+      const source = new EventSource(sseUrl);
+      childSseRef.current = source;
+
+      const handleChildEvent = (event: MessageEvent) => {
+        childReconnectAttempts = 0;
+        let rawText = "";
+        let isComplete = false;
+        let eventStatus = "";
+        try {
+          const parsed = JSON.parse(event.data);
+          if (parsed && typeof parsed === "object") {
+            if (typeof parsed.text === "string") rawText = parsed.text;
+            else if (typeof parsed.chunk === "string") rawText = parsed.chunk;
+            else if (typeof parsed.data === "string") rawText = parsed.data;
+            if (parsed.complete === true || parsed.done === true) isComplete = true;
+            if (typeof parsed.status === "string") eventStatus = parsed.status.toUpperCase();
+            else if (typeof parsed.result === "string") eventStatus = parsed.result.toUpperCase();
+          }
+        } catch {
+          if (typeof event.data === "string") {
+            rawText = event.data;
+          }
+        }
+
+        const cleaned = rawText ? sanitizeJenkinsConsoleText(rawText) : "";
+        const serviceMatch = cleaned.match(/SERVICE_NAME=([A-Za-z0-9._-]+)/);
+        const finishedMatch = cleaned.match(/Finished:\s*(SUCCESS|FAILURE|ABORTED|UNSTABLE)/i);
+        const shouldReplace = pendingChildReset && Boolean(cleaned);
+        if (shouldReplace) {
+          pendingChildReset = false;
+        }
+
+        setChildLogsByKey((prev) => {
+          const current = prev[tabKey] ?? {
+            output: "",
+            serviceName: activeChildTab.serviceName,
+            status: activeChildTab.status,
+            completed: false,
             error: null,
-          },
-        };
-      });
+          };
+          const nextOutput = cleaned
+            ? shouldReplace
+              ? cleaned
+              : appendLogChunk(current.output, cleaned)
+            : current.output;
+          const nextServiceName = serviceMatch?.[1] || current.serviceName;
+          const resolvedTerminal = (finishedMatch?.[1] || eventStatus).toUpperCase();
+          const nextStatus: ChildLogState["status"] =
+            resolvedTerminal === "SUCCESS"
+              ? "success"
+              : resolvedTerminal === "FAILURE" ||
+                  resolvedTerminal === "ABORTED" ||
+                  resolvedTerminal === "UNSTABLE" ||
+                  resolvedTerminal === "FAILED"
+                ? "failed"
+                : current.status;
+          if (isComplete || finishedMatch) {
+            childCompleted = true;
+          }
+          return {
+            ...prev,
+            [tabKey]: {
+              output: nextOutput,
+              serviceName: nextServiceName,
+              status: nextStatus,
+              completed: isComplete || Boolean(finishedMatch) || current.completed,
+              error: null,
+            },
+          };
+        });
 
-      if (isComplete) {
+        if (isComplete || finishedMatch) {
+          childCompleted = true;
+          source.close();
+          if (childSseRef.current === source) {
+            childSseRef.current = null;
+          }
+        }
+      };
+
+      source.onmessage = handleChildEvent;
+      source.addEventListener("log", handleChildEvent as EventListener);
+      source.addEventListener("complete", ((event: MessageEvent) => {
+        childCompleted = true;
+        handleChildEvent(event);
+        setChildLogsByKey((prev) => {
+          const current = prev[tabKey];
+          if (!current) return prev;
+          return {
+            ...prev,
+            [tabKey]: { ...current, completed: true },
+          };
+        });
         source.close();
         if (childSseRef.current === source) {
           childSseRef.current = null;
         }
-      }
+      }) as EventListener);
+
+      source.onerror = () => {
+        source.close();
+        if (childSseRef.current === source) {
+          childSseRef.current = null;
+        }
+        if (childCancelled || childCompleted) {
+          return;
+        }
+
+        childReconnectAttempts += 1;
+        if (childReconnectAttempts <= 15) {
+          const delayMs = Math.min(2000 + childReconnectAttempts * 1000, 6000);
+          childReconnectTimer = window.setTimeout(() => {
+            childReconnectTimer = null;
+            connectChildStream(true);
+          }, delayMs);
+          return;
+        }
+
+        setChildLogsByKey((prev) => {
+          const current = prev[tabKey];
+          if (!current) return prev;
+          return {
+            ...prev,
+            [tabKey]: {
+              ...current,
+              completed: true,
+              error: current.output ? null : "Could not stream this service build log.",
+            },
+          };
+        });
+      };
     };
 
-    source.onmessage = handleChildEvent;
-    source.addEventListener("log", handleChildEvent as EventListener);
-    source.addEventListener("complete", ((event: MessageEvent) => {
-      handleChildEvent(event);
-      setChildLogsByKey((prev) => {
-        const current = prev[tabKey];
-        if (!current) return prev;
-        return {
-          ...prev,
-          [tabKey]: { ...current, completed: true },
-        };
-      });
-      source.close();
-      if (childSseRef.current === source) {
-        childSseRef.current = null;
-      }
-    }) as EventListener);
-
-    source.onerror = () => {
-      setChildLogsByKey((prev) => {
-        const current = prev[tabKey];
-        if (!current) return prev;
-        return {
-          ...prev,
-          [tabKey]: {
-            ...current,
-            completed: true,
-            error: current.output ? null : "Could not stream this service build log.",
-          },
-        };
-      });
-      source.close();
-      if (childSseRef.current === source) {
-        childSseRef.current = null;
-      }
-    };
+    connectChildStream(false);
 
     return () => {
-      source.close();
-      if (childSseRef.current === source) {
+      childCancelled = true;
+      if (childReconnectTimer) {
+        window.clearTimeout(childReconnectTimer);
+        childReconnectTimer = null;
+      }
+      if (childSseRef.current) {
+        childSseRef.current.close();
         childSseRef.current = null;
       }
     };

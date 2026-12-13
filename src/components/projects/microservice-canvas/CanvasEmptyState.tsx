@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Shapes, Sparkles } from "lucide-react";
+import { Layers, Plus, Shapes } from "lucide-react";
 
 type CanvasEmptyStateProps = {
   onAddAll: () => void;
@@ -37,7 +37,7 @@ export function CanvasEmptyState({
             onClick={onOpenPalette}
             className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
           >
-            <Sparkles size={16} />
+            <Layers size={16} />
             Open detected components
           </button>
 
