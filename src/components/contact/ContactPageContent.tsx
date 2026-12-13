@@ -20,7 +20,6 @@ import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   brandColors,
   createGlassSurface,
-  themeColors,
   withBrandOpacity,
 } from "@/styles/colors";
 import { ContactFaqSection } from "./ContactFaqSection";
@@ -425,7 +424,7 @@ export function ContactPageContent() {
     <main
       className="contact-page-shell relative min-h-screen overflow-x-clip text-content"
       style={{
-        background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("secondary", 0.028)} 16%, ${themeColors.background} 44%, ${withBrandOpacity("primary", 0.026)} 100%)`,
+        background: `linear-gradient(180deg, transparent 0%, ${withBrandOpacity("secondary", 0.03)} 20%, transparent 50%, ${withBrandOpacity("primary", 0.03)} 100%)`,
       }}
     >
       <CursorGlow />

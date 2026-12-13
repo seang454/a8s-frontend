@@ -1,10 +1,8 @@
 "use client";
 
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import {
-  compactServiceCardTitle,
-  renderServiceTypeIcon,
-} from "@/components/projects/canvas/service-card-helpers";
+import { Globe } from "lucide-react";
+import { renderServiceTypeIcon } from "@/components/projects/canvas/service-card-helpers";
 import type { CanvasFlowNode } from "@/types/project-canvas";
 
 export function ServiceCanvasNode({
@@ -13,63 +11,69 @@ export function ServiceCanvasNode({
 }: NodeProps<CanvasFlowNode>) {
   return (
     <div
-      className={`grid min-w-0 w-full max-w-68 gap-3 overflow-hidden rounded-3xl border p-4 shadow-[0_10px_20px_var(--dashboard-shadow)] transition-all ${
+      className={`grid w-[236px] min-w-0 gap-2.5 overflow-hidden rounded-[18px] p-3.5 transition-all ${
         selected
-          ? "border-[color-mix(in_srgb,var(--dashboard-accent)_42%,var(--dashboard-border)_58%)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-accent-soft)_74%,var(--dashboard-panel)_26%)_0%,var(--dashboard-panel)_100%)] shadow-[0_18px_28px_var(--dashboard-shadow)]"
-          : "border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)]"
+          ? "a8s-card-selected shadow-md"
+          : "a8s-glass-card hover:border-primary/35"
       }`}
     >
       <Handle
         type="target"
         position={Position.Left}
         style={{
-          width: 12,
-          height: 12,
-          border: "2px solid var(--dashboard-panel)",
-          background: "var(--dashboard-accent)",
-          left: -7,
+          width: 10,
+          height: 10,
+          border: "2px solid var(--app-surface)",
+          background: "var(--primary)",
+          left: -6,
         }}
       />
 
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_26%,var(--dashboard-border)_74%)] bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
-            {renderServiceTypeIcon(data.serviceType)}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+            {renderServiceTypeIcon(data.serviceType, 16)}
           </span>
 
           <div className="grid min-w-0 gap-0.5">
-            <span className="text-[16px] font-bold text-(--dashboard-text)">
-              {compactServiceCardTitle(data.name)}
+            <span
+              className="truncate text-[13px] font-bold leading-4 text-content"
+              title={data.name}
+            >
+              {data.name}
+            </span>
+            <span className="truncate text-[11px] leading-4 text-muted">
+              {data.framework}
             </span>
           </div>
         </div>
 
-        <span className="inline-flex min-h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)] px-2.5 text-base font-semibold text-(--dashboard-muted-strong)">
+        <span className="a8s-glass-elevated inline-flex h-5.5 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2 text-[10px] font-semibold text-content">
           :{data.appPort}
         </span>
       </div>
 
-      <div className="grid min-w-0 gap-2">
-        <span className="truncate text-base leading-5 text-(--dashboard-muted)">
-          {data.summary}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex h-5.5 items-center rounded-full border border-primary/20 bg-primary/10 px-2 text-[10px] font-semibold capitalize text-primary">
+          {data.serviceType}
         </span>
-
-        <div className="flex flex-wrap gap-2">
-          <span className="inline-flex min-h-6 max-w-full items-center justify-center truncate rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 text-base font-medium text-(--dashboard-muted-strong)">
-            {data.serviceType}
+        {data.exposePublic ? (
+          <span className="inline-flex h-5.5 items-center gap-1 rounded-full bg-emerald-500/12 px-2 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <Globe size={10} />
+            Public
           </span>
-        </div>
+        ) : null}
       </div>
 
       <Handle
         type="source"
         position={Position.Right}
         style={{
-          width: 12,
-          height: 12,
-          border: "2px solid var(--dashboard-panel)",
-          background: "var(--dashboard-accent)",
-          right: -7,
+          width: 10,
+          height: 10,
+          border: "2px solid var(--app-surface)",
+          background: "var(--primary)",
+          right: -6,
         }}
       />
     </div>

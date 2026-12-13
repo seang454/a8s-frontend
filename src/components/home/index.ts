@@ -1,7 +1,6 @@
 import { CursorGlow } from "./CursorGlow";
 import { Features } from "./Features";
 import { GuideMascot } from "./GuideMascot";
-import { Hero } from "./Hero";
 import { HomePageContent } from "./HomePageContent";
 import { HowItWorks } from "./HowItWorks";
 import { Particles } from "./Particles";
@@ -13,7 +12,6 @@ export {
   CursorGlow,
   Features,
   GuideMascot,
-  Hero,
   HomePageContent,
   HowItWorks,
   Particles,

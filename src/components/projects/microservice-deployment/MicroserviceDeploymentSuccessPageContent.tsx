@@ -294,7 +294,7 @@ export function MicroserviceDeploymentSuccessPageContent({
               height: 46,
               minWidth: 180,
               padding: "0 18px",
-              borderRadius: borderRadius.lg,
+              borderRadius: 9999,
               border: "1px solid var(--dashboard-border)",
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
@@ -311,7 +311,7 @@ export function MicroserviceDeploymentSuccessPageContent({
               height: 46,
               minWidth: 180,
               padding: "0 18px",
-              borderRadius: borderRadius.lg,
+              borderRadius: 9999,
               border: "none",
               color: "#fff7ed",
               backgroundImage:

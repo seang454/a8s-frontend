@@ -9,10 +9,9 @@ import {
   upsertBrokeredGitProviderAccountFromKeycloak,
 } from "@/lib/auth";
 import { buildAppUrl, isSameAppOrigin } from "@/lib/app-url";
-import { getAuthEnv } from "@/lib/auth-env";
 import {
   buildGitConnectRequiredMessage,
-  buildGitProviderNotConfiguredMessage,
+  callBackendGitProviderConnect,
   callBackendGitProviderDisconnect,
   callBackendGitProviderKeycloakSync,
   callBackendGitRepositoryState,
@@ -49,6 +48,9 @@ type DirectGitHubRepository = {
   clone_url?: string | null;
   default_branch?: string | null;
   private?: boolean | null;
+  updated_at?: string | null;
+  pushed_at?: string | null;
+  created_at?: string | null;
 };
 
 type DirectGitLabProject = {
@@ -59,10 +61,30 @@ type DirectGitLabProject = {
   http_url_to_repo?: string | null;
   default_branch?: string | null;
   visibility?: string | null;
+  last_activity_at?: string | null;
+  created_at?: string | null;
 };
 
 const directProviderRepositoryPageSize = 100;
 const maxDirectProviderRepositoryPages = 100;
+
+function appendSetCookieHeaders(source: Headers, target: Headers) {
+  const sourceWithGetSetCookie = source as Headers & {
+    getSetCookie?: () => string[];
+  };
+
+  if (typeof sourceWithGetSetCookie.getSetCookie === "function") {
+    for (const cookieValue of sourceWithGetSetCookie.getSetCookie()) {
+      target.append("set-cookie", cookieValue);
+    }
+    return;
+  }
+
+  const cookieValue = source.get("set-cookie");
+  if (cookieValue) {
+    target.append("set-cookie", cookieValue);
+  }
+}
 
 function invalidProviderResponse() {
   return NextResponse.json(
@@ -291,16 +313,6 @@ function buildProviderLinkSyncUrl(
   return url.toString();
 }
 
-function providerIsConfigured(provider: SupportedGitProvider) {
-  const authEnv = getAuthEnv();
-
-  if (provider === "gitlab") {
-    return Boolean(authEnv.gitlabClientId && authEnv.gitlabClientSecret);
-  }
-
-  return Boolean(authEnv.githubClientId && authEnv.githubClientSecret);
-}
-
 function createDirectGithubHeaders(token: string) {
   return {
     Accept: "application/vnd.github+json",
@@ -357,6 +369,8 @@ async function listGithubRepositoriesDirect(token: string) {
         cloneUrl: repository.clone_url?.trim() || null,
         defaultBranch: repository.default_branch?.trim() || null,
         privateRepo: Boolean(repository.private),
+        updatedAt: repository.pushed_at?.trim() || repository.updated_at?.trim() || null,
+        createdAt: repository.created_at?.trim() || null,
       })),
     );
 
@@ -369,8 +383,8 @@ async function listGithubRepositoriesDirect(token: string) {
 }
 
 async function listGitlabRepositoriesDirect(token: string) {
-  const authEnv = getAuthEnv();
-  const apiBaseUrl = `${authEnv.gitlabOAuthBaseUrl.replace(/\/+$/, "")}/api/v4`;
+  const gitlabBaseUrl = process.env.GITLAB_OAUTH_BASE_URL || "https://gitlab.com";
+  const apiBaseUrl = `${gitlabBaseUrl.replace(/\/+$/, "")}/api/v4`;
   const projects: RepositoryListStateResponse["repositories"] = [];
 
   for (let page = 1; page <= maxDirectProviderRepositoryPages; page += 1) {
@@ -411,6 +425,8 @@ async function listGitlabRepositoriesDirect(token: string) {
         cloneUrl: project.http_url_to_repo?.trim() || null,
         defaultBranch: project.default_branch?.trim() || null,
         privateRepo: !project.visibility || project.visibility.toLowerCase() !== "public",
+        updatedAt: project.last_activity_at?.trim() || null,
+        createdAt: project.created_at?.trim() || null,
       })),
     );
 
@@ -435,16 +451,15 @@ async function createProviderLinkResponse(
   request: Request,
   provider: SupportedGitProvider,
   accessLevel: "public" | "private" = "public",
-  options: { popup?: boolean; redirectTo?: string | null } = {},
+  options: {
+    popup?: boolean;
+    redirectTo?: string | null;
+    installationId?: string | null;
+    code?: string | null;
+    redirectUri?: string | null;
+  } = {},
 ) {
   const auth = getAuth();
-  const syncCallbackUrl = buildProviderLinkSyncUrl(
-    request,
-    provider,
-    accessLevel,
-    Boolean(options.popup),
-    options.redirectTo,
-  );
   const scopes = accessLevel === "private"
     ? provider === "github"
       ? ["public_repo", "read:user", "user:email"]
@@ -453,58 +468,74 @@ async function createProviderLinkResponse(
       ? ["read:user", "user:email"]
       : [];
 
-  if (provider === "github" && accessLevel === "private") {
-    // Check if we already have a valid GitHub OAuth token with read:user scope
-    const session = await auth.api.getSession({
-      headers: request.headers,
-    });
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
 
-    let hasValidOAuthToken = false;
-    if (session?.user?.id) {
-      const githubAccountId = await findFreshestProviderAccountId(
-        session.user.id,
-        "github",
-      ).catch(() => null);
+  if (!session?.user?.id) {
+    return NextResponse.json(
+      { message: "An authenticated session is required to connect this provider." },
+      { status: 401 },
+    );
+  }
 
-      if (githubAccountId) {
-        hasValidOAuthToken = true;
-      }
-    }
-
-    if (hasValidOAuthToken) {
-      // For GitHub private access, we use the GitHub App Installation flow
-      // to allow users to select specific repositories.
-      // If already installed, GitHub will redirect to the configuration page.
-      const slug = process.env.GITHUB_APP_SLUG || process.env.NEXT_PUBLIC_GITHUB_APP_SLUG || "a8s-repo-access";
+  if (provider === "github" && accessLevel === "private" && !options.installationId) {
+    const configuredSlug =
+      process.env.GITHUB_APP_SLUG?.trim()
+      || process.env.NEXT_PUBLIC_GITHUB_APP_SLUG?.trim();
+    if (configuredSlug) {
       return NextResponse.json({
-        url: `https://github.com/apps/${slug}/installations/new`,
+        url: `https://github.com/apps/${configuredSlug}/installations/new`,
       });
     }
   }
 
+  const keycloakTokenResult = await resolveFreshOAuthAccessToken(
+    request.headers,
+    "keycloak",
+    session.user.id,
+  ).catch(() => ({ accessToken: null }));
 
-  // Fallback to OAuth flow if no valid token exists
-  const linkResponse = await auth.api.linkSocialAccount({
-    body: {
-      provider,
-      callbackURL: syncCallbackUrl,
-      errorCallbackURL: syncCallbackUrl,
-      disableRedirect: true,
-      scopes,
-    },
-    headers: request.headers,
-    asResponse: true,
-  });
-
-  if (linkResponse.ok) {
-    const payload = (await linkResponse.json().catch(() => null)) as { url?: string } | null;
-    if (payload?.url) {
-      const authUrl = new URL(payload.url);
-      return NextResponse.json({ url: authUrl.toString() });
-    }
+  if (!keycloakTokenResult.accessToken) {
+    return NextResponse.json(
+      { message: "Your session has expired. Please sign in again to connect this provider." },
+      { status: 401 },
+    );
   }
 
-  return linkResponse;
+  const connectResult = await callBackendGitProviderConnect(
+    provider,
+    keycloakTokenResult.accessToken,
+    "",
+    accessLevel,
+    scopes.join(" "),
+    {
+      installationId: options.installationId,
+      code: options.code,
+      redirectUri: options.redirectUri,
+    },
+  );
+
+  if (!connectResult.response.ok) {
+    return NextResponse.json(
+      { message: connectResult.message },
+      { status: connectResult.response.status },
+    );
+  }
+
+  const backendUrl =
+    connectResult.payload
+    && typeof connectResult.payload === "object"
+    && "url" in connectResult.payload
+    && typeof connectResult.payload.url === "string"
+      ? connectResult.payload.url
+      : null;
+
+  return NextResponse.json({
+    status: "connected",
+    provider,
+    url: backendUrl || resolveProviderLinkReturnPath(request, options.redirectTo),
+  });
 }
 
 async function resolveAutoConnectState(
@@ -512,14 +543,6 @@ async function resolveAutoConnectState(
   provider: SupportedGitProvider,
   accessLevel: "public" | "private" = "public",
 ): Promise<RepositoryListStateResponse> {
-  if (!providerIsConfigured(provider)) {
-    return {
-      status: "error",
-      repositories: [],
-      message: buildGitProviderNotConfiguredMessage(provider),
-    };
-  }
-
   const linkResponse = await createProviderLinkResponse(request, provider, accessLevel, {
     popup: provider === "gitlab",
   });
@@ -729,7 +752,7 @@ export async function GET(
   );
 
 
-  if (providerTokenResult.accessToken && normalizedProvider === "gitlab") {
+  if (providerTokenResult.accessToken) {
     try {
       const repositories = await listRepositoriesDirectly(
         normalizedProvider,
@@ -794,9 +817,7 @@ export async function GET(
     }
 
     return listStateResponse({
-      status: providerIsConfigured(normalizedProvider)
-        ? "connect-required"
-        : "error",
+      status: "connect-required",
       repositories: [],
       message: "BRIDGE ACTIVE - NO KEYCLOAK TOKEN - FALLBACK FAILED",
     });
@@ -963,6 +984,18 @@ export async function GET(
       );
     }
 
+    if (repositoriesResult.response.status === 404 || !repositoriesResult.response.ok) {
+      return listStateResponse({
+        status: "connect-required",
+        repositories: [],
+        message: buildGitConnectRequiredMessage(normalizedProvider),
+        totalCount: 0,
+        hasMore: false,
+        accessLevel,
+        privateAccessAvailable: accessLevel === "private",
+      });
+    }
+
     return listStateResponse({
       status: "error",
       repositories: [],
@@ -970,9 +1003,13 @@ export async function GET(
     });
   } catch {
     return listStateResponse({
-      status: "error",
+      status: "connect-required",
       repositories: [],
-      message: "Could not reach the backend Git integration endpoint right now.",
+      message: buildGitConnectRequiredMessage(normalizedProvider),
+      totalCount: 0,
+      hasMore: false,
+      accessLevel,
+      privateAccessAvailable: accessLevel === "private",
     });
   }
 }
@@ -993,15 +1030,6 @@ export async function POST(
   }
 
   const normalizedProvider = normalizeGitProvider(provider);
-
-  if (!providerIsConfigured(normalizedProvider)) {
-    return NextResponse.json(
-      {
-        message: buildGitProviderNotConfiguredMessage(normalizedProvider),
-      },
-      { status: 409 },
-    );
-  }
 
   const payload = await request.json().catch(() => null);
   const accessLevel =
@@ -1024,10 +1052,34 @@ export async function POST(
     && typeof payload.redirectTo === "string"
       ? payload.redirectTo
       : null;
+  const installationId =
+    payload
+    && typeof payload === "object"
+    && "installationId" in payload
+    && typeof payload.installationId === "string"
+      ? payload.installationId
+      : null;
+  const code =
+    payload
+    && typeof payload === "object"
+    && "code" in payload
+    && typeof payload.code === "string"
+      ? payload.code
+      : null;
+  const redirectUri =
+    payload
+    && typeof payload === "object"
+    && "redirectUri" in payload
+    && typeof payload.redirectUri === "string"
+      ? payload.redirectUri
+      : buildAppUrl("/profile", request).toString();
 
   return createProviderLinkResponse(request, normalizedProvider, accessLevel, {
     popup: Boolean(usePopup && normalizedProvider === "gitlab"),
     redirectTo,
+    installationId,
+    code,
+    redirectUri,
   });
 }
 

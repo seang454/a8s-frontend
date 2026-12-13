@@ -72,7 +72,7 @@ export function useHomeGuide(enabled = true) {
     let isPageVisible = document.visibilityState === "visible";
     let lastScrollScheduleAt = 0;
 
-    const renderGuide = (point: { x: number; y: number }) => {
+    const renderGuide = (point: { x: number; y: number }, visible: boolean) => {
       const track = guideTrackRef.current;
 
       if (!track) {
@@ -86,7 +86,10 @@ export function useHomeGuide(enabled = true) {
           ? "right"
           : "left";
       track.dataset.guideSection = guideSectionRef.current;
+      track.dataset.guideVisible = visible ? "true" : "false";
     };
+
+    let guideVisible = false;
 
     const animateGuide = () => {
       if (!isPageVisible) {
@@ -101,7 +104,7 @@ export function useHomeGuide(enabled = true) {
 
       if (Math.abs(deltaX) < 0.2 && Math.abs(deltaY) < 0.2) {
         guideCurrentRef.current = targetPoint;
-        renderGuide(targetPoint);
+        renderGuide(targetPoint, guideVisible);
         guideAnimationRef.current = null;
         return;
       }
@@ -111,7 +114,7 @@ export function useHomeGuide(enabled = true) {
         y: currentPoint.y + deltaY * 0.06,
       };
 
-      renderGuide(guideCurrentRef.current);
+      renderGuide(guideCurrentRef.current, guideVisible);
       guideAnimationRef.current = window.requestAnimationFrame(animateGuide);
     };
 
@@ -140,16 +143,17 @@ export function useHomeGuide(enabled = true) {
         '[data-guide-anchor="hero"]',
       );
 
-      if (!heroAnchor) {
-        return;
-      }
+      const lowerAnchors = sectionAnchorRefs.current.filter(
+        (node): node is HTMLDivElement => Boolean(node),
+      );
 
-      const anchors = [
-        heroAnchor,
-        ...sectionAnchorRefs.current.filter(
-          (node): node is HTMLDivElement => Boolean(node),
-        ),
-      ];
+      const hasHeroAnchor = Boolean(heroAnchor);
+      const activeSectionNames: GuideSectionName[] = hasHeroAnchor
+        ? guideSectionNames
+        : guideSectionNames.slice(1);
+      const anchors = hasHeroAnchor
+        ? [heroAnchor as HTMLElement, ...lowerAnchors]
+        : lowerAnchors;
 
       if (!anchors.length) {
         return;
@@ -169,10 +173,10 @@ export function useHomeGuide(enabled = true) {
       let nextGuideSectionName = guideSectionRef.current;
       const stops: GuideStop[] = anchors.map((anchor, index) => {
         const rect = anchor.getBoundingClientRect();
-        const sectionName = guideSectionNames[index] ?? "hero";
+        const sectionName = activeSectionNames[index] ?? "tech-stack";
         const tweak = guideSectionTweaks[sectionName];
         const safeLeftInset =
-          index === 0
+          sectionName === "hero"
             ? guideHalfWidth + 90
             : sectionName === "tech-stack"
               ? guideHalfWidth + 6
@@ -191,18 +195,21 @@ export function useHomeGuide(enabled = true) {
         };
       });
 
+      guideVisible =
+        hasHeroAnchor || viewportProbe >= stops[0].docY - window.innerHeight * 0.22;
+
       let nextPoint = { x: stops[0].x, y: stops[0].y };
 
       if (viewportProbe <= stops[0].docY) {
         nextPoint = { x: stops[0].x, y: stops[0].y };
-        nextGuideSectionName = guideSectionNames[0] ?? "hero";
+        nextGuideSectionName = activeSectionNames[0] ?? "tech-stack";
       } else if (viewportProbe >= stops[stops.length - 1].docY) {
         nextPoint = {
           x: stops[stops.length - 1].x,
           y: stops[stops.length - 1].y,
         };
         nextGuideSectionName =
-          guideSectionNames[stops.length - 1] ?? guideSectionNames[0] ?? "hero";
+          activeSectionNames[stops.length - 1] ?? activeSectionNames[0] ?? "tech-stack";
       } else {
         for (let index = 0; index < stops.length - 1; index += 1) {
           const current = stops[index];
@@ -214,11 +221,11 @@ export function useHomeGuide(enabled = true) {
             const easedProgress =
               rawProgress * rawProgress * (3 - 2 * rawProgress);
             const isTechStackBridge =
-              guideSectionNames[index] === "tech-stack" &&
-              guideSectionNames[index + 1] === "services";
-            const currentSectionName = guideSectionNames[index] ?? "hero";
+              activeSectionNames[index] === "tech-stack" &&
+              activeSectionNames[index + 1] === "services";
+            const currentSectionName = activeSectionNames[index] ?? "tech-stack";
             const nextSectionName =
-              guideSectionNames[index + 1] ?? currentSectionName;
+              activeSectionNames[index + 1] ?? currentSectionName;
             const forwardThreshold = isTechStackBridge ? 0.84 : 0.72;
             const backwardThreshold = isTechStackBridge ? 0.34 : 0.42;
             const horizontalWindow = isTechStackBridge
@@ -256,7 +263,7 @@ export function useHomeGuide(enabled = true) {
         guideHasMeasuredRef.current = true;
         guideCurrentRef.current = nextPoint;
         guideTargetRef.current = nextPoint;
-        renderGuide(nextPoint);
+        renderGuide(nextPoint, guideVisible);
         return;
       }
 

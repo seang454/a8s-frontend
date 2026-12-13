@@ -15,13 +15,14 @@ export async function GET(
     return sessionResult.response;
   }
 
-  const { keycloakAccessToken, backendUserId } = sessionResult.data;
+  const { keycloakAccessToken } = sessionResult.data;
 
   try {
-    const res = await fetch(`${backendUrl}/api/notifications/history/${backendUserId}`, {
+    const res = await fetch(`${backendUrl}/api/v1/notifications/me`, {
       headers: {
         Authorization: `Bearer ${keycloakAccessToken}`,
       },
+      cache: "no-store",
     });
 
     if (!res.ok) {
@@ -31,8 +32,14 @@ export async function GET(
       );
     }
 
-    const data = await res.json();
-    return NextResponse.json(data);
+    const raw = await res.json();
+    const list = Array.isArray(raw)
+      ? raw.map((item: Record<string, unknown>) => ({
+          ...item,
+          tone: typeof item.tone === "string" ? item.tone.toLowerCase() : "info",
+        }))
+      : [];
+    return NextResponse.json(list);
   } catch (err) {
     console.error("Error fetching notification history:", err);
     return NextResponse.json(

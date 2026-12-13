@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 import { X, HardDrive } from "lucide-react";
 import { themeColors, brandColors, withThemeOpacity, withBrandOpacity } from "@/styles/colors";
 
@@ -31,61 +33,50 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div 
-        className="w-full max-w-md rounded-2xl border shadow-2xl relative overflow-hidden animate-in fade-in zoom-in duration-200"
-        style={{
-          background: themeColors.surfaceStrong,
-          borderColor: withBrandOpacity("primary", 0.3),
-        }}
+    <ViewportPortal>
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4">
+      <div
+        className="w-full max-w-md rounded-[26px] a8s-glass-panel a8s-dot-grid-surface relative overflow-hidden animate-in fade-in zoom-in duration-200"
       >
-        <div 
-          className="px-6 py-5 border-b flex items-center justify-between"
-          style={{ borderColor: themeColors.border }}
+        <FormGridBackdrop />
+        <div
+          className="relative z-10 px-6 py-5 border-b border-[var(--dashboard-border-soft)] flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
-            <div 
-              className="p-2 rounded-xl text-primary"
-              style={{ background: withBrandOpacity("primary", 0.14) }}
-            >
-              <HardDrive size={24} />
+            <div className="a8s-glass-elevated p-2.5 rounded-[14px] text-primary">
+              <HardDrive size={22} />
             </div>
-            <h2 className="text-xl font-bold text-content">Customize Storage</h2>
+            <h2 className="text-lg font-bold text-content m-0">Customize Storage</h2>
           </div>
-          <button 
+          <button
             type="button"
             onClick={onClose}
-            className="p-2 text-muted hover:text-content rounded-full transition-colors"
+            className="a8s-form-close-btn"
+            aria-label="Close modal"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="p-6">
-          <p className="text-base text-muted mb-6">
+        <div className="relative z-10 p-6 space-y-5">
+          <p className="text-sm text-muted m-0 leading-relaxed">
             {isPricingTestMode
               ? `Test mode is active. Premium checkout will use the demo price.`
               : `Premium includes ${normalizedMinimumStorage}GB storage. Extra storage is billed at $${(pricingData?.premiumExtraStoragePerGb || 0.5).toFixed(2)}/GB per month.`}
           </p>
 
-          <div 
-            className="mb-8 p-5 rounded-xl border"
-            style={{
-              background: themeColors.background,
-              borderColor: themeColors.borderStrong,
-            }}
-          >
+          <div className="a8s-form-section">
             <div className="flex justify-between items-end mb-4">
-              <label className="text-base font-semibold text-content">
+              <label className="text-sm font-semibold text-content">
                 Requested Storage
               </label>
               <div className="text-2xl font-bold text-primary">
-                {customStorage} <span className="text-base font-normal text-muted">GB</span>
+                {customStorage} <span className="text-sm font-normal text-muted">GB</span>
               </div>
             </div>
-            
-            <input 
-              type="range" 
+
+            <input
+              type="range"
               min={normalizedMinimumStorage}
               max="500"
               step="10"
@@ -94,48 +85,42 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
               className="w-full cursor-pointer"
               style={{ accentColor: brandColors.primary }}
             />
-            <div className="flex justify-between mt-2 text-base text-muted">
+            <div className="flex justify-between mt-2 text-xs text-muted">
               <span>{normalizedMinimumStorage} GB</span>
               <span>500 GB</span>
             </div>
           </div>
 
-          <div 
-            className="p-4 rounded-xl border mb-6 flex justify-between items-center"
+          <div
+            className="p-4 rounded-[16px] border flex justify-between items-center"
             style={{
-              background: withBrandOpacity("primary", 0.1),
-              borderColor: withBrandOpacity("primary", 0.2),
+              background: withBrandOpacity("primary", 0.08),
+              borderColor: withBrandOpacity("primary", 0.22),
             }}
           >
-            <span className="text-base font-medium text-content">Estimated Monthly Cost</span>
+            <span className="text-sm font-semibold text-content">Estimated Monthly Cost</span>
             <span className="text-xl font-bold text-primary">
               ${estimatedMonthlyCost.toFixed(2)}
             </span>
           </div>
 
-          <div 
-            className="flex gap-3 pt-6 border-t"
-            style={{ borderColor: themeColors.border }}
+          <div
+            className="flex gap-3 pt-4 border-t border-[var(--dashboard-border-soft)]"
           >
-            <button 
+            <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 rounded-full font-medium text-content transition-colors border"
-              style={{ 
-                background: withThemeOpacity("surface", 0.74),
-                borderColor: themeColors.border,
-              }}
+              className="a8s-form-cancel-btn flex-1"
             >
               Cancel
             </button>
-            <button 
+            <button
               type="button"
               onClick={() => {
                 onConfirm(customStorage);
                 onClose();
               }}
-              className="flex-1 py-2.5 rounded-full font-semibold text-white transition-all hover:scale-105 active:scale-95 shadow-[0_4px_14px_0_rgba(var(--primary-rgb),0.32)]"
-              style={{ background: "linear-gradient(90deg, #ff6a18, #ff2055)" }}
+              className="a8s-form-submit-btn flex-1"
             >
               Confirm & Continue
             </button>
@@ -143,5 +128,6 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

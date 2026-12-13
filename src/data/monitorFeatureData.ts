@@ -38,7 +38,7 @@ const monitorFeatureMiniCardMeta: MonitorFeatureMiniCardMeta[] = [
 
 const monitorFeaturePillarMeta: MonitorFeaturePillarMeta[] = [
   { key: "metrics", accent: "#fb923c" },
-  { key: "visualization", accent: "#f97316" },
+  { key: "visualization", accent: "#5f7f98" },
   { key: "alerts", accent: "#ff6a22" },
   { key: "logs", accent: "#fdba74" },
 ];

@@ -1,5 +1,7 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+
 import {
   useCallback,
   useEffect,
@@ -82,28 +84,27 @@ type FeedbackState = {
   previewTarget?: "overview" | "avatar";
 } | null;
 
-const dashboardGlassBackground =
-  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)";
+const dashboardGlassBackground = "var(--glass-card-bg)";
 
-const dashboardInsetBackground =
-  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)";
+const dashboardInsetBackground = "var(--form-input-bg)";
 
 const dashboardGlassCardStyle: CSSProperties = {
-  border: "1px solid var(--dashboard-border)",
-  borderRadius: borderRadius.lg,
+  border: "1px solid var(--glass-card-border)",
+  borderRadius: 24,
   background: dashboardGlassBackground,
-  boxShadow:
-    "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+  boxShadow: "var(--glass-card-shadow)",
+  backdropFilter: "blur(14px) saturate(150%)",
+  WebkitBackdropFilter: "blur(14px) saturate(150%)",
 };
 
 const dashboardSecondaryButtonStyle: CSSProperties = {
   minHeight: 40,
   padding: "0 16px",
-  borderRadius: borderRadius.lg,
-  border:
-    "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)",
-  background: "var(--dashboard-panel)",
-  color: "var(--dashboard-text)",
+  borderRadius: 12,
+  border: "1px solid var(--glass-tray-border)",
+  background: "var(--glass-elevated-bg)",
+  color: "var(--app-text)",
+  boxShadow: "0 2px 8px rgb(var(--app-shadow-rgb) / 0.05)",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
@@ -115,27 +116,26 @@ const dashboardSecondaryButtonStyle: CSSProperties = {
 const dashboardPrimaryButtonStyle: CSSProperties = {
   minHeight: 40,
   padding: "0 16px",
-  border: "1px solid transparent",
-  borderRadius: borderRadius.lg,
-  backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
-  color: "#fff7ed",
+  border: "1px solid rgb(255 255 255 / 0.14)",
+  borderRadius: 12,
+  backgroundImage: "var(--brand-gradient)",
+  color: "#ffffff",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
   gap: 8,
   textDecoration: "none",
-  boxShadow: "0 6px 14px rgb(255 106 24 / 0.12)",
+  boxShadow: "0 8px 20px rgb(var(--primary-rgb) / 0.26)",
   ...typography.button,
 };
 
 const dashboardPillStyle: CSSProperties = {
   minHeight: 38,
   padding: "0 16px",
-  borderRadius: borderRadius.lg,
-  border: "1px solid var(--dashboard-border)",
-  background:
-    "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-  color: "var(--dashboard-muted-strong)",
+  borderRadius: 12,
+  border: "1px solid var(--glass-tray-border)",
+  background: "var(--glass-tray-bg)",
+  color: "var(--app-text-soft)",
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
@@ -153,13 +153,13 @@ const ALLOWED_PROFILE_AVATAR_TYPES = [
 ] as const;
 
 const baseInputStyle: CSSProperties = {
-  minHeight: 48,
+  minHeight: 44,
   width: "100%",
   padding: "0 14px",
-  borderRadius: borderRadius.lg,
-  border: "1px solid var(--dashboard-border)",
+  borderRadius: 14,
+  border: "1px solid var(--form-input-border)",
   background: dashboardInsetBackground,
-  color: "var(--dashboard-text)",
+  color: "var(--app-text)",
   outline: "none",
   boxSizing: "border-box",
   ...typography.bodySm,
@@ -271,7 +271,7 @@ function Avatar({
         placeItems: "center",
         backgroundImage: image
           ? `url(${image})`
-          : "radial-gradient(circle at 28% 28%, #ff995a 0%, #ff6a18 58%, #ff4d1f 100%)",
+          : "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
         backgroundSize: "cover",
         backgroundPosition: "center",
         color: "#fff7ed",
@@ -476,11 +476,11 @@ function SectionCard({
         padding: "clamp(20px, 3vw, 26px)",
         border:
           tone === "warning"
-            ? "1px solid color-mix(in srgb, #ff7a2f 26%, var(--dashboard-border) 74%)"
+            ? "1px solid color-mix(in srgb, var(--primary) 26%, var(--dashboard-border) 74%)"
             : dashboardGlassCardStyle.border,
         background:
           tone === "warning"
-            ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, #ff7a2f 10%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 94%, #ff7a2f 6%) 100%)"
+            ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, var(--primary) 10%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 94%, var(--primary) 6%) 100%)"
             : dashboardGlassBackground,
         boxShadow: dashboardGlassCardStyle.boxShadow,
         scrollMarginTop: 96,
@@ -503,7 +503,7 @@ function SectionCard({
                   "1px solid color-mix(in srgb, var(--dashboard-accent) 22%, var(--dashboard-border) 78%)",
                 background:
                   tone === "warning"
-                    ? "color-mix(in srgb, #ff7a2f 16%, transparent)"
+                    ? "color-mix(in srgb, var(--primary) 16%, transparent)"
                     : "var(--dashboard-accent-soft)",
               }}
             >
@@ -1066,6 +1066,7 @@ export function ProfilePageContent() {
     github: "public",
     gitlab: "public",
   });
+  const [backendConnectedProviders, setBackendConnectedProviders] = useState<ProfileProvider[]>([]);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteDialogError, setDeleteDialogError] = useState<string | null>(
@@ -1095,7 +1096,10 @@ export function ProfilePageContent() {
     JSON.stringify(personal) !== JSON.stringify(savedPersonal);
   const localeDirty =
     JSON.stringify(localeForm) !== JSON.stringify(savedLocaleForm);
-  const accounts = buildConnectedAccounts(linkedProviders, providerAccessLevels);
+  const effectiveLinkedProviders = Array.from(
+    new Set([...linkedProviders, ...backendConnectedProviders]),
+  );
+  const accounts = buildConnectedAccounts(effectiveLinkedProviders, providerAccessLevels);
   const connectedCount = accounts.filter((account) => account.connected).length;
   const displayProfileName =
     personal.displayName.trim() ||
@@ -1254,41 +1258,70 @@ export function ProfilePageContent() {
     showFeedback,
   ]);
 
-  useEffect(() => {
-    let active = true;
+  const refreshProviderStates = useCallback(async () => {
     const providers: ProfileProvider[] = ["github", "gitlab"];
+    const entries = await Promise.all(
+      providers.map(async (provider) => {
+        const result = await getCurrentProfileProviderAccess(provider);
+        const connected = Boolean(result.ok && result.data?.status === "ready");
+        const access =
+          result.ok && result.data?.accessLevel === "private" ? "private" : "public";
+        return { provider, connected, access } as const;
+      }),
+    );
 
-    async function loadProviderAccess() {
-      const entries = await Promise.all(
-        providers.map(async (provider) => {
-          if (!linkedProviders.includes(provider)) {
-            return [provider, "public"] as const;
-          }
+    setBackendConnectedProviders(
+      entries.filter((e) => e.connected).map((e) => e.provider),
+    );
+    setProviderAccessLevels({
+      github: entries.find((e) => e.provider === "github")?.access ?? "public",
+      gitlab: entries.find((e) => e.provider === "gitlab")?.access ?? "public",
+    });
+  }, []);
 
-          const result = await getCurrentProfileProviderAccess(provider);
-          return [
-            provider,
-            result.ok && result.data?.accessLevel === "private" ? "private" : "public",
-          ] as const;
-        }),
-      );
-
-      if (!active) {
-        return;
-      }
-
-      setProviderAccessLevels({
-        github: entries.find(([provider]) => provider === "github")?.[1] ?? "public",
-        gitlab: entries.find(([provider]) => provider === "gitlab")?.[1] ?? "public",
-      });
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    if (!code) {
+      return;
     }
 
-    void loadProviderAccess();
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("code");
+    cleanUrl.searchParams.delete("state");
+    window.history.replaceState(null, "", `${cleanUrl.pathname}${cleanUrl.search}`);
 
-    return () => {
-      active = false;
-    };
-  }, [linkedProviders]);
+    void (async () => {
+      setActiveProviderAction("gitlab");
+      try {
+        const res = await fetch("/api/git-integrations/gitlab", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            redirectUri: `${window.location.origin}/profile`,
+            accessLevel: "private",
+          }),
+        });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { message?: string } | null;
+          showFeedback({
+            tone: "error",
+            text: body?.message || "Failed to complete GitLab connection.",
+          });
+          return;
+        }
+        await refreshProviderStates();
+        showFeedback({ tone: "success", text: "Connected GitLab." });
+      } finally {
+        setActiveProviderAction(null);
+      }
+    })();
+  }, [refreshProviderStates, showFeedback]);
+
+  useEffect(() => {
+    void refreshProviderStates();
+  }, [linkedProviders, refreshProviderStates]);
 
   useEffect(() => {
     if (!previewHighlighted) {
@@ -1963,9 +1996,9 @@ export function ProfilePageContent() {
                         ...dashboardSecondaryButtonStyle,
                         padding: "0 14px",
                         border:
-                          "1px solid color-mix(in srgb, #ff7a2f 24%, var(--dashboard-border) 76%)",
+                          "1px solid color-mix(in srgb, var(--primary) 24%, var(--dashboard-border) 76%)",
                         background:
-                          "color-mix(in srgb, var(--dashboard-panel) 92%, #ff7a2f 8%)",
+                          "color-mix(in srgb, var(--dashboard-panel) 92%, var(--primary) 8%)",
                         color: "var(--dashboard-text)",
                         cursor:
                           uploadingAvatar || deletingAvatar
@@ -2342,7 +2375,7 @@ export function ProfilePageContent() {
                       padding: "0 15px",
                       borderRadius: borderRadius.lg,
                       border:
-                        "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
+                        "1px solid color-mix(in srgb, var(--primary) 28%, var(--dashboard-border) 72%)",
                       background: "transparent",
                       color: deletingAccount
                         ? "var(--dashboard-muted)"
@@ -2447,8 +2480,9 @@ export function ProfilePageContent() {
       )}
 
       {avatarPreviewOpen && displayedAvatarImage ? (
+        <ViewportPortal>
         <div
-          className="fixed inset-0 z-130 grid p-5"
+          className="fixed inset-0 z-[1010] grid p-5"
           role="dialog"
           aria-modal="true"
           aria-label="Avatar preview"
@@ -2521,11 +2555,13 @@ export function ProfilePageContent() {
             </div>
           </div>
         </div>
+        </ViewportPortal>
       ) : null}
 
       {deleteDialogOpen ? (
+        <ViewportPortal>
         <div
-          className="fixed inset-0 z-120 grid p-5"
+          className="fixed inset-0 z-[1000] grid p-5"
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-delete-dialog-title"
@@ -2585,8 +2621,8 @@ export function ProfilePageContent() {
                   borderRadius: borderRadius.lg,
                   padding: "12px 14px",
                   border:
-                    "1px solid color-mix(in srgb, #ff7a2f 28%, var(--dashboard-border) 72%)",
-                  background: "color-mix(in srgb, #ff7a2f 12%, transparent)",
+                    "1px solid color-mix(in srgb, var(--primary) 28%, var(--dashboard-border) 72%)",
+                  background: "color-mix(in srgb, var(--primary) 12%, transparent)",
                   color: "#ffb28d",
                 }}
               >
@@ -2628,6 +2664,7 @@ export function ProfilePageContent() {
             </div>
           </div>
         </div>
+        </ViewportPortal>
       ) : null}
     </section>
   );

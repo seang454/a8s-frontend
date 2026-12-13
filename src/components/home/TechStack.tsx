@@ -390,7 +390,7 @@ function TechServiceVisual({
           <path
             d="M-18 84 C34 74, 74 92, 124 74 S220 38, 334 46"
             fill="none"
-            stroke={mixWithTransparent("#8b5cf6", 0.72)}
+            stroke={mixWithTransparent("#5f7f98", 0.72)}
             strokeWidth="2.2"
             strokeLinecap="round"
             className="home-tech-service-visual-path"

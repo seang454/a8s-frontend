@@ -167,7 +167,7 @@ function CompactSwitch({
 }) {
   return (
     <label 
-      className="flex items-center justify-between py-2 px-3 rounded-lg border border-white/5 hover:bg-white/5 transition-colors cursor-pointer select-none"
+      className="flex items-center justify-between py-2 px-3 rounded-lg border border-[var(--glass-tray-border)] bg-[var(--glass-tray-bg)] hover:bg-[var(--glass-elevated-bg)] transition-colors cursor-pointer select-none"
       style={{ background: "color-mix(in srgb, var(--dashboard-panel) 60%, transparent)" }}
     >
       <div className="grid gap-0.5">
@@ -585,7 +585,7 @@ export function ProjectSettingsSection({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setIsEditingTelegram(true)}
-                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
+                    className="px-3 py-1.5 a8s-btn-glass rounded-full transition-colors"
                     style={{ ...typography.caption, fontWeight: 600 }}
                   >
                     Edit
@@ -727,7 +727,7 @@ export function ProjectSettingsSection({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setIsEditingGmail(true)}
-                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
+                    className="px-3 py-1.5 a8s-btn-glass rounded-full transition-colors"
                     style={{ ...typography.caption, fontWeight: 600 }}
                   >
                     Edit

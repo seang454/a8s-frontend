@@ -1,5 +1,8 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
+
 import { useEffect, useState, useMemo } from "react";
 import {
   type AlertConfigRow,
@@ -9,7 +12,6 @@ import {
   SettingSection,
   createGoogleAlertRow,
   createTelegramAlertRow,
-  radius,
 } from "@/components/settings/settings-sections/SettingsShared";
 import {
   type AlertChannel,
@@ -348,16 +350,11 @@ export function AlertSettingsSection({
       <div className="flex justify-end">
         <div className="grid gap-2.5 w-[min(100%,320px)]">
           <button
-            className="min-h-10.5 inline-flex items-center justify-center cursor-pointer type-button"
+            className="a8s-btn-primary min-h-10.5 inline-flex items-center justify-center cursor-pointer type-button rounded-full"
             type="button"
             onClick={handleSave}
             style={{
               padding: "0 16px",
-              borderRadius: radius.control,
-              border: "none",
-              background:
-                "linear-gradient(135deg, var(--primary), var(--secondary))",
-              color: "#ffffff",
             }}
           >
             {isAlertEditing ? "Save" : "Edit"}
@@ -367,42 +364,34 @@ export function AlertSettingsSection({
     </SettingSection>
 
     {selectedProjectForModal && (
+      <ViewportPortal>
       <div 
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4"
         onClick={() => setSelectedProjectForModal(null)}
       >
         <div 
-          className="w-full max-w-md p-6 grid gap-6"
+          className="relative overflow-hidden a8s-glass-panel w-full max-w-md p-6 grid gap-6 rounded-[26px]"
           onClick={(e) => e.stopPropagation()}
-          style={{
-            borderRadius: radius.section,
-            background: "var(--dashboard-panel)",
-            border: "1px solid var(--dashboard-border)",
-            boxShadow: "0 24px 48px var(--dashboard-shadow)",
-          }}
         >
-          <div className="flex items-center justify-between">
+          <FormGridBackdrop />
+          <div className="relative z-10 flex items-center justify-between">
             <h3 className="type-body-strong m-0" style={{ fontSize: 20 }}>
               Alert Triggers for {selectedProjectForModal === "WORKSPACE_GLOBAL" ? "Workspace" : selectedProjectForModal}
             </h3>
             <button
               onClick={() => setSelectedProjectForModal(null)}
-              className="w-8 h-8 flex items-center justify-center rounded-full cursor-pointer hover:bg-white/10"
+              className="a8s-form-close-btn w-8 h-8 flex items-center justify-center rounded-full cursor-pointer"
               style={{ color: "var(--dashboard-muted)" }}
             >
               <X size={18} />
             </button>
           </div>
           
-          <div className="grid gap-3">
+          <div className="relative z-10 grid gap-3">
             {selectedProjectForModal === "WORKSPACE_GLOBAL" ? (
               <>
                 <div
-                  className="flex items-center justify-between p-3.5"
-                  style={{
-                    borderRadius: radius.control,
-                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                  }}
+                  className="a8s-glass-subcard flex items-center justify-between p-3.5 rounded-[14px]"
                 >
                   <span className="type-body-sm font-medium">Security Scans (Global)</span>
                   <button
@@ -431,11 +420,7 @@ export function AlertSettingsSection({
               return (
                 <>
                   <div
-                    className="flex items-center justify-between p-3.5"
-                    style={{
-                      borderRadius: radius.control,
-                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                    }}
+                    className="a8s-glass-subcard flex items-center justify-between p-3.5 rounded-[14px]"
                   >
                     <span className="type-body-sm font-medium">Backups</span>
                     <button
@@ -456,11 +441,7 @@ export function AlertSettingsSection({
                     </button>
                   </div>
                   <div
-                    className="flex items-center justify-between p-3.5"
-                    style={{
-                      borderRadius: radius.control,
-                      background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-                    }}
+                    className="a8s-glass-subcard flex items-center justify-between p-3.5 rounded-[14px]"
                   >
                     <span className="type-body-sm font-medium">Security Scans</span>
                     <button
@@ -486,6 +467,7 @@ export function AlertSettingsSection({
           </div>
         </div>
       </div>
+      </ViewportPortal>
     )}
     </>
   );

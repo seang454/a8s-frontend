@@ -6,13 +6,12 @@ import { borderRadius } from "@/styles/border";
 
 export function workspaceSurfaceStyle(): CSSProperties {
   return {
-    borderRadius: borderRadius.xl,
-    border: "1px solid color-mix(in srgb, var(--dashboard-border), transparent 20%)",
-    background: "color-mix(in srgb, var(--dashboard-panel) 70%, transparent)",
-    backdropFilter: "blur(14px)",
-    WebkitBackdropFilter: "blur(14px)",
-    boxShadow:
-      "0 12px 40px color-mix(in srgb, var(--dashboard-shadow) 20%, transparent)",
+    borderRadius: 24,
+    border: "1px solid var(--glass-card-border)",
+    background: "var(--glass-card-bg)",
+    boxShadow: "var(--glass-card-shadow)",
+    backdropFilter: "blur(14px) saturate(150%)",
+    WebkitBackdropFilter: "blur(14px) saturate(150%)",
   };
 }
 
@@ -28,24 +27,34 @@ export function workspacePageTitleStyle(): CSSProperties {
 export function WorkspacePageHeader({
   title,
   description,
+  actions,
 }: {
   title: string;
   description: string;
+  actions?: ReactNode;
 }) {
   return (
-    <div className="grid gap-2" style={{ marginTop: "20px" }}>
-      <h2 className="type-body-strong m-0" style={workspacePageTitleStyle()}>
-        {title}
-      </h2>
-      <p
-        className="type-body m-0"
-        style={{
-          color: "var(--dashboard-muted)",
-          maxWidth: 760,
-        }}
-      >
-        {description}
-      </p>
+    <div
+      className="a8s-glass-card flex flex-wrap items-center justify-between gap-4 rounded-[24px]"
+      style={{ marginTop: "20px", padding: "20px 24px" }}
+    >
+      <div className="grid gap-2 min-w-0" style={{ flex: "1 1 320px" }}>
+        <h2 className="type-body-strong m-0" style={workspacePageTitleStyle()}>
+          {title}
+        </h2>
+        <p
+          className="type-body m-0"
+          style={{
+            color: "var(--dashboard-muted)",
+            maxWidth: 760,
+          }}
+        >
+          {description}
+        </p>
+      </div>
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2.5">{actions}</div>
+      ) : null}
     </div>
   );
 }
@@ -73,12 +82,11 @@ export function WorkspaceMetricCard({
     >
       {Icon ? (
         <span
-          className="inline-flex items-center justify-center"
+          className="inline-flex items-center justify-center a8s-glass-elevated"
           style={{
-            width: 34,
-            height: 34,
-            borderRadius: borderRadius.lg,
-            background: "var(--dashboard-panel)",
+            width: 36,
+            height: 36,
+            borderRadius: 12,
             color: tone,
           }}
         >

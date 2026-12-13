@@ -126,7 +126,7 @@ function TerminalCommandBlock({
             color: copied ? "#4ade80" : "#6b5e54",
             fontFamily: "var(--font-geist-mono), monospace",
             padding: "2px 6px",
-            borderRadius: 4,
+            borderRadius: 9999,
             transition: "color 0.2s ease",
             letterSpacing: "0.02em",
           }}

@@ -8,8 +8,8 @@
   },
   "auth": {
     "title": "បន្តទៅកាន់ dashboard របស់អ្នក",
-    "description": "ចូលតាមរយៈ Keycloak ដើម្បីបើក dashboard របស់ A8S។",
-    "continueWithKeycloak": "បន្តជាមួយ Keycloak",
+    "description": "ចូលតាមរយៈ IAM ដើម្បីបើក dashboard របស់ A8S។",
+    "continueWithKeycloak": "បន្តជាមួយ IAM",
     "returnHome": "ត្រឡប់ទៅ Home",
     "signedInRedirecting": "អ្នកបានចូលក្នុងប្រព័ន្ធរួចហើយ។ កំពុងបញ្ជូនបន្ត...",
     "errorMessage": "ការចូលប្រើមិនជោគជ័យទេ។ សូមព្យាយាមម្តងទៀត។"

@@ -28,7 +28,6 @@ import {
   getDatabaseSupportedVersions,
   getDatabaseVersionScopeSummary,
 } from "@/lib/database-engine-catalog";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
   ClusterConfigRecord,
@@ -133,13 +132,8 @@ function fieldStyle() {
   return {
     ...typography.bodySm,
     width: "100%",
-    minHeight: 38,
-    padding: "0 10px",
-    borderRadius: borderRadius.md,
-    border: "1px solid var(--dashboard-border)",
-    background:
-      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 100%)",
-    color: "var(--dashboard-text)",
+    minHeight: 42,
+    padding: "0 12px",
     outline: "none",
     appearance: "none",
   } as const;
@@ -148,9 +142,9 @@ function fieldStyle() {
 function readonlyFieldStyle() {
   return {
     ...fieldStyle(),
-    color: "var(--dashboard-text)",
-    background:
-      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
+    color: "var(--app-text-muted)",
+    background: "var(--glass-tray-bg)",
+    borderColor: "var(--glass-tray-border)",
     cursor: "default",
   } as const;
 }
@@ -199,15 +193,15 @@ function ThemedSelect({
         aria-expanded={open}
         disabled={disabled || !hasSelectableOptions}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex items-center justify-between gap-2 text-left"
+        className="a8s-form-input inline-flex items-center justify-between gap-2 text-left"
         style={{
-          ...fieldStyle(),
+          ...typography.bodySm,
           cursor: disabled || !hasSelectableOptions ? "not-allowed" : "pointer",
           opacity: disabled || !hasSelectableOptions ? 0.62 : 1,
           color:
             disabled || !hasSelectableOptions
-              ? "var(--dashboard-muted)"
-              : "var(--dashboard-text)",
+              ? "var(--app-text-muted)"
+              : "var(--app-text)",
         }}
       >
         <span
@@ -221,7 +215,7 @@ function ThemedSelect({
         </span>
         <ChevronDown
           size={15}
-          color="var(--dashboard-muted)"
+          color="var(--app-text-muted)"
           style={{
             flexShrink: 0,
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
@@ -234,6 +228,7 @@ function ThemedSelect({
         <div
           role="listbox"
           tabIndex={-1}
+          className="a8s-glass-panel a8s-dropdown-scroll rounded-[16px]"
           style={{
             position: "absolute",
             top: "calc(100% + 6px)",
@@ -243,11 +238,6 @@ function ThemedSelect({
             maxHeight: 280,
             overflowY: "auto",
             padding: 6,
-            borderRadius: borderRadius.md,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-            boxShadow: "0 18px 42px var(--dashboard-shadow)",
           }}
         >
           {options.map((option) => {
@@ -266,19 +256,18 @@ function ThemedSelect({
                   onChange(option.value);
                   setOpen(false);
                 }}
-                className="w-full text-left"
+                className="w-full text-left rounded-[10px] transition-colors hover:bg-[var(--glass-tray-bg)]"
                 style={{
                   ...typography.bodySm,
                   minHeight: 34,
-                  padding: "7px 9px",
+                  padding: "7px 10px",
                   border: "none",
-                  borderRadius: borderRadius.sm,
                   background: selected
-                    ? "color-mix(in srgb, var(--dashboard-accent) 18%, transparent)"
+                    ? "color-mix(in srgb, var(--primary) 16%, transparent)"
                     : "transparent",
                   color: option.disabled
-                    ? "var(--dashboard-muted)"
-                    : "var(--dashboard-text)",
+                    ? "var(--app-text-muted)"
+                    : "var(--app-text)",
                   cursor: option.disabled ? "not-allowed" : "pointer",
                   opacity: option.disabled ? 0.55 : 1,
                 }}
@@ -296,22 +285,12 @@ function ThemedSelect({
 function primaryButtonStyle(disabled: boolean) {
   return {
     ...typography.bodySm,
-    fontSize: 16,
-    minHeight: 38,
-    padding: "0 14px",
-    borderRadius: borderRadius.md,
-    border: disabled
-      ? "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)"
-      : "1px solid color-mix(in srgb, var(--dashboard-accent) 78%, white 22%)",
-    background: disabled
-      ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)"
-      : "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-    color: disabled ? "var(--dashboard-muted)" : "#fff7ed",
+    fontSize: 15,
+    minHeight: 42,
+    padding: "0 16px",
     cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.6 : 1,
-    boxShadow: disabled
-      ? "none"
-      : "0 8px 18px color-mix(in srgb, var(--dashboard-accent) 18%, transparent)",
+    opacity: disabled ? 0.52 : 1,
+    boxShadow: disabled ? "none" : undefined,
   } as const;
 }
 
@@ -320,13 +299,6 @@ function normalizeOptionalId(value: string | null | undefined) {
     ? value.trim()
     : "";
 }
-
-const sectionShellStyle = {
-  borderRadius: borderRadius.xl,
-  border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-} as const;
 
 function OperationSection({
   icon,
@@ -344,13 +316,13 @@ function OperationSection({
   children: ReactNode;
 }) {
   return (
-    <section style={sectionShellStyle}>
+    <section className="a8s-glass-card rounded-[24px]">
       <button
         type="button"
         onClick={onToggle}
         className="flex w-full items-center justify-between gap-4 text-left"
         style={{
-          padding: "14px 16px",
+          padding: "16px 20px",
           border: "none",
           background: "transparent",
           cursor: "pointer",
@@ -358,14 +330,10 @@ function OperationSection({
       >
         <div className="flex items-start gap-3">
           <div
-            className="inline-flex items-center justify-center"
+            className="a8s-glass-elevated rounded-[12px] inline-flex items-center justify-center"
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: borderRadius.md,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+              width: 34,
+              height: 34,
               flexShrink: 0,
             }}
           >
@@ -396,7 +364,7 @@ function OperationSection({
           className="grid gap-3"
           style={{
             padding: "20px 20px 20px",
-            borderTop: "1px solid var(--dashboard-border)",
+            borderTop: "1px solid var(--app-border)",
           }}
         >
           {children}
@@ -747,7 +715,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     >
       <div className="grid gap-3">
         <div
-          className="flex gap-5 flex-wrap"
+          className="a8s-glass-tray rounded-[16px] px-4 py-3 flex gap-5 flex-wrap"
           style={{
             color: "var(--dashboard-muted)",
           }}
@@ -813,6 +781,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                 onChange={(event) =>
                   setInstanceCount(Math.max(1, Math.trunc(Number(event.target.value) || 1)))
                 }
+                className="a8s-form-input"
                 style={fieldStyle()}
                 disabled={operationsDisabled || savingEdit}
               />
@@ -823,6 +792,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                 value={storageSize}
                 onChange={(event) => setStorageSize(event.target.value)}
                 placeholder="5Gi"
+                className="a8s-form-input"
                 style={fieldStyle()}
                 disabled={operationsDisabled || savingEdit}
               />
@@ -831,7 +801,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               type="button"
               onClick={() => void handleEditSave()}
               disabled={operationsDisabled || savingEdit || !hasEditChanges}
-              className="inline-flex items-center justify-center gap-2 border-0"
+              className="a8s-btn-primary inline-flex items-center justify-center gap-2"
               style={{
                 ...primaryButtonStyle(operationsDisabled || savingEdit || !hasEditChanges),
                 alignSelf: "end",
@@ -880,7 +850,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               type="button"
               onClick={() => void handleUpgrade()}
               disabled={operationsDisabled || upgrading || !versionDraft.trim()}
-              className="inline-flex items-center justify-center gap-2 border-0"
+              className="a8s-btn-primary inline-flex items-center justify-center gap-2"
               style={{
                 ...primaryButtonStyle(
                   operationsDisabled || upgrading || !versionDraft.trim(),
@@ -923,6 +893,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                 value={passwordDraft}
                 onChange={(event) => setPasswordDraft(event.target.value)}
                 placeholder="Leave empty to auto-generate"
+                className="a8s-form-input"
                 style={fieldStyle()}
                 disabled={operationsDisabled || rotating || !passwordSecretKey}
               />
@@ -931,7 +902,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               type="button"
               onClick={() => void handleRotatePassword()}
               disabled={operationsDisabled || rotating || !passwordSecretKey}
-              className="inline-flex items-center justify-center gap-2 border-0"
+              className="a8s-btn-primary inline-flex items-center justify-center gap-2"
               style={{
                 ...primaryButtonStyle(operationsDisabled || rotating || !passwordSecretKey),
                 alignSelf: "end",
@@ -947,12 +918,9 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
           </div>
           {rotatedPassword ? (
             <div
+              className="a8s-glass-subcard rounded-[16px]"
               style={{
-                padding: "10px 12px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
+                padding: "12px 14px",
               }}
             >
               <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
@@ -1021,6 +989,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                     value={cloneProjectName}
                     onChange={(event) => setCloneProjectName(event.target.value)}
                     placeholder="New cluster name"
+                    className="a8s-form-input"
                     style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
                   />
@@ -1031,6 +1000,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                     value={cloneDatabaseName}
                     readOnly
                     placeholder="Source database"
+                    className="a8s-form-input"
                     style={readonlyFieldStyle()}
                     aria-readonly="true"
                     title="Kept from the source backup so restore targets the same database."
@@ -1042,6 +1012,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                     value={cloneUsername}
                     readOnly
                     placeholder="Source owner"
+                    className="a8s-form-input"
                     style={readonlyFieldStyle()}
                     aria-readonly="true"
                     title="Kept from the source backup so CNPG and the app secret use the same owner."
@@ -1093,6 +1064,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                     value={clonePassword}
                     onChange={(event) => setClonePassword(event.target.value)}
                     placeholder="Optional password override"
+                    className="a8s-form-input"
                     style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
                   />
@@ -1109,7 +1081,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               !cloneRunId ||
               !cloneProjectName.trim()
             }
-            className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
+            className="a8s-btn-primary inline-flex min-h-10 items-center justify-center gap-2"
             style={primaryButtonStyle(
               operationsDisabled || cloning || !cloneRunId || !cloneProjectName.trim(),
             )}

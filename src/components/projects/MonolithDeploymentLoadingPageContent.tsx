@@ -35,6 +35,8 @@ import {
   selectProjectSetupMonolithZipFileName,
   selectProjectSetupMonolithZipSourceName,
   selectProjectSetupProjectName,
+  selectProjectSetupTargetClusterId,
+  selectProjectSetupTargetClusterName,
 } from "@/store/selectors/project-setup-selectors";
 import {
   appendProjectSetupMonolithStreamOutput,
@@ -247,6 +249,8 @@ export function MonolithDeploymentLoadingPageContent({
   const router = useRouter();
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const projectName = useAppSelector(selectProjectSetupProjectName);
+  const targetClusterId = useAppSelector(selectProjectSetupTargetClusterId);
+  const targetClusterName = useAppSelector(selectProjectSetupTargetClusterName);
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
   const envFileContent = useAppSelector(selectProjectSetupMonolithEnvFileContent);
   const envVars = useAppSelector(selectProjectSetupMonolithEnvVars);
@@ -787,6 +791,12 @@ export function MonolithDeploymentLoadingPageContent({
           if (envVarsForDeploy.envVars.length > 0) {
             formData.set("envVars", JSON.stringify(envVarsForDeploy.envVars));
           }
+          if (targetClusterId) {
+            formData.set("targetClusterId", targetClusterId);
+            formData.set("targetClusterName", targetClusterId.startsWith("cluster-") ? targetClusterId : `cluster-${targetClusterId}`);
+          } else if (targetClusterName) {
+            formData.set("targetClusterName", targetClusterName);
+          }
           requestInit = { method: "POST", body: formData };
         } else {
           requestInit = {
@@ -806,6 +816,12 @@ export function MonolithDeploymentLoadingPageContent({
               projectName: resolvedProjectName,
               repoFullName: repositoryLabel,
               repoUrl: repositoryUrl,
+              targetClusterId: targetClusterId || undefined,
+              targetClusterName: targetClusterId
+                ? targetClusterId.startsWith("cluster-")
+                  ? targetClusterId
+                  : `cluster-${targetClusterId}`
+                : targetClusterName || undefined,
             }),
           };
         }
@@ -936,28 +952,24 @@ export function MonolithDeploymentLoadingPageContent({
       />
 
       <article
-        className="grid w-full gap-5 rounded-[var(--radius-xl)] border border-(--dashboard-border)"
+        className="a8s-glass-card grid w-full gap-5 rounded-[24px]"
         style={{
           width: "min(100%, 860px)",
           margin: "0 auto",
           padding: "24px",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
         }}
       >
         <div className="grid justify-items-center gap-4 text-center">
           <span
-            className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-(--dashboard-border)"
+            className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-full"
             style={{
               minHeight: 34,
               padding: "0 12px",
-              background:
-                "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
               color:
                 deployment.phase === "error"
-                  ? "#f87171"
+                  ? "#ef4444"
                   : deployment.phase === "success"
-                    ? "#34d399"
+                    ? "#10b981"
                     : "var(--dashboard-accent)",
             }}
           >
@@ -980,11 +992,11 @@ export function MonolithDeploymentLoadingPageContent({
                 borderRadius: borderRadius.circle,
                 background:
                   deployment.phase === "error"
-                    ? "color-mix(in srgb, #ef4444 18%, var(--dashboard-panel) 82%)"
+                    ? "rgb(239 68 68 / 0.14)"
                     : "var(--dashboard-accent-soft)",
                 color:
                   deployment.phase === "error"
-                    ? "#f87171"
+                    ? "#ef4444"
                     : "var(--dashboard-accent)",
               }}
             >
@@ -1055,12 +1067,8 @@ export function MonolithDeploymentLoadingPageContent({
             <div className="flex items-center gap-2 flex-wrap">
               {deployment.currentStreamJobName ? (
                 <span
-                  className="type-caption"
+                  className="a8s-glass-tray type-caption rounded-full px-2.5 py-1"
                   style={{
-                    padding: "4px 8px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
                     color: "var(--dashboard-muted-strong)",
                   }}
                 >
@@ -1069,12 +1077,8 @@ export function MonolithDeploymentLoadingPageContent({
               ) : null}
               {deployment.currentQueueItem ? (
                 <span
-                  className="type-caption"
+                  className="a8s-glass-tray type-caption rounded-full px-2.5 py-1"
                   style={{
-                    padding: "4px 8px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
                     color: "var(--dashboard-muted-strong)",
                   }}
                 >
@@ -1083,12 +1087,8 @@ export function MonolithDeploymentLoadingPageContent({
               ) : null}
               {deployment.currentBuildNumber ? (
                 <span
-                  className="type-caption"
+                  className="a8s-glass-tray type-caption rounded-full px-2.5 py-1"
                   style={{
-                    padding: "4px 8px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
                     color: "var(--dashboard-muted-strong)",
                   }}
                 >
@@ -1100,11 +1100,9 @@ export function MonolithDeploymentLoadingPageContent({
 
           {deployment.streamError ? (
             <div
-              className="grid gap-1 rounded-[var(--radius-lg)] border"
+              className="a8s-glass-subcard grid gap-1 rounded-[14px] ring-1 ring-red-500/30"
               style={{
                 padding: "10px 12px",
-                borderColor: "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
-                background: "color-mix(in srgb, #ef4444 10%, transparent)",
               }}
             >
               <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
@@ -1115,7 +1113,7 @@ export function MonolithDeploymentLoadingPageContent({
 
           <div
             ref={streamLogContainerRef}
-            className="m-0 overflow-hidden rounded-[var(--radius-lg)] border border-(--dashboard-border)"
+            className="m-0 overflow-hidden rounded-[14px] border border-(--app-border)"
             style={{
               height: 320,
             }}
@@ -1130,11 +1128,11 @@ export function MonolithDeploymentLoadingPageContent({
               />
             ) : (
               <div
-                className="grid h-full place-items-center opacity-60"
+                className="grid h-full place-items-center font-mono"
                 style={{
-                  background: "#1F2937",
-                  color: "var(--dashboard-text)",
-                  fontSize: 16,
+                  background: "#090b0e",
+                  color: "#cbd5e1",
+                  fontSize: 15,
                 }}
               >
                 Waiting for Jenkins log output...
@@ -1146,13 +1144,8 @@ export function MonolithDeploymentLoadingPageContent({
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <Link
             href="/project/new/setup?architecture=monolith"
-            className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+            className="a8s-btn-glass min-h-10 px-3.5 no-underline"
             style={{
-              padding: "0 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-text)",
               ...typography.bodySm,
             }}
           >
@@ -1181,15 +1174,8 @@ export function MonolithDeploymentLoadingPageContent({
               );
             }}
             disabled={!deployment.isStreamingLogs}
-            className="inline-flex min-h-10 items-center justify-center gap-2"
+            className="a8s-btn-glass min-h-10 px-3.5 disabled:cursor-not-allowed disabled:opacity-55"
             style={{
-              padding: "0 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-text)",
-              cursor: deployment.isStreamingLogs ? "pointer" : "not-allowed",
-              opacity: deployment.isStreamingLogs ? 1 : 0.6,
               ...typography.bodySm,
             }}
           >

@@ -75,17 +75,17 @@ export function LiveProjectDetailPageContent({
   if (notFound && !loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-8">
-        <div className="max-w-md w-full p-8 rounded-2xl border border-border bg-card shadow-sm flex flex-col items-center text-center gap-6">
-          <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
+        <div className="a8s-glass-card rounded-[24px] max-w-md w-full p-8 flex flex-col items-center text-center gap-6">
+          <div className="a8s-glass-tray h-16 w-16 rounded-full flex items-center justify-center text-[var(--app-text-muted)]">
             <FileQuestion className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-xl font-semibold tracking-tight">Project not found</h2>
-            <p className="text-base text-muted-foreground">The project you are looking for does not exist or has been removed.</p>
+            <h2 className="text-xl font-semibold tracking-tight text-[var(--app-text)]">Project not found</h2>
+            <p className="text-base text-[var(--app-text-muted)]">The project you are looking for does not exist or has been removed.</p>
           </div>
           <button 
             onClick={() => router.push("/dashboard")}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-medium transition-colors hover:bg-primary/90 mt-2"
+            className="a8s-btn-primary flex items-center gap-2 px-6 py-2.5 mt-2"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Dashboard
@@ -98,17 +98,17 @@ export function LiveProjectDetailPageContent({
   if (error && !loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] p-8">
-        <div className="max-w-md w-full p-8 rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/10 flex flex-col items-center text-center gap-6">
-          <div className="h-16 w-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-600 dark:text-red-400">
+        <div className="a8s-glass-card rounded-[24px] max-w-md w-full p-8 flex flex-col items-center text-center gap-6" style={{ borderColor: "rgb(239 68 68 / 0.28)" }}>
+          <div className="h-16 w-16 rounded-full bg-red-500/12 border border-red-500/25 flex items-center justify-center text-red-600 dark:text-red-400">
             <AlertCircle className="h-8 w-8" />
           </div>
           <div className="space-y-2">
             <h2 className="text-xl font-semibold tracking-tight text-red-700 dark:text-red-400">Error loading project</h2>
-            <p className="text-base text-red-600/80 dark:text-red-400/80">{error}</p>
+            <p className="text-base text-red-600/85 dark:text-red-400/85">{error}</p>
           </div>
           <button 
             onClick={() => router.push("/dashboard")}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-600 text-white font-medium transition-colors hover:bg-red-700 mt-2"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-[14px] bg-gradient-to-b from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-semibold shadow-sm transition-all mt-2 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Dashboard

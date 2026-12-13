@@ -1,48 +1,23 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { backendAuthorizationHeaders, requireBackendApiSession } from "@/lib/api-security";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
-import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
-import { requireTrustedMutationRequest } from "@/lib/request-origin";
 
 function buildBackendUrl() {
   return `${getBackendApiBaseUrl()}/api/v1/workspaces/bootstrap`;
 }
 
-async function proxyWorkspaceBootstrapRequest(method: "GET" | "POST") {
-  const requestHeaders = await headers();
-  const session = await getAuth().api.getSession({
-    headers: requestHeaders,
-  });
-
-  if (!session?.user?.id) {
-    return NextResponse.json(
-      {
-        message: "You need an active authenticated session before workspace bootstrap.",
-      },
-      { status: 401 },
-    );
-  }
-
-  const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
-    requestHeaders,
-    session.user.id,
-  );
-  if (!keycloakAccessToken) {
-    return NextResponse.json(
-      {
-        message: "A Keycloak access token is required before workspace bootstrap.",
-      },
-      { status: 401 },
-    );
+async function proxyWorkspaceBootstrapRequest(request: Request, method: "GET" | "POST") {
+  const sessionResult = await requireBackendApiSession(request);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
   }
 
   try {
     const backendResponse = await fetch(buildBackendUrl(), {
       method,
-      headers: {
+      headers: backendAuthorizationHeaders(sessionResult.data, {
         Accept: "application/json",
-        Authorization: `Bearer ${keycloakAccessToken}`,
-      },
+      }),
       cache: "no-store",
     });
 
@@ -66,15 +41,10 @@ async function proxyWorkspaceBootstrapRequest(method: "GET" | "POST") {
   }
 }
 
-export async function GET() {
-  return proxyWorkspaceBootstrapRequest("GET");
+export async function GET(request: Request) {
+  return proxyWorkspaceBootstrapRequest(request, "GET");
 }
 
 export async function POST(request: Request) {
-  const trustedRequestError = requireTrustedMutationRequest(request);
-  if (trustedRequestError) {
-    return trustedRequestError;
-  }
-
-  return proxyWorkspaceBootstrapRequest("POST");
+  return proxyWorkspaceBootstrapRequest(request, "POST");
 }

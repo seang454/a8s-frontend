@@ -47,8 +47,8 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
       onClick={() => onChange(!checked)}
       className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
       style={{
-        background: checked ? "var(--dashboard-accent)" : "rgba(255, 255, 255, 0.1)",
-        border: "1px solid var(--dashboard-border-soft)",
+        background: checked ? "var(--primary)" : "var(--glass-tray-bg)",
+        border: "1px solid var(--glass-tray-border)",
       }}
     >
       <span
@@ -127,12 +127,10 @@ export function NotificationActivityFeed({
   return (
     <div className="grid gap-10">
       {Object.keys(grouped).length === 0 ? (
-        <div 
-          className="grid gap-3 py-12 text-center"
-          style={{ 
-            border: "1px dashed var(--dashboard-border)",
-            borderRadius: borderRadius.xl,
-            background: "rgba(255, 255, 255, 0.02)"
+        <div
+          className="a8s-glass-subcard grid gap-3 py-12 text-center rounded-[20px]"
+          style={{
+            borderStyle: "dashed",
           }}
         >
           <div className="flex justify-center text-(--dashboard-muted) opacity-40">

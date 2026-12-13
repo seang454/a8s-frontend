@@ -253,7 +253,7 @@ function getFeatures(copy: FeatureCopy): FeatureData[] {
       iconKey: "settings",
       title: copy.settings.title,
       desc: copy.settings.desc,
-      color: "#8b5cf6",
+      color: "#5f7f98",
     },
   ];
 }

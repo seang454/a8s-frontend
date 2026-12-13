@@ -33,62 +33,62 @@ export function NotificationBellDropdown() {
       <button
         type="button"
         onClick={() => setDropdownOpen(!dropdownOpen)}
-        className="relative inline-flex items-center justify-center transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+        className={`relative inline-flex items-center justify-center transition cursor-pointer ${
+          dropdownOpen ? "a8s-glass-elevated text-content" : "a8s-btn-glass text-muted hover:text-content"
+        }`}
         style={{
           width: 44,
           height: 44,
-          borderRadius: borderRadius.lg,
-          border: "1px solid var(--dashboard-border)",
-          background: dropdownOpen ? "var(--dashboard-panel-soft)" : "var(--dashboard-panel)",
-          color: dropdownOpen ? "var(--dashboard-text)" : "var(--dashboard-muted)",
+          borderRadius: 14,
         }}
         aria-label="Notifications"
       >
         <Bell size={20} />
         {hasUnread && (
-          <span 
-            className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-[var(--dashboard-panel)]"
+          <span
+            className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-[var(--app-surface-solid)]"
           />
         )}
       </button>
 
       {dropdownOpen && (
         <div
-          className="absolute right-0 top-full mt-2 z-50 overflow-hidden shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+          className="absolute right-0 top-full mt-2 z-50 overflow-hidden a8s-glass-panel animate-in fade-in slide-in-from-top-2 duration-200"
           style={{
             width: 480,
             maxHeight: 500,
             display: "flex",
             flexDirection: "column",
-            borderRadius: borderRadius.xl,
-            border: "1px solid var(--dashboard-border)",
-            background: "var(--dashboard-panel)",
+            borderRadius: 24,
           }}
         >
-          <div 
-            className="flex items-center justify-between p-4 border-b border-[var(--dashboard-border)]"
-            style={{ background: "var(--dashboard-panel-soft)" }}
+          <div
+            className="flex items-center justify-between px-5 py-4 border-b border-[var(--app-border)]"
+            style={{ background: "var(--glass-tray-bg)" }}
           >
-            <h3 className="m-0 type-body-strong" style={{ fontSize: 16 }}>Recent Notifications</h3>
+            <h3 className="m-0 type-body-strong text-content" style={{ fontSize: 16 }}>Recent Notifications</h3>
           </div>
-          
-          <div className="p-4 overflow-y-auto overflow-x-hidden flex-1">
+
+          <div className="p-4 overflow-y-auto overflow-x-hidden flex-1 a8s-dropdown-scroll">
             {recentNotifications.length > 0 ? (
               <NotificationActivityFeed entries={recentNotifications} />
             ) : (
               <div className="py-8 text-center">
-                <p className="type-body-sm m-0" style={{ color: "var(--dashboard-muted)", fontSize: 16 }}>
+                <p className="type-body-sm m-0 text-muted" style={{ fontSize: 15 }}>
                   No recent activity
                 </p>
               </div>
             )}
           </div>
-          
-          <div className="p-3 border-t border-[var(--dashboard-border)] bg-[var(--dashboard-panel-soft)] text-center">
-            <a 
-              href="/notifications" 
-              className="type-body-sm hover:underline"
-              style={{ color: "var(--primary)", fontSize: 14, fontWeight: "bold" }}
+
+          <div
+            className="p-3 border-t border-[var(--app-border)] text-center"
+            style={{ background: "var(--glass-tray-bg)" }}
+          >
+            <a
+              href="/notifications"
+              className="type-body-sm hover:underline text-primary"
+              style={{ fontSize: 14, fontWeight: "bold" }}
             >
               View all notifications
             </a>

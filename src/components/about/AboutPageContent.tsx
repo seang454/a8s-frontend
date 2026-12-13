@@ -3,10 +3,7 @@
 import dynamic from "next/dynamic";
 import { useAboutI18n } from "@/hooks/useAboutI18n";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
-import {
-  themeColors,
-  withBrandOpacity,
-} from "@/styles/colors";
+import { withBrandOpacity } from "@/styles/colors";
 import { AboutHero } from "./AboutHero";
 import { AboutPeopleSection } from "./AboutPeopleSection";
 import { AboutStats } from "./AboutStats";
@@ -36,7 +33,7 @@ export function AboutPageContent() {
     <main
       className="about-page-shell min-h-screen relative overflow-x-hidden text-content"
       style={{
-        background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.03)} 20%, ${themeColors.background} 48%, ${withBrandOpacity("secondary", 0.025)} 100%)`,
+        background: `linear-gradient(180deg, transparent 0%, ${withBrandOpacity("primary", 0.03)} 24%, transparent 54%, ${withBrandOpacity("secondary", 0.025)} 100%)`,
       }}
     >
       <CursorGlow />

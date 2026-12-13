@@ -56,7 +56,7 @@ export function ProjectDeploymentsPageContent({
           <SummaryChip label="current" value={currentDeployment.id} />
         </div>
 
-        <Link className="min-h-9.5 rounded-3 no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
+        <Link className="min-h-9.5 rounded-full no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
           href={`/project/${project.id}`}
           style={{
             padding: "0 14px",

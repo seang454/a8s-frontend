@@ -24,6 +24,7 @@ import {
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
+import { MultiStepLoader } from "@/components/ui/multi-step-loader";
 import {
   KubernetesEntryState,
   KubernetesPodRecord,
@@ -1080,7 +1081,7 @@ export function MicroserviceProjectLogsSection({
                       setFollowLogs((current) => !current);
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-(--dashboard-text)"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-text)"
                   >
                     {followLogs ? <Pause size={14} /> : <Play size={14} />}
                     {followLogs ? "Unfollow logs" : "Follow logs"}
@@ -1091,7 +1092,7 @@ export function MicroserviceProjectLogsSection({
                       setStreaming((current) => !current);
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-(--dashboard-text)"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-text)"
                   >
                     {streaming ? <Pause size={14} /> : <Play size={14} />}
                     {streaming ? "Pause stream" : "Resume stream"}
@@ -1134,7 +1135,7 @@ export function MicroserviceProjectLogsSection({
                       }
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-red-400"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-red-400"
                   >
                     <RotateCcw size={14} />
                     Clear logs
@@ -1356,7 +1357,7 @@ export function MicroserviceProjectLogsSection({
                               else next.add(level);
                               setSelectedLevels(next);
                             }}
-                            className="flex items-center justify-between w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors"
+                            className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
                           >
                             <div className="flex items-center gap-2">
                               <div
@@ -1389,7 +1390,7 @@ export function MicroserviceProjectLogsSection({
                                 new Set(["info", "warn", "error", "success"]),
                               )
                             }
-                            className="flex items-center justify-center w-full px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors text-base text-(--dashboard-accent) font-medium"
+                            className="flex items-center justify-center w-full px-3 py-1.5 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-accent) font-medium"
                           >
                             <RotateCcw size={12} className="mr-2" />
                             Reset filters
@@ -1423,7 +1424,7 @@ export function MicroserviceProjectLogsSection({
                       <button
                         type="button"
                         onClick={() => setWrapText(!wrapText)}
-                        className="flex items-center justify-between w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors"
+                        className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
                       >
                         <span className="text-base text-(--dashboard-text)">
                           Wrap text
@@ -1438,7 +1439,7 @@ export function MicroserviceProjectLogsSection({
                       <button
                         type="button"
                         onClick={() => setShowTimestamps(!showTimestamps)}
-                        className="flex items-center justify-between w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors"
+                        className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
                       >
                         <span className="text-base text-(--dashboard-text)">
                           Show timestamps
@@ -1493,24 +1494,18 @@ export function MicroserviceProjectLogsSection({
               ) : null}
 
               {!shouldUseJenkinsLogs && kubernetesLoading ? (
-                <div
-                  className="grid gap-2 place-items-center text-center"
-                  style={{
-                    minHeight: 400,
-                    alignContent: "center",
-                    padding: "18px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px dashed var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  <strong style={{ color: "var(--dashboard-text)" }}>
-                    Resolving runtime pods
-                  </strong>
-                  <span>
-                    Looking for live Kubernetes workloads for this service.
-                  </span>
+                <div style={{ minHeight: 400, height: 400 }}>
+                  <MultiStepLoader
+                    contained
+                    loading
+                    duration={1000}
+                    loadingStates={[
+                      { text: "Selecting microservice workload" },
+                      { text: "Discovering active service replicas" },
+                      { text: "Connecting to pod log stream" },
+                      { text: "Streaming live container output" },
+                    ]}
+                  />
                 </div>
               ) : null}
 

@@ -1,4 +1,4 @@
-type BrandColor = "primary" | "secondary";
+type BrandColor = "primary" | "secondary" | "tertiary";
 
 type ThemeTone =
   | "background"

@@ -25,7 +25,8 @@ export function CanvasInlineSelect({
   value,
 }: CanvasInlineSelectProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const selectedOption = options.find((option) => option.value === value) || options[0] || null;
+  const selectedOption =
+    options.find((option) => option.value === value) || options[0] || null;
 
   useEffect(() => {
     if (!open) {
@@ -49,20 +50,18 @@ export function CanvasInlineSelect({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="grid min-h-11 w-full grid-cols-[1fr_auto] items-center gap-3 rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] px-3 py-2 text-left"
+        className="a8s-form-input flex h-9.5 w-full items-center justify-between gap-2 rounded-[12px] px-3 text-left text-sm font-medium text-content cursor-pointer"
       >
-        <span className="text-[16px] font-semibold text-(--dashboard-text)">
-          {selectedOption?.label || "Select"}
-        </span>
+        <span className="truncate">{selectedOption?.label || "Select"}</span>
         <ChevronDown
-          size={16}
-          className={`text-(--dashboard-muted-strong) transition-transform ${open ? "rotate-180" : ""}`}
+          size={14}
+          className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
 
       {open ? (
-        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-30 max-h-64 overflow-auto rounded-[16px] border border-(--dashboard-border) bg-(--dashboard-panel) p-2 shadow-[0_18px_32px_var(--dashboard-shadow)]">
-          <div className="grid gap-2">
+        <div className="a8s-glass-card absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-60 overflow-auto rounded-[14px] p-1.5 shadow-xl [scrollbar-width:thin]">
+          <div className="grid gap-1">
             {options.map((option) => {
               const active = option.value === value;
 
@@ -74,23 +73,19 @@ export function CanvasInlineSelect({
                     onChange(option.value);
                     setOpen(false);
                   }}
-                className={`rounded-[12px] px-3 py-2 text-left transition-colors ${
-                  active
-                    ? "bg-(--dashboard-accent-soft)"
-                    : "bg-transparent hover:bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_82%,transparent)]"
-                }`}
-              >
-                  <span
-                    className={`text-[16px] font-semibold ${
-                      active ? "text-(--dashboard-accent)" : "text-(--dashboard-text)"
-                    }`}
+                  className={`rounded-[10px] px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                    active
+                      ? "bg-primary/12 text-primary"
+                      : "bg-transparent text-content hover:bg-[var(--app-surface-strong)]"
+                  }`}
                 >
-                  {option.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span className="block text-xs font-semibold">
+                    {option.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       ) : null}
     </div>

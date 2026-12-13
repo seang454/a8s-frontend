@@ -35,45 +35,38 @@ export default function ProjectPicker({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full px-3.5 py-1.5 rounded-lg border transition-all duration-200 group"
+        className="flex items-center justify-between w-full px-3.5 py-2 rounded-[14px] transition-all duration-200 group cursor-pointer"
         style={{
-          minHeight: 38,
-          background: "var(--dashboard-panel)",
-          borderColor: isOpen ? "var(--dashboard-accent)" : "var(--dashboard-border)",
-          boxShadow: isOpen ? "0 0 0 3px color-mix(in srgb, var(--dashboard-accent) 10%, transparent)" : "none",
+          minHeight: 42,
+          background: "var(--form-input-bg)",
+          border: `1px solid ${isOpen ? "var(--form-input-focus-border)" : "var(--form-input-border)"}`,
+          boxShadow: isOpen ? "var(--form-input-focus-ring)" : "none",
         }}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="truncate font-medium text-base text-(--dashboard-text)">
+          <span className="truncate font-semibold text-sm text-content">
             {selectedOption?.project.name || "Select project"}
           </span>
           <span
-            className="px-1.5 py-0.5 rounded text-base font-bold uppercase tracking-wider shrink-0"
-            style={{
-              background: "color-mix(in srgb, var(--dashboard-accent) 12%, transparent)",
-              color: "var(--dashboard-accent)",
-              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 20%, transparent)",
-            }}
+            className="a8s-glass-tray px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 text-primary"
           >
             {selectedOption ? projectKindLabel(selectedOption.project) : "N/A"}
           </span>
-          <span className="truncate text-base text-(--dashboard-muted) hidden sm:inline">
+          <span className="truncate text-xs text-muted hidden sm:inline">
             {selectedOption ? formatProjectOptionLabel(selectedOption).split(" · ").pop() : ""}
           </span>
         </div>
         <ChevronDown
           size={16}
-          className={`shrink-0 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
-          style={{ color: "var(--dashboard-muted)" }}
+          className={`shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""} text-muted`}
         />
       </button>
 
       {isOpen && (
         <div
-          className="absolute left-0 right-0 top-full mt-2 z-50 overflow-hidden rounded-2xl border border-(--dashboard-border) shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
-          style={{ background: "var(--dashboard-panel)", backdropFilter: "blur(12px)" }}
+          className="absolute left-0 right-0 top-full mt-2 z-50 overflow-hidden rounded-[20px] a8s-glass-panel animate-in fade-in slide-in-from-top-2 duration-150"
         >
-          <div className="max-h-72 overflow-y-auto p-1.5 custom-scrollbar">
+          <div className="max-h-72 overflow-y-auto p-1.5 a8s-dropdown-scroll">
             {options.map((option) => {
               const isActive = option.project.id === selectedId;
               return (
@@ -84,31 +77,28 @@ export default function ProjectPicker({
                     onSelect(option.project.id);
                     setIsOpen(false);
                   }}
-                  className="flex flex-col w-full px-3 py-2.5 rounded-xl transition-all text-left hover:bg-white/5 active:scale-[0.98]"
-                  style={{
-                    background: isActive ? "color-mix(in srgb, var(--dashboard-accent) 8%, transparent)" : "transparent",
-                  }}
+                  className={`flex flex-col w-full px-3 py-2.5 rounded-[12px] transition-colors text-left cursor-pointer ${
+                    isActive
+                      ? "a8s-glass-elevated"
+                      : "hover:bg-white/55 dark:hover:bg-white/[0.06]"
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-3 w-full">
-                    <span className={`truncate text-base font-medium ${isActive ? "text-(--dashboard-accent)" : "text-(--dashboard-text)"}`}>
+                    <span className={`truncate text-sm font-semibold ${isActive ? "text-primary" : "text-content"}`}>
                       {option.project.name}
                     </span>
                     <span
-                      style={{
-                        ...typography.caption,
-                        color: option.pods.some(isRunningPod) ? "#45d0bd" : "var(--dashboard-muted)",
-                        fontSize: 16,
-                      }}
+                      className={`text-xs font-semibold ${option.pods.some(isRunningPod) ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}
                     >
                       {option.pods.filter(isRunningPod).length}/{option.pods.length} active
                     </span>
                   </div>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-base text-(--dashboard-muted) font-medium">
+                    <span className="text-xs text-muted font-medium">
                       {projectKindLabel(option.project)}
                     </span>
-                    <div className="w-1 h-1 rounded-full bg-(--dashboard-border)" />
-                    <span className="text-base text-(--dashboard-muted)">
+                    <div className="w-1 h-1 rounded-full bg-[var(--app-border-strong)]" />
+                    <span className="text-xs text-muted">
                       {option.project.namespace || "no namespace"}
                     </span>
                   </div>

@@ -57,5 +57,9 @@ export function getBackendApiBaseUrl() {
     );
   }
 
-  return "http://localhost:8080";
+  return (
+    process.env.FRONT_BFF_URL?.trim()
+    || process.env.NEXT_PUBLIC_SITE_URL?.trim()
+    || "http://localhost:9990"
+  ).replace(/\/+$/, "");
 }

@@ -10,82 +10,50 @@ interface ServiceCardProps {
 
 export function ServiceCard({ service, index, showRepo }: ServiceCardProps) {
   const key = `${service.repoFullName}:${service.path}:${service.name}`;
+  const pathLabel = service.path === "." ? "repository root" : service.path;
 
-  if (index !== undefined) {
-    // Repo scan style — numbered badge, tags without border
-    return (
-      <div
-        key={key}
-        className="grid min-w-0 gap-3 overflow-hidden rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)] p-5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-(--dashboard-accent-soft) text-[16px] font-bold text-(--dashboard-accent)">
-              {index + 1}
-            </span>
-            <div className="grid min-w-0 gap-1">
-              <span className="truncate text-[18px] font-bold text-(--dashboard-text)">
-                {service.name}
-              </span>
-              <span className="truncate text-base text-(--dashboard-muted)">
-                {service.path} · {service.manifest}
-              </span>
-              {showRepo && (
-                <span className="truncate text-base text-(--dashboard-muted)">
-                  {service.repoFullName}
-                </span>
-              )}
-            </div>
-          </div>
-          <span className="inline-flex min-h-7 shrink-0 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-muted-strong)">
-            :{service.appPort}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {[service.serviceType, service.framework].map((item) => (
-            <span
-              key={`${service.name}-${item}`}
-              className="inline-flex min-h-7 items-center justify-center rounded-full bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)"
-            >
-              {item}
-            </span>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  // Local import style — article element, bordered tags
   return (
     <article
       key={key}
-      className="grid gap-3 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4"
+      className="a8s-glass-subcard grid min-w-0 gap-3 rounded-[16px] p-4 transition-all hover:border-primary/35"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1">
-          <h3 className="m-0 text-[18px] font-bold text-(--dashboard-text)">
-            {service.name}
-          </h3>
-          <span className="text-base text-(--dashboard-muted)">
-            {service.path === "." ? "repository root" : service.path} · {service.manifest}
-          </span>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {index !== undefined ? (
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-xs font-bold text-primary">
+              {index + 1}
+            </span>
+          ) : null}
+          <div className="grid min-w-0 gap-0.5">
+            <h3 className="m-0 truncate text-sm font-bold text-content">
+              {service.name}
+            </h3>
+            <span className="truncate text-xs text-muted">
+              {pathLabel} · {service.manifest}
+            </span>
+            {showRepo ? (
+              <span className="truncate text-[11px] text-muted">
+                {service.repoFullName}
+              </span>
+            ) : null}
+          </div>
         </div>
-        <span className="inline-flex min-h-7 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 text-base font-semibold text-(--dashboard-text)">
+
+        <span className="a8s-glass-elevated inline-flex h-6 shrink-0 items-center justify-center rounded-full px-2.5 text-[11px] font-semibold text-content">
           :{service.appPort}
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <span className="inline-flex min-h-7 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)">
+      <div className="flex flex-wrap gap-1.5">
+        <span className="inline-flex h-6 items-center justify-center rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[11px] font-semibold text-primary">
           {service.serviceType}
         </span>
-        <span className="inline-flex min-h-7 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 text-base font-semibold text-(--dashboard-text)">
+        <span className="a8s-glass-elevated inline-flex h-6 items-center justify-center rounded-full px-2.5 text-[11px] font-semibold text-muted">
           {service.framework}
         </span>
         {service.hasDockerfile ? (
-          <span className="inline-flex min-h-7 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 text-base font-semibold text-(--dashboard-text)">
-            Uses repo Dockerfile
+          <span className="a8s-glass-elevated inline-flex h-6 items-center justify-center rounded-full px-2.5 text-[11px] font-semibold text-muted">
+            Dockerfile
           </span>
         ) : null}
       </div>

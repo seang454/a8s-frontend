@@ -1,9 +1,11 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+
 import { useState } from "react";
 import { Eye, EyeOff, LoaderCircle, Plus, Trash2, Upload, X } from "lucide-react";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 
 type EnvironmentRow = {
   id: string;
@@ -82,8 +84,9 @@ export function MicroserviceServiceEnvironmentModal({
       : "Update the saved variables for this service.");
 
   return (
+    <ViewportPortal>
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="microservice-environment-title"
@@ -92,28 +95,18 @@ export function MicroserviceServiceEnvironmentModal({
           onCancel();
         }
       }}
-      style={{
-        background: "color-mix(in srgb, #0f0a05 72%, transparent)",
-        backdropFilter: "blur(8px)",
-      }}
     >
       <div
-        className="grid gap-4 w-full"
+        className="relative overflow-hidden a8s-glass-panel rounded-[26px] grid gap-4 w-full"
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 860px)",
           maxHeight: "min(100%, 760px)",
           padding: "22px",
-          borderRadius: borderRadius.xl,
-          border:
-            "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
-          boxShadow:
-            "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 58%, transparent)",
         }}
       >
-        <div className="flex items-start justify-between gap-3">
+        <FormGridBackdrop />
+        <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="grid gap-1.5 min-w-0">
             <h2
               id="microservice-environment-title"
@@ -141,15 +134,8 @@ export function MicroserviceServiceEnvironmentModal({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="inline-flex items-center justify-center border-0"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: borderRadius.lg,
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-muted)",
-              cursor: busy ? "not-allowed" : "pointer",
-            }}
+            className="a8s-form-close-btn disabled:opacity-50"
+            aria-label="Close"
           >
             <X size={18} />
           </button>
@@ -158,16 +144,9 @@ export function MicroserviceServiceEnvironmentModal({
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <label
-              className="inline-flex min-h-10 items-center justify-center gap-2"
+              className="a8s-btn-glass min-h-10 px-3.5 text-sm"
               style={{
-                padding: "0 14px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-text)",
                 cursor: importing ? "wait" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 600,
               }}
             >
               {importing ? (
@@ -195,17 +174,7 @@ export function MicroserviceServiceEnvironmentModal({
               type="button"
               onClick={onAddRow}
               disabled={busy}
-              className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
-              style={{
-                padding: "0 14px",
-                borderRadius: borderRadius.lg,
-                background:
-                  "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-                color: "#fff7ed",
-                cursor: busy ? "not-allowed" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 700,
-              }}
+              className="a8s-btn-primary min-h-10 px-3.5 text-sm disabled:opacity-50"
             >
               <Plus size={15} />
               Add variable
@@ -218,16 +187,7 @@ export function MicroserviceServiceEnvironmentModal({
         </div>
 
         {suggestedTemplates.length > 0 ? (
-          <div
-            className="grid gap-2 rounded-4"
-            style={{
-              padding: "14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-            }}
-          >
+          <div className="a8s-glass-subcard rounded-[16px] grid gap-2 p-3.5">
             <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
               Common variables
             </span>
@@ -238,17 +198,7 @@ export function MicroserviceServiceEnvironmentModal({
                   type="button"
                   disabled={busy || !onAddSuggestedTemplate}
                   onClick={() => onAddSuggestedTemplate?.(template)}
-                  className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
-                  style={{
-                    padding: "0 12px",
-                    borderRadius: borderRadius.lg,
-                    background: "var(--dashboard-panel)",
-                    border: "1px solid var(--dashboard-border)",
-                    color: "var(--dashboard-text)",
-                    cursor: busy ? "not-allowed" : "pointer",
-                    ...typography.bodySm,
-                    fontWeight: 600,
-                  }}
+                  className="a8s-btn-glass min-h-9 px-3 text-sm disabled:opacity-50"
                 >
                   {template.name}
                 </button>
@@ -267,13 +217,9 @@ export function MicroserviceServiceEnvironmentModal({
         >
           {loading ? (
             <div
-              className="flex items-center justify-center gap-2 rounded-4"
+              className="a8s-glass-subcard rounded-[16px] flex items-center justify-center gap-2"
               style={{
                 minHeight: 180,
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
                 color: "var(--dashboard-muted)",
                 ...typography.bodySm,
               }}
@@ -290,14 +236,7 @@ export function MicroserviceServiceEnvironmentModal({
                 return (
                   <div
                     key={row.id}
-                    className="grid gap-3 rounded-4"
-                    style={{
-                      padding: "14px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background:
-                        "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
-                    }}
+                    className="a8s-glass-subcard rounded-[16px] grid gap-3 p-3.5"
                   >
                     <div
                       className="grid gap-3"
@@ -323,16 +262,8 @@ export function MicroserviceServiceEnvironmentModal({
                             onChangeRow(row.id, "name", event.target.value)
                           }
                           placeholder="API_URL"
-                          style={{
-                            minHeight: 46,
-                            width: "100%",
-                            padding: "0 14px",
-                            borderRadius: borderRadius.lg,
-                            border: "1px solid var(--dashboard-border)",
-                            background: "var(--dashboard-panel)",
-                            color: "var(--dashboard-text)",
-                            ...typography.bodySm,
-                          }}
+                          className="a8s-form-input"
+                          style={{ minHeight: 46 }}
                         />
                       </label>
 
@@ -346,13 +277,9 @@ export function MicroserviceServiceEnvironmentModal({
                           Value
                         </span>
                         <div
-                          className="flex items-center gap-2"
+                          className="flex items-center gap-2 rounded-[14px] border border-[var(--form-input-border)] bg-[var(--form-input-bg)] pr-2"
                           style={{
                             minHeight: 46,
-                            padding: "0 10px 0 0",
-                            borderRadius: borderRadius.lg,
-                            border: "1px solid var(--dashboard-border)",
-                            background: "var(--dashboard-panel)",
                           }}
                         >
                           <input
@@ -363,14 +290,9 @@ export function MicroserviceServiceEnvironmentModal({
                               onChangeRow(row.id, "value", event.target.value)
                             }
                             placeholder="https://api.example.com"
+                            className="a8s-bare-input w-full bg-transparent px-3.5 text-[var(--app-text)] outline-none"
                             style={{
                               minHeight: 44,
-                              width: "100%",
-                              padding: "0 14px",
-                              border: "0",
-                              outline: "none",
-                              background: "transparent",
-                              color: "var(--dashboard-text)",
                               ...typography.bodySm,
                             }}
                           />
@@ -384,14 +306,7 @@ export function MicroserviceServiceEnvironmentModal({
                                   [row.id]: !current[row.id],
                                 }))
                               }
-                              className="inline-flex h-8 w-8 items-center justify-center border-0"
-                              style={{
-                                borderRadius: borderRadius.md,
-                                background: "transparent",
-                                color: "var(--dashboard-muted)",
-                                cursor: busy ? "not-allowed" : "pointer",
-                                flexShrink: 0,
-                              }}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
                               aria-label={
                                 secretRevealed
                                   ? `Hide ${row.name || "secret"}`
@@ -423,13 +338,8 @@ export function MicroserviceServiceEnvironmentModal({
                           Secret
                         </span>
                         <label
-                          className="inline-flex min-h-11.5 items-center gap-2"
+                          className="a8s-glass-tray inline-flex min-h-11.5 items-center gap-2 rounded-[14px] px-3.5 text-[var(--app-text)]"
                           style={{
-                            padding: "0 14px",
-                            borderRadius: borderRadius.lg,
-                            border: "1px solid var(--dashboard-border)",
-                            background: "var(--dashboard-panel)",
-                            color: "var(--dashboard-text)",
                             ...typography.bodySm,
                           }}
                         >
@@ -456,13 +366,7 @@ export function MicroserviceServiceEnvironmentModal({
                         type="button"
                         onClick={() => onRemoveRow(row.id)}
                         disabled={busy}
-                        className="inline-flex h-11 w-11 items-center justify-center border-0"
-                        style={{
-                          borderRadius: borderRadius.lg,
-                          background: "var(--dashboard-panel)",
-                          color: "var(--dashboard-muted)",
-                          cursor: busy ? "not-allowed" : "pointer",
-                        }}
+                        className="a8s-btn-glass h-11 w-11 rounded-[14px] text-[var(--app-text-muted)] hover:text-red-500 disabled:opacity-50"
                         aria-label={`Remove ${row.name || "variable"}`}
                       >
                         <Trash2 size={16} />
@@ -474,17 +378,14 @@ export function MicroserviceServiceEnvironmentModal({
             ))
           ) : (
             <div
-              className="grid gap-1 rounded-4"
+              className="a8s-glass-tray grid gap-1 rounded-[16px]"
               style={{
                 minHeight: 180,
                 alignContent: "center",
                 justifyItems: "center",
                 textAlign: "center",
                 padding: "24px",
-                borderRadius: borderRadius.lg,
-                border: "1px dashed var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 100%)",
+                borderStyle: "dashed",
               }}
             >
               <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
@@ -502,17 +403,7 @@ export function MicroserviceServiceEnvironmentModal({
             type="button"
             onClick={onClear}
             disabled={busy || rows.length === 0}
-            className="inline-flex min-h-11 items-center justify-center gap-2"
-            style={{
-              padding: "0 16px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-text)",
-              cursor: busy || rows.length === 0 ? "not-allowed" : "pointer",
-              ...typography.bodySm,
-              fontWeight: 600,
-            }}
+            className="a8s-form-cancel-btn disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {clearing ? (
               <LoaderCircle size={16} className="animate-spin" />
@@ -527,17 +418,7 @@ export function MicroserviceServiceEnvironmentModal({
               type="button"
               onClick={onCancel}
               disabled={busy}
-              className="inline-flex min-h-11 items-center justify-center gap-2"
-              style={{
-                padding: "0 16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-text)",
-                cursor: busy ? "not-allowed" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 600,
-              }}
+              className="a8s-form-cancel-btn disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Cancel
             </button>
@@ -545,18 +426,7 @@ export function MicroserviceServiceEnvironmentModal({
               type="button"
               onClick={onSave}
               disabled={busy}
-              className="inline-flex min-h-11 items-center justify-center gap-2 border-0"
-              style={{
-                padding: "0 18px",
-                borderRadius: borderRadius.lg,
-                background:
-                  "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-                color: "#fff7ed",
-                boxShadow: "0 16px 30px rgb(var(--primary-rgb) / 0.18)",
-                cursor: busy ? "not-allowed" : "pointer",
-                ...typography.bodySm,
-                fontWeight: 700,
-              }}
+              className="a8s-form-submit-btn"
             >
               {saving ? (
                 <LoaderCircle size={16} className="animate-spin" />
@@ -567,5 +437,6 @@ export function MicroserviceServiceEnvironmentModal({
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

@@ -13,11 +13,27 @@ export type PlatformFeature =
   | "PRIORITY_SUPPORT"
   | "DEDICATED_ACCOUNT_MANAGER";
 
+export type WorkspacePlanLimits = {
+  allowedDeployments: string[];
+  maxClusters: number;
+  maxProjects: number;
+  teamMembers: number;
+  maxCustomDomains: number;
+  backupRetentionDays: number;
+  securityScansPerMonth: number;
+  autoSecurityScan: boolean;
+  cveReports: boolean;
+  logRetentionDays: number;
+  maxAlertRules: number;
+  aiCopilotPromptsPerDay: number;
+};
+
 export type WorkspaceEntitlements = {
   planTier: PlanTier;
   subscriptionStatus: string | null;
   currentPeriodEnd: string | null;
   features: Record<PlatformFeature, boolean>;
+  limits?: WorkspacePlanLimits;
 };
 
 export async function fetchWorkspaceEntitlements() {
@@ -50,21 +66,20 @@ export function canUseFeature(
 
 export function featureRequiredPlanLabel(feature: PlatformFeature) {
   switch (feature) {
+    case "SINGLE_DATABASE_BASIC":
     case "AUTOMATED_BACKUP":
+    case "MULTI_DOMAIN_ROUTING":
       return "Education or higher";
-    case "DATABASE_CLUSTER":
-      return "Plus or higher";
     case "MICROSERVICE_ROUTING":
     case "ADVANCED_ANALYTICS":
-      return "Pro or higher";
-    case "MULTI_DOMAIN_ROUTING":
-    case "AUTOMATED_ALERTING":
-    case "CUSTOM_STORAGE":
     case "PRIORITY_SUPPORT":
-    case "DEDICATED_ACCOUNT_MANAGER":
       return "Pro or higher";
+    case "DATABASE_CLUSTER":
+    case "CUSTOM_STORAGE":
+    case "DEDICATED_ACCOUNT_MANAGER":
+      return "Premium";
     case "MONOLITHIC_DEPLOYMENT":
-    case "SINGLE_DATABASE_BASIC":
+    case "AUTOMATED_ALERTING":
       return "Free";
   }
 }

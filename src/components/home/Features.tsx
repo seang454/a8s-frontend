@@ -53,15 +53,15 @@ function Features() {
     <section
       id="features"
       ref={sectionRef}
-      className="features-section"
+      className="features-section a8s-section-lazy"
       style={{ scrollMarginTop: 96 }}
     >
       <div className="text-center mb-13">
         <p className="text-primary type-eyebrow mb-2"
           style={{
             opacity: inView ? 1 : 0,
-            transform: inView ? "translateY(0)" : "translateY(16px)",
-            transition: "opacity 0.6s, transform 0.6s",
+            transform: inView ? "translate3d(0, 0, 0)" : "translate3d(0, 14px, 0)",
+            transition: "opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
           <LocalizedText text={messages.featuresSection.eyebrow} />
@@ -70,8 +70,8 @@ function Features() {
           style={{
             ...getSectionTitleTypography(viewportWidth),
             opacity: inView ? 1 : 0,
-            transform: inView ? "translateY(0)" : "translateY(20px)",
-            transition: "opacity 0.6s 0.1s, transform 0.6s 0.1s",
+            transform: inView ? "translate3d(0, 0, 0)" : "translate3d(0, 18px, 0)",
+            transition: "opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s",
           }}
         >
           <LocalizedText text={messages.featuresSection.title} />
@@ -107,10 +107,10 @@ function Features() {
                   opacity: inView ? 1 : 0,
                   transform: inView
                     ? hovered === index
-                      ? "translateY(-8px)"
-                      : "translateY(0)"
-                    : "translateY(34px)",
-                  transition: `opacity 0.55s ease ${index * 0.08}s, transform 0.35s ease, border-color 0.25s, box-shadow 0.3s`,
+                      ? "translate3d(0, -6px, 0)"
+                      : "translate3d(0, 0, 0)"
+                    : "translate3d(0, 24px, 0)",
+                  transition: `opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1) ${index * 0.06}s, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease`,
                   boxShadow:
                     hovered === index
                       ? `0 14px 30px ${withThemeOpacity("shadow", 0.14)}`

@@ -527,7 +527,7 @@ export function ProjectConsoleRedirectPageContent({
               className="inline-flex min-h-11 items-center justify-center gap-2 no-underline"
               style={{
                 padding: "0 16px",
-                borderRadius: borderRadius.lg,
+                borderRadius: 9999,
                 border: "1px solid var(--dashboard-border)",
                 background:
                   "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
@@ -604,7 +604,7 @@ export function ProjectConsoleRedirectPageContent({
               className="inline-flex min-h-11 items-center justify-center gap-2 no-underline"
               style={{
                 padding: "0 16px",
-                borderRadius: borderRadius.lg,
+                borderRadius: 9999,
                 border: "1px solid var(--dashboard-border)",
                 background:
                   "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",

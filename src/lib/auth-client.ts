@@ -1,18 +1,18 @@
 "use client";
 
-import { createAuthClient } from "better-auth/react";
-import { genericOAuthClient } from "better-auth/client/plugins";
+import { useCallback, useEffect, useState } from "react";
 import { announceAppTransition } from "@/lib/app-transition-events";
-
-export const authClient = createAuthClient({
-  plugins: [genericOAuthClient()],
-});
+import {
+  mapFrontBffProfileToSession,
+  type FrontBffProfile,
+  type FrontBffSessionData,
+} from "@/lib/front-bff";
 
 const repoProviderPreferenceStorageKey = "a8s-preferred-repo-provider";
 const repositoryPanelCacheStorageKey = "a8s-repository-panel-cache";
 const monolithImportCacheStorageKey = "a8s-monolith-import-cache";
-const forceFreshKeycloakLoginCookieName = "a8s_force_keycloak_login";
 type KeycloakBrokerProviderHint = "github" | "gitlab";
+
 const authStoragePrefixes = [
   "better-auth",
   `${repoProviderPreferenceStorageKey}:auto-connect:`,
@@ -26,6 +26,88 @@ const authStorageKeys = [
   monolithImportCacheStorageKey,
   "a8s.workspaceNamespace",
 ];
+
+async function fetchFrontBffSession(): Promise<FrontBffSessionData | null> {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const statusRes = await fetch("/auth/is-authenticated", {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!statusRes.ok) {
+      return null;
+    }
+    const statusJson = (await statusRes.json().catch(() => null)) as {
+      isAuthenticated?: boolean;
+    } | null;
+    if (!statusJson?.isAuthenticated) {
+      return null;
+    }
+
+    const meRes = await fetch("/auth/me", {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+    if (!meRes.ok) {
+      return null;
+    }
+    const profile = (await meRes.json().catch(() => null)) as FrontBffProfile | null;
+    return mapFrontBffProfileToSession(profile);
+  } catch {
+    return null;
+  }
+}
+
+export const authClient = {
+  async getSession() {
+    const data = await fetchFrontBffSession();
+    return { data, error: null };
+  },
+
+  async signOut() {
+    clearClientAuthArtifacts();
+    if (typeof window !== "undefined") {
+      submitPostLogout("/logout");
+    }
+  },
+
+  useSession() {
+    const [data, setData] = useState<FrontBffSessionData | null>(null);
+    const [isPending, setIsPending] = useState(true);
+
+    const refetch = useCallback(async () => {
+      setIsPending(true);
+      const next = await fetchFrontBffSession();
+      setData(next);
+      setIsPending(false);
+    }, []);
+
+    useEffect(() => {
+      let active = true;
+      fetchFrontBffSession().then((session) => {
+        if (active) {
+          setData(session);
+          setIsPending(false);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }, []);
+
+    return {
+      data,
+      isPending,
+      error: null,
+      refetch,
+    };
+  },
+};
 
 function clearMatchingStorageEntries(storage: Storage | undefined) {
   if (!storage) {
@@ -83,64 +165,29 @@ function buildKeycloakLoginProxyUrl(
   redirectTo: string,
   providerHint?: KeycloakBrokerProviderHint | null,
 ) {
-  const loginUrl = new URL("/api/auth/keycloak/login", window.location.origin);
-  loginUrl.searchParams.set("redirectTo", redirectTo);
-
+  const loginUrl = new URL("/oauth2/authorization/itp-frontbff", window.location.origin);
+  if (redirectTo) {
+    loginUrl.searchParams.set("redirectTo", redirectTo);
+  }
   if (providerHint) {
     loginUrl.searchParams.set("providerHint", providerHint);
   }
-
   return loginUrl;
 }
 
 function buildKeycloakLogoutProxyUrl(redirectTo: string) {
-  const logoutUrl = new URL("/api/auth/keycloak/logout", window.location.origin);
-  logoutUrl.searchParams.set("redirectTo", redirectTo);
+  const logoutUrl = new URL("/logout", window.location.origin);
+  if (redirectTo) {
+    logoutUrl.searchParams.set("redirectTo", redirectTo);
+  }
   return logoutUrl;
 }
 
 export async function prepareKeycloakLogoutProxy(redirectTo: string) {
   if (typeof window === "undefined") {
-    return "/api/auth/keycloak/logout";
+    return "/logout";
   }
-
-  const logoutUrl = buildKeycloakLogoutProxyUrl(redirectTo);
-  const prepareLogoutUrl = new URL(logoutUrl.toString());
-  prepareLogoutUrl.searchParams.set("mode", "prepare");
-
-  try {
-    await fetch(prepareLogoutUrl.toString(), {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
-      credentials: "include",
-    });
-  } catch {
-    // Fall back to the same-origin logout route even when the prepare step fails.
-  }
-
-  return logoutUrl.toString();
-}
-
-function markNextKeycloakLoginAsFresh() {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  const isSecure = window.location.protocol === "https:";
-  const cookieParts = [
-    `${forceFreshKeycloakLoginCookieName}=1`,
-    "Path=/",
-    "Max-Age=600",
-    "SameSite=Lax",
-  ];
-
-  if (isSecure) {
-    cookieParts.push("Secure");
-  }
-
-  document.cookie = cookieParts.join("; ");
+  return buildKeycloakLogoutProxyUrl(redirectTo).toString();
 }
 
 export async function signInWithKeycloak(
@@ -161,31 +208,28 @@ export async function signInWithKeycloak(
   window.location.assign(loginUrl.toString());
 }
 
+export const signInWithIam = signInWithKeycloak;
+export const buildIamLoginProxyUrl = buildKeycloakLoginProxyUrl;
+export const buildIamLogoutProxyUrl = buildKeycloakLogoutProxyUrl;
+export const prepareIamLogoutProxy = prepareKeycloakLogoutProxy;
+
+function submitPostLogout(actionUrl: string) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = actionUrl;
+  form.style.display = "none";
+  document.body.appendChild(form);
+  form.submit();
+}
+
 export async function signOutCompletely(redirectTo = "/home") {
   const safeRedirectPath = resolveLogoutRedirectPath(redirectTo);
 
   announceAppTransition("sign-out");
   clearClientAuthArtifacts();
-  markNextKeycloakLoginAsFresh();
 
   if (typeof window !== "undefined") {
-    try {
-      await fetch("/api/auth/provider-cleanup", {
-        method: "POST",
-        credentials: "include",
-      });
-    } catch (error) {
-      console.error("Failed to clear linked provider accounts during sign out", error);
-    }
-
     const logoutTarget = await prepareKeycloakLogoutProxy(safeRedirectPath);
-
-    try {
-      await authClient.signOut();
-    } catch (error) {
-      console.error("Failed to clear Better Auth session during sign out", error);
-    }
-
-    window.location.replace(logoutTarget);
+    submitPostLogout(logoutTarget);
   }
 }

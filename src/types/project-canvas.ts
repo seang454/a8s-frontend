@@ -15,6 +15,19 @@ export type CanvasRuntimeConfigFile = {
   mountPath?: string | null;
 };
 
+export type CanvasExtraPort = {
+  name: string;
+  port: number;
+  protocol?: "TCP" | "UDP";
+};
+
+export type CanvasLocalhostFinding = {
+  key: string;
+  url: string;
+  sourceFile: string;
+  kind: "service" | "infra";
+};
+
 export type CanvasRelationship = {
   id: string;
   name: string;
@@ -36,10 +49,14 @@ export type CanvasImportedService = {
   serviceType: string;
   framework: string;
   appPort: number;
+  extraPorts?: CanvasExtraPort[];
+  healthPath?: string | null;
   exposePublic: boolean;
   primaryPublic: boolean;
   repoCredentialsId: string;
   env: CanvasEnvVar[];
+  suggestedEnvKeys?: string[];
+  localhostFindings?: CanvasLocalhostFinding[];
   runtimeConfigFile: CanvasRuntimeConfigFile | null;
   relationships: CanvasRelationship[];
   dependsOn: string[];
@@ -117,6 +134,10 @@ export type CanvasDeployPayload = {
   userId: string;
   projectName: string;
   branch: string;
+  targetClusterId?: string;
+  targetClusterName?: string;
+  enableCodeQualityScan?: boolean;
+  enableSecurityReport?: boolean;
   services: CanvasDeployServicePayload[];
 };
 

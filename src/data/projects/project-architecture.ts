@@ -29,7 +29,7 @@ export const architectureOptions: ArchitectureOption[] = [
     kicker: "Recommended pattern",
     description: "Split services cleanly while keeping shared delivery standards from day one.",
     highlights: ["Scalable team ownership", "Multiple services", "Independent releases"],
-    tone: "#ff6a18",
+    tone: "var(--primary)",
   },
   {
     id: "database",

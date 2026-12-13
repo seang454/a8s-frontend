@@ -51,7 +51,7 @@ const pdfPalette: PdfPalette = {
   border: "#e8dfd2",
   text: "#231f1a",
   muted: "#6f675e",
-  accent: "#ff6a18",
+  accent: "#2e4f6b",
   success: "#21a876",
   danger: "#ef4444",
   codeBg: "#f3eee7",
@@ -332,7 +332,7 @@ const loadLogoImage = async (): Promise<PdfImage | null> => {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = "/logo/a8s-logo.png";
+      img.src = "/logo/a8s-cloud-logo.png";
     });
     const width = 368;
     const height = Math.max(1, Math.round((image.naturalHeight / image.naturalWidth) * width));

@@ -1,5 +1,7 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+
 import { useEffect, useRef, useState } from "react";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -86,56 +88,52 @@ export function WorkspaceProvisioningOverlay() {
     : logs.length > 0 ? "Progress: 85%" : "Progress: 45%";
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-md transition-all duration-500">
-      <div 
-        className="w-full max-w-2xl overflow-hidden shadow-2xl border border-white/10"
-        style={{ 
-          background: "linear-gradient(180deg, #121212 0%, #080808 100%)",
-          borderRadius: borderRadius.xxl,
-        }}
+    <ViewportPortal>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-md transition-all duration-500 p-4">
+      <div
+        className="w-full max-w-2xl overflow-hidden a8s-glass-panel rounded-[26px]"
       >
         {/* Header */}
-        <div className="p-6 border-b border-white/5 flex items-center justify-between">
+        <div className="p-6 border-b border-[var(--app-border)] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-orange-500/10">
-              <Terminal className="w-5 h-5 text-orange-500" />
+            <div className="a8s-glass-elevated p-2.5 rounded-[12px] text-primary">
+              <Terminal className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-white font-bold text-lg m-0 leading-tight">
+              <h2 className="text-content font-bold text-lg m-0 leading-tight">
                 <LocalizedText text="Setting up your Workspace" />
               </h2>
-              <p className="text-white/40 text-base m-0 mt-1">
+              <p className="text-muted text-sm m-0 mt-1">
                 <LocalizedText text="We're preparing your Kubernetes environment and observability tools." />
               </p>
             </div>
           </div>
           {provisioningStatus === "PROVISIONING" ? (
-            <Loader2 className="w-5 h-5 text-orange-500 animate-spin" />
+            <Loader2 className="w-5 h-5 text-primary animate-spin" />
           ) : (
             <AlertCircle className="w-5 h-5 text-red-500" />
           )}
         </div>
 
-        {/* Log Terminal */}
-        <div 
+        {/* Log Terminal (intentionally dark monospace for ANSI log readability) */}
+        <div
           ref={scrollRef}
-          className="p-4 h-64 overflow-y-auto font-mono text-base bg-black/40"
-          style={{ scrollBehavior: "smooth" }}
+          className="p-4 h-64 overflow-y-auto font-mono text-sm bg-[#12161d] text-slate-100"
         >
           {logs.length === 0 && (
-            <div className="text-white/20 italic">
+            <div className="text-slate-400 italic">
               <LocalizedText text="Establishing connection to provisioning stream..." />
             </div>
           )}
           {logs.map((log, i) => (
             <div key={i} className="mb-1.5 flex gap-3 animate-in fade-in slide-in-from-left-2 duration-300">
-              <span className="text-white/20 select-none">
+              <span className="text-slate-500 select-none">
                 {new Date(log.timestamp).toLocaleTimeString([], { hour12: false })}
               </span>
               <span className={
-                log.level === "error" ? "text-red-400" : 
-                log.level === "warn" ? "text-yellow-400" : 
-                "text-white/80"
+                log.level === "error" ? "text-red-400" :
+                log.level === "warn" ? "text-yellow-400" :
+                "text-slate-200"
               }>
                 {log.message}
               </span>
@@ -144,14 +142,17 @@ export function WorkspaceProvisioningOverlay() {
         </div>
 
         {/* Footer */}
-        <div className="p-6 bg-white/5 flex items-center justify-between">
+        <div
+          className="p-5 border-t border-[var(--app-border)] flex items-center justify-between"
+          style={{ background: "var(--glass-tray-bg)" }}
+        >
           <div className="flex items-center gap-4">
             <div className="flex -space-x-2">
                {[0, 1, 2].map(i => (
-                 <div key={i} className={`w-2 h-2 rounded-full ${i === 0 ? 'bg-orange-500' : 'bg-white/10'}`} />
+                 <div key={i} className={`w-2 h-2 rounded-full ${i === 0 ? "bg-primary" : "bg-muted/30"}`} />
                ))}
             </div>
-            <span className="text-base text-white/40 uppercase tracking-widest font-bold">
+            <span className="text-xs text-muted uppercase tracking-widest font-bold">
               {progressText}
             </span>
           </div>
@@ -179,5 +180,6 @@ export function WorkspaceProvisioningOverlay() {
         )}
       </div>
     </div>
+    </ViewportPortal>
   );
 }

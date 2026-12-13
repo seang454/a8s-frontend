@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 import { toast } from "sonner";
 import { UploadCloud, X, GraduationCap, Check } from "lucide-react";
 import { themeColors, brandColors, withThemeOpacity, withBrandOpacity } from "@/styles/colors";
@@ -59,116 +61,105 @@ export function EducationRequestModal({ isOpen, onClose }: EducationRequestModal
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div 
-        className="w-full max-w-md rounded-2xl border shadow-2xl relative overflow-hidden animate-in fade-in zoom-in duration-200"
-        style={{
-          background: themeColors.surfaceStrong,
-          borderColor: withBrandOpacity("primary", 0.3),
-        }}
+    <ViewportPortal>
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4">
+      <div
+        className="w-full max-w-md rounded-[26px] a8s-glass-panel a8s-dot-grid-surface relative overflow-hidden animate-in fade-in zoom-in duration-200"
       >
-        <div 
-          className="px-6 py-5 border-b flex items-center justify-between"
-          style={{ borderColor: themeColors.border }}
+        <FormGridBackdrop />
+        <div
+          className="relative z-10 px-6 py-5 border-b border-[var(--dashboard-border-soft)] flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
-            <div 
-              className="p-2 rounded-xl text-primary"
-              style={{ background: withBrandOpacity("primary", 0.14) }}
+            <div
+              className="a8s-glass-elevated p-2.5 rounded-[14px] text-primary"
             >
-              <GraduationCap size={24} />
+              <GraduationCap size={22} />
             </div>
-            <h2 className="text-xl font-bold text-content">Education Request</h2>
+            <h2 className="text-lg font-bold text-content m-0">Education Request</h2>
           </div>
-          <button 
+          <button
             type="button"
             onClick={onClose}
-            className="p-2 text-muted hover:text-content rounded-full transition-colors"
+            className="a8s-form-close-btn"
+            aria-label="Close modal"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6">
-          <p className="text-base text-muted mb-6">
+        <form onSubmit={handleSubmit} className="relative z-10 p-6 space-y-5">
+          <p className="text-sm text-muted m-0 leading-relaxed">
             Get the <strong className="text-content">Plus Plan</strong> free for 1 year by verifying your student status. Please upload a clear photo of your Student ID card.
           </p>
 
-          <div className="mb-5">
-            <label className="block text-base font-semibold text-content mb-2">University / School Name</label>
-            <input 
-              type="text" 
+          <div className="a8s-form-section space-y-4">
+          <div>
+            <label className="block text-sm font-semibold text-content mb-2">University / School Name</label>
+            <input
+              type="text"
               required
               value={universityName}
               onChange={(e) => setUniversityName(e.target.value)}
               placeholder="e.g. Royal University of Phnom Penh"
-              className="w-full px-4 py-2.5 rounded-xl border text-content focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all placeholder:text-muted/50"
-              style={{
-                background: themeColors.background,
-                borderColor: themeColors.borderStrong,
-              }}
+              className="a8s-form-input"
             />
           </div>
 
-          <div className="mb-8">
-            <label className="block text-base font-semibold text-content mb-2">Student ID Photo</label>
+          <div>
+            <label className="block text-sm font-semibold text-content mb-2">Student ID Photo</label>
             <div className="relative group">
-              <input 
-                type="file" 
+              <input
+                type="file"
                 accept="image/*"
                 required
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               />
-              <div 
-                className={`w-full border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center transition-colors`}
+              <div
+                className="w-full border-2 border-dashed rounded-[16px] p-6 flex flex-col items-center justify-center transition-colors"
                 style={{
-                  borderColor: file ? brandColors.primary : themeColors.borderStrong,
-                  background: file ? withBrandOpacity("primary", 0.05) : themeColors.background,
+                  borderColor: file ? brandColors.primary : "var(--form-input-border)",
+                  background: file ? withBrandOpacity("primary", 0.06) : "var(--form-input-bg)",
                 }}
               >
                 {file ? (
                   <div className="text-center">
-                    <div 
+                    <div
                       className="w-12 h-12 text-primary rounded-full flex items-center justify-center mx-auto mb-2"
                       style={{ background: withBrandOpacity("primary", 0.1) }}
                     >
                       <Check size={24} />
                     </div>
-                    <p className="text-base font-semibold text-content truncate max-w-[200px]">{file.name}</p>
-                    <p className="text-base text-muted">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                    <p className="text-sm font-semibold text-content truncate max-w-[200px]">{file.name}</p>
+                    <p className="text-xs text-muted">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
                   </div>
                 ) : (
                   <div className="text-center text-muted">
-                    <UploadCloud size={32} className="mx-auto mb-2 opacity-50 group-hover:text-primary transition-colors" />
-                    <p className="text-base font-medium text-content">Click or drag file to upload</p>
-                    <p className="text-base mt-1">JPEG, PNG up to 5MB</p>
+                    <UploadCloud size={30} className="mx-auto mb-2 opacity-60 group-hover:text-primary transition-colors" />
+                    <p className="text-sm font-medium text-content">Click or drag file to upload</p>
+                    <p className="text-xs mt-1">JPEG, PNG up to 5MB</p>
                   </div>
                 )}
               </div>
             </div>
           </div>
+          </div>
 
-          <div 
-            className="flex gap-3 pt-6 border-t"
-            style={{ borderColor: themeColors.border }}
+          <div
+            className="flex gap-3 pt-4 border-t border-[var(--dashboard-border-soft)]"
           >
-            <button 
+            <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 rounded-full font-medium text-content transition-colors border"
-              style={{ 
-                background: withThemeOpacity("surface", 0.74),
-                borderColor: themeColors.border,
-              }}
+              className="a8s-form-cancel-btn flex-1"
             >
               Cancel
             </button>
-            <button 
+            <button
               type="submit"
               disabled={isSubmitting || !file || !universityName.trim()}
-              className="flex-1 py-2.5 rounded-full font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-105 active:scale-95 shadow-[0_4px_14px_0_rgba(var(--primary-rgb),0.32)]"
-              style={{ background: "linear-gradient(90deg, #ff6a18, #ff2055)" }}
+              className="a8s-form-submit-btn flex-1"
             >
               {isSubmitting ? "Submitting..." : "Submit Request"}
             </button>
@@ -176,5 +167,6 @@ export function EducationRequestModal({ isOpen, onClose }: EducationRequestModal
         </form>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

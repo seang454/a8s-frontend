@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -94,8 +95,9 @@ export function ProjectRemovalConfirmModal({
     loading || !confirmationMatches || (protectFromDelete && !bypassProtection);
 
   return (
+    <ViewportPortal>
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-removal-title"
@@ -104,24 +106,13 @@ export function ProjectRemovalConfirmModal({
           handleCancel();
         }
       }}
-      style={{
-        background: "color-mix(in srgb, #0f0a05 72%, transparent)",
-        backdropFilter: "blur(8px)",
-      }}
     >
       <div
-        className="grid gap-4 w-full animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-300"
+        className="grid gap-4 w-full a8s-glass-panel rounded-[26px] animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-300"
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 460px)",
-          padding: "22px",
-          borderRadius: borderRadius.xl,
-          border:
-            "1px solid color-mix(in srgb, #ef4444 18%, var(--dashboard-border) 82%)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
-          boxShadow:
-            "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 58%, transparent)",
+          padding: "24px",
         }}
       >
         <div className="flex items-start gap-3">
@@ -297,7 +288,7 @@ export function ProjectRemovalConfirmModal({
             style={{
               minHeight: 42,
               padding: "0 14px",
-              borderRadius: borderRadius.lg,
+              borderRadius: 9999,
               border: "1px solid var(--dashboard-border)",
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
@@ -335,5 +326,6 @@ export function ProjectRemovalConfirmModal({
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

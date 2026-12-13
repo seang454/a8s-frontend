@@ -19,6 +19,7 @@ import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
 import { borderRadius } from "@/styles/border";
 import { actionButtonStyle } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
+import { MultiStepLoader } from "@/components/ui/multi-step-loader";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
 import {
@@ -707,7 +708,7 @@ export function NamespaceLogsWorkspace({
           >
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex items-center gap-2 px-2 py-1 rounded-md border border-(--dashboard-border)" style={{ background: "color-mix(in srgb, var(--dashboard-muted) 10%, transparent)" }}>
+                <div className="a8s-glass-elevated flex items-center gap-2 px-2.5 py-1 rounded-full">
                   <div className={`w-2 h-2 rounded-full ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'bg-[#45d0bd] animate-pulse' : 'bg-red-400'}`} />
                   <span className="text-base font-bold tracking-tight text-(--dashboard-muted) uppercase">
                     {shouldUseJenkinsLogs || streamPods.length > 0 ? 'Live Stream' : 'Offline'}
@@ -727,11 +728,10 @@ export function NamespaceLogsWorkspace({
                     setPodsLoading(true);
                     setResetKey((prev) => prev + 1);
                   }}
-                  className="inline-flex items-center justify-center hover:bg-white/10 transition-colors"
+                  className="a8s-btn-glass inline-flex items-center justify-center transition-colors rounded-full"
                   style={{
                     width: 28,
                     height: 28,
-                    borderRadius: borderRadius.md,
                     color: "var(--dashboard-muted)",
                   }}
                   title="Refresh pods and restart stream"
@@ -741,7 +741,7 @@ export function NamespaceLogsWorkspace({
               </div>
               
               <div className="flex items-center gap-2">
-                <div className="hidden sm:flex items-center gap-3 px-3 py-1 rounded-lg border border-(--dashboard-border) mr-1" style={{ background: "color-mix(in srgb, var(--dashboard-muted) 10%, transparent)" }}>
+                <div className="a8s-glass-tray hidden sm:flex items-center gap-3 px-3 py-1 rounded-full mr-1">
                   <div className="flex items-center gap-1.5">
                     <span className="text-base text-(--dashboard-muted) uppercase font-bold">Health</span>
                     <span className={`text-base font-bold ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'text-[#45d0bd]' : 'text-red-400'}`}>
@@ -767,7 +767,7 @@ export function NamespaceLogsWorkspace({
                         width: 32,
                         height: 32,
                         padding: 0,
-                        borderRadius: borderRadius.md,
+                        borderRadius: 999,
                       }}
                       title="Filter Levels"
                     >
@@ -775,8 +775,7 @@ export function NamespaceLogsWorkspace({
                     </button>
                     {filterMenuOpen && (
                       <div
-                        className="absolute right-0 top-full mt-2 z-50 min-w-40 p-1.5 rounded-xl border border-(--dashboard-border) shadow-2xl"
-                        style={{ background: "var(--dashboard-panel)", backdropFilter: "blur(16px)" }}
+                        className="a8s-glass-panel absolute right-0 top-full mt-2 z-50 min-w-40 p-1.5 rounded-[18px]"
                       >
                         {(["info", "warn", "error", "success"] as const).map((level) => (
                           <button
@@ -788,7 +787,7 @@ export function NamespaceLogsWorkspace({
                               else next.add(level);
                               setSelectedLevels(next);
                             }}
-                            className="flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg hover:bg-white/5 transition-colors"
+                            className="flex items-center justify-between w-full px-2.5 py-1.5 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
                           >
                             <div className="flex items-center gap-2">
                               <div
@@ -817,15 +816,14 @@ export function NamespaceLogsWorkspace({
                         width: 32,
                         height: 32,
                         padding: 0,
-                        borderRadius: borderRadius.md,
+                        borderRadius: 999,
                       }}
                     >
                       <MoreHorizontal size={16} />
                     </button>
                     {actionsMenuOpen && (
                       <div
-                        className="absolute right-0 top-full mt-2 z-50 min-w-56 p-1.5 rounded-xl border border-(--dashboard-border) shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
-                        style={{ background: "var(--dashboard-panel)", backdropFilter: "blur(16px)" }}
+                        className="a8s-glass-panel absolute right-0 top-full mt-2 z-50 min-w-56 p-1.5 rounded-[18px] animate-in fade-in slide-in-from-top-2 duration-200"
                       >
                         <button
                           type="button"
@@ -833,7 +831,7 @@ export function NamespaceLogsWorkspace({
                             setStreaming((current) => !current);
                             setActionsMenuOpen(false);
                           }}
-                          className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-(--dashboard-text) whitespace-nowrap"
+                          className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-text) whitespace-nowrap"
                         >
                           {streaming ? <Pause size={14} /> : <Play size={14} />}
                           {streaming ? "Pause stream" : "Resume stream"}
@@ -849,7 +847,7 @@ export function NamespaceLogsWorkspace({
                             setResetKey((prev) => prev + 1);
                             setActionsMenuOpen(false);
                           }}
-                          className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-white/5 transition-colors text-base text-red-400 whitespace-nowrap"
+                          className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-red-400 whitespace-nowrap"
                         >
                           <RotateCcw size={14} />
                           Clear & Restart
@@ -890,14 +888,11 @@ export function NamespaceLogsWorkspace({
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                   placeholder="Search logs..."
+                  className="a8s-form-input"
                   style={{
                     width: "100%",
                     height: 36,
                     padding: "0 12px 0 32px",
-                    borderRadius: borderRadius.md,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
-                    color: "var(--dashboard-text)",
                     outline: "none",
                     fontSize: 16,
                   }}
@@ -931,7 +926,22 @@ export function NamespaceLogsWorkspace({
               alignContent: filteredEntries.length === 0 ? "stretch" : "start",
             }}
           >
-            {filteredEntries.length === 0 ? (
+            {filteredEntries.length === 0 &&
+            (podsLoading ||
+              (shouldUseJenkinsLogs && jenkinsConnecting) ||
+              (streamPods.length > 0 && streamConnecting)) ? (
+              <MultiStepLoader
+                contained
+                loading
+                duration={1000}
+                loadingStates={[
+                  { text: "Resolving workspace namespace" },
+                  { text: "Discovering active Kubernetes pods" },
+                  { text: shouldUseJenkinsLogs ? "Connecting to Jenkins build stream" : "Attaching live container log stream" },
+                  { text: "Streaming container stdout & stderr" },
+                ]}
+              />
+            ) : filteredEntries.length === 0 ? (
               <div
                 className="grid gap-2 place-items-center text-center"
                 style={{

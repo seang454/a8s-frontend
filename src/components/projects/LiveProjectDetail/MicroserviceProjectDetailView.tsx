@@ -2,7 +2,22 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { MoreHorizontal, Rocket, RotateCcw } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  Boxes,
+  Clock,
+  Cpu,
+  GitBranch,
+  Globe,
+  Layers,
+  MoreHorizontal,
+  Network,
+  Rocket,
+  RotateCcw,
+  Server,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { MicroserviceCanvasPageContent } from "@/components/projects/MicroserviceCanvasPageContent";
@@ -15,6 +30,7 @@ import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/Pub
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
+import { ProjectDeploymentsSection } from "@/components/projects/workspace/ProjectDeploymentsSection";
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
 import { MicroserviceJenkinsStatusBridge } from "@/components/projects/MicroserviceJenkinsStatusBridge";
@@ -102,6 +118,30 @@ export function MicroserviceProjectDetailView({
   const [rollbacking, setRollbacking] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const actionsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!actionsMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        actionsMenuRef.current &&
+        !actionsMenuRef.current.contains(event.target as Node)
+      ) {
+        setActionsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActionsMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [actionsMenuOpen]);
   const [, setStatusChangeVersion] = useState(0);
   const [versionsPagination, setVersionsPagination] = useState({
     projectId,
@@ -422,21 +462,13 @@ useEffect(() => {
         jenkinsJobName={project.jenkinsJobName}
         onTerminalState={handleJenkinsTerminalState}
       />
-      <div className="grid gap-6 w-full">
-        <ProjectDetailHeader
-          projectId={projectId}
-          projectName={project.name}
-          showActionButton={false}
-          showBreadcrumbChevron={false}
-          sectionLabel={tabLabels[activeTab]}
-        />
-
+      <div className="grid gap-5 w-full">
       {activeTab === "overview" ? (
         <MicroserviceProjectOverviewCard
           projectName={project.name}
           status={effectiveProjectStatus}
-          branch={project.branch || primaryService?.branch || "main"}
-          deployUrl={project.deployUrl}
+          branch={project.branch || primaryService?.branch || "master"}
+          deployUrl={project.deployUrl || publicEntries[0]?.url || null}
           readinessReady={project.readiness?.ready ?? null}
           updatedAt={project.updatedAt}
           alias={project.alias}
@@ -445,52 +477,94 @@ useEffect(() => {
           version={serviceSummary}
           metaSummary={`Microservices Workspace · ${serviceSummary}`}
           actions={
-            <div className="relative">
+            <div ref={actionsMenuRef} className="relative">
               <button
+                type="button"
+                aria-label="Workspace actions"
+                title="Workspace actions"
                 onClick={() => setActionsMenuOpen((open) => !open)}
-                className="flex items-center justify-center w-10 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
+                className="a8s-btn-glass w-10 h-10 rounded-xl inline-flex items-center justify-center cursor-pointer"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
 
               {actionsMenuOpen && (
                 <div
-                  className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-background shadow-2xl z-50 flex flex-col gap-0.5"
-                  style={{ backdropFilter: "blur(20px)" }}
+                  className="absolute right-0 top-12 w-76 p-2 rounded-2xl border border-(--dashboard-border) shadow-2xl z-50 flex flex-col gap-1"
+                  style={{
+                    background:
+                      "color-mix(in srgb, var(--dashboard-panel) 98%, white 2%)",
+                    backdropFilter: "blur(20px)",
+                  }}
                 >
+                  <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">
+                    Workspace Actions
+                  </div>
+
                   <button
+                    type="button"
                     onClick={() => {
                       setActionsMenuOpen(false);
                       setRedeployConfirmOpen(true);
                     }}
                     disabled={redeploying}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                    className="flex items-start gap-3 px-2.5 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-left transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    <Rocket className="w-4 h-4" />
-                    <span>Redeploy Workspace</span>
+                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-600 dark:text-sky-400">
+                      <Rocket className="w-3.5 h-3.5" />
+                    </span>
+                    <div className="grid gap-0.5 min-w-0">
+                      <span className="text-xs font-semibold text-[var(--dashboard-text)]">
+                        Redeploy Workspace
+                      </span>
+                      <span className="text-[11px] leading-snug text-muted">
+                        Rebuild &amp; deploy all saved services from latest commit
+                      </span>
+                    </div>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
                       setActionsMenuOpen(false);
                       handleTabChange("versions");
                     }}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                    className="flex items-start gap-3 px-2.5 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-left transition-colors cursor-pointer"
                   >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Rollback / Versions</span>
+                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/12 text-violet-600 dark:text-violet-400">
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </span>
+                    <div className="grid gap-0.5 min-w-0">
+                      <span className="text-xs font-semibold text-[var(--dashboard-text)]">
+                        Rollback / Versions
+                      </span>
+                      <span className="text-[11px] leading-snug text-muted">
+                        View run history, logs, or restore a previous version
+                      </span>
+                    </div>
                   </button>
 
-                  <div className="h-px bg-white/10 my-1" />
+                  <div className="h-px bg-[var(--app-border)] my-1" />
 
                   <button
+                    type="button"
                     onClick={() => {
                       setActionsMenuOpen(false);
                       setRemovalModalOpen(true);
                     }}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors text-left"
+                    className="flex items-start gap-3 px-2.5 py-2.5 rounded-xl hover:bg-rose-500/10 text-left transition-colors cursor-pointer"
                   >
-                    <span>Remove Project</span>
+                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-500/12 text-rose-500">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </span>
+                    <div className="grid gap-0.5 min-w-0">
+                      <span className="text-xs font-semibold text-rose-500">
+                        Remove Project
+                      </span>
+                      <span className="text-[11px] leading-snug text-muted">
+                        Permanently delete this workspace &amp; configuration
+                      </span>
+                    </div>
                   </button>
                 </div>
               )}
@@ -511,70 +585,212 @@ useEffect(() => {
       )}
 
       {activeTab === "overview" && (
-        <div className="grid gap-6">
+        <div className="grid gap-5">
+          {/* Quick Workspace KPI Strip */}
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+            <div className="a8s-glass-card rounded-[20px] p-4 grid gap-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <span>Services</span>
+                <Boxes size={14} className="text-sky-500" />
+              </div>
+              <div className="text-2xl font-bold tracking-tight" style={{ color: "var(--dashboard-text)" }}>
+                {releases.length}
+              </div>
+              <div className="text-xs text-muted">
+                {releases.filter((s) => s.exposePublic).length} public ·{" "}
+                {releases.filter((s) => !s.exposePublic).length} internal
+              </div>
+            </div>
+
+            <div className="a8s-glass-card rounded-[20px] p-4 grid gap-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <span>Public Endpoints</span>
+                <Globe size={14} className="text-emerald-500" />
+              </div>
+              <div className="text-2xl font-bold tracking-tight" style={{ color: "var(--dashboard-text)" }}>
+                {publicEntries.length}
+              </div>
+              <div
+                className="truncate text-xs text-muted"
+                title={publicEntries[0]?.url || ""}
+              >
+                {publicEntries[0]?.url
+                  ? publicEntries[0].url.replace(/^https?:\/\//i, "")
+                  : "No public host exposed"}
+              </div>
+            </div>
+
+            <div className="a8s-glass-card rounded-[20px] p-4 grid gap-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <span>Source Branch</span>
+                <GitBranch size={14} className="text-violet-500" />
+              </div>
+              <div
+                className="truncate font-mono text-lg font-bold tracking-tight"
+                style={{ color: "var(--dashboard-text)" }}
+              >
+                {project.branch || primaryService?.branch || "master"}
+              </div>
+              <div className="text-xs text-muted">
+                {project.repoProvider || "GitHub"} · {primaryService?.framework || "Multi-service"}
+              </div>
+            </div>
+
+            <div className="a8s-glass-card rounded-[20px] p-4 grid gap-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <span>Namespace</span>
+                <Network size={14} className="text-amber-500" />
+              </div>
+              <div
+                className="truncate font-mono text-sm font-bold tracking-tight pt-1"
+                style={{ color: "var(--dashboard-text)" }}
+                title={project.workspaceNamespace || "Default"}
+              >
+                {project.workspaceNamespace || "ws-default"}
+              </div>
+              <div className="text-xs text-muted">
+                Updated {formatDeploymentAge(project.updatedAt)}
+              </div>
+            </div>
+          </div>
+
           <div
-            className="grid gap-6"
+            className="grid gap-5"
             style={{
               gridTemplateColumns:
-                "repeat(auto-fit, minmax(min(300px, 100%), 1fr))",
+                "repeat(auto-fit, minmax(min(340px, 100%), 1fr))",
             }}
           >
-            <div className="grid gap-6 content-start">
-              <div
-                className="rounded-xl border overflow-hidden"
-                style={{
-                  borderColor: "var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                }}
-              >
+            {/* Workspace Services Card */}
+            <div className="grid gap-5 content-start">
+              <div className="a8s-glass-card rounded-[22px] overflow-hidden">
                 <div
+                  className="flex items-center justify-between gap-3 flex-wrap"
                   style={{
-                    padding: "18px 20px 14px",
-                    borderBottom: "1px solid var(--dashboard-border-soft)",
+                    padding: "16px 20px",
+                    borderBottom: "1px solid var(--app-border)",
                   }}
                 >
-                  <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
-                    Workspace Services
-                  </h3>
-                </div>
-                <div className="grid gap-0">
-                  {releases.map((service) => (
-                    <div
-                      key={service.id}
-                      className="flex items-center justify-between flex-wrap gap-2"
-                      style={{
-                        padding: "12px 20px",
-                        borderBottom: "1px solid var(--dashboard-border-soft)",
-                      }}
-                    >
-                      <div className="flex flex-col min-w-0">
-                        <span
-                          className="text-base font-bold"
-                          style={{ color: "var(--dashboard-text)" }}
-                        >
-                          {service.name}
-                        </span>
-                        <span
-                          className="text-base"
-                          style={{ color: "var(--dashboard-muted)" }}
-                        >
-                          {service.serviceType || "internal"} ·{" "}
-                          {service.framework || "Ready"}
-                        </span>
-                      </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-base font-bold uppercase whitespace-nowrap ${service.exposePublic ? "bg-primary/10 text-primary" : "bg-muted text-white"}`}
-                      >
-                        {service.exposePublic ? "Public" : "Internal"}
+                  <div className="flex items-center gap-2.5">
+                    <span className="a8s-glass-elevated inline-flex h-8 w-8 items-center justify-center rounded-xl text-sky-500">
+                      <Layers size={15} />
+                    </span>
+                    <div className="grid gap-0.5">
+                      <h3 className="m-0 text-sm font-bold" style={{ color: "var(--dashboard-text)" }}>
+                        Workspace Services
+                      </h3>
+                      <span className="text-[11px] text-muted">
+                        {releases.length} configured microservice{releases.length === 1 ? "" : "s"}
                       </span>
                     </div>
-                  ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange("architecture")}
+                    className="a8s-btn-glass inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  >
+                    Architecture
+                    <ArrowUpRight size={13} />
+                  </button>
+                </div>
+
+                <div className="grid gap-2.5 p-4">
+                  {releases.length === 0 ? (
+                    <div className="a8s-glass-subcard rounded-2xl p-6 text-center text-xs text-muted">
+                      No services saved yet. Open the Architecture tab to add services.
+                    </div>
+                  ) : (
+                    releases.map((service) => {
+                      const isGateway =
+                        service.exposePublic ||
+                        (service.serviceType || "").toLowerCase() === "gateway";
+                      const isInfra = (service.serviceType || "").toLowerCase() === "infrastructure";
+                      return (
+                        <div
+                          key={service.id}
+                          className="a8s-glass-subcard flex items-start justify-between gap-3 rounded-2xl p-3.5 transition-colors hover:border-[var(--app-border-strong)]"
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <span
+                              className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
+                                isGateway
+                                  ? "border-primary/25 bg-primary/10 text-primary"
+                                  : isInfra
+                                    ? "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                    : "border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                              }`}
+                            >
+                              {isGateway ? (
+                                <Globe size={15} />
+                              ) : isInfra ? (
+                                <Layers size={15} />
+                              ) : (
+                                <Server size={15} />
+                              )}
+                            </span>
+
+                            <div className="grid gap-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span
+                                  className="text-sm font-bold truncate"
+                                  style={{ color: "var(--dashboard-text)" }}
+                                >
+                                  {service.name}
+                                </span>
+                                {service.primaryPublic ? (
+                                  <span className="rounded-full bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.2 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                    Primary
+                                  </span>
+                                ) : null}
+                              </div>
+
+                              <div className="flex items-center gap-2 flex-wrap text-[11px] text-muted">
+                                <span className="capitalize font-medium">
+                                  {service.serviceType || "internal"}
+                                </span>
+                                <span className="opacity-40">·</span>
+                                <span className="inline-flex items-center gap-1">
+                                  <Cpu size={11} />
+                                  {service.framework || "Container"}
+                                </span>
+                                {service.appPort ? (
+                                  <>
+                                    <span className="opacity-40">·</span>
+                                    <span className="font-mono">:{service.appPort}</span>
+                                  </>
+                                ) : null}
+                                {service.branch ? (
+                                  <>
+                                    <span className="opacity-40">·</span>
+                                    <span className="inline-flex items-center gap-1 font-mono">
+                                      <GitBranch size={10} />
+                                      {service.branch}
+                                    </span>
+                                  </>
+                                ) : null}
+                              </div>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                              service.exposePublic
+                                ? "bg-primary/15 text-primary border border-primary/25"
+                                : "a8s-glass-tray text-[var(--app-text-muted)]"
+                            }`}
+                          >
+                            {service.exposePublic ? "Public" : "Internal"}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
             </div>
 
-            <div className="grid gap-6 content-start">
+            {/* Right Column: Public Endpoints + Deployment Health */}
+            <div className="grid gap-5 content-start">
               {publicEntries.length ? (
                 <PublicEndpointsCard
                   entries={publicEntries}
@@ -583,78 +799,113 @@ useEffect(() => {
                   status={effectiveProjectStatus}
                 />
               ) : (
-                <div
-                  className="rounded-xl border overflow-hidden flex flex-col"
-                  style={{
-                    borderColor: "var(--dashboard-border)",
-                    background:
-                      "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                  }}
-                >
-                  <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
-                    <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
+                <div className="a8s-glass-card rounded-[22px] overflow-hidden flex flex-col">
+                  <div
+                    className="flex items-center gap-2.5"
+                    style={{ padding: "16px 20px", borderBottom: "1px solid var(--app-border)" }}
+                  >
+                    <span className="a8s-glass-elevated inline-flex h-8 w-8 items-center justify-center rounded-xl text-emerald-500">
+                      <Globe size={15} />
+                    </span>
+                    <h3 className="m-0 text-sm font-bold" style={{ color: "var(--dashboard-text)" }}>
                       Public Endpoints
                     </h3>
                   </div>
-                  <div className="px-5 py-8 text-center" style={{ color: "var(--dashboard-muted)", fontSize: 16 }}>
+                  <div className="px-5 py-8 text-center text-xs text-muted">
                     No public endpoints have been exposed for this workspace yet.
                   </div>
                 </div>
               )}
 
-              <div
-                className="rounded-xl border overflow-hidden"
-                style={{
-                  borderColor: "var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                }}
-              >
+              <div className="a8s-glass-card rounded-[22px] overflow-hidden">
                 <div
+                  className="flex items-center justify-between gap-3"
                   style={{
-                    padding: "18px 20px 14px",
-                    borderBottom: "1px solid var(--dashboard-border-soft)",
+                    padding: "16px 20px",
+                    borderBottom: "1px solid var(--app-border)",
                   }}
                 >
-                  <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
-                    Deployment Health
-                  </h3>
-                </div>
-                <div className="grid gap-4" style={{ padding: "18px 20px" }}>
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>
-                      Workspace status
+                  <div className="flex items-center gap-2.5">
+                    <span className="a8s-glass-elevated inline-flex h-8 w-8 items-center justify-center rounded-xl text-primary">
+                      <Activity size={15} />
                     </span>
-                    <span className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
-                      {statusPalette.label}
-                    </span>
+                    <div className="grid gap-0.5">
+                      <h3 className="m-0 text-sm font-bold" style={{ color: "var(--dashboard-text)" }}>
+                        Deployment Health
+                      </h3>
+                      <span className="text-[11px] text-muted">
+                        Live workspace status & rollout summary
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>
-                      Ready services
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                    style={{
+                      border: `1px solid ${statusPalette.border}`,
+                      background: statusPalette.background,
+                      color: statusPalette.text,
+                    }}
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ background: statusPalette.text }}
+                    />
+                    {statusPalette.label}
+                  </span>
+                </div>
+
+                <div className="grid gap-2.5 p-4">
+                  <div className="a8s-glass-subcard flex items-center justify-between gap-4 rounded-xl px-3.5 py-2.5 text-xs">
+                    <span className="inline-flex items-center gap-2 text-muted">
+                      <Boxes size={13} />
+                      Configured services
                     </span>
-                    <span className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                    <span className="font-semibold" style={{ color: "var(--dashboard-text)" }}>
                       {serviceSummary}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>
+
+                  <div className="a8s-glass-subcard flex items-center justify-between gap-4 rounded-xl px-3.5 py-2.5 text-xs">
+                    <span className="inline-flex items-center gap-2 text-muted">
+                      <Clock size={13} />
                       Last updated
                     </span>
-                    <span className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                    <span className="font-semibold" style={{ color: "var(--dashboard-text)" }}>
                       {formatDeploymentAge(project.updatedAt)}
                     </span>
                   </div>
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="text-base" style={{ color: "var(--dashboard-muted)" }}>
-                      Rollback
+
+                  <div className="a8s-glass-subcard flex items-start justify-between gap-4 rounded-xl px-3.5 py-2.5 text-xs">
+                    <span className="inline-flex items-center gap-2 text-muted shrink-0">
+                      <RotateCcw size={13} />
+                      Rollback snapshot
                     </span>
                     <span
-                      className="text-base font-medium text-right"
-                      style={{ color: "var(--dashboard-text)", maxWidth: 260 }}
+                      className="font-medium text-right"
+                      style={{ color: "var(--dashboard-text)", maxWidth: 220 }}
                     >
                       {rollbackSummary}
                     </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange("versions")}
+                      className="a8s-btn-glass flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold cursor-pointer"
+                    >
+                      Deployment History
+                      <ArrowUpRight size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRedeployConfirmOpen(true)}
+                      disabled={redeploying}
+                      className="a8s-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold cursor-pointer"
+                    >
+                      <Rocket size={13} />
+                      {redeploying ? "Redeploying..." : "Redeploy"}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -664,19 +915,18 @@ useEffect(() => {
       )}
 
       {activeTab === "versions" && (
-        <div
-          className="rounded-xl border overflow-hidden"
-          style={{
-            borderColor: "var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-          }}
-        >
+        <div className="grid gap-5">
+          <ProjectDeploymentsSection
+            databaseDeployments={[]}
+            monolithDetail={null}
+            microserviceProject={project}
+          />
+          <div className="a8s-glass-card rounded-[24px] overflow-hidden">
           <div
             className="flex items-center justify-between gap-4 flex-wrap"
             style={{
               padding: "18px 20px 14px",
-              borderBottom: "1px solid var(--dashboard-border-soft)",
+              borderBottom: "1px solid var(--app-border)",
             }}
           >
             <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
@@ -685,7 +935,7 @@ useEffect(() => {
           </div>
           <div className="grid gap-4 py-1" style={{ padding: "16px 20px" }}>
             <div className="grid gap-2">
-              <p className="text-base font-medium text-[--dashboard-text]">
+              <p className="text-base font-medium text-[var(--dashboard-text)]">
                 Saved rollback targets
               </p>
               <p className="text-muted-foreground text-base">
@@ -703,7 +953,7 @@ useEffect(() => {
                     onClick={() =>
                       handleMicroserviceRollbackClick(option.snapshotId)
                     }
-                    className="grid gap-2 rounded-lg border border-(--dashboard-border) bg-panel-soft/50 text-left transition-colors hover:bg-primary/10"
+                    className="a8s-glass-subcard grid gap-2 rounded-[16px] text-left transition-colors hover:border-[var(--app-border-strong)]"
                     style={{
                       padding: "14px 16px",
                       cursor: "pointer",
@@ -721,7 +971,7 @@ useEffect(() => {
                       {option.serviceVersions.map((service) => (
                         <span
                           key={`${option.snapshotId}-${service.serviceName}`}
-                          className="inline-flex items-center rounded-full border border-(--dashboard-border) px-2.5 py-1 text-base"
+                          className="a8s-glass-tray inline-flex items-center rounded-full px-2.5 py-1 text-sm text-[var(--app-text)]"
                         >
                           {service.serviceName}
                           {service.imageTag ? ` · ${service.imageTag}` : ""}
@@ -753,7 +1003,7 @@ useEffect(() => {
                         }))
                       }
                       disabled={currentVersionsPage === 1}
-                      className="rounded-lg border border-(--dashboard-border) px-3 py-2 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                      className="a8s-btn-glass px-3 py-2 text-base disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Previous
                     </button>
@@ -772,7 +1022,7 @@ useEffect(() => {
                         }))
                       }
                       disabled={currentVersionsPage === totalRollbackPages}
-                      className="rounded-lg border border-(--dashboard-border) px-3 py-2 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                      className="a8s-btn-glass px-3 py-2 text-base disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Next
                     </button>
@@ -782,7 +1032,7 @@ useEffect(() => {
                   <button
                     type="button"
                     onClick={() => handleMicroserviceRollbackClick()}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white hover:opacity-90 transition-opacity font-medium"
+                    className="a8s-btn-primary px-4 py-2.5"
                   >
                     <RotateCcw className="w-4 h-4" />
                     Choose rollback target
@@ -796,6 +1046,7 @@ useEffect(() => {
               </p>
             )}
           </div>
+        </div>
         </div>
       )}
 

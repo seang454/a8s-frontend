@@ -71,7 +71,7 @@ const deploymentFeatureChecklistMeta: DeploymentFeatureChecklistMeta[] = [
 const deploymentFeatureStepMeta: DeploymentFeatureStepMeta[] = [
   { key: "importRepo", icon: "importRepo", accent: "#ff6a22", stepNumber: "1" },
   { key: "configure", icon: "configure", accent: "#fb923c", stepNumber: "2" },
-  { key: "deploy", icon: "deploy", accent: "#f97316", stepNumber: "3" },
+  { key: "deploy", icon: "deploy", accent: "#5f7f98", stepNumber: "3" },
   { key: "monitor", icon: "monitor", accent: "#fdba74", stepNumber: "4" },
 ];
 
@@ -128,7 +128,7 @@ const deploymentFeatureTypeMeta: DeploymentFeatureTypeMeta[] = [
 const deploymentFeatureCapabilityMeta: DeploymentFeatureCapabilityMeta[] = [
   { key: "oneClick", accent: "#ff6a22" },
   { key: "gitAutomation", accent: "#fb923c" },
-  { key: "releaseControl", accent: "#f97316" },
+  { key: "releaseControl", accent: "#5f7f98" },
   { key: "secretConfig", accent: "#f59e0b" },
   { key: "kubernetes", accent: "#60a5fa" },
   { key: "edgeData", accent: "#fb7185" },
@@ -143,7 +143,7 @@ const deploymentFeatureFlowStageMeta: DeploymentFeatureFlowStageMeta[] = [
 ];
 
 const deploymentFeatureEnvironmentMeta: DeploymentFeatureEnvironmentMeta[] = [
-  { key: "dev", accent: "#38bdf8" },
+  { key: "dev", accent: "#5f7f98" },
   { key: "staging", accent: "#f59e0b" },
   { key: "prod", accent: "#22c55e" },
 ];

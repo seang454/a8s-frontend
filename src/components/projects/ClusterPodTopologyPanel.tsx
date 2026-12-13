@@ -93,34 +93,18 @@ function getPodPhaseTone(phase: string | null | undefined) {
   const normalizedPhase = phase?.toLowerCase() || "unknown";
 
   if (normalizedPhase === "running") {
-    return {
-      background: "color-mix(in srgb, #22c55e 18%, transparent)",
-      border: "color-mix(in srgb, #22c55e 46%, var(--dashboard-border) 54%)",
-      color: "#86efac",
-    };
+    return "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
   }
 
   if (normalizedPhase === "pending" || normalizedPhase === "containercreating") {
-    return {
-      background: "color-mix(in srgb, #f59e0b 20%, transparent)",
-      border: "color-mix(in srgb, #f59e0b 48%, var(--dashboard-border) 52%)",
-      color: "#facc15",
-    };
+    return "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300";
   }
 
   if (normalizedPhase === "failed" || normalizedPhase === "unknown") {
-    return {
-      background: "color-mix(in srgb, #ef4444 18%, transparent)",
-      border: "color-mix(in srgb, #ef4444 48%, var(--dashboard-border) 52%)",
-      color: "#fca5a5",
-    };
+    return "border-red-500/35 bg-red-500/12 text-red-700 dark:text-red-300";
   }
 
-  return {
-    background: "color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent)",
-    border: "var(--dashboard-border)",
-    color: "var(--dashboard-muted)",
-  };
+  return "a8s-glass-tray text-[var(--app-text-muted)]";
 }
 
 function formatPodAge(ageSeconds: number | null | undefined) {
@@ -413,11 +397,10 @@ export function ClusterPodTopologyPanel({
   if (!panelEnabled) {
     return (
       <div
-        className="rounded-2xl border border-(--dashboard-border)"
+        className="a8s-glass-card rounded-[24px]"
         style={{
-          padding: 18,
-          background: "var(--dashboard-panel)",
-          color: "var(--dashboard-muted)",
+          padding: 20,
+          color: "var(--app-text-muted)",
           ...typography.bodySm,
         }}
       >
@@ -428,21 +411,17 @@ export function ClusterPodTopologyPanel({
 
   return (
     <div
-      className="w-full rounded-2xl border border-(--dashboard-border)"
+      className="a8s-glass-card rounded-[24px] w-full"
       style={{
         maxWidth,
-        padding: "16px",
-        background:
-          "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-        boxShadow:
-          "0 18px 48px color-mix(in srgb, var(--dashboard-shadow, #000) 16%, transparent)",
+        padding: "20px",
       }}
     >
       <div
         className="flex flex-wrap items-start justify-between gap-3"
         style={{
           paddingBottom: 14,
-          borderBottom: "1px solid var(--dashboard-border-soft)",
+          borderBottom: "1px solid var(--app-border)",
           marginBottom: 14,
         }}
       >
@@ -469,33 +448,26 @@ export function ClusterPodTopologyPanel({
           <button
             type="button"
             onClick={() => setRefreshNonce((current) => current + 1)}
-            className="inline-flex items-center gap-2 rounded-full border"
+            className="a8s-btn-glass inline-flex items-center gap-2"
             style={{
               minHeight: 34,
               padding: "0 12px",
-              borderColor: "var(--dashboard-border)",
-              background:
-                "color-mix(in srgb, var(--dashboard-panel) 72%, transparent)",
-              color: "var(--dashboard-text)",
-              cursor: "pointer",
+              borderRadius: 9999,
               ...typography.caption,
-              fontWeight: 800,
+              fontWeight: 700,
             }}
           >
             <RefreshCcw size={13} />
             Refresh
           </button>
           <span
-            className="inline-flex items-center gap-2 rounded-full border"
+            className="a8s-glass-tray inline-flex items-center gap-2 rounded-full"
             style={{
               minHeight: 34,
               padding: "0 12px",
-              borderColor: "var(--dashboard-border)",
-              background:
-                "color-mix(in srgb, var(--dashboard-panel) 72%, transparent)",
-              color: "var(--dashboard-text)",
+              color: "var(--app-text)",
               ...typography.caption,
-              fontWeight: 800,
+              fontWeight: 700,
             }}
           >
             {podsLoading ? (
@@ -524,14 +496,9 @@ export function ClusterPodTopologyPanel({
         >
           {podsError ? (
             <div
-              className="rounded-xl border"
+              className="rounded-[14px] border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
               style={{
                 padding: "12px 14px",
-                borderColor:
-                  "color-mix(in srgb, #f59e0b 42%, var(--dashboard-border) 58%)",
-                background:
-                  "color-mix(in srgb, #f59e0b 12%, var(--dashboard-panel) 88%)",
-                color: "var(--dashboard-text)",
                 ...typography.bodySm,
               }}
             >
@@ -542,7 +509,7 @@ export function ClusterPodTopologyPanel({
           {pods.length > 0 ? (
             pods.map((pod) => {
               const isSelected = pod.name === selectedPodName;
-              const phaseTone = getPodPhaseTone(pod.phase);
+              const phaseToneClass = getPodPhaseTone(pod.phase);
               const restartCount =
                 typeof pod.restartCount === "number" ? pod.restartCount : 0;
 
@@ -551,18 +518,14 @@ export function ClusterPodTopologyPanel({
                   key={pod.name}
                   type="button"
                   onClick={() => setSelectedPodName(pod.name)}
-                  className="grid w-full gap-2 rounded-xl border text-left transition-transform"
+                  className={`${
+                    isSelected ? "a8s-glass-elevated" : "a8s-glass-subcard"
+                  } grid w-full gap-2 rounded-[16px] text-left transition-all hover:-translate-y-0.5`}
                   style={{
                     padding: "12px 14px",
-                    borderColor: isSelected
-                      ? "color-mix(in srgb, var(--dashboard-accent) 54%, var(--dashboard-border) 46%)"
-                      : "var(--dashboard-border)",
-                    background: isSelected
-                      ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent) 14%, var(--dashboard-panel) 86%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)"
-                      : "color-mix(in srgb, var(--dashboard-panel) 72%, transparent)",
-                    color: "var(--dashboard-text)",
+                    borderColor: isSelected ? "var(--primary)" : undefined,
+                    color: "var(--app-text)",
                     cursor: "pointer",
-                    transform: isSelected ? "translateY(-1px)" : undefined,
                   }}
                 >
                   <span className="flex min-w-0 items-start justify-between gap-3">
@@ -576,14 +539,11 @@ export function ClusterPodTopologyPanel({
                       {pod.name}
                     </span>
                     <span
-                      className="shrink-0 rounded-full border"
+                      className={`shrink-0 rounded-full border ${phaseToneClass}`}
                       style={{
-                        padding: "3px 8px",
-                        borderColor: phaseTone.border,
-                        background: phaseTone.background,
-                        color: phaseTone.color,
+                        padding: "3px 9px",
                         ...typography.caption,
-                        fontWeight: 800,
+                        fontWeight: 700,
                       }}
                     >
                       {pod.phase || "Unknown"}
@@ -616,13 +576,11 @@ export function ClusterPodTopologyPanel({
             })
           ) : (
             <div
-              className="rounded-xl border border-dashed"
+              className="a8s-glass-tray rounded-[16px]"
               style={{
                 padding: "18px",
-                borderColor: "var(--dashboard-border)",
-                color: "var(--dashboard-muted)",
-                background:
-                  "color-mix(in srgb, var(--dashboard-panel) 70%, transparent)",
+                borderStyle: "dashed",
+                color: "var(--app-text-muted)",
                 ...typography.bodySm,
               }}
             >
@@ -656,14 +614,9 @@ export function ClusterPodTopologyPanel({
 
           {selectedPodLogError ? (
             <div
-              className="rounded-xl border"
+              className="rounded-[14px] border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
               style={{
                 padding: "10px 12px",
-                borderColor:
-                  "color-mix(in srgb, #f59e0b 44%, var(--dashboard-border) 56%)",
-                background:
-                  "color-mix(in srgb, #f59e0b 12%, var(--dashboard-panel) 88%)",
-                color: "var(--dashboard-text)",
                 ...typography.bodySm,
               }}
             >
@@ -672,13 +625,13 @@ export function ClusterPodTopologyPanel({
           ) : null}
 
           <div
-            className="rounded-xl border"
+            className="rounded-[16px] border"
             style={{
               minHeight: 360,
               maxHeight: 520,
               overflowY: "auto",
               padding: "12px 14px",
-              borderColor: "var(--dashboard-border)",
+              borderColor: "var(--app-border-strong)",
               background: "#0f172a",
               fontFamily:
                 "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",

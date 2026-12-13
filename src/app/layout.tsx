@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import {
   Geist_Mono,
+  Inter,
   JetBrains_Mono,
   Koh_Santepheap,
-  Poppins, Geist } from "next/font/google";
+} from "next/font/google";
 import { cookies } from "next/headers";
 import { AppProviders } from "@/components/providers";
+import { AmbientEdgeGlow, GridScanBackground, ThemeScript } from "@/components/theme";
+import { NavigationProgress } from "@/components/ui/NavigationProgress";
 import {
   getBaseMetadata,
   getOrganizationSchema,
@@ -24,13 +27,10 @@ import "@/styles/guide-mascot.css";
 import "@/styles/globals.css";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
-
-const poppins = Poppins({
+const inter = Inter({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-poppins-next",
-  weight: ["400", "500", "600", "700", "800", "900"],
+  variable: "--font-inter-next",
 });
 
 const kohSantepheap = Koh_Santepheap({
@@ -66,7 +66,7 @@ export default async function RootLayout({
   const localeCookie = cookieStore.get(LOCALE_COOKIE_KEY)?.value;
   const themeCookie = cookieStore.get(THEME_COOKIE_KEY)?.value;
   const initialLocale = isAppLocale(localeCookie) ? localeCookie : "EN";
-  const initialTheme = isThemeMode(themeCookie) ? themeCookie : "dark";
+  const initialTheme = isThemeMode(themeCookie) ? themeCookie : "light";
   const rootStructuredData = [
     getOrganizationSchema(),
     getWebsiteSchema(),
@@ -78,11 +78,13 @@ export default async function RootLayout({
       lang={getLocaleHtmlLang(initialLocale)}
       data-theme={initialTheme}
       data-locale={initialLocale}
-      data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={cn("h-full", "antialiased", poppins.variable, kohSantepheap.variable, geistMono.variable, jetbrainsMono.variable, "font-sans", geist.variable)}
+      className={cn("h-full", "antialiased", inter.variable, kohSantepheap.variable, geistMono.variable, jetbrainsMono.variable, "font-sans")}
     >
-      <body suppressHydrationWarning className="min-h-full flex flex-col">
+      <head>
+        <ThemeScript />
+      </head>
+      <body suppressHydrationWarning className="min-h-full flex flex-col relative">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -93,7 +95,12 @@ export default async function RootLayout({
           initialLocale={initialLocale}
           initialTheme={initialTheme}
         >
-          {children}
+          <NavigationProgress />
+          <AmbientEdgeGlow />
+          <GridScanBackground />
+          <div className="relative z-10 flex min-h-full flex-1 flex-col">
+            {children}
+          </div>
         </AppProviders>
       </body>
     </html>

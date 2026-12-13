@@ -54,7 +54,7 @@ type MonolithDomainOverrideState = {
   domainRecordTarget: DomainRecordTargetRecord | null;
 };
 
-const DEFAULT_PLATFORM_DOMAIN = "autonomous-istad.com";
+const DEFAULT_PLATFORM_DOMAIN = "seang.shop";
 
 function domainStorageKey(projectId: string) {
   return `a8s:project-domains:${projectId}`;
@@ -463,7 +463,7 @@ function ProjectDomainsSectionContent({
       : ownDomainValid);
   const domainRecordType = activeDomainRecordTarget?.recordType || "CNAME";
   const domainRecordValue =
-    activeDomainRecordTarget?.recordValue || "domains.autonomous-istad.com";
+    activeDomainRecordTarget?.recordValue || "domains.seang.shop";
   const fallbackPlatformPreview = currentCustomDomain
     ? `your-name.${platformDomainRoot}`
     : currentPlatformLabelFromDeployUrl
@@ -1155,7 +1155,7 @@ function ProjectDomainsSectionContent({
                     <input
                       value={targetInput}
                       onChange={(event) => setTargetInput(event.target.value)}
-                      placeholder="https://service.autonomous-istad.com"
+                      placeholder="https://service.seang.shop"
                       style={{
                         minHeight: 40,
                         padding: "0 12px",

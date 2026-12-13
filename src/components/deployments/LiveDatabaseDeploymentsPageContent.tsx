@@ -123,11 +123,9 @@ function toClusterDeploymentListItem(
 function EmptyDeploymentsState() {
   return (
     <div
-      className="grid gap-3 rounded-xl border border-(--dashboard-border)"
+      className="a8s-glass-card grid gap-3 rounded-[24px]"
       style={{
         padding: "20px",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
       }}
     >
       <span
@@ -169,7 +167,7 @@ function EmptyDeploymentsState() {
           className="inline-flex min-h-11 items-center justify-center gap-2 no-underline"
           style={{
             padding: "0 16px",
-            borderRadius: borderRadius.lg,
+            borderRadius: 9999,
             color: "#fff7ed",
             backgroundImage:
               "linear-gradient(135deg, var(--primary), var(--secondary))",

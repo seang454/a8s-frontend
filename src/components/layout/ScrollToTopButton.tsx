@@ -47,7 +47,7 @@ export function ScrollToTopButton() {
 
   return (
     <button
-      className="fixed w-[clamp(48px,3.8vw,56px)] h-[clamp(48px,3.8vw,56px)] inline-flex items-center justify-center rounded-5 text-content cursor-pointer z-7 overflow-hidden"
+      className="fixed w-[clamp(48px,3.8vw,56px)] h-[clamp(48px,3.8vw,56px)] inline-flex items-center justify-center rounded-full text-content cursor-pointer z-7 overflow-hidden"
       type="button"
       aria-label={label}
       title={label}

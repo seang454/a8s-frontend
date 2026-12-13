@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { LoaderCircle, RotateCcw, X } from "lucide-react";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { LiveMicroserviceProjectRollbackOptionRecord } from "@/types/live-project";
 
@@ -58,8 +58,9 @@ export function MicroserviceRollbackModal({
     options.find((option) => option.snapshotId === selectedSnapshotId) || null;
 
   return (
+    <ViewportPortal>
     <div
-      className="fixed inset-0 z-60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-950/50"
       role="dialog"
       aria-modal="true"
       aria-labelledby="microservice-rollback-title"
@@ -68,24 +69,15 @@ export function MicroserviceRollbackModal({
           onCancel();
         }
       }}
-      style={{
-        background: "color-mix(in srgb, #0f0a05 72%, transparent)",
-        backdropFilter: "blur(8px)",
-      }}
     >
       <div
-        className="grid gap-4 w-full"
+        className="a8s-glass-panel rounded-[24px] grid gap-4 w-full"
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 760px)",
           height: "min(88vh, 880px)",
           padding: "22px",
           overflow: "hidden",
-          borderRadius: borderRadius.xl,
-          border: "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-border) 82%)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
-          boxShadow: "0 24px 64px color-mix(in srgb, var(--dashboard-shadow) 58%, transparent)",
           gridTemplateRows: "auto minmax(0, 1fr) auto auto",
         }}
       >
@@ -118,15 +110,8 @@ export function MicroserviceRollbackModal({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="inline-flex items-center justify-center border-0"
-            style={{
-              width: 55,
-              height: 33,
-              borderRadius: borderRadius.lg,
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-muted)",
-              cursor: loading ? "not-allowed" : "pointer",
-            }}
+            className="a8s-form-close-btn shrink-0 disabled:opacity-50"
+            aria-label="Close"
           >
             <X size={18} />
           </button>
@@ -148,17 +133,13 @@ export function MicroserviceRollbackModal({
                   type="button"
                   onClick={() => onSelect(option.snapshotId)}
                   disabled={loading}
-                  className="grid gap-2 text-left border-0"
+                  className={`grid gap-2 text-left rounded-[16px] transition-all cursor-pointer disabled:cursor-not-allowed ${
+                    active
+                      ? "a8s-glass-elevated ring-1 ring-[var(--primary)]/40"
+                      : "a8s-glass-subcard hover:border-[var(--app-border-strong)]"
+                  }`}
                   style={{
                     padding: "16px 18px",
-                    borderRadius: borderRadius.xl,
-                    border: active
-                      ? "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-                      : "1px solid var(--dashboard-border)",
-                    background: active
-                      ? "color-mix(in srgb, var(--dashboard-accent) 10%, var(--dashboard-panel) 90%)"
-                      : "var(--dashboard-panel)",
-                    cursor: loading ? "not-allowed" : "pointer",
                   }}
                 >
                   <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -183,20 +164,12 @@ export function MicroserviceRollbackModal({
                     </div>
 
                     <span
-                      className="inline-flex items-center justify-center"
+                      className={`inline-flex items-center justify-center rounded-full px-2.5 min-h-7 ${
+                        active
+                          ? "bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30"
+                          : "a8s-glass-tray text-[var(--app-text-muted)]"
+                      }`}
                       style={{
-                        minHeight: 28,
-                        padding: "0 10px",
-                        borderRadius: borderRadius.pill,
-                        border: active
-                          ? "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, transparent)"
-                          : "1px solid var(--dashboard-border)",
-                        background: active
-                          ? "var(--dashboard-accent-soft)"
-                          : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-                        color: active
-                          ? "var(--dashboard-accent)"
-                          : "var(--dashboard-muted)",
                         ...typography.caption,
                       }}
                     >
@@ -208,13 +181,8 @@ export function MicroserviceRollbackModal({
                     {option.serviceVersions.map((service) => (
                       <span
                         key={`${option.snapshotId}-${service.serviceName}`}
-                        className="inline-flex items-center justify-center"
+                        className="a8s-glass-tray inline-flex items-center justify-center rounded-full px-2.5 min-h-[26px]"
                         style={{
-                          minHeight: 26,
-                          padding: "0 10px",
-                          borderRadius: borderRadius.pill,
-                          border: "1px solid var(--dashboard-border)",
-                          background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
                           color: "var(--dashboard-text)",
                           ...typography.caption,
                         }}
@@ -232,13 +200,10 @@ export function MicroserviceRollbackModal({
 
         {options.length === 1 ? (
           <div
+            className="a8s-glass-subcard rounded-[14px]"
             style={{
               ...typography.bodySm,
               padding: "12px 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
               color: "var(--dashboard-muted)",
             }}
           >
@@ -249,13 +214,10 @@ export function MicroserviceRollbackModal({
 
         {selectedOption ? (
           <div
+            className="a8s-glass-subcard rounded-[14px]"
             style={{
               ...typography.bodySm,
               padding: "12px 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
               color: "var(--dashboard-muted)",
             }}
           >
@@ -271,18 +233,7 @@ export function MicroserviceRollbackModal({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="inline-flex items-center justify-center"
-            style={{
-              minHeight: 42,
-              padding: "0 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-text)",
-              cursor: loading ? "not-allowed" : "pointer",
-              opacity: loading ? 0.65 : 1,
-              ...typography.bodySm,
-            }}
+            className="a8s-form-cancel-btn disabled:opacity-65 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
@@ -291,18 +242,7 @@ export function MicroserviceRollbackModal({
             type="button"
             onClick={onConfirm}
             disabled={loading || !selectedSnapshotId}
-            className="inline-flex items-center justify-center gap-2 border-0"
-            style={{
-              minHeight: 42,
-              padding: "0 16px",
-              borderRadius: borderRadius.lg,
-              background:
-                "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-              color: "#fff",
-              cursor: loading || !selectedSnapshotId ? "not-allowed" : "pointer",
-              opacity: loading || !selectedSnapshotId ? 0.8 : 1,
-              ...typography.bodySm,
-            }}
+            className="a8s-form-submit-btn"
           >
             {loading ? <LoaderCircle size={16} className="animate-spin" /> : <RotateCcw size={16} />}
             {loading ? "Starting rollback..." : "Roll back"}
@@ -310,5 +250,6 @@ export function MicroserviceRollbackModal({
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

@@ -1,6 +1,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
+import {
+  getFrontBffServerUrl,
+  mapFrontBffProfileToSession,
+  type FrontBffProfile,
+} from "@/lib/front-bff";
 import { callBackendProfileAccountStatus } from "@/lib/profile-api";
 import type { AccountLifecycleStatus } from "@/types/profile";
 
@@ -24,29 +28,69 @@ export function createAccountRecoveryRedirectPath(redirectTo = "/dashboard") {
 
 export async function getServerSession() {
   try {
-    return await getAuth().api.getSession({
-      headers: await headers(),
+    const requestHeaders = await headers();
+    const cookie = requestHeaders.get("cookie") || "";
+    if (!cookie) {
+      return null;
+    }
+
+    const bffUrl = getFrontBffServerUrl();
+    const statusRes = await fetch(`${bffUrl}/auth/is-authenticated`, {
+      method: "GET",
+      headers: { cookie },
+      cache: "no-store",
     });
+    if (!statusRes.ok) {
+      return null;
+    }
+    const statusJson = (await statusRes.json().catch(() => null)) as {
+      isAuthenticated?: boolean;
+    } | null;
+    if (!statusJson?.isAuthenticated) {
+      return null;
+    }
+
+    const meRes = await fetch(`${bffUrl}/auth/me`, {
+      method: "GET",
+      headers: { cookie },
+      cache: "no-store",
+    });
+    if (!meRes.ok) {
+      return null;
+    }
+    const profile = (await meRes.json().catch(() => null)) as FrontBffProfile | null;
+    return mapFrontBffProfileToSession(profile);
   } catch (error) {
-    console.error("Failed to resolve server auth session", error);
+    console.error("Failed to resolve front-bff server session", error);
     return null;
   }
 }
 
 async function resolveAccountLifecycleFromHeaders(
   requestHeaders: Headers,
-  userId?: string | null,
+  _userId?: string | null,
   timeoutMs = DEFAULT_ACCOUNT_LIFECYCLE_TIMEOUT_MS,
 ) {
   let keycloakAccessToken: string | null = null;
 
   try {
-    keycloakAccessToken = await resolveFreshKeycloakBearerToken(
-      requestHeaders,
-      userId,
-    );
+    const cookie = requestHeaders.get("cookie") || "";
+    if (!cookie) {
+      return null;
+    }
+    const tokenRes = await fetch(`${getFrontBffServerUrl()}/auth/token`, {
+      method: "GET",
+      headers: { cookie },
+      cache: "no-store",
+    });
+    if (tokenRes.ok) {
+      const tokenJson = (await tokenRes.json().catch(() => null)) as {
+        accessToken?: string;
+      } | null;
+      keycloakAccessToken = tokenJson?.accessToken ?? null;
+    }
   } catch (error) {
-    console.error("Failed to resolve Keycloak bearer token for account lifecycle", error);
+    console.error("Failed to resolve access token from front-bff for account lifecycle", error);
     return null;
   }
 

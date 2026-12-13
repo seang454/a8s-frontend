@@ -15,6 +15,8 @@ export const sectionLabels = {
   deployments: "Deployments",
   logs: "Logs",
   analytics: "Analytics",
+  codeQuality: "Code Quality",
+  securityReport: "Security Report",
   environmentVariables: "Environment Variables",
   domains: "Domains",
   settings: "Settings",
@@ -208,23 +210,16 @@ export function WorkspaceNotFoundState() {
 }
 
 export function WorkspacePageHeader({
-  projectId,
-  projectName,
-  sectionLabel,
+  projectId: _projectId,
+  projectName: _projectName,
+  sectionLabel: _sectionLabel,
 }: {
   projectId: string;
   projectName: string;
   sectionLabel: string;
 }) {
-  return (
-    <ProjectDetailHeader
-      projectId={projectId}
-      projectName={projectName}
-      showActionButton={false}
-      showBreadcrumbChevron={false}
-      sectionLabel={sectionLabel}
-    />
-  );
+  // Breadcrumb (Projects / <projectName>) is now integrated directly into the top DashboardShell banner.
+  return null;
 }
 
 export function WorkspaceSectionHeader({

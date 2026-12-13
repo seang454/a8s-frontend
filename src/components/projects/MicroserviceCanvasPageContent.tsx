@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -30,10 +31,20 @@ import { CanvasInspector } from "@/components/projects/microservice-canvas/Canva
 import { CanvasPalette } from "@/components/projects/microservice-canvas/CanvasPalette";
 import { CanvasToolbar } from "@/components/projects/microservice-canvas/CanvasToolbar";
 import { CanvasWorkspaceHeader } from "@/components/projects/microservice-canvas/CanvasWorkspaceHeader";
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+import {
+  buildLayerBFallbackRelationships,
+  collectUnresolvedLocalhostWarnings,
+  type UnresolvedLocalhostWarning,
+} from "@/lib/microservice-config-scanner";
 import { authClient } from "@/lib/auth-client";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
+import {
+  selectProjectSetupTargetClusterId,
+  selectProjectSetupTargetClusterName,
+} from "@/store/selectors/project-setup-selectors";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import {
   filterCanvasLayoutByServices,
@@ -110,9 +121,69 @@ function createSummary(service: Pick<ServiceCanvasNodeData, "framework" | "path"
 
 function createNodePosition(index: number) {
   return {
-    x: 380 + (index % 2) * 320,
-    y: 160 + Math.floor(index / 2) * 220,
+    x: 380 + (index % 3) * 360,
+    y: 140 + Math.floor(index / 3) * 210,
   };
+}
+
+function layoutNodesByArchitectureRole(nodes: CanvasFlowNode[]): CanvasFlowNode[] {
+  if (nodes.length === 0) return nodes;
+
+  const infraNodes: CanvasFlowNode[] = [];
+  const gatewayNodes: CanvasFlowNode[] = [];
+  const backendNodes: CanvasFlowNode[] = [];
+
+  for (const node of nodes) {
+    const name = node.data.name.toLowerCase();
+    const type = node.data.serviceType.toLowerCase();
+    if (
+      type === "registry"
+      || type === "auth"
+      || name.includes("eureka")
+      || name.includes("discovery")
+      || name.includes("config")
+      || name.includes("iam")
+      || name.includes("keycloak")
+    ) {
+      infraNodes.push(node);
+    } else if (type === "gateway" || type === "frontend" || name.includes("gateway") || name.includes("bff")) {
+      gatewayNodes.push(node);
+    } else {
+      backendNodes.push(node);
+    }
+  }
+
+  const gapY = 200;
+  const gapX = 380;
+  const positioned = new Map<string, { x: number; y: number }>();
+
+  // Column 1: Infrastructure (Discovery, Config, IAM)
+  infraNodes.forEach((node, idx) => {
+    positioned.set(node.id, { x: 80, y: 120 + idx * gapY });
+  });
+
+  // Column 2: Gateways / BFFs / Frontends
+  const gatewayX = infraNodes.length > 0 ? 500 : 80;
+  gatewayNodes.forEach((node, idx) => {
+    positioned.set(node.id, { x: gatewayX, y: 120 + idx * gapY });
+  });
+
+  // Column 3+: Backend Services in a balanced multi-column grid
+  const backendStartX = gatewayNodes.length > 0 ? gatewayX + gapX : infraNodes.length > 0 ? 500 : 80;
+  const backendCols = backendNodes.length > 12 ? 3 : backendNodes.length > 4 ? 2 : 1;
+  backendNodes.forEach((node, idx) => {
+    const col = idx % backendCols;
+    const row = Math.floor(idx / backendCols);
+    positioned.set(node.id, {
+      x: backendStartX + col * gapX,
+      y: 120 + row * gapY,
+    });
+  });
+
+  return nodes.map((node) => ({
+    ...node,
+    position: positioned.get(node.id) ?? node.position,
+  }));
 }
 
 function createEmptyEnvVar(): CanvasEnvVar {
@@ -231,6 +302,78 @@ function dedupeSelectedRepositories(repositories: CanvasSelectedRepository[]) {
   }
 
   return dedupedRepositories;
+}
+
+function buildCanvasFlowEdge(
+  sourceId: string,
+  targetId: string,
+  kind: string,
+): CanvasFlowEdge {
+  return {
+    id: getCanvasEdgeId(sourceId, targetId),
+    source: sourceId,
+    target: targetId,
+    type: "smoothstep",
+    animated: true,
+    label: getRelationshipLabel(kind),
+    data: {
+      kind,
+    },
+    markerEnd: {
+      type: MarkerType.ArrowClosed,
+      color: "var(--dashboard-accent)",
+    },
+    style: {
+      stroke: "var(--dashboard-accent)",
+      strokeWidth: 2,
+    },
+    labelStyle: {
+      fill: "var(--dashboard-muted-strong)",
+      fontSize: 11,
+      fontWeight: 700,
+    },
+    labelBgStyle: {
+      fill: "var(--dashboard-panel)",
+      stroke: "var(--dashboard-border)",
+    },
+  };
+}
+
+function mergeAutoDetectedEdges(
+  nextNodes: CanvasFlowNode[],
+  currentEdges: CanvasFlowEdge[],
+): CanvasFlowEdge[] {
+  const nextEdges = [...currentEdges];
+  const nodeByName = new Map(nextNodes.map((n) => [n.data.name, n]));
+
+  const pushEdgeIfMissing = (sourceId: string, targetId: string, kind: string) => {
+    if (sourceId === targetId) return;
+    if (nextEdges.some((e) => e.source === sourceId && e.target === targetId)) return;
+    nextEdges.push(buildCanvasFlowEdge(sourceId, targetId, kind));
+  };
+
+  // Layer A: apply relationships & dependsOn discovered by config/manifest scan
+  for (const node of nextNodes) {
+    for (const rel of node.data.relationships || []) {
+      const targetNode = nodeByName.get(rel.value);
+      if (targetNode) {
+        pushEdgeIfMissing(node.id, targetNode.id, rel.name || "depends_on");
+      }
+    }
+    for (const depName of node.data.dependsOn || []) {
+      const targetNode = nodeByName.get(depName);
+      if (targetNode) {
+        pushEdgeIfMissing(node.id, targetNode.id, "depends_on");
+      }
+    }
+  }
+
+  // Layer B: role & port fallback when discovery/config/gateway nodes are present
+  for (const suggestion of buildLayerBFallbackRelationships(nextNodes, nextEdges)) {
+    pushEdgeIfMissing(suggestion.sourceId, suggestion.targetId, suggestion.kind);
+  }
+
+  return nextEdges;
 }
 
 function toNode(
@@ -439,6 +582,10 @@ function buildDeployPayload({
   nodes,
   projectName,
   userId,
+  targetClusterId,
+  targetClusterName,
+  enableCodeQualityScan,
+  enableSecurityReport,
 }: {
   projectId?: string | null;
   branch: string;
@@ -446,6 +593,10 @@ function buildDeployPayload({
   nodes: CanvasFlowNode[];
   projectName: string;
   userId: string;
+  targetClusterId?: string | null;
+  targetClusterName?: string | null;
+  enableCodeQualityScan?: boolean;
+  enableSecurityReport?: boolean;
 }): CanvasDeployPayload {
   const normalizedNodes = normalizeNodesForDeploy(nodes);
   const nodeById = new Map(normalizedNodes.map((node) => [node.id, node]));
@@ -455,6 +606,14 @@ function buildDeployPayload({
     userId: userId.trim(),
     projectName: projectName.trim(),
     branch: branch.trim() || "main",
+    targetClusterId: targetClusterId?.trim() || undefined,
+    targetClusterName: targetClusterId?.trim()
+      ? targetClusterId.trim().startsWith("cluster-")
+        ? targetClusterId.trim()
+        : `cluster-${targetClusterId.trim()}`
+      : targetClusterName?.trim() || undefined,
+    enableCodeQualityScan: Boolean(enableCodeQualityScan),
+    enableSecurityReport: enableSecurityReport ?? true,
     services: normalizedNodes.map((node) => {
       const outgoingEdges = edges.filter((edge) => edge.source === node.id);
 
@@ -788,6 +947,8 @@ export function MicroserviceCanvasPageContent({
   const viewportWidth = useViewportWidth();
   const storedProjectName = useAppSelector(selectProjectCanvasProjectName);
   const storedUserId = useAppSelector(selectProjectCanvasUserId);
+  const targetClusterId = useAppSelector(selectProjectSetupTargetClusterId);
+  const targetClusterName = useAppSelector(selectProjectSetupTargetClusterName);
   const storedBranch = useAppSelector(selectProjectCanvasBranch);
   const storedRepoUrl = useAppSelector(selectProjectCanvasRepoUrl);
   const storedRepoFullName = useAppSelector(selectProjectCanvasRepoFullName);
@@ -797,6 +958,23 @@ export function MicroserviceCanvasPageContent({
   const canvasViewportRef = useRef<HTMLDivElement | null>(null);
   const hasInitializedCanvasRef = useRef(false);
   const previousIsDesktopRef = useRef<boolean | null>(null);
+  const [expandedPanel, setExpandedPanel] = useState<
+    null | "canvas" | "palette" | "inspector"
+  >(null);
+  const isFullscreen = expandedPanel === "canvas";
+
+  useEffect(() => {
+    if (!expandedPanel) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setExpandedPanel(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [expandedPanel]);
   const deployToastIdRef = useRef<string | number | null>(null);
   const editingProjectId =
     projectIdOverride?.trim() || searchParams.get("projectId")?.trim() || null;
@@ -818,6 +996,59 @@ export function MicroserviceCanvasPageContent({
   const [isAddServicesOpen, setIsAddServicesOpen] = useState(false);
   const [isCanvasDropActive, setIsCanvasDropActive] = useState(false);
   const [deployStatus, setDeployStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [enableCodeQualityScan, setEnableCodeQualityScan] = useState(false);
+  const [enableSecurityReport, setEnableSecurityReport] = useState(true);
+  const checksStorageKey = `a8s:canvas-checks:${editingProjectId || "draft"}`;
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(checksStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        enableCodeQualityScan?: unknown;
+        enableSecurityReport?: unknown;
+      };
+      if (typeof parsed.enableCodeQualityScan === "boolean") {
+        setEnableCodeQualityScan(parsed.enableCodeQualityScan);
+      }
+      if (typeof parsed.enableSecurityReport === "boolean") {
+        setEnableSecurityReport(parsed.enableSecurityReport);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [checksStorageKey]);
+
+  const handleToggleCodeQualityScan = (next: boolean) => {
+    setEnableCodeQualityScan(next);
+    try {
+      window.localStorage.setItem(
+        checksStorageKey,
+        JSON.stringify({
+          enableCodeQualityScan: next,
+          enableSecurityReport,
+        }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleToggleSecurityReport = (next: boolean) => {
+    setEnableSecurityReport(next);
+    try {
+      window.localStorage.setItem(
+        checksStorageKey,
+        JSON.stringify({
+          enableCodeQualityScan,
+          enableSecurityReport: next,
+        }),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  };
+  const [guardrailWarnings, setGuardrailWarnings] = useState<UnresolvedLocalhostWarning[]>([]);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null);
   const [nodes, setNodes] = useState<CanvasFlowNode[]>([]);
   const [edges, setEdges] = useState<CanvasFlowEdge[]>([]);
@@ -1072,7 +1303,9 @@ export function MicroserviceCanvasPageContent({
     }
 
     const nextNode = toNode(service, nodes.length, position || resolveCanvasPlacementPosition());
-    setNodes((currentNodes) => [...currentNodes, nextNode]);
+    const nextNodes = [...nodes, nextNode];
+    setNodes(nextNodes);
+    setEdges((currentEdges) => mergeAutoDetectedEdges(nextNodes, currentEdges));
     setSelectedNodeId(nextNode.id);
     setSelectedEdgeId(null);
     setShowMobilePalette(false);
@@ -1096,10 +1329,12 @@ export function MicroserviceCanvasPageContent({
       return;
     }
 
-    setNodes((currentNodes) => [
-      ...currentNodes,
-      ...missingServices.map((service, index) => toNode(service, currentNodes.length + index)),
+    const nextNodes = layoutNodesByArchitectureRole([
+      ...nodes,
+      ...missingServices.map((service, index) => toNode(service, nodes.length + index)),
     ]);
+    setNodes(nextNodes);
+    setEdges((currentEdges) => mergeAutoDetectedEdges(nextNodes, currentEdges));
 
     window.setTimeout(() => {
       reactFlowInstance?.fitView({
@@ -1615,16 +1850,11 @@ export function MicroserviceCanvasPageContent({
   }, [edges, nodes, selectedEdge, selectedEdgeIds, selectedNode, selectedNodeIds]);
 
   const handleAutoLayout = () => {
-    setNodes((currentNodes) =>
-      currentNodes.map((node, index) => ({
-        ...node,
-        position: createNodePosition(index),
-      })),
-    );
+    setNodes((currentNodes) => layoutNodesByArchitectureRole(currentNodes));
 
     window.setTimeout(() => {
       reactFlowInstance?.fitView({
-        padding: 0.18,
+        padding: 0.16,
         duration: 420,
       });
     }, 60);
@@ -1650,7 +1880,7 @@ export function MicroserviceCanvasPageContent({
     setShowMobileMiniMap((current) => !current);
   };
 
-  const handleDeploy = async () => {
+  const handleDeploy = async (bypassGuardrail = false) => {
     const trimmedProjectName = currentProjectName.trim();
     const resolvedBranch = (currentBranch || "main").trim();
     if (!trimmedProjectName) {
@@ -1698,6 +1928,15 @@ export function MicroserviceCanvasPageContent({
       );
       return;
     }
+
+    if (!bypassGuardrail) {
+      const warnings = collectUnresolvedLocalhostWarnings(nodes, edges);
+      if (warnings.length > 0) {
+        setGuardrailWarnings(warnings);
+        return;
+      }
+    }
+    setGuardrailWarnings([]);
 
     setDeployStatus("loading");
     deployToastIdRef.current = toast.loading("Sending deployment request to the backend...");
@@ -1794,6 +2033,10 @@ export function MicroserviceCanvasPageContent({
             nodes,
             projectName: trimmedProjectName,
             userId: resolvedUserId,
+            targetClusterId,
+            targetClusterName,
+            enableCodeQualityScan,
+            enableSecurityReport,
           }),
         ),
       });
@@ -2011,7 +2254,7 @@ const handleImportMoreServices = (
   if (availableServices.length === 0) {
     return (
       <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
-        <div className="grid max-w-2xl gap-5 rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_60%,transparent)_0%,transparent_38%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-8 py-8 text-center shadow-[0_20px_36px_var(--dashboard-shadow)]">
+        <div className="a8s-glass-card grid max-w-2xl gap-5 rounded-[24px] px-8 py-8 text-center">
           <span className="mx-auto inline-flex h-17 w-17 items-center justify-center rounded-3xl bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
             <ScanLine size={30} />
           </span>
@@ -2031,14 +2274,14 @@ const handleImportMoreServices = (
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/project/new/import"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-(--dashboard-accent) px-4 text-[16px] font-bold text-white"
+                className="a8s-btn-primary min-h-11 px-4 text-[16px] no-underline"
               >
                 <Workflow size={16} />
                 Go to Import Scan
               </Link>
               <Link
                 href="/project/new/setup?architecture=microservice"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
+                className="a8s-btn-glass min-h-11 px-4 text-[16px] font-bold no-underline"
               >
                 <ArrowLeft size={16} />
                 Back to Setup
@@ -2051,11 +2294,13 @@ const handleImportMoreServices = (
   }
 
   return (
-    <section className={`grid w-full min-w-0 max-w-full grid-rows-[auto_minmax(0,1fr)] overflow-hidden ${
-      embedded
-        ? "h-[min(72vh,860px)] min-h-170 gap-4"
-        : "h-[calc(100dvh-5.5rem)] min-h-160 gap-6"
-    }`}>
+    <section
+      className={`grid w-full min-w-0 max-w-full grid-rows-[auto_minmax(0,1fr)] overflow-hidden ${
+        embedded
+          ? "h-[min(74vh,860px)] min-h-170 gap-3.5"
+          : "h-[calc(100dvh-5rem)] min-h-160 gap-3.5"
+      }`}
+    >
       <CanvasWorkspaceHeader
         description={embedded
           ? "Keep the service map up to date here. Redeploy when you want the latest architecture to roll out."
@@ -2064,40 +2309,102 @@ const handleImportMoreServices = (
         canDeploy={canDeploy}
         deployLabel={deployStatus === "loading" ? "Deploying..." : embedded ? "Save & Redeploy" : "Deploy"}
         isDeploying={deployStatus === "loading"}
-        onDeploy={handleDeploy}
+        onDeploy={() => handleDeploy(false)}
+        enableCodeQualityScan={enableCodeQualityScan}
+        onToggleCodeQualityScan={handleToggleCodeQualityScan}
+        enableSecurityReport={enableSecurityReport}
+        onToggleSecurityReport={handleToggleSecurityReport}
         title={embedded ? "Project Architecture" : undefined}
         variant={embedded ? "embedded" : "standalone"}
       />
 
       <div
-        className={`grid min-h-0 min-w-0 max-w-full gap-4 overflow-hidden ${
-          isDesktop && showDesktopPalette
-            ? "xl:grid-cols-[18.75rem_minmax(0,1fr)]"
-            : "xl:grid-cols-[minmax(0,1fr)]"
+        className={`grid min-h-0 min-w-0 max-w-full gap-3.5 overflow-hidden ${
+          isDesktop && showDesktopPalette && hasSelection
+            ? "xl:grid-cols-[17.5rem_minmax(0,1fr)_22rem]"
+            : isDesktop && showDesktopPalette
+              ? "xl:grid-cols-[17.5rem_minmax(0,1fr)]"
+              : isDesktop && hasSelection
+                ? "xl:grid-cols-[minmax(0,1fr)_22rem]"
+                : "xl:grid-cols-[minmax(0,1fr)]"
         }`}
       >
+        {expandedPanel && typeof document !== "undefined"
+          ? createPortal(
+              <div
+                className="fixed inset-0 bg-slate-900/40 backdrop-blur-md dark:bg-black/65"
+                style={{ zIndex: 9990 }}
+                onClick={() => setExpandedPanel(null)}
+                aria-hidden="true"
+              />,
+              document.body,
+            )
+          : null}
+
         {isDesktop && showDesktopPalette ? (
-          <div className="hidden h-full min-h-0 w-75 min-w-75 max-w-75 overflow-hidden xl:block">
-            <CanvasPalette
-              className="h-full w-full min-w-0 max-w-full"
-              collapsed={false}
-              nodes={nodes}
-              onAddAll={handleAddAllServices}
-              onAddService={addServiceToCanvas}
-              onClose={() => setShowDesktopPalette(false)}
-              onSearchChange={setServiceSearch}
-              searchValue={serviceSearch}
-              services={filteredServices}
-              showCloseButton
-            />
-          </div>
+          (() => {
+            const paletteNode = (
+              <div
+                className={
+                  expandedPanel === "palette"
+                    ? "fixed inset-x-4 inset-y-6 mx-auto max-w-[1120px] overflow-hidden md:inset-y-8"
+                    : "hidden h-full min-h-0 w-[17.5rem] min-w-[17.5rem] max-w-[17.5rem] overflow-hidden xl:block"
+                }
+                style={expandedPanel === "palette" ? { zIndex: 9999 } : undefined}
+              >
+                <CanvasPalette
+                  className={
+                    expandedPanel === "palette"
+                      ? "h-full w-full shadow-2xl"
+                      : "h-full w-full min-w-0 max-w-full"
+                  }
+                  collapsed={false}
+                  isExpanded={expandedPanel === "palette"}
+                  nodes={nodes}
+                  onAddAll={handleAddAllServices}
+                  onAddService={addServiceToCanvas}
+                  onClose={() => {
+                    if (expandedPanel === "palette") {
+                      setExpandedPanel(null);
+                    } else {
+                      setShowDesktopPalette(false);
+                    }
+                  }}
+                  onSearchChange={setServiceSearch}
+                  onToggleExpand={() =>
+                    setExpandedPanel((current) =>
+                      current === "palette" ? null : "palette",
+                    )
+                  }
+                  searchValue={serviceSearch}
+                  services={filteredServices}
+                  showCloseButton
+                />
+              </div>
+            );
+            return expandedPanel === "palette" && typeof document !== "undefined"
+              ? createPortal(paletteNode, document.body)
+              : paletteNode;
+          })()
         ) : null}
 
-        <div className={`relative h-full min-h-0 min-w-0 max-w-full overflow-hidden border border-(--dashboard-border) bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--dashboard-accent-soft)_24%,transparent)_0%,transparent_36%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_92%,white_8%)_100%)] ${
-          embedded
-            ? "rounded-3xl shadow-[0_16px_30px_var(--dashboard-shadow)]"
-            : "rounded-4xl shadow-[0_24px_48px_var(--dashboard-shadow)]"
-        }`}>
+        {(() => {
+          const canvasNode = (
+            <div
+              className={
+                isFullscreen
+                  ? "a8s-glass-card fixed inset-3 flex flex-col overflow-hidden rounded-[24px] shadow-2xl md:inset-5"
+                  : "a8s-glass-card relative flex h-full min-h-0 min-w-0 max-w-full flex-col overflow-hidden rounded-[20px]"
+              }
+              style={
+                isFullscreen
+                  ? {
+                      zIndex: 9999,
+                      backgroundColor: "color-mix(in srgb, var(--app-surface) 97%, transparent)",
+                    }
+                  : undefined
+              }
+            >
           <CanvasToolbar
             canDeleteSelected={Boolean(
               selectedNode
@@ -2106,12 +2413,21 @@ const handleImportMoreServices = (
               || selectedEdgeIds.length > 0,
             )}
             className=""
+            isFullscreen={isFullscreen}
             onAutoLayout={handleAutoLayout}
             onClearCanvas={handleClearCanvas}
             onClearLinks={handleClearLinks}
             onDeleteSelected={handleDeleteSelected}
             onFit={() => reactFlowInstance?.fitView({ duration: 320, padding: 0.18 })}
             onMiniMapToggle={handleMiniMapToggle}
+            onToggleFullscreen={() => {
+              setExpandedPanel((current) =>
+                current === "canvas" ? null : "canvas",
+              );
+              window.setTimeout(() => {
+                reactFlowInstance?.fitView({ duration: 240, padding: 0.16 });
+              }, 80);
+            }}
             onSnapToggle={() => setSnapToGrid((current) => !current)}
             onTogglePalette={() => {
               if (isDesktop) {
@@ -2130,30 +2446,6 @@ const handleImportMoreServices = (
             toolMode={toolMode}
           />
 
-          {hasSelection ? (
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-90 xl:block">
-              <CanvasInspector
-                className="pointer-events-auto h-full max-h-none overflow-y-auto rounded-none rounded-l-7 border-y-0 border-r-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] px-5 py-6 backdrop-blur scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-                nodes={nodes}
-                onClose={clearSelection}
-                onAddEnv={handleAddEnv}
-                onImportEnvFile={handleImportEnvFile}
-                onAddEnvTemplate={handleAddEnvTemplate}
-                onExposureChange={handleExposureChange}
-                onDeleteSelectedEdge={handleDeleteSelectedEdge}
-                onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
-                onEnvChange={handleEnvChange}
-                onEnvSecretChange={handleEnvSecretChange}
-                onInspectorFieldChange={handleInspectorFieldChange}
-                onPortChange={handlePortChange}
-                onRemoveEnv={handleRemoveEnv}
-                outgoingEdges={selectedOutgoingEdges}
-                selectedEdge={selectedEdge}
-                selectedNode={selectedNode}
-              />
-            </div>
-          ) : null}
-
           {nodes.length === 0 ? (
             <CanvasEmptyState
               onAddAll={handleAddAllServices}
@@ -2171,7 +2463,7 @@ const handleImportMoreServices = (
 
           <div
             ref={canvasViewportRef}
-            className="h-full min-h-0 w-full"
+            className="relative min-h-0 w-full flex-1"
             onDrop={handleCanvasDrop}
             onDragEnter={handleCanvasDragEnter}
             onDragLeave={handleCanvasDragLeave}
@@ -2185,7 +2477,7 @@ const handleImportMoreServices = (
               }`}
             >
               <div className="grid h-full place-items-center px-6 text-center">
-                <div className="grid gap-2 rounded-3xl border border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] bg-[color-mix(in_srgb,var(--dashboard-panel)_92%,white_8%)] px-6 py-5 shadow-[0_18px_32px_var(--dashboard-shadow)]">
+                <div className="a8s-glass-panel grid gap-2 rounded-[20px] px-6 py-5">
                   <span className="text-base font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
                     Drop Target Ready
                   </span>
@@ -2215,19 +2507,26 @@ const handleImportMoreServices = (
                 clearSelection();
               }}
               fitView
+              minZoom={0.2}
+              maxZoom={2.2}
               snapToGrid={snapToGrid}
               snapGrid={[24, 24]}
-              panOnDrag={toolMode === "pan"}
+              panOnScroll
+              panOnScrollSpeed={1.1}
+              zoomOnPinch
+              zoomOnScroll={false}
+              zoomOnDoubleClick={false}
+              panOnDrag={toolMode === "pan" ? true : [1, 2]}
               selectionOnDrag={toolMode === "select"}
               selectionKeyCode={null}
               deleteKeyCode={null}
               proOptions={{ hideAttribution: true }}
-              className="[&_.react-flow__renderer]:bg-transparent [&_.react-flow__edge-textbg]:fill-(--dashboard-panel) [&_.react-flow__selection]:border-(--dashboard-accent) [&_.react-flow__selection]:bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_20%,transparent)]"
+              className="touch-none [&_.react-flow__renderer]:bg-transparent [&_.react-flow__edge-textbg]:fill-(--dashboard-panel) [&_.react-flow__selection]:border-(--dashboard-accent) [&_.react-flow__selection]:bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_20%,transparent)]"
             >
               <Background
-                gap={24}
-                size={1}
-                color="color-mix(in srgb, var(--dashboard-border) 70%, transparent)"
+                gap={18}
+                size={1.6}
+                color="rgba(100, 116, 139, 0.32)"
                 variant={BackgroundVariant.Dots}
               />
 
@@ -2235,7 +2534,7 @@ const handleImportMoreServices = (
                 <MiniMap
                   pannable
                   zoomable
-                  className="bottom-20! right-3! h-36! w-56! rounded-5! border! border-(--dashboard-border)! bg-[color-mix(in_srgb,var(--dashboard-panel)_94%,white_6%)]! shadow-[0_18px_32px_var(--dashboard-shadow)]!"
+                  className="bottom-20! right-3! h-36! w-56! rounded-[18px]! border! border-(--glass-elevated-border)! bg-(--glass-elevated-bg)! shadow-(--glass-elevated-shadow)!"
                   maskColor="color-mix(in srgb, var(--dashboard-panel-soft) 30%, transparent)"
                   nodeBorderRadius={18}
                   nodeColor="var(--dashboard-accent)"
@@ -2244,15 +2543,157 @@ const handleImportMoreServices = (
             </ReactFlow>
           </div>
 
-          {deployStatus === "loading" ? (
-            <div className="absolute inset-0 z-30 grid place-items-center bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_28%,transparent)] backdrop-blur-[2px]">
-              <div className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] px-5 text-[16px] font-bold text-(--dashboard-text) shadow-[0_18px_32px_var(--dashboard-shadow)]">
-                <LoaderCircle size={18} className="animate-spin" />
-                Deploying microservices...
+          {guardrailWarnings.length > 0 ? (
+            <ViewportPortal>
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Pre-Deploy localhost Guardrail"
+                className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 p-4 backdrop-blur-[6px] dark:bg-black/55"
+              >
+                <div className="a8s-glass-card w-full max-w-lg rounded-3xl p-6 shadow-2xl">
+                  <div className="space-y-1.5">
+                    <p className="text-base font-extrabold text-content">
+                      Pre-Deploy Localhost Guardrail ({guardrailWarnings.length})
+                    </p>
+                    <p className="text-xs leading-relaxed text-content/75">
+                      These scanned config entries still point to <code>localhost</code> or <code>127.0.0.1</code> without a matching canvas arrow or Environment Variable override. In Kubernetes, pods cannot reach other services on localhost.
+                    </p>
+                  </div>
+
+                  <div className="mt-4 max-h-60 space-y-2 overflow-y-auto pr-1">
+                    {guardrailWarnings.map((warning, idx) => (
+                      <div
+                        key={`${warning.serviceId}-${warning.key}-${idx}`}
+                        className="rounded-2xl border border-amber-500/25 bg-amber-500/5 px-3.5 py-2.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-content">{warning.serviceName}</span>
+                          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                            {warning.key}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate font-mono text-[11px] text-content/70">
+                          {warning.url}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-end gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const firstServiceId = guardrailWarnings[0]?.serviceId || null;
+                        setGuardrailWarnings([]);
+                        if (firstServiceId) {
+                          setSelectedNodeId(firstServiceId);
+                          setSelectedEdgeId(null);
+                        }
+                      }}
+                      className="rounded-xl border border-border bg-background/80 px-4 py-2 text-xs font-bold text-content transition hover:bg-background"
+                    >
+                      Go Fix in Inspector
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleDeploy(true);
+                      }}
+                      className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition hover:opacity-90"
+                    >
+                      Deploy Anyway
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
+            </ViewportPortal>
           ) : null}
-        </div>
+
+          {deployStatus === "loading" ? (
+            <ViewportPortal>
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Deploying microservices"
+                className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 p-4 backdrop-blur-[6px] dark:bg-black/55"
+              >
+                <div className="a8s-glass-card flex w-full max-w-sm flex-col items-center gap-3 rounded-3xl px-6 py-7 text-center shadow-2xl">
+                  <div className="grid h-12 w-12 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+                    <LoaderCircle size={22} className="animate-spin" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-base font-extrabold text-content">
+                      Deploying microservices...
+                    </p>
+                    <p className="text-xs leading-relaxed text-content/70">
+                      Submitting stack to workspace &amp; queuing Jenkins pipeline...
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </ViewportPortal>
+          ) : null}
+            </div>
+          );
+          return isFullscreen && typeof document !== "undefined"
+            ? createPortal(canvasNode, document.body)
+            : canvasNode;
+        })()}
+
+        {isDesktop && hasSelection ? (
+          (() => {
+            const inspectorNode = (
+              <div
+                className={
+                  expandedPanel === "inspector"
+                    ? "fixed inset-x-4 inset-y-6 mx-auto max-w-[1120px] overflow-hidden md:inset-y-8"
+                    : "hidden h-full min-h-0 w-[22rem] min-w-[22rem] max-w-[22rem] overflow-hidden xl:block"
+                }
+                style={expandedPanel === "inspector" ? { zIndex: 9999 } : undefined}
+              >
+                <CanvasInspector
+                  className={
+                    expandedPanel === "inspector"
+                      ? "h-full w-full shadow-2xl"
+                      : "h-full w-full min-w-0 max-w-full"
+                  }
+                  isExpanded={expandedPanel === "inspector"}
+                  nodes={nodes}
+                  onClose={() => {
+                    if (expandedPanel === "inspector") {
+                      setExpandedPanel(null);
+                    } else {
+                      clearSelection();
+                    }
+                  }}
+                  onToggleExpand={() =>
+                    setExpandedPanel((current) =>
+                      current === "inspector" ? null : "inspector",
+                    )
+                  }
+                  onAddEnv={handleAddEnv}
+                  onImportEnvFile={handleImportEnvFile}
+                  onAddEnvTemplate={handleAddEnvTemplate}
+                  onExposureChange={handleExposureChange}
+                  onDeleteSelectedEdge={handleDeleteSelectedEdge}
+                  onSelectedEdgeKindChange={handleSelectedEdgeKindChange}
+                  onEnvChange={handleEnvChange}
+                  onEnvSecretChange={handleEnvSecretChange}
+                  onInspectorFieldChange={handleInspectorFieldChange}
+                  onPortChange={handlePortChange}
+                  onRemoveEnv={handleRemoveEnv}
+                  outgoingEdges={selectedOutgoingEdges}
+                  selectedEdge={selectedEdge}
+                  selectedNode={selectedNode}
+                />
+              </div>
+            );
+            return expandedPanel === "inspector" && typeof document !== "undefined"
+              ? createPortal(inspectorNode, document.body)
+              : inspectorNode;
+          })()
+        ) : null}
 
       </div>
 
@@ -2266,7 +2707,7 @@ const handleImportMoreServices = (
             type="button"
             aria-label="Close components drawer"
             onClick={() => setShowMobilePalette(false)}
-            className="absolute inset-0 bg-black/28 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/32"
           />
           <div
             className={`absolute inset-y-0 left-0 w-[min(24rem,100vw)] transform bg-transparent p-3 transition-transform duration-300 ${
@@ -2295,7 +2736,7 @@ const handleImportMoreServices = (
             type="button"
             aria-label="Close inspector drawer"
             onClick={clearSelection}
-            className="absolute inset-0 bg-black/28 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/32"
           />
           <div className="absolute inset-y-0 right-0 w-[min(26rem,100vw)] transform p-3 transition-transform duration-300 translate-x-0">
             <CanvasInspector

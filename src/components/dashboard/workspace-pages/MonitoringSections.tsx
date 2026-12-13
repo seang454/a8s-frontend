@@ -509,7 +509,7 @@ function QuotaCard({ quota, loading }: { quota: QuotaInfo; loading?: boolean }) 
         </span>
         <span className="text-base text-neutral-400">/ {loading ? "…" : quota.limit}</span>
       </div>
-      <div className="h-1 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden mb-1">
+      <div className="h-1 rounded-full bg-[var(--glass-tray-bg)] overflow-hidden mb-1">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{
@@ -667,7 +667,7 @@ export function MonitoringClusterList({
         {(overview?.clusters ?? []).map((cluster) => (
           <div
             key={cluster.cluster}
-            className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-3 bg-neutral-50 dark:bg-neutral-950"
+            className="a8s-glass-subcard rounded-[14px] p-3"
           >
             <div className="flex items-center gap-2 mb-3">
               <Activity size={13} className="text-blue-400 shrink-0" />
@@ -767,7 +767,7 @@ export function MonitoringNamespaceSummary({
       total: metrics?.memoryLimitsLimit !== undefined ? metrics.memoryLimitsLimit : 8 * GIB,
       value: formatBytes(metrics?.memoryLimitsUsed),
       limit: formatBytes(metrics?.memoryLimitsLimit !== undefined ? metrics.memoryLimitsLimit : 8 * GIB),
-      color: "#f97316",
+      color: "#5f7f98",
     },
   ];
 
@@ -848,7 +848,7 @@ export function MonitoringNamespaceSummary({
                 {overview.clusters.map((c) => (
                   <span
                     key={c.cluster}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded text-base font-bold uppercase tracking-wider bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 shadow-sm"
+                    className="a8s-glass-tray inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider text-muted"
                   >
                     {c.cluster}
                   </span>
@@ -993,7 +993,7 @@ function ProjectMetricCell({
       >
         {value}
       </p>
-      <div className="h-0.5 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
+      <div className="h-0.5 rounded-full bg-[var(--glass-tray-bg)] overflow-hidden">
         <div
           className="h-full rounded-full"
           style={{ width: `${percent}%`, background: color }}
@@ -1111,7 +1111,7 @@ export function MonitoringProjectList({
                   </div>
                   <Link
                     href={`/project/${project.id}/analytics`}
-                    className="inline-flex items-center gap-1.5 text-base font-bold uppercase tracking-wide text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700 rounded-lg px-3 h-8 no-underline hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-all hover:border-neutral-300 dark:hover:border-neutral-600"
+                    className="a8s-btn-glass text-xs uppercase tracking-wide px-3 h-8 no-underline"
                   >
                     View
                     <ArrowRight size={12} />

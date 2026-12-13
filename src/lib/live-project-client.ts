@@ -463,24 +463,30 @@ function normalizeLiveProjectListItem(
     return null;
   }
 
-  const kind = readTrimmedString(payload.kind)?.toLowerCase();
+  const rawKind = readTrimmedString(payload.kind)?.toLowerCase();
+  const rawArch = readTrimmedString(payload.architectureType)?.toLowerCase();
+  const kind =
+    rawKind === "database" ||
+    rawKind === "monolith" ||
+    rawKind === "microservices" ||
+    rawKind === "dbcluster"
+      ? rawKind
+      : isMicroserviceArchitectureType(rawArch)
+        ? "microservices"
+        : isMonolithArchitectureType(rawArch)
+          ? "monolith"
+          : rawArch === "database-cluster" || rawArch === "dbcluster"
+            ? "dbcluster"
+            : rawArch === "database"
+              ? "database"
+              : null;
   const id = readRequiredString(payload.id);
   const name = readRequiredString(payload.name);
-  const status = readRequiredString(payload.status);
-  const createdAt = readTimestampString(payload.createdAt);
-  const updatedAt = readTimestampString(payload.updatedAt);
+  const status = readRequiredString(payload.status) || "INITIALIZING";
+  const createdAt = readTimestampString(payload.createdAt) || new Date().toISOString();
+  const updatedAt = readTimestampString(payload.updatedAt) || createdAt;
 
-  if (
-    (kind !== "database" &&
-      kind !== "monolith" &&
-      kind !== "microservices" &&
-      kind !== "dbcluster") ||
-    !id
-    || !name
-    || !status
-    || !createdAt
-    || !updatedAt
-  ) {
+  if (!kind || !id || !name) {
     return null;
   }
 

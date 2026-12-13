@@ -104,7 +104,7 @@ const artifactFeatureHeroBadgeMeta: ArtifactFeatureHeroBadgeMeta[] = [
   { key: "bell", accent: "#f59e0b", icon: "bell", position: "right" },
   { key: "audit", accent: "#3b82f6", icon: "audit", position: "bottomRight" },
   { key: "package", accent: "#22c55e", icon: "package", position: "bottomLeft" },
-  { key: "lock", accent: "#8b5cf6", icon: "lock", position: "left" },
+  { key: "lock", accent: "#5f7f98", icon: "lock", position: "left" },
 ];
 
 const artifactFeatureScanLogLines = [

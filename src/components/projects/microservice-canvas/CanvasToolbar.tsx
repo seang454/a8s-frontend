@@ -3,16 +3,16 @@
 import { useState } from "react";
 import {
   BringToFront,
-  // Crosshair,
   Hand,
   LayoutGrid,
+  Maximize2,
+  Minimize2,
+  Minus,
   MousePointer2,
-  // Minus,
   PanelsTopLeft,
-  // Plus,
+  Plus,
   SlidersHorizontal,
   Trash2,
-  // Unplug,
   X,
   ZoomIn,
 } from "lucide-react";
@@ -20,12 +20,14 @@ import {
 type CanvasToolbarProps = {
   canDeleteSelected: boolean;
   className?: string;
+  isFullscreen?: boolean;
   onAutoLayout: () => void;
   onClearCanvas: () => void;
   onClearLinks: () => void;
   onDeleteSelected: () => void;
   onFit: () => void;
   onMiniMapToggle: () => void;
+  onToggleFullscreen?: () => void;
   onTogglePalette: () => void;
   onToolModeChange: (value: "select" | "pan") => void;
   onZoomIn: () => void;
@@ -41,7 +43,7 @@ type ToolbarAction = {
   active?: boolean;
   destructive?: boolean;
   disabled?: boolean;
-  compact?: boolean;
+  iconOnly?: boolean;
   id: string;
   icon: typeof BringToFront;
   label: string;
@@ -51,40 +53,38 @@ type ToolbarAction = {
 function toolbarButtonClassName({
   active = false,
   destructive = false,
-  compact = false,
+  iconOnly = false,
 }: {
   active?: boolean;
   destructive?: boolean;
-  compact?: boolean;
+  iconOnly?: boolean;
 }) {
   return [
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] border font-bold transition-colors",
-    compact ? "min-h-10 px-3 text-base" : "min-h-10 px-3 text-base lg:px-3.5 lg:text-[16px]",
+    "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border text-xs font-semibold transition-all cursor-pointer",
+    iconOnly ? "w-8 px-0" : "px-2.5",
     destructive
-      ? "border-[color-mix(in_srgb,#ff8a7a_24%,var(--dashboard-border)_76%)] bg-[color-mix(in_srgb,#fff0ed_80%,var(--dashboard-panel)_20%)] text-[#b24a3a]"
+      ? "border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/15"
       : active
-        ? "border-[color-mix(in_srgb,var(--dashboard-accent)_28%,var(--dashboard-border)_72%)] bg-(--dashboard-accent-soft) text-(--dashboard-accent)"
-        : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text)",
+        ? "border-primary/30 bg-primary/12 text-primary shadow-xs"
+        : "border-transparent bg-transparent text-muted hover:bg-[var(--app-surface-strong)] hover:text-content",
   ].join(" ");
 }
 
 export function CanvasToolbar({
   canDeleteSelected,
   className,
+  isFullscreen = false,
   onAutoLayout,
-  // onClearCanvas,
-  // onClearLinks,
   onDeleteSelected,
   onFit,
   onMiniMapToggle,
-  // onSnapToggle,
+  onToggleFullscreen,
   onTogglePalette,
   onToolModeChange,
-  // onZoomIn,
-  // onZoomOut,
+  onZoomIn,
+  onZoomOut,
   showMiniMap,
   showPalette,
-  // snapToGrid,
   toolMode,
 }: CanvasToolbarProps) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -111,18 +111,25 @@ export function CanvasToolbar({
       label: "Pan",
       onClick: () => onToolModeChange("pan"),
     },
-    // {
-    //   id: "snap",
-    //   active: snapToGrid,
-    //   icon: Crosshair,
-    //   label: "Snap",
-    //   onClick: onSnapToggle,
-    // },
     {
       id: "auto-layout",
       icon: LayoutGrid,
       label: "Auto layout",
       onClick: onAutoLayout,
+    },
+    {
+      id: "zoom-out",
+      iconOnly: true,
+      icon: Minus,
+      label: "Zoom out",
+      onClick: onZoomOut,
+    },
+    {
+      id: "zoom-in",
+      iconOnly: true,
+      icon: Plus,
+      label: "Zoom in",
+      onClick: onZoomIn,
     },
     {
       id: "fit",
@@ -137,34 +144,17 @@ export function CanvasToolbar({
       label: "Mini map",
       onClick: onMiniMapToggle,
     },
-    // {
-    //   id: "zoom-in",
-    //   compact: true,
-    //   icon: Plus,
-    //   label: "",
-    //   onClick: onZoomIn,
-    // },
-    // {
-    //   id: "zoom-out",
-    //   compact: true,
-    //   icon: Minus,
-    //   label: "",
-    //   onClick: onZoomOut,
-    // },
-    // {
-    //   id: "clear-links",
-    //   destructive: true,
-    //   icon: Unplug,
-    //   label: "Clear links",
-    //   onClick: onClearLinks,
-    // },
-    // {
-    //   id: "clear-canvas",
-    //   destructive: true,
-    //   icon: Trash2,
-    //   label: "Clear canvas",
-    //   onClick: onClearCanvas,
-    // },
+    ...(onToggleFullscreen
+      ? [
+          {
+            id: "fullscreen",
+            active: isFullscreen,
+            icon: isFullscreen ? Minimize2 : Maximize2,
+            label: isFullscreen ? "Exit Full" : "Fullscreen",
+            onClick: onToggleFullscreen,
+          },
+        ]
+      : []),
     {
       id: "delete-selected",
       destructive: true,
@@ -184,42 +174,49 @@ export function CanvasToolbar({
         type="button"
         onClick={action.onClick}
         disabled={Boolean(action.disabled)}
+        title={action.label}
+        aria-label={action.label}
         className={`${toolbarButtonClassName({
           active: action.active,
-          compact: action.compact,
           destructive: action.destructive,
-        })} ${action.disabled ? "cursor-not-allowed opacity-60" : ""}`}
+          iconOnly: action.iconOnly,
+        })} ${action.disabled ? "cursor-not-allowed opacity-45" : ""}`}
       >
-        <Icon size={action.compact ? 14 : 15} />
-        {action.label}
+        <Icon size={13} />
+        {action.iconOnly ? null : action.label}
       </button>
     );
   };
 
   return (
-    <div className={`absolute left-3 top-3 z-20 flex max-w-[calc(100%-24px)] flex-col items-start gap-2 ${className || ""}`}>
-      <button
-        type="button"
-        onClick={() => setIsExpanded((current) => !current)}
-        aria-expanded={isExpanded}
-        aria-label={isExpanded ? "Collapse architecture tools" : "Open architecture tools"}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] text-(--dashboard-text) shadow-[0_14px_26px_var(--dashboard-shadow)] backdrop-blur transition-colors hover:border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] md:hidden"
-      >
-        {isExpanded ? <X size={16} /> : <SlidersHorizontal size={16} />}
-      </button>
+    <div
+      className={`z-20 flex shrink-0 flex-col border-b border-[var(--app-border)] bg-[var(--app-surface)]/80 px-3 py-2.5 backdrop-blur-md ${className || ""}`}
+    >
+      <div className="flex items-center justify-between md:hidden">
+        <button
+          type="button"
+          onClick={() => setIsExpanded((current) => !current)}
+          aria-expanded={isExpanded}
+          aria-label={isExpanded ? "Collapse architecture tools" : "Open architecture tools"}
+          className="a8s-btn-glass inline-flex h-8.5 items-center gap-1.5 px-3 text-xs font-semibold"
+        >
+          {isExpanded ? <X size={14} /> : <SlidersHorizontal size={14} />}
+          Tools
+        </button>
+      </div>
 
-      <div className="hidden flex-wrap items-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] p-2 shadow-[0_14px_26px_var(--dashboard-shadow)] backdrop-blur md:flex">
+      <div className="hidden flex-wrap items-center gap-1.5 md:flex">
         {actions.map(renderActionButton)}
       </div>
 
       <div
-        className={`grid overflow-hidden rounded-[18px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)] shadow-[0_14px_26px_var(--dashboard-shadow)] backdrop-blur transition-all duration-200 md:hidden ${
+        className={`grid overflow-hidden transition-all duration-200 md:hidden ${
           isExpanded
-            ? "max-h-96 w-[min(calc(100vw-24px),22rem)] translate-y-0 p-2 opacity-100"
-            : "max-h-0 w-0 -translate-y-2 border-transparent p-0 opacity-0"
+            ? "mt-2 max-h-96 opacity-100"
+            : "max-h-0 opacity-0"
         }`}
       >
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           {actions.map(renderActionButton)}
         </div>
       </div>

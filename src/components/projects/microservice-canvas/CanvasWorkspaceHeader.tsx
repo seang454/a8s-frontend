@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Rocket } from "lucide-react";
+import { ArrowLeft, Plus, Rocket, ShieldCheck, Sparkles } from "lucide-react";
+import { TargetClusterSelector } from "@/components/projects/TargetClusterSelector";
 
 type CanvasWorkspaceHeaderProps = {
   description?: string;
@@ -10,9 +12,119 @@ type CanvasWorkspaceHeaderProps = {
   deployLabel: string;
   isDeploying: boolean;
   onDeploy: () => void;
+  enableCodeQualityScan?: boolean;
+  onToggleCodeQualityScan?: (next: boolean) => void;
+  enableSecurityReport?: boolean;
+  onToggleSecurityReport?: (next: boolean) => void;
   title?: string;
   variant?: "standalone" | "embedded";
 };
+
+function SecurityQualityMenu({
+  enableCodeQualityScan,
+  onToggleCodeQualityScan,
+  enableSecurityReport,
+  onToggleSecurityReport,
+}: {
+  enableCodeQualityScan: boolean;
+  onToggleCodeQualityScan?: (next: boolean) => void;
+  enableSecurityReport: boolean;
+  onToggleSecurityReport?: (next: boolean) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const enabledCount =
+    (enableSecurityReport ? 1 : 0) + (enableCodeQualityScan ? 1 : 0);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [open]);
+
+  if (!onToggleCodeQualityScan && !onToggleSecurityReport) {
+    return null;
+  }
+
+  return (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="a8s-btn-glass h-9 px-3 text-xs font-semibold"
+        aria-expanded={open}
+      >
+        <ShieldCheck size={14} className="text-emerald-500" />
+        <span>Checks</span>
+        <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary/15 px-1.5 text-[10px] font-bold text-primary">
+          {enabledCount}/2
+        </span>
+      </button>
+
+      {open ? (
+        <div
+          className="absolute right-0 top-[calc(100%+8px)] z-[90] w-80 rounded-2xl border border-[var(--app-border)] bg-white p-3.5 shadow-2xl dark:bg-[#0f172a]"
+        >
+          <div className="mb-2.5 flex items-center justify-between border-b border-[var(--app-border)] pb-2">
+            <div>
+              <p className="m-0 text-xs font-bold text-content">
+                Security &amp; Quality Checks
+              </p>
+              <p className="m-0 text-[11px] text-muted">
+                Choose automated checks to run during this deploy.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-2.5">
+            {onToggleSecurityReport ? (
+              <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-[var(--app-border)] p-2.5 transition hover:border-primary/40">
+                <div className="grid gap-0.5">
+                  <span className="text-xs font-semibold text-content">
+                    Container Vulnerability Scan &amp; Report
+                  </span>
+                  <span className="text-[11px] leading-snug text-muted">
+                    Scan built container images for CVEs and archive findings in Security Hub.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={enableSecurityReport}
+                  onChange={(e) => onToggleSecurityReport(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-primary cursor-pointer"
+                />
+              </label>
+            ) : null}
+
+            {onToggleCodeQualityScan ? (
+              <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-[var(--app-border)] p-2.5 transition hover:border-primary/40">
+                <div className="grid gap-0.5">
+                  <span className="text-xs font-semibold text-content">
+                    Code Quality &amp; Static Analysis
+                  </span>
+                  <span className="text-[11px] leading-snug text-muted">
+                    Analyze source code for bugs, code smells, and quality gates before rollout.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={enableCodeQualityScan}
+                  onChange={(e) => onToggleCodeQualityScan(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-primary cursor-pointer"
+                />
+              </label>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function CanvasWorkspaceHeader({
   description,
@@ -21,28 +133,41 @@ export function CanvasWorkspaceHeader({
   deployLabel,
   isDeploying,
   onDeploy,
+  enableCodeQualityScan = false,
+  onToggleCodeQualityScan,
+  enableSecurityReport = true,
+  onToggleSecurityReport,
   title = "Service Architecture",
   variant = "standalone",
 }: CanvasWorkspaceHeaderProps) {
   if (variant === "embedded") {
     return (
-      <div className="flex flex-col gap-3 border-b border-(--dashboard-border) pb-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex min-h-8 items-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-base font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
-            Architecture
-          </span>
-          <p className="max-w-3xl text-base leading-6 text-(--dashboard-muted)">
-            {description || "Update services and relationships here, then redeploy when you are ready."}
+      <div className="a8s-glass-card flex flex-col gap-3 rounded-[22px] px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex h-6 items-center rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-primary">
+              Architecture
+            </span>
+          </div>
+          <p className="m-0 max-w-2xl text-xs leading-relaxed text-muted">
+            {description || "Update services and relationships here, then redeploy when ready."}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <TargetClusterSelector variant="compact" workloadKind="microservice" />
+          <SecurityQualityMenu
+            enableCodeQualityScan={enableCodeQualityScan}
+            onToggleCodeQualityScan={onToggleCodeQualityScan}
+            enableSecurityReport={enableSecurityReport}
+            onToggleSecurityReport={onToggleSecurityReport}
+          />
           <button
             type="button"
             onClick={onAddServices}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-4 text-[16px] font-bold text-(--dashboard-accent)"
+            className="a8s-btn-glass h-9 px-3.5 text-xs font-semibold cursor-pointer"
           >
-            <Plus size={15} />
+            <Plus size={14} className="text-primary" />
             Add Services
           </button>
 
@@ -50,13 +175,13 @@ export function CanvasWorkspaceHeader({
             type="button"
             onClick={onDeploy}
             disabled={!canDeploy || isDeploying}
-            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold transition-colors ${
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all ${
               canDeploy && !isDeploying
-                ? "bg-(--dashboard-accent) text-white"
-                : "cursor-not-allowed bg-[color-mix(in_srgb,var(--dashboard-panel)_80%,transparent)] text-(--dashboard-muted)"
+                ? "a8s-btn-primary cursor-pointer"
+                : "border border-[var(--app-border)] bg-[var(--app-surface-strong)] text-muted opacity-70 cursor-not-allowed"
             }`}
           >
-            <Rocket size={15} />
+            <Rocket size={14} />
             {deployLabel}
           </button>
         </div>
@@ -65,43 +190,46 @@ export function CanvasWorkspaceHeader({
   }
 
   return (
-    <div className="grid gap-4 lg:flex lg:items-start lg:justify-between">
-      <div className="grid gap-3">
-        <div className="flex items-center gap-3">
-          {variant === "standalone" ? (
-            <Link
-              href="/project/new/import"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] text-(--dashboard-muted-strong)"
-            >
-              <ArrowLeft size={16} />
-            </Link>
-          ) : null}
+    <header className="a8s-glass-card flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-5 py-3.5">
+      <div className="flex min-w-0 items-center gap-3">
+        <Link
+          href="/project/new/import"
+          className="a8s-btn-glass h-9 w-9 shrink-0 no-underline"
+          aria-label="Back to repository scan"
+        >
+          <ArrowLeft size={15} />
+        </Link>
 
-          <div className="grid gap-1">
-            <h1 className="text-[clamp(30px,4vw,44px)] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
+        <div className="grid min-w-0 gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="m-0 text-[18px] font-extrabold tracking-[-0.03em] text-content">
               {title}
             </h1>
+            <span className="inline-flex h-5.5 items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[10px] font-bold uppercase tracking-[0.08em] text-primary">
+              <Sparkles size={10} />
+              Step 4 of 4
+            </span>
           </div>
+          <p className="m-0 truncate text-xs text-muted">
+            {description || "Arrange services, connect dependencies, inspect settings, and deploy."}
+          </p>
         </div>
-
-        <p className="max-w-4xl text-[16px] leading-7 text-(--dashboard-muted)">
-          {description || (
-            <>
-              Build the service map first, then deploy from the same workspace. The
-              editor stays clean until you open detected services or select a
-              service to inspect.
-            </>
-          )}
-        </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <TargetClusterSelector variant="compact" workloadKind="microservice" />
+        <SecurityQualityMenu
+          enableCodeQualityScan={enableCodeQualityScan}
+          onToggleCodeQualityScan={onToggleCodeQualityScan}
+          enableSecurityReport={enableSecurityReport}
+          onToggleSecurityReport={onToggleSecurityReport}
+        />
         <button
           type="button"
           onClick={onAddServices}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-4 text-[16px] font-bold text-(--dashboard-accent)"
+          className="a8s-btn-glass h-9 px-3.5 text-xs font-semibold"
         >
-          <Plus size={16} />
+          <Plus size={14} className="text-primary" />
           Add Services
         </button>
 
@@ -109,16 +237,16 @@ export function CanvasWorkspaceHeader({
           type="button"
           onClick={onDeploy}
           disabled={!canDeploy || isDeploying}
-          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold transition-colors ${
+          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all ${
             canDeploy && !isDeploying
-              ? "bg-(--dashboard-accent) text-white"
-              : "cursor-not-allowed bg-[color-mix(in_srgb,var(--dashboard-panel)_80%,transparent)] text-(--dashboard-muted)"
+              ? "a8s-btn-primary cursor-pointer"
+              : "border border-[var(--app-border)] bg-[var(--app-surface-strong)] text-muted opacity-70 cursor-not-allowed"
           }`}
         >
-          <Rocket size={16} />
+          <Rocket size={14} />
           {deployLabel}
         </button>
       </div>
-    </div>
+    </header>
   );
 }

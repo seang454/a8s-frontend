@@ -1,21 +1,20 @@
 "use client";
 
-import { Search, X } from "lucide-react";
-import {
-  compactServiceCardTitle,
-  renderServiceTypeIcon,
-} from "@/components/projects/canvas/service-card-helpers";
+import { Check, Layers3, Maximize2, Minimize2, Plus, Search, X } from "lucide-react";
+import { renderServiceTypeIcon } from "@/components/projects/canvas/service-card-helpers";
 import { getCanvasNodeId, getImportedServiceKey } from "@/lib/project-canvas-identity";
 import type { CanvasFlowNode, CanvasImportedService } from "@/types/project-canvas";
 
 type CanvasPaletteProps = {
   className?: string;
   collapsed?: boolean;
+  isExpanded?: boolean;
   nodes: CanvasFlowNode[];
   onAddAll: () => void;
   onAddService: (service: CanvasImportedService) => void;
   onClose?: () => void;
   onSearchChange: (value: string) => void;
+  onToggleExpand?: () => void;
   searchValue: string;
   showCloseButton?: boolean;
   services: CanvasImportedService[];
@@ -24,11 +23,13 @@ type CanvasPaletteProps = {
 export function CanvasPalette({
   className,
   collapsed = false,
+  isExpanded = false,
   nodes,
   onAddAll,
   onAddService,
   onClose,
   onSearchChange,
+  onToggleExpand,
   searchValue,
   showCloseButton = false,
   services,
@@ -37,57 +38,129 @@ export function CanvasPalette({
     return null;
   }
 
+  const placedCount = services.filter((service) =>
+    nodes.some((node) => node.id === getCanvasNodeId(service)),
+  ).length;
+
   return (
     <aside
-      className={`grid h-full min-h-72 w-full min-w-0 max-w-full content-start gap-4 overflow-x-hidden overflow-y-auto rounded-3xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)] p-4 shadow-[0_18px_32px_var(--dashboard-shadow)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${className || ""}`}
+      className={`a8s-glass-card flex h-full min-h-0 w-full min-w-0 max-w-full flex-col overflow-hidden ${
+        isExpanded ? "rounded-[24px]" : "rounded-[20px]"
+      } ${className || ""}`}
+      style={
+        isExpanded
+          ? { backgroundColor: "color-mix(in srgb, var(--app-surface) 94%, transparent)" }
+          : undefined
+      }
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="grid gap-2">
-          <span className="text-base font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
-            Services
-          </span>
-          <span className="text-[20px] font-extrabold text-(--dashboard-text)">
-            Detected Services
-          </span>
-          <span className="text-[16px] leading-6 text-(--dashboard-muted)">
-            Drag or click to place scanned services into the architecture view.
-          </span>
+      {/* Header */}
+      <div
+        className={`flex shrink-0 items-start justify-between gap-3 ${
+          isExpanded
+            ? "border-b border-[var(--app-border)] px-6 py-4"
+            : "px-4 pt-4 pb-3"
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          {isExpanded ? (
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <Layers3 size={18} />
+            </span>
+          ) : null}
+          <div className="grid gap-0.5">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+                Services
+              </span>
+              <span className="a8s-glass-elevated inline-flex h-5 items-center rounded-full px-2 text-[10px] font-semibold text-muted">
+                {placedCount}/{services.length}
+              </span>
+            </div>
+            <span
+              className={
+                isExpanded
+                  ? "text-[17px] font-extrabold tracking-[-0.02em] text-content"
+                  : "text-[15px] font-bold text-content"
+              }
+            >
+              Detected Services
+            </span>
+            <span className="text-xs leading-relaxed text-muted">
+              Drag or click a service to place it on the architecture canvas.
+            </span>
+          </div>
         </div>
 
-        {showCloseButton && onClose ? (
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong) transition-colors hover:border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] hover:text-(--dashboard-text)"
-          >
-            <X size={16} />
-          </button>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onToggleExpand ? (
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              title={isExpanded ? "Minimize services" : "Expand services"}
+              aria-label={isExpanded ? "Minimize services" : "Expand services"}
+              className="a8s-btn-glass h-8 w-8 shrink-0"
+            >
+              {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </button>
+          ) : null}
+
+          {showCloseButton && onClose ? (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close services panel"
+              className="a8s-btn-glass h-8 w-8 shrink-0"
+            >
+              <X size={14} />
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      <div className="relative">
-        <Search
-          size={16}
-          color="var(--dashboard-muted)"
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-        />
-        <input
-          value={searchValue}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Search services"
-          className="min-h-11 w-full rounded-[14px] border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)] pl-9 pr-3 text-[16px] text-(--dashboard-text) outline-none"
-        />
-      </div>
-
-      <button
-        type="button"
-        onClick={onAddAll}
-        className="inline-flex min-h-10 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
+      {/* Controls */}
+      <div
+        className={`shrink-0 ${
+          isExpanded
+            ? "flex flex-wrap items-center gap-2.5 px-6 pt-4 pb-3"
+            : "grid gap-2.5 px-4 pb-3"
+        }`}
       >
-        Add All Services
-      </button>
+        <div className={isExpanded ? "relative min-w-[240px] flex-1" : "relative"}>
+          <Search
+            size={14}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+          />
+          <input
+            value={searchValue}
+            onChange={(event) => onSearchChange(event.target.value)}
+            placeholder="Search services..."
+            style={{ paddingLeft: "2.35rem" }}
+            className="a8s-form-input h-9.5 w-full rounded-[12px] pr-3 text-xs"
+          />
+        </div>
 
-      <div className="grid min-w-0 gap-3 overflow-x-hidden pr-1">
+        <button
+          type="button"
+          onClick={onAddAll}
+          className={
+            isExpanded
+              ? "a8s-btn-glass h-9.5 shrink-0 px-4 text-xs font-semibold"
+              : "a8s-btn-glass h-9 w-full shrink-0 text-xs font-semibold"
+          }
+        >
+          <Plus size={13} className="text-primary" />
+          Add All Services
+        </button>
+      </div>
+
+      {/* Scrollable Service List */}
+      <div
+        className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin] ${
+          isExpanded
+            ? "grid content-start gap-2.5 px-6 pb-5 sm:grid-cols-2"
+            : "flex flex-col gap-2 px-4 pb-4"
+        }`}
+      >
         {services.map((service) => {
           const added = nodes.some((node) => node.id === getCanvasNodeId(service));
 
@@ -103,32 +176,57 @@ export function CanvasPalette({
                 event.dataTransfer.effectAllowed = "move";
               }}
               onClick={() => onAddService(service)}
-              className={`flex min-h-22 w-full min-w-0 max-w-full items-center gap-3 overflow-hidden rounded-[20px] border px-3.5 py-3 text-left transition-colors ${
+              title={`${service.name} (${service.serviceType} · ${service.framework})`}
+              className={`flex w-full shrink-0 items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-left transition-all cursor-pointer ${
                 added
-                  ? "border-[color-mix(in_srgb,var(--dashboard-accent)_34%,var(--dashboard-border)_66%)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-accent-soft)_74%,var(--dashboard-panel)_26%)_0%,var(--dashboard-panel)_100%)]"
-                  : "border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_97%,white_3%)_0%,var(--dashboard-panel-soft)_100%)]"
+                  ? "a8s-card-selected"
+                  : "a8s-glass-subcard hover:border-primary/35"
               }`}
             >
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-[color-mix(in_srgb,var(--dashboard-accent)_26%,var(--dashboard-border)_74%)] bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
-                {renderServiceTypeIcon(service.serviceType, 18)}
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                {renderServiceTypeIcon(service.serviceType, 15)}
               </span>
 
-              <div className="grid min-w-0 flex-1 gap-1">
-                <span className="truncate whitespace-nowrap text-[16px] font-bold leading-5 text-(--dashboard-text)">
-                  {compactServiceCardTitle(service.name, 16)}
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate text-[13px] font-bold leading-snug text-content">
+                  {service.name}
                 </span>
-                <span className="truncate whitespace-nowrap text-base leading-5 text-(--dashboard-muted)">
-                  {service.serviceType} · {service.framework}
+                <span className="truncate text-[11px] leading-snug text-muted">
+                  {service.serviceType} · :{service.appPort}
                 </span>
               </div>
 
-              <span className="inline-flex min-h-6 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)] px-2.5 text-base font-semibold text-(--dashboard-muted-strong)">
-                :{service.appPort}
-              </span>
+              {added ? (
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+                  <Check size={11} strokeWidth={3} />
+                </span>
+              ) : (
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--app-surface-strong)] text-muted">
+                  <Plus size={11} />
+                </span>
+              )}
             </button>
           );
         })}
       </div>
+
+      {/* Expanded Modal Footer */}
+      {isExpanded && onToggleExpand ? (
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--app-border)] px-6 py-3.5">
+          <span className="text-xs text-muted">
+            <strong className="font-semibold text-content">{placedCount}</strong> of{" "}
+            <strong className="font-semibold text-content">{services.length}</strong>{" "}
+            services placed on canvas
+          </span>
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            className="a8s-btn-primary h-9 px-5 text-xs font-semibold"
+          >
+            Done
+          </button>
+        </div>
+      ) : null}
     </aside>
   );
 }

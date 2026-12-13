@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MascotLoadingScene } from "@/components/loading/MascotLoadingScene";
-import { authClient, prepareKeycloakLogoutProxy } from "@/lib/auth-client";
+import { signOutCompletely } from "@/lib/auth-client";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import {
   resetAuthUiState,
@@ -41,27 +41,10 @@ export function SignOutPageContent() {
 
     async function finishSignOut() {
       if (!cancelled) {
-        setSignOutStage("Preparing logout handoff");
+        setSignOutStage("Redirecting securely");
       }
 
-      const logoutTarget = await prepareKeycloakLogoutProxy(redirectTo);
-
-      if (!cancelled) {
-        setSignOutStage("Clearing local session");
-      }
-
-      try {
-        await authClient.signOut();
-      } catch (error) {
-        console.error("Failed to clear Better Auth session during sign out", error);
-      }
-
-      if (cancelled) {
-        return;
-      }
-
-      setSignOutStage("Redirecting securely");
-      window.location.replace(logoutTarget);
+      await signOutCompletely(redirectTo);
     }
 
     const timeoutId = window.setTimeout(() => {

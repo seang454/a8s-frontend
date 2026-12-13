@@ -24,17 +24,23 @@ export default function MarketingLayout({
   const pathname = usePathname();
 
   if (CHROMELESS_MARKETING_PATHS.has(pathname)) {
-    return children;
+    return (
+      <div className="relative min-h-screen bg-transparent text-content">
+        {children}
+      </div>
+    );
   }
 
   return (
-    <>
+    <div className="relative flex min-h-screen flex-col bg-transparent text-content">
       <Navbar preferDockedStyle />
-      <Suspense fallback={<MarketingPageSkeleton />}>
-        {children}
-      </Suspense>
+      <div className="flex-1 animate-page-enter">
+        <Suspense fallback={<MarketingPageSkeleton />}>
+          {children}
+        </Suspense>
+      </div>
       <Footer />
       <ScrollToTopButton />
-    </>
+    </div>
   );
 }

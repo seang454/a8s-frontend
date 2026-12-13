@@ -1,4 +1,6 @@
 import { X } from "lucide-react";
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 
 interface ConfirmPlanModalProps {
   isOpen: boolean;
@@ -26,60 +28,66 @@ export function ConfirmPlanModal({
   const price = parseFloat(priceStr);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-2xl bg-(--dashboard-panel) p-8 shadow-2xl relative border border-(--dashboard-border-soft)">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-bold text-(--dashboard-text)">Confirm plan changes</h2>
-          <button 
+    <ViewportPortal>
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4">
+      <div className="w-full max-w-lg rounded-[26px] a8s-glass-panel p-6 sm:p-7 relative overflow-hidden">
+        <FormGridBackdrop />
+        <div className="relative z-10 flex justify-between items-center mb-5 pb-4 border-b border-[var(--dashboard-border-soft)]">
+          <h2 className="text-lg font-bold text-content m-0">Confirm plan changes</h2>
+          <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-md hover:bg-(--dashboard-panel-soft) text-(--dashboard-muted) hover:text-(--dashboard-text) transition-colors border border-(--dashboard-border-soft)"
+            className="a8s-form-close-btn"
+            aria-label="Close modal"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="space-y-6">
-          <div className="flex justify-between items-start">
+        <div className="relative z-10 space-y-4">
+          <div className="a8s-form-section flex justify-between items-start gap-3">
             <div>
-              <div className="font-semibold text-(--dashboard-text)">{planName} subscription</div>
-              <div className="text-base text-(--dashboard-muted)">Billed monthly, starting today</div>
+              <div className="font-bold text-content text-sm">{planName} subscription</div>
+              <div className="text-xs text-muted mt-0.5">Billed monthly, starting today</div>
             </div>
-            <div className="font-semibold text-(--dashboard-text)">${price.toFixed(2)}</div>
+            <div className="text-lg font-bold text-primary">${price.toFixed(2)}</div>
           </div>
 
-          <div className="border-t border-(--dashboard-border-soft) pt-4">
-            <div className="font-medium text-(--dashboard-text) mb-3">Plan Specifications</div>
-            <ul className="space-y-2 text-base text-(--dashboard-muted)">
+          <div className="a8s-form-section space-y-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-muted">Plan Specifications</div>
+            <ul className="space-y-2 text-sm text-muted m-0 p-0 list-none">
               <li className="flex justify-between">
                 <span>CPU Allocation</span>
-                <span className="font-medium text-(--dashboard-text)">{cpu} Cores</span>
+                <span className="font-semibold text-content">{cpu} Cores</span>
               </li>
               <li className="flex justify-between">
                 <span>Memory (RAM)</span>
-                <span className="font-medium text-(--dashboard-text)">{ram}</span>
+                <span className="font-semibold text-content">{ram}</span>
               </li>
               <li className="flex justify-between">
                 <span>Dedicated Storage</span>
-                <span className="font-medium text-(--dashboard-text)">{storage}</span>
+                <span className="font-semibold text-content">{storage}</span>
               </li>
             </ul>
           </div>
 
-          <div className="border-t border-(--dashboard-border-soft) pt-4 flex justify-between items-center">
-            <div className="font-medium text-(--dashboard-text)">Payment method</div>
-            <div className="text-base font-semibold tracking-wide text-(--dashboard-muted-strong)">BAKONG KHQR</div>
+          <div className="a8s-glass-subcard rounded-[16px] px-4 py-3 flex justify-between items-center">
+            <div className="text-xs font-semibold text-muted">Payment method</div>
+            <div className="text-xs font-bold tracking-wide text-content">BAKONG KHQR</div>
           </div>
 
-          <div className="flex justify-end gap-3 mt-8">
+          <div className="flex justify-end gap-3 pt-3 border-t border-[var(--dashboard-border-soft)]">
             <button
+              type="button"
               onClick={onClose}
-              className="px-6 py-2.5 rounded-full border border-(--dashboard-border) text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) font-medium transition-colors"
+              className="a8s-form-cancel-btn"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={onConfirm}
-              className="px-6 py-2.5 rounded-full bg-(--dashboard-accent) text-white font-semibold shadow-[0_4px_14px_0_rgba(var(--dashboard-accent-rgb),0.39)] hover:scale-105 active:scale-95 transition-all"
+              className="a8s-form-submit-btn"
             >
               Pay now
             </button>
@@ -87,5 +95,6 @@ export function ConfirmPlanModal({
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

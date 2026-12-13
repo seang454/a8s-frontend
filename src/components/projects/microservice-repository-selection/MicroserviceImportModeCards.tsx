@@ -41,43 +41,28 @@ export function MicroserviceImportModeCards({
             key={card.mode}
             type="button"
             onClick={() => onModeChange(card.mode)}
-            className="grid gap-3 rounded-3xl border p-4 text-left transition"
-            style={{
-              borderColor: active
-                ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
-                : "var(--dashboard-border)",
-              background: active
-                ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 56%, var(--dashboard-panel) 44%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)"
-                : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-            }}
+            className={`grid gap-2.5 rounded-[18px] border p-4 text-left transition-all cursor-pointer ${
+              active ? "a8s-card-selected" : "a8s-glass-subcard hover:border-primary/40"
+            }`}
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[18px] font-bold text-(--dashboard-text)">
+              <span className="text-[15px] font-bold text-content">
                 {card.label}
               </span>
               <span
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border"
-                style={{
-                  borderColor: active
-                    ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
-                    : "var(--dashboard-border)",
-                  background: active
-                    ? "var(--dashboard-accent-soft)"
-                    : "var(--dashboard-panel)",
-                  color: active
-                    ? "var(--dashboard-accent)"
-                    : "var(--dashboard-muted-strong)",
-                }}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
+                  active ? "bg-primary text-white" : "a8s-glass-elevated text-primary"
+                }`}
               >
                 {card.mode === "multi-repo" ? (
-                  <Layers3 size={16} />
+                  <Layers3 size={15} />
                 ) : (
-                  <FolderGit2 size={16} />
+                  <FolderGit2 size={15} />
                 )}
               </span>
             </div>
 
-            <p className="m-0 text-[16px] leading-6 text-(--dashboard-muted)">
+            <p className="m-0 text-[13px] leading-relaxed text-muted">
               {card.description}
             </p>
           </button>

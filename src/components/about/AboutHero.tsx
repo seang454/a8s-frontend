@@ -513,7 +513,7 @@ export function AboutHero() {
               type="button"
               className={`${isSpotlightClosing
                   ? "about-editorial-spotlight-backdrop is-exiting"
-                  : "about-editorial-spotlight-backdrop"} fixed inset-0 z-20 p-0 m-0 cursor-pointer`}
+                  : "about-editorial-spotlight-backdrop"} fixed inset-0 z-[1000] p-0 m-0 cursor-pointer`}
               aria-label={about.hero.closeMemberSpotlightLabel}
               onClick={requestCloseSpotlight}
               style={{
@@ -524,7 +524,7 @@ export function AboutHero() {
               ref={spotlightRef}
               className={`${isSpotlightClosing
                   ? "about-editorial-spotlight-wrap is-exiting"
-                  : "about-editorial-spotlight-wrap"} fixed inset-0 z-21 flex items-center justify-center overflow-auto`}
+                  : "about-editorial-spotlight-wrap"} fixed inset-0 z-[1001] flex items-center justify-center overflow-auto`}
               onClick={(event) => {
                 if (event.target === event.currentTarget) {
                   requestCloseSpotlight();

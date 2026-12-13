@@ -10,6 +10,7 @@ import {
 } from "@/components/dashboard/workspace-pages/MonitoringSections";
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import { useMonitoringWebSocket } from "@/hooks/useMonitoringWebSocket";
+import { MultiStepLoader } from "@/components/ui/multi-step-loader";
 
 export function MonitoringPageContent() {
   const [overview, setOverview] = useState<MonitoringOverviewRecord | null>(null);
@@ -79,22 +80,38 @@ export function MonitoringPageContent() {
 
   return (
     <section className="grid gap-5 w-full">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <WorkspacePageHeader
-          title="Cluster monitoring"
-          description="Track CPU, memory, and networking metrics across your database deployments, monolith apps, and microservice pods."
-        />
-        <div
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-(--dashboard-border) bg-white/5 shadow-sm"
-          style={{ height: 36 }}
-        >
-          <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse shadow-[0_0_8px_#4ade80]" />
-          <span className="type-caption font-bold tracking-wider uppercase" style={{ color: "var(--dashboard-text)", fontSize: 16 }}>
-            Live Telemetry
-          </span>
-        </div>
-      </div>
+      <WorkspacePageHeader
+        title="Cluster monitoring"
+        description="Track CPU, memory, and networking metrics across your database deployments, monolith apps, and microservice pods."
+        actions={
+          <div
+            className="a8s-glass-elevated flex items-center gap-2.5 px-3.5 py-1.5 rounded-full"
+            style={{ height: 36 }}
+          >
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_#10b981]" />
+            <span className="type-caption font-bold tracking-wider uppercase text-content" style={{ fontSize: 12 }}>
+              Live Telemetry
+            </span>
+          </div>
+        }
+      />
 
+      {loading && !overview ? (
+        <div style={{ minHeight: 340, height: 340 }}>
+          <MultiStepLoader
+            contained
+            loading
+            duration={1000}
+            loadingStates={[
+              { text: "Connecting to cluster telemetry" },
+              { text: "Collecting pod CPU & memory metrics" },
+              { text: "Aggregating namespace utilization" },
+              { text: "Rendering live monitoring overview" },
+            ]}
+          />
+        </div>
+      ) : (
+        <>
       <MonitoringOverviewCards
         overview={overview}
         loading={loading}
@@ -120,6 +137,8 @@ export function MonitoringPageContent() {
         detailsLoading={detailsLoading}
       />
       <MonitoringProjectList overview={overview} loading={loading || detailsLoading} />
+        </>
+      )}
     </section>
   );
 }

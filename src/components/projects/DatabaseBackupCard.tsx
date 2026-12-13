@@ -26,7 +26,6 @@ import {
   parseCron,
 } from "@/lib/backup-utils";
 import { DatabaseBackupRestoreConfirmModal } from "@/components/projects/DatabaseBackupRestoreConfirmModal";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
   DatabaseDeploymentBackupRunRecord,
@@ -67,21 +66,6 @@ type BrowserSaveWindow = Window &
       }>;
     }) => Promise<BrowserSaveFileHandle>;
   };
-
-const cardSurface = {
-  borderRadius: borderRadius.xl,
-  border: "1px solid var(--dashboard-border)",
-  background: "linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
-  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)",
-} as const;
-
-
-const metricSurface = {
-  borderRadius: borderRadius.lg,
-  border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
-} as const;
 
 function formatTimestamp(value: string | null) {
   if (!value) {
@@ -213,36 +197,13 @@ function normalizeStatusTone(status: string | null | undefined) {
   switch ((status || "").trim().toUpperCase()) {
     case "SUCCEEDED":
     case "COMPLETED":
-      return {
-        color: "var(--dashboard-success)",
-        background:
-          "color-mix(in srgb, var(--dashboard-success) 14%, transparent)",
-        borderColor:
-          "color-mix(in srgb, var(--dashboard-success) 30%, transparent)",
-      };
+      return "border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400";
     case "FAILED":
-      return {
-        color: "var(--dashboard-danger)",
-        background:
-          "color-mix(in srgb, var(--dashboard-danger) 14%, transparent)",
-        borderColor:
-          "color-mix(in srgb, var(--dashboard-danger) 30%, transparent)",
-      };
+      return "border-red-500/30 bg-red-500/12 text-red-700 dark:text-red-400";
     case "RUNNING":
-      return {
-        color: "var(--dashboard-accent)",
-        background:
-          "color-mix(in srgb, var(--dashboard-accent) 14%, transparent)",
-        borderColor:
-          "color-mix(in srgb, var(--dashboard-accent) 30%, transparent)",
-      };
+      return "border-sky-500/30 bg-sky-500/12 text-sky-700 dark:text-sky-400";
     default:
-      return {
-        color: "var(--dashboard-muted)",
-        background:
-          "color-mix(in srgb, var(--dashboard-muted) 12%, transparent)",
-        borderColor: "var(--dashboard-border)",
-      };
+      return "a8s-glass-tray text-[var(--app-text-muted)]";
   }
 }
 
@@ -398,26 +359,19 @@ function BackupRunRow({
 
   return (
     <div
-      className="grid gap-3 transition-all hover:bg-[var(--dashboard-panel-soft)]"
+      className="a8s-glass-subcard rounded-[16px] grid gap-3 transition-all hover:border-[var(--app-border-strong)]"
       style={{
         padding: "14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border-soft)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 72%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
       }}
     >
 
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <span
-            className="inline-flex items-center justify-center"
+            className="a8s-glass-elevated rounded-[12px] inline-flex items-center justify-center"
             style={{
               width: 36,
               height: 36,
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel-soft)",
               color: "var(--dashboard-accent)",
               flexShrink: 0,
             }}
@@ -438,30 +392,24 @@ function BackupRunRow({
 
             {showStatusBadge ? (
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 ${statusTone}`}
                 style={{
-                  fontSize: 16,
+                  fontSize: 13,
                   fontWeight: 600,
-                  color: statusTone.color,
-                  border: `1px solid ${statusTone.borderColor}`,
-                  background: statusTone.background,
                 }}
               >
                 {run.status.trim().toUpperCase() === "RUNNING" && (
-                  <LoaderCircle className="animate-spin" size={10} />
+                  <LoaderCircle className="animate-spin" size={11} />
                 )}
                 {run.status.trim().toLowerCase().replace(/_/g, " ").split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
               </span>
             ) : null}
             {showRestoreStatusBadge ? (
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 ${restoreTone}`}
                 style={{
-                  fontSize: 16,
+                  fontSize: 13,
                   fontWeight: 600,
-                  color: restoreTone.color,
-                  border: `1px solid ${restoreTone.borderColor}`,
-                  background: restoreTone.background,
                 }}
               >
                 Restoring…
@@ -480,26 +428,23 @@ function BackupRunRow({
 
           <div className="flex flex-wrap gap-1.5">
             <span
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
+              className={`a8s-glass-tray inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 ${
+                hasDownloadableArtifact
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-[var(--app-text-muted)]"
+              }`}
               style={{
                 ...typography.caption,
-                color: hasDownloadableArtifact
-                  ? "var(--dashboard-success)"
-                  : "var(--dashboard-muted)",
-                border: "1px solid var(--dashboard-border-soft)",
-                background: "var(--dashboard-panel-soft)",
               }}
             >
               <Archive size={11} />
               {hasDownloadableArtifact ? "Archive ready" : "No archive"}
             </span>
             <span
-              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5"
+              className="a8s-glass-tray inline-flex items-center gap-1 rounded-full px-2.5 py-0.5"
               style={{
                 ...typography.caption,
                 color: "var(--dashboard-muted)",
-                border: "1px solid var(--dashboard-border-soft)",
-                background: "var(--dashboard-panel-soft)",
               }}
             >
               <Clock3 size={11} />
@@ -512,7 +457,7 @@ function BackupRunRow({
               style={{
                 ...typography.bodySm,
                 fontSize: 16,
-                opacity: 0.5,
+                opacity: 0.65,
                 lineHeight: 1.5,
               }}
             >
@@ -523,7 +468,7 @@ function BackupRunRow({
               style={{
                 ...typography.bodySm,
                 fontSize: 16,
-                opacity: 0.5,
+                opacity: 0.65,
                 lineHeight: 1.5,
               }}
             >
@@ -535,7 +480,7 @@ function BackupRunRow({
               style={{
                 ...typography.bodySm,
                 fontSize: 16,
-                opacity: 0.5,
+                opacity: 0.65,
                 lineHeight: 1.5,
               }}
             >
@@ -557,14 +502,11 @@ function BackupRunRow({
               type="button"
               onClick={() => setMenuOpen((current) => !current)}
               disabled={actionBlocked}
-              className="inline-flex items-center justify-center transition-all hover:bg-[var(--dashboard-panel-soft)]"
+              className="a8s-btn-glass inline-flex items-center justify-center"
               style={{
-                width: 32,
-                height: 32,
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-text)",
+                width: 34,
+                height: 34,
+                borderRadius: 10,
                 cursor: actionBlocked ? "wait" : "pointer",
                 opacity: actionBlocked ? 0.7 : 1,
               }}
@@ -578,18 +520,14 @@ function BackupRunRow({
 
             {menuOpen ? (
               <div
-                className="grid"
+                className="a8s-glass-panel rounded-[16px] grid"
                 style={{
                   position: "absolute",
                   top: "calc(100% + 8px)",
                   right: 0,
-                  minWidth: 160,
-                  padding: 4,
+                  minWidth: 168,
+                  padding: 6,
                   gap: 2,
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
-                  boxShadow: "0 10px 24px var(--dashboard-shadow)",
                   zIndex: 50,
                 }}
               >
@@ -598,15 +536,15 @@ function BackupRunRow({
                     type="button"
                     onClick={handleDownload}
                     disabled={!canDownload || downloading}
-                    className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-[10px] transition-colors hover:bg-[var(--glass-tray-bg)]"
                     style={{
                       ...typography.bodySm,
-                      fontSize: 16,
+                      fontSize: 15,
                       border: "none",
                       background: "transparent",
                       color: canDownload
-                        ? "var(--dashboard-text)"
-                        : "var(--dashboard-muted)",
+                        ? "var(--app-text)"
+                        : "var(--app-text-muted)",
                       cursor: canDownload && !downloading ? "pointer" : "not-allowed",
                       opacity: canDownload && !downloading ? 1 : 0.5,
                       textAlign: "left",
@@ -628,15 +566,15 @@ function BackupRunRow({
                       onRestore();
                     }}
                     disabled={!canRestore}
-                    className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-[10px] transition-colors hover:bg-[var(--glass-tray-bg)]"
                     style={{
                       ...typography.bodySm,
-                      fontSize: 16,
+                      fontSize: 15,
                       border: "none",
                       background: "transparent",
                       color: canRestore
-                        ? "var(--dashboard-text)"
-                        : "var(--dashboard-muted)",
+                        ? "var(--app-text)"
+                        : "var(--app-text-muted)",
                       cursor: canRestore ? "pointer" : "not-allowed",
                       opacity: canRestore ? 1 : 0.5,
                       textAlign: "left",
@@ -654,15 +592,16 @@ function BackupRunRow({
                       onCancelRestore();
                     }}
                     disabled={!canCancelRestore}
-                    className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-[10px] transition-colors hover:bg-[var(--glass-tray-bg)] ${
+                      canCancelRestore
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-[var(--app-text-muted)]"
+                    }`}
                     style={{
                       ...typography.bodySm,
-                      fontSize: 16,
+                      fontSize: 15,
                       border: "none",
                       background: "transparent",
-                      color: canCancelRestore
-                        ? "#ffb86b"
-                        : "var(--dashboard-muted)",
                       cursor: canCancelRestore ? "pointer" : "not-allowed",
                       opacity: canCancelRestore ? 1 : 0.5,
                       textAlign: "left",
@@ -684,15 +623,16 @@ function BackupRunRow({
                       onRemove();
                     }}
                     disabled={!canRemove}
-                    className="flex items-center gap-2 p-2 rounded transition-colors hover:bg-[var(--dashboard-panel-soft)]"
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-[10px] transition-colors hover:bg-red-500/10 ${
+                      canRemove
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-[var(--app-text-muted)]"
+                    }`}
                     style={{
                       ...typography.bodySm,
-                      fontSize: 16,
+                      fontSize: 15,
                       border: "none",
                       background: "transparent",
-                      color: canRemove
-                        ? "#ff6b6b"
-                        : "var(--dashboard-muted)",
                       cursor: canRemove ? "pointer" : "not-allowed",
                       opacity: canRemove ? 1 : 0.5,
                       textAlign: "left",
@@ -1155,15 +1095,16 @@ export function DatabaseBackupCard({
 
   return (
     <article
-      className="flex flex-col min-h-0"
+      className={
+        pageMode
+          ? "flex flex-col min-h-0"
+          : "a8s-glass-card rounded-[24px] flex flex-col min-h-0"
+      }
       style={{
         flex: 1,
         gap: 12,
-        padding: pageMode ? 0 : 14,
+        padding: pageMode ? 0 : 20,
         height: "100%",
-        ...(pageMode
-          ? {}
-          : cardSurface),
       }}
     >
 
@@ -1172,14 +1113,14 @@ export function DatabaseBackupCard({
           <div className="flex items-center gap-2">
             <h3
               className="type-body-strong m-0"
-              style={{ color: "var(--dashboard-text)", fontSize: 16, opacity: 0.8 }}
+              style={{ color: "var(--dashboard-text)", fontSize: 16 }}
             >
               Backup history
             </h3>
             {showBackupProgress && (
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-accent/10 border border-accent/20">
-                <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-                <span className="text-base font-bold uppercase tracking-wider text-accent">
+              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[rgb(var(--primary-rgb)/0.12)] border border-[rgb(var(--primary-rgb)/0.28)]">
+                <div className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] animate-pulse" />
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">
                   Live
                 </span>
               </div>
@@ -1196,8 +1137,8 @@ export function DatabaseBackupCard({
               onTriggerBackup?.();
             }}
             disabled={isTriggering || pendingRun}
-            className="inline-flex h-9 items-center justify-center gap-2 no-underline px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-muted/50 transition-colors"
-            style={{ ...typography.caption, fontSize: 16 }}
+            className="a8s-btn-glass inline-flex h-9 items-center justify-center gap-2 no-underline px-3.5 disabled:opacity-55 disabled:cursor-not-allowed"
+            style={{ ...typography.caption, fontSize: 14 }}
           >
             {isTriggering ? <LoaderCircle className="animate-spin" size={14} /> : <Download size={14} />}
             Trigger Manual Backup
@@ -1208,12 +1149,11 @@ export function DatabaseBackupCard({
 
       {loading ? (
         <div
-          className="flex items-center gap-2"
+          className="a8s-glass-subcard rounded-[16px] flex items-center gap-2"
           style={{
             padding: "13px 14px",
             ...typography.bodySm,
             color: "var(--dashboard-muted)",
-            ...metricSurface,
           }}
         >
           <LoaderCircle className="animate-spin" size={16} />
@@ -1236,10 +1176,10 @@ export function DatabaseBackupCard({
 
       {error ? (
         <p
+          className="text-red-600 dark:text-red-400"
           style={{
             ...typography.bodySm,
             margin: 0,
-            color: "var(--dashboard-danger)",
             lineHeight: 1.55,
           }}
         >
@@ -1249,10 +1189,10 @@ export function DatabaseBackupCard({
 
       {notice ? (
         <p
+          className="text-emerald-700 dark:text-emerald-400"
           style={{
             ...typography.bodySm,
             margin: 0,
-            color: "var(--dashboard-success)",
             lineHeight: 1.55,
           }}
         >
@@ -1294,12 +1234,11 @@ export function DatabaseBackupCard({
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="grid gap-1"
+                  className="a8s-glass-subcard rounded-[16px] grid gap-1"
                   style={{
                     flex: "1 0 220px",
                     minWidth: 220,
                     padding: "13px 14px",
-                    ...metricSurface,
                   }}
                 >
                   <span
@@ -1344,7 +1283,7 @@ export function DatabaseBackupCard({
             ) : null}
 
             {showBackupProgress && hasRunningBackup ? (
-              <div className="flex flex-col mb-4 p-3 rounded-xl border" style={{ borderColor: "var(--dashboard-accent)", background: "color-mix(in srgb, var(--dashboard-accent) 5%, transparent)" }}>
+              <div className="flex flex-col mb-4 p-3.5 rounded-[16px] border" style={{ borderColor: "rgb(var(--primary-rgb) / 0.34)", background: "rgb(var(--primary-rgb) / 0.08)" }}>
                 <span className="text-base font-medium text-(--dashboard-accent) uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-(--dashboard-accent) animate-pulse shadow-[0_0_8px_var(--dashboard-accent)]" />
                   Backup in progress
@@ -1375,13 +1314,13 @@ export function DatabaseBackupCard({
               ))
             ) : (
               <p
+                className="a8s-glass-subcard rounded-[16px]"
                 style={{
                   ...typography.bodySm,
                   margin: 0,
                   padding: "13px 14px",
                   color: "var(--dashboard-muted)",
                   lineHeight: 1.55,
-                  ...metricSurface,
                 }}
               >
                 {showBackupProgress

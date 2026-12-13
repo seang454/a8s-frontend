@@ -13,7 +13,11 @@ function normalizeProtocol(value: string | null, fallback: string) {
 }
 
 function getConfiguredAppBaseUrl() {
-  const configuredValue = process.env.BETTER_AUTH_URL?.trim();
+  const configuredValue =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim()
+    || process.env.SITE_URL?.trim()
+    || process.env.FRONT_BFF_URL?.trim()
+    || process.env.BETTER_AUTH_URL?.trim();
 
   if (configuredValue) {
     try {
@@ -28,16 +32,38 @@ function getConfiguredAppBaseUrl() {
 
 function getAllowedHosts() {
   const configuredHost = getConfiguredAppBaseUrl().host;
+  const envTrustedHosts = (process.env.BETTER_AUTH_TRUSTED_ORIGINS || "")
+    .split(",")
+    .map((origin) => {
+      try {
+        return new URL(origin.trim()).host;
+      } catch {
+        return origin.trim();
+      }
+    })
+    .filter(Boolean);
 
   return new Set([
     configuredHost,
     "localhost:3000",
     "127.0.0.1:3000",
+    "localhost:9990",
+    "127.0.0.1:9990",
+    "localhost:9999",
+    "127.0.0.1:9999",
+    ...envTrustedHosts,
   ]);
 }
 
 function isLocalDevelopmentHost(host: string) {
-  return host === "localhost:3000" || host === "127.0.0.1:3000";
+  return (
+    host === "localhost:3000" ||
+    host === "127.0.0.1:3000" ||
+    host === "localhost:9990" ||
+    host === "127.0.0.1:9990" ||
+    host === "localhost:9999" ||
+    host === "127.0.0.1:9999"
+  );
 }
 
 export function resolveAppBaseUrl(request?: Request) {
@@ -79,5 +105,8 @@ export function buildAppUrl(pathname: string, request?: Request) {
 }
 
 export function isSameAppOrigin(request: Request, candidateUrl: URL) {
-  return candidateUrl.origin === resolveAppBaseUrl(request).origin;
+  return (
+    candidateUrl.origin === resolveAppBaseUrl(request).origin
+    || candidateUrl.origin === getConfiguredAppBaseUrl().origin
+  );
 }

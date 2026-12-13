@@ -6,7 +6,11 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function resolveBackendWebSocketBaseUrl() {
-  const backendApiUrl = new URL(getBackendApiBaseUrl());
+  const publicBase =
+    process.env.NEXT_PUBLIC_BACKEND_API_BASE_URL?.trim()
+    || process.env.NEXT_PUBLIC_SITE_URL?.trim()
+    || getBackendApiBaseUrl();
+  const backendApiUrl = new URL(publicBase);
   backendApiUrl.protocol = backendApiUrl.protocol === "https:" ? "wss:" : "ws:";
   return backendApiUrl.origin;
 }

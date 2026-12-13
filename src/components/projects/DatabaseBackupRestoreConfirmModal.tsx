@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { LoaderCircle, RotateCcw, X } from "lucide-react";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentBackupRunRecord } from "@/types/database-deployment";
 
@@ -88,87 +88,72 @@ export function DatabaseBackupRestoreConfirmModal({
         : "Overwrite the current database with this backup.";
 
   return (
+    <ViewportPortal>
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="database-backup-restore-title"
-      className="fixed inset-0 flex items-center justify-center px-4"
+      className="fixed inset-0 flex items-center justify-center px-4 bg-slate-950/50 backdrop-blur-[4px]"
       style={{
-        zIndex: 90,
-        background: "rgba(0, 0, 0, 0.4)",
-        backdropFilter: "blur(12px)",
+        zIndex: 1000,
       }}
     >
       <div
-        className="grid gap-6 w-full"
+        className="a8s-glass-panel rounded-[24px] grid gap-6 w-full"
         style={{
           position: "relative",
           maxWidth: 420,
           padding: 24,
-          borderRadius: borderRadius.xl,
-          border: "1px solid var(--dashboard-border)",
-          background: "var(--dashboard-panel)",
-          boxShadow: "0 20px 50px rgba(0, 0, 0, 0.3)",
         }}
       >
         <button
           type="button"
           aria-label="Close restore dialog"
           onClick={onDismiss || onClose}
-          className="inline-flex items-center justify-center transition-colors hover:bg-white/10"
+          className="a8s-form-close-btn"
           style={{
             position: "absolute",
-            top: 14,
-            right: 14,
-            width: 30,
-            height: 30,
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border-soft)",
-            background: "var(--dashboard-panel-soft)",
-            color: "var(--dashboard-muted)",
-            cursor: "pointer",
+            top: 16,
+            right: 16,
           }}
         >
-          <X size={15} />
+          <X size={16} />
         </button>
 
-        <div className="grid gap-1.5">
+        <div className="grid gap-1.5 pr-10">
           <h3
             id="database-backup-restore-title"
             className="m-0"
-            style={{ ...typography.bodyStrong, fontSize: 18, color: "var(--dashboard-text)" }}
+            style={{ ...typography.bodyStrong, fontSize: 18, color: "var(--app-text)" }}
           >
             {title}
           </h3>
           <p
             className="m-0"
-            style={{ ...typography.bodySm, color: "var(--dashboard-muted)", opacity: 0.8 }}
+            style={{ ...typography.bodySm, color: "var(--app-text-muted)" }}
           >
             {description}
           </p>
         </div>
 
         <div
-          className="grid gap-2"
+          className="a8s-glass-subcard rounded-[16px] grid gap-2"
           style={{
             padding: "12px 16px",
-            borderRadius: borderRadius.lg,
-            background: "rgba(255, 255, 255, 0.03)",
-            border: "1px solid rgba(255, 255, 255, 0.05)",
           }}
         >
           <div className="flex justify-between items-center">
-            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+            <span style={{ ...typography.caption, color: "var(--app-text-muted)" }}>
               {run.triggerType === "SCHEDULED" ? "Scheduled backup" : "Manual backup"}
             </span>
-            <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+            <span style={{ ...typography.caption, color: "var(--app-text-muted)" }}>
               {formatTimestamp(run.startedAt)}
             </span>
           </div>
           {run.filePath ? (
             <span 
               className="truncate" 
-              style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 16, opacity: 0.6 }}
+              style={{ ...typography.bodySm, color: "var(--app-text)", fontSize: 15, opacity: 0.78 }}
               title={run.filePath.split("/").pop() || ""}
             >
               {run.filePath.split("/").pop()}
@@ -177,10 +162,10 @@ export function DatabaseBackupRestoreConfirmModal({
         </div>
 
         {status === "confirm" ? (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-red-500/5 border border-red-500/10">
+          <div className="flex items-center gap-2 p-3 rounded-[14px] bg-red-500/10 border border-red-500/25">
             <p
-              className="m-0"
-              style={{ ...typography.bodySm, color: "#ff6b6b", fontSize: 16 }}
+              className="m-0 text-red-600 dark:text-red-400"
+              style={{ ...typography.bodySm, fontSize: 15 }}
             >
               Restore is destructive. This will replace all live data.
             </p>
@@ -191,25 +176,25 @@ export function DatabaseBackupRestoreConfirmModal({
           <div className="grid gap-2">
             <div
               className="inline-flex items-center gap-2"
-              style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}
+              style={{ ...typography.bodySm, color: "var(--app-text)" }}
             >
               <LoaderCircle size={14} className="animate-spin" />
               <span>Restoring...</span>
-              <span className="ml-auto opacity-60">{formattedElapsed}</span>
+              <span className="ml-auto opacity-65">{formattedElapsed}</span>
             </div>
             {message && (
-              <p className="m-0 opacity-60" style={{ ...typography.bodySm }}>{message}</p>
+              <p className="m-0 opacity-70" style={{ ...typography.bodySm, color: "var(--app-text-muted)" }}>{message}</p>
             )}
           </div>
         ) : message ? (
           <p
-            className="m-0"
+            className={`m-0 ${
+              status === "success"
+                ? "text-emerald-700 dark:text-emerald-400"
+                : "text-red-600 dark:text-red-400"
+            }`}
             style={{
               ...typography.bodySm,
-              color:
-                status === "success"
-                  ? "var(--dashboard-success)"
-                  : "var(--dashboard-danger)",
             }}
           >
             {message}
@@ -221,8 +206,7 @@ export function DatabaseBackupRestoreConfirmModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
-              style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}
+              className="a8s-form-cancel-btn"
             >
               Close
             </button>
@@ -232,8 +216,7 @@ export function DatabaseBackupRestoreConfirmModal({
                 type="button"
                 onClick={onClose}
                 disabled={isBusy}
-                className="px-4 py-2 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-40"
-                style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
+                className="a8s-form-cancel-btn disabled:opacity-40"
               >
                 Cancel
               </button>
@@ -241,7 +224,7 @@ export function DatabaseBackupRestoreConfirmModal({
                 type="button"
                 onClick={onConfirm}
                 disabled={isBusy}
-                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 transition-all disabled:opacity-40"
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 px-5 rounded-[14px] bg-gradient-to-b from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white border border-red-500/30 shadow-sm transition-all disabled:opacity-40 cursor-pointer"
                 style={{ ...typography.bodySm, fontWeight: 600 }}
               >
                 {isBusy ? (
@@ -256,5 +239,6 @@ export function DatabaseBackupRestoreConfirmModal({
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

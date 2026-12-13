@@ -21,63 +21,68 @@ type ProjectHeroHeaderProps = {
 
 export function ProjectHeroHeader({ title, subtitle, status, logoSrc, onRemove, alias, operatorNote, maintenanceMode }: ProjectHeroHeaderProps) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-4 min-w-0" style={{ flex: "1 1 0%" }}>
-          {logoSrc && (
-            <div className="w-12 h-12 rounded-xl border border-(--dashboard-border) bg-panel flex items-center justify-center p-2" style={{ flexShrink: 0 }}>
-              <Image src={logoSrc} alt={title} width={32} height={32} className="object-contain" />
+    <div className="a8s-glass-card rounded-[24px] p-5 flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-3.5 min-w-0" style={{ flex: "1 1 0%" }}>
+          {logoSrc ? (
+            <div className="a8s-glass-elevated w-11 h-11 rounded-2xl flex items-center justify-center p-2 shrink-0">
+              <Image src={logoSrc} alt={title} width={28} height={28} className="object-contain" />
             </div>
-          )}
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground" style={{ wordBreak: "break-word" }}>
+          ) : null}
+          <div className="flex flex-col gap-1 min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="m-0 text-xl font-bold tracking-tight text-foreground" style={{ wordBreak: "break-word" }}>
                 {title}
                 {alias && (
-                  <span className="ml-3 text-lg font-medium text-muted-foreground opacity-70">
+                  <span className="ml-2 text-sm font-medium text-muted-foreground opacity-70">
                     ({alias})
                   </span>
                 )}
               </h1>
               {status && (
-                <span 
-                  className="px-2 py-0.5 rounded-full text-base font-bold uppercase tracking-wider border whitespace-nowrap"
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider border whitespace-nowrap"
                   style={{
                     backgroundColor: status.background,
                     color: status.text,
-                    borderColor: status.border
+                    borderColor: status.border,
                   }}
                 >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: status.text }}
+                  />
                   {status.label}
                 </span>
               )}
             </div>
-            <p className="text-base text-muted-foreground">{subtitle}</p>
+            <p className="m-0 text-xs text-muted-foreground">{subtitle}</p>
           </div>
         </div>
 
         {onRemove && (
-          <button 
+          <button
+            type="button"
             onClick={onRemove}
-            className="p-2.5 rounded-lg border border-(--dashboard-border) bg-panel hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-500 transition-all text-muted-foreground"
+            className="a8s-btn-glass h-9 w-9 rounded-xl inline-flex items-center justify-center hover:bg-rose-500/10 hover:border-rose-500/25 hover:text-rose-500 transition-all text-muted-foreground cursor-pointer"
             title="Remove Project"
           >
-            <Trash2 className="w-5 h-5" />
+            <Trash2 className="w-4 h-4" />
           </button>
         )}
       </div>
 
       {operatorNote && (
-        <div className="mt-2 p-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 text-base text-yellow-700 dark:text-yellow-400">
+        <div className="a8s-glass-subcard p-3 rounded-xl border border-yellow-500/25 bg-yellow-500/5 text-xs text-yellow-700 dark:text-yellow-400">
           <strong className="mr-2 opacity-80">Operator Note:</strong>
           {operatorNote}
         </div>
       )}
 
       {maintenanceMode && (
-        <div className="mt-2 p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-base text-sky-700 dark:text-sky-400 flex items-center gap-2">
-          <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
-          <span className="text-base">
+        <div className="a8s-glass-subcard p-3 rounded-xl border border-sky-500/25 bg-sky-500/5 text-xs text-sky-700 dark:text-sky-400 flex items-center gap-2">
+          <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500 shrink-0" />
+          <span>
             <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
             This project is under active maintenance. Some operations may be suspended.
           </span>

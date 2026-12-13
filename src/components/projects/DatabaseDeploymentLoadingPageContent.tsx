@@ -271,23 +271,19 @@ export function DatabaseDeploymentLoadingPageContent({
 
       {loading ? (
         <article
-          className="grid w-full gap-5 rounded-xl border border-(--dashboard-border)"
+          className="a8s-glass-card grid w-full gap-5 rounded-[24px]"
           style={{
             width: "min(100%, 860px)",
             margin: "0 auto",
             padding: "24px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
           }}
         >
           <div className="grid justify-items-center gap-4 text-center">
              <span
-              className="inline-flex items-center justify-center gap-2 rounded-(--radius-pill) border border-(--dashboard-border)"
+              className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-full"
               style={{
                 minHeight: 34,
                 padding: "0 12px",
-                background:
-                  "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
                 color: "var(--dashboard-accent)",
               }}
             >
@@ -342,7 +338,7 @@ export function DatabaseDeploymentLoadingPageContent({
                   ...typography.bodySm,
                 }}
               >
-                <div className="flex items-center gap-2 px-3 py-1 rounded-full border border-(--dashboard-border) bg-white/5">
+                <div className="a8s-glass-tray flex items-center gap-2 px-3 py-1 rounded-full">
                   {logoSrc && (
                     <Image
                       src={logoSrc}
@@ -396,11 +392,11 @@ export function DatabaseDeploymentLoadingPageContent({
                 />
               ) : (
                 <div
-                  className="grid h-full place-items-center rounded-lg border border-(--dashboard-border) px-3 py-2 opacity-60"
+                  className="grid h-full place-items-center rounded-[14px] border border-(--app-border) px-3 py-2 font-mono"
                   style={{
-                    background: "#1F2937",
-                    color: "var(--dashboard-text)",
-                    fontSize: 16,
+                    background: "#090b0e",
+                    color: "#cbd5e1",
+                    fontSize: 15,
                   }}
                 >
                   Waiting for log output...
@@ -411,13 +407,8 @@ export function DatabaseDeploymentLoadingPageContent({
             <div className="flex items-center justify-center pt-4 border-t border-(--dashboard-border-soft)">
               <Link
                 href="/project"
-                className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+                className="a8s-btn-glass min-h-10 px-3.5 no-underline"
                 style={{
-                  padding: "0 14px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
-                  color: "var(--dashboard-text)",
                   ...typography.bodySm,
                 }}
               >
@@ -432,13 +423,11 @@ export function DatabaseDeploymentLoadingPageContent({
       {errorMessage ? (
         <div className="grid w-full gap-5 justify-items-center">
           <div
-            className="grid w-full gap-3 rounded-xl border border-(--dashboard-border)"
+            className="a8s-glass-card grid w-full gap-3 rounded-[24px] ring-1 ring-red-500/25"
             style={{
               width: "min(100%, 760px)",
               padding: "24px 22px",
               textAlign: "center",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
             }}
           >
             <span
@@ -448,7 +437,7 @@ export function DatabaseDeploymentLoadingPageContent({
                 height: 58,
                 borderRadius: borderRadius.circle,
                 background: "rgb(239 68 68 / 0.14)",
-                color: "#fca5a5",
+                color: "#ef4444",
               }}
             >
               <AlertTriangle size={24} />
@@ -477,12 +466,10 @@ export function DatabaseDeploymentLoadingPageContent({
 
           {logLines.length > 0 ? (
             <div
-              className="grid gap-3 rounded-xl border border-(--dashboard-border)"
+              className="a8s-glass-card grid gap-3 rounded-[24px]"
               style={{
                 width: "min(100%, 760px)",
                 padding: "18px 18px 16px",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
               }}
             >
               <div className="grid gap-1">
@@ -507,14 +494,8 @@ export function DatabaseDeploymentLoadingPageContent({
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href={projectHref}
-              className="inline-flex min-h-11 items-center justify-center gap-2 no-underline"
+              className="a8s-btn-glass min-h-11 px-4 no-underline"
               style={{
-                padding: "0 16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-                color: "var(--dashboard-text)",
                 ...typography.button,
               }}
             >
@@ -528,13 +509,11 @@ export function DatabaseDeploymentLoadingPageContent({
       {!loading && !errorMessage && deployment && currentStatus === "DEPLOYED" ? (
         <div className="grid w-full justify-items-center gap-4">
           <div
-            className="grid justify-items-center gap-3 rounded-xl border border-(--dashboard-border)"
+            className="a8s-glass-card grid justify-items-center gap-3 rounded-[24px]"
             style={{
               width: "min(100%, 480px)",
               padding: "28px 24px",
               textAlign: "center",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 12%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
             }}
           >
             <span

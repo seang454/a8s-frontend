@@ -1,5 +1,8 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
+
 import {
   Check,
   GitBranch,
@@ -111,30 +114,37 @@ export function PrivateRepositorySelectionModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm">
+    <ViewportPortal>
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-slate-900/20 dark:bg-black/55 p-4 backdrop-blur-[6px]">
       <div
-        className="grid w-[min(100%,520px)] overflow-hidden border bg-(--dashboard-panel) shadow-2xl"
+        className="relative grid w-[min(100%,540px)] overflow-hidden rounded-[26px] a8s-glass-panel"
         style={{
-          borderColor: "var(--dashboard-border)",
-          borderRadius: borderRadius.xl,
           gridTemplateRows: "auto 1fr auto",
           maxHeight: "min(90vh, 700px)",
         }}
       >
+        <FormGridBackdrop />
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 p-6 pb-4">
-          <div className="flex items-start gap-3.5">
+        <div
+          className="relative z-10 flex items-center justify-between gap-4 px-6 py-4.5 border-b"
+          style={{ borderColor: "var(--dashboard-border-soft)" }}
+        >
+          <div className="flex items-center gap-3.5">
             <span
-              className="grid h-10 w-10 min-w-10 place-items-center border border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-accent)"
-              style={{ borderRadius: 10 }}
+              className="grid h-10 w-10 min-w-10 place-items-center rounded-2xl shrink-0"
+              style={{
+                background: "rgb(var(--primary-rgb) / 0.12)",
+                color: "var(--primary)",
+                border: "1px solid rgb(var(--primary-rgb) / 0.28)",
+              }}
             >
               <LockKeyhole size={18} />
             </span>
-            <div className="grid gap-1">
-              <h3 className="m-0 text-lg font-bold text-(--dashboard-text)">
+            <div className="grid gap-0.5">
+              <h3 className="m-0 text-[17px] font-bold text-(--dashboard-text)">
                 Import Private Repositories
               </h3>
-              <p className="m-0 text-base leading-relaxed text-(--dashboard-muted)">
+              <p className="m-0 text-xs leading-relaxed text-(--dashboard-muted)">
                 Select the private {providerLabel} repositories you want to see in your workspace.
               </p>
             </div>
@@ -143,14 +153,14 @@ export function PrivateRepositorySelectionModal({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="grid h-8 w-8 min-w-8 place-items-center rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted) transition-colors hover:bg-(--dashboard-panel-soft) hover:text-(--dashboard-text)"
+            className="a8s-form-close-btn shrink-0"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Content Area */}
-        <div className="grid overflow-hidden border-t border-b border-(--dashboard-border-soft) bg-(--dashboard-panel-soft)/30">
+        <div className="relative z-10 grid overflow-hidden">
           {!isPrivateAuthorized ? (
             <div className="grid place-items-center gap-5 p-10 text-center">
               <div className="grid h-14 w-14 place-items-center rounded-2xl bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
@@ -167,7 +177,7 @@ export function PrivateRepositorySelectionModal({
               <button
                 type="button"
                 onClick={onConnectPrivate}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-(--dashboard-text) px-6 text-base font-bold text-(--dashboard-panel) transition-transform active:scale-95"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-(--dashboard-text) px-6 text-base font-bold text-(--dashboard-panel) transition-transform active:scale-95"
               >
                 Grant Specific Repo Access
               </button>
@@ -196,7 +206,7 @@ export function PrivateRepositorySelectionModal({
                 <button
                   type="button"
                   onClick={handleConfirm}
-                  className="h-10 rounded-lg bg-(--dashboard-text) px-6 text-base font-bold text-(--dashboard-panel)"
+                  className="h-10 rounded-full bg-(--dashboard-text) px-6 text-base font-bold text-(--dashboard-panel)"
                 >
                   Yes, Import Repos
                 </button>
@@ -210,7 +220,7 @@ export function PrivateRepositorySelectionModal({
                   placeholder={`Search your private ${providerLabel} repos...`}
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) pl-10 pr-4 text-base text-(--dashboard-text) outline-none focus:border-(--dashboard-accent) focus:ring-2 focus:ring-(--dashboard-accent-soft)"
+                  className="a8s-form-input pl-10 pr-4"
                 />
                 <Search size={16} className="absolute left-3.5 top-3 text-(--dashboard-muted)" />
               </div>
@@ -266,8 +276,11 @@ export function PrivateRepositorySelectionModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-5 px-6">
-          <p className="text-base text-(--dashboard-muted)">
+        <div
+          className="relative z-10 flex items-center justify-between px-6 py-4 border-t"
+          style={{ borderColor: "var(--dashboard-border-soft)" }}
+        >
+          <p className="text-xs text-(--dashboard-muted)">
             {selectedIds.size > 0 
               ? `${selectedIds.size} repos selected` 
               : "Private repos stay hidden until you import them."}
@@ -276,7 +289,7 @@ export function PrivateRepositorySelectionModal({
             <button
               type="button"
               onClick={onClose}
-              className="h-9 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-base font-medium text-(--dashboard-muted) hover:text-(--dashboard-text)"
+              className="a8s-form-cancel-btn"
             >
               Cancel
             </button>
@@ -284,7 +297,7 @@ export function PrivateRepositorySelectionModal({
               type="button"
               disabled={selectedIds.size === 0 || !isPrivateAuthorized || showConfirmation}
               onClick={handleImport}
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-(--dashboard-text) px-6 text-base font-bold text-(--dashboard-panel) transition-opacity disabled:opacity-40"
+              className="a8s-form-submit-btn"
             >
               Import Selected
             </button>
@@ -292,5 +305,6 @@ export function PrivateRepositorySelectionModal({
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

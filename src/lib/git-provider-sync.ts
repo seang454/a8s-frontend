@@ -124,6 +124,7 @@ export async function callBackendGitProviderConnect(
   providerAccessToken: string,
   accessLevel: "public" | "private" = "public",
   grantedScopes?: string | null,
+  extra?: { installationId?: string | null; code?: string | null; redirectUri?: string | null },
 ): Promise<BackendCallResult> {
   const response = await fetch(buildBackendGitIntegrationUrl(provider, "/connect"), {
     method: "POST",
@@ -136,6 +137,9 @@ export async function callBackendGitProviderConnect(
       accessToken: providerAccessToken,
       accessLevel,
       grantedScopes: grantedScopes || undefined,
+      installationId: extra?.installationId || undefined,
+      code: extra?.code || undefined,
+      redirectUri: extra?.redirectUri || undefined,
     }),
     cache: "no-store",
   });

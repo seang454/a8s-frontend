@@ -19,9 +19,14 @@ const imageCacheHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  turbopack: {
-    root: __dirname,
-  },
+  allowedDevOrigins: [
+    "app.seang.shop",
+    "ui-internal.seang.shop",
+    "*.seang.shop",
+    "localhost:9990",
+    "127.0.0.1:9990",
+  ],
+
   experimental: {
     proxyClientMaxBodySize,
   },
@@ -82,10 +87,10 @@ const nextConfig: NextConfig = {
         has: [
           {
             type: "host",
-            value: "www.autonomous-istad.com",
+            value: "www.seang.shop",
           },
         ],
-        destination: "https://autonomous-istad.com/:path*",
+        destination: "https://seang.shop/:path*",
         permanent: true,
         basePath: false,
       },
@@ -130,3 +135,4 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+

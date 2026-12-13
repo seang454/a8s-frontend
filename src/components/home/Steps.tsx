@@ -32,7 +32,7 @@ export function Steps() {
       : "80px 80px 176px";
 
   return (
-    <section className="home-section-frame relative overflow-hidden"
+    <section className="home-section-frame a8s-section-lazy relative overflow-hidden"
       ref={sectionRef}
       style={{
         padding: sectionPadding,
@@ -41,10 +41,9 @@ export function Steps() {
       <div className="absolute top-19 right-13 rounded-full pointer-events-none"
         aria-hidden="true"
         style={{
-          width: isMobile ? 180 : 260,
-          height: isMobile ? 180 : 260,
-          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.08)} 0%, transparent 72%)`,
-          filter: "blur(12px)",
+          width: isMobile ? 220 : 310,
+          height: isMobile ? 220 : 310,
+          background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.08)} 0%, transparent 70%)`,
         }}
       />
       <p className="text-primary type-eyebrow text-center relative z-1"
@@ -52,8 +51,8 @@ export function Steps() {
           margin: "0 auto 10px",
           maxWidth: isTablet ? "100%" : 560,
           opacity: inView ? 1 : 0,
-          transform: inView ? "translateY(0)" : "translateY(16px)",
-          transition: "opacity 0.6s, transform 0.6s",
+          transform: inView ? "translate3d(0, 0, 0)" : "translate3d(0, 14px, 0)",
+          transition: "opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         <LocalizedText text={messages.stepsSection.eyebrow} />
@@ -64,8 +63,8 @@ export function Steps() {
           margin: isMobile ? "0 auto 36px" : "0 auto 60px",
           maxWidth: isTablet ? "100%" : 560,
           opacity: inView ? 1 : 0,
-          transform: inView ? "translateY(0)" : "translateY(24px)",
-          transition: "opacity 0.6s, transform 0.6s",
+          transform: inView ? "translate3d(0, 0, 0)" : "translate3d(0, 20px, 0)",
+          transition: "opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s",
         }}
       >
         <span
@@ -138,7 +137,6 @@ export function Steps() {
               border: activeStep === index
                 ? `1px solid ${withBrandOpacity("primary", 0.5)}`
                 : createGlassBorder(0.08),
-              backdropFilter: activeStep === index ? "blur(8px)" : "blur(0px)",
               boxShadow:
                 activeStep === index
                   ? `0 12px 28px ${withThemeOpacity("shadow", 0.14)}, inset 0 0 0 1px ${withBrandOpacity("primary", 0.1)}`
@@ -147,10 +145,10 @@ export function Steps() {
               opacity: inView ? 1 : 0,
               transform: inView
                 ? activeStep === index
-                  ? "translateY(-6px)"
-                  : "translateX(0)"
-                : `translateX(${index % 2 === 0 ? -40 : 40}px)`,
-              transition: `opacity 0.65s ease ${index * 0.13}s, transform 0.35s ease, background 0.3s, border-color 0.3s, box-shadow 0.3s, backdrop-filter 0.3s`,
+                  ? "translate3d(0, -5px, 0)"
+                  : "translate3d(0, 0, 0)"
+                : `translate3d(${index % 2 === 0 ? -28 : 28}px, 0, 0)`,
+              transition: `opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1) ${index * 0.08}s, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease`,
             }}
           >
             <div className="absolute inset-0 pointer-events-none"

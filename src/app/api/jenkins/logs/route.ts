@@ -27,6 +27,8 @@ export async function GET(request: Request) {
   const build = parsePositiveInteger(requestUrl.searchParams.get("build"));
   const queueItem = parsePositiveInteger(requestUrl.searchParams.get("queueItem"));
   const job = normalizeOptionalText(requestUrl.searchParams.get("job"));
+  const projectId = normalizeOptionalText(requestUrl.searchParams.get("projectId"));
+  const pipelineId = normalizeOptionalText(requestUrl.searchParams.get("pipelineId"));
 
   if (!build && !queueItem) {
     return new Response("The build or queueItem query parameter must be a positive integer.", {
@@ -60,6 +62,12 @@ export async function GET(request: Request) {
   }
   if (job) {
     streamUrl.searchParams.set("job", job);
+  }
+  if (projectId) {
+    streamUrl.searchParams.set("projectId", projectId);
+  }
+  if (pipelineId) {
+    streamUrl.searchParams.set("pipelineId", pipelineId);
   }
 
   let upstream: Response;

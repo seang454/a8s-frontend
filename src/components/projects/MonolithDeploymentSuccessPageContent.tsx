@@ -37,14 +37,10 @@ function ReadonlyField({
   return (
     <div className="grid gap-2">
       <div
-        className="flex items-center gap-2"
+        className="a8s-glass-subcard flex items-center gap-2 rounded-[16px]"
         style={{
           minHeight: 88,
           padding: "14px 14px 13px 15px",
-          borderRadius: borderRadius.xl,
-          border: "1px solid var(--dashboard-border)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
         }}
       >
         <div
@@ -89,11 +85,8 @@ function ReadonlyField({
           <button
             type="button"
             onClick={onCopy}
-            className="inline-flex h-10 w-10 items-center justify-center border-0"
+            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-[12px] transition-colors"
             style={{
-              borderRadius: borderRadius.lg,
-              background:
-                "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
               color:
                 copyState === "copied"
                   ? "#10b981"
@@ -167,15 +160,12 @@ export function MonolithDeploymentSuccessPageContent({
       }}
     >
       <article
-        className="grid w-full gap-5 rounded-xl border border-(--dashboard-border)"
+        className="a8s-glass-card grid w-full gap-5 rounded-[24px]"
         style={{
           maxWidth: 760,
           margin: "0 auto",
           padding: "24px",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 12%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 20%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
           alignSelf: "center",
-          boxShadow: "0 24px 48px var(--dashboard-shadow)",
         }}
       >
         <div
@@ -190,13 +180,11 @@ export function MonolithDeploymentSuccessPageContent({
             style={{ textAlign: "center" }}
           >
             <span
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill)] border border-(--dashboard-border)"
+              className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-full"
               style={{
                 width: "fit-content",
                 minHeight: 34,
                 padding: "0 12px",
-                background:
-                  "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
                 color: "#10b981",
                 ...typography.caption,
               }}
@@ -252,13 +240,9 @@ export function MonolithDeploymentSuccessPageContent({
                 ].map((item) => (
                   <span
                     key={item}
-                    className="inline-flex min-h-8 items-center justify-center"
+                    className="a8s-glass-tray inline-flex min-h-8 items-center justify-center rounded-full"
                     style={{
                       padding: "0 10px",
-                      borderRadius: borderRadius.pill,
-                      border: "1px solid var(--dashboard-border)",
-                      background:
-                        "color-mix(in srgb, var(--dashboard-panel) 90%, transparent)",
                       color: "var(--dashboard-text)",
                       ...typography.caption,
                     }}
@@ -309,14 +293,8 @@ export function MonolithDeploymentSuccessPageContent({
           <div className="flex justify-end gap-2 flex-wrap pt-1">
             <Link
               href="/dashboard"
-              className="inline-flex min-h-12 items-center justify-center gap-2 no-underline"
+              className="a8s-btn-glass min-h-12 px-[18px] no-underline"
               style={{
-                padding: "0 18px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                color: "var(--dashboard-text)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
                 ...typography.button,
                 fontWeight: 700,
               }}
@@ -325,15 +303,8 @@ export function MonolithDeploymentSuccessPageContent({
             </Link>
             <Link
               href={resolvedProjectId ? `/project/${resolvedProjectId}` : "/dashboard"}
-              className="inline-flex min-h-12 items-center justify-center gap-2 no-underline"
+              className="a8s-btn-primary min-h-12 px-[18px] no-underline"
               style={{
-                padding: "0 18px",
-                borderRadius: borderRadius.lg,
-                border: "none",
-                color: "#fff7ed",
-                backgroundImage:
-                  "linear-gradient(135deg, var(--primary), var(--secondary))",
-                boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
                 ...typography.button,
                 fontWeight: 700,
               }}

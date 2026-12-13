@@ -2,10 +2,12 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { TargetClusterSelector } from "@/components/projects/TargetClusterSelector";
 import {
   AlertCircle,
   ArrowLeft,
@@ -41,6 +43,7 @@ import {
 import {
   selectProjectSetupDatabaseSetup,
   selectProjectSetupProjectName,
+  selectProjectSetupTargetClusterId,
 } from "@/store/selectors/project-setup-selectors";
 import {
   setProjectSetupDatabaseSetup,
@@ -869,11 +872,10 @@ const controlSurfaceStyle: CSSProperties = {
   minHeight: 52,
   width: "100%",
   padding: "0 14px",
-  borderRadius: borderRadius.lg,
-  border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-  color: "var(--dashboard-text)",
+  borderRadius: 14,
+  border: "1px solid var(--form-input-border)",
+  background: "var(--form-input-bg)",
+  color: "var(--app-text)",
   outline: "none",
   boxSizing: "border-box",
   appearance: "none",
@@ -1050,39 +1052,26 @@ function DatabaseSelectionCard({
       type="button"
       onClick={onSelect}
       disabled={disabled}
-      className="grid gap-3 text-left"
+      className={`grid gap-3 rounded-[20px] text-left transition-all ${
+        selected
+          ? "a8s-glass-card ring-2 ring-(--primary)/45"
+          : "a8s-glass-card hover:ring-1 hover:ring-(--app-border-strong)"
+      }`}
       style={{
         width: "100%",
         padding: "15px 15px 14px",
-        borderRadius: borderRadius.lg,
-        border: `1px solid ${
-          selected
-            ? "color-mix(in srgb, var(--dashboard-accent) 38%, var(--dashboard-border) 62%)"
-            : "var(--dashboard-border)"
-        }`,
-        background: selected
-          ? "color-mix(in srgb, var(--dashboard-accent-soft) 55%, var(--dashboard-panel) 45%)"
-          : "var(--dashboard-panel)",
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.58 : 1,
-        transition: "border-color 160ms ease, background-color 160ms ease",
       }}
     >
       <div className="flex items-start gap-3">
         <span
-          className="inline-flex items-center justify-center"
+          className={`inline-flex items-center justify-center rounded-[12px] ${
+            selected ? "a8s-glass-elevated" : "a8s-glass-tray"
+          }`}
           style={{
             width: 40,
             height: 40,
-            borderRadius: borderRadius.lg,
-            border: `1px solid ${
-              selected
-                ? "color-mix(in srgb, var(--dashboard-accent) 28%, transparent)"
-                : "var(--dashboard-border)"
-            }`,
-            background: selected
-              ? "var(--dashboard-accent-soft)"
-              : "var(--dashboard-panel)",
             color: selected
               ? "var(--dashboard-accent)"
               : "var(--dashboard-muted-strong)",
@@ -1112,7 +1101,7 @@ function DatabaseSelectionCard({
                   height: 20,
                   borderRadius: borderRadius.circle,
                   background: "var(--dashboard-accent)",
-                  color: "#fff7ed",
+                  color: "#ffffff",
                   flexShrink: 0,
                 }}
               >
@@ -1120,13 +1109,10 @@ function DatabaseSelectionCard({
               </span>
             ) : disabled ? (
               <span
-                className="inline-flex items-center justify-center"
+                className="a8s-glass-tray inline-flex items-center justify-center rounded-full"
                 style={{
                   minHeight: 20,
                   padding: "0 8px",
-                  borderRadius: borderRadius.pill,
-                  background: "var(--dashboard-panel)",
-                  border: "1px solid var(--dashboard-border)",
                   color: "var(--dashboard-muted)",
                   ...typography.caption,
                 }}
@@ -1166,6 +1152,9 @@ function DatabaseStagePanel({
   onDeploymentModeChange,
   clusterUnlocked,
   planTier,
+  availableClusters,
+  selectedTargetCluster,
+  onTargetClusterChange,
   onContinue,
 }: {
   engine: DatabaseEngineId;
@@ -1174,6 +1163,9 @@ function DatabaseStagePanel({
   onDeploymentModeChange: (value: DatabaseDeploymentMode) => void;
   clusterUnlocked: boolean;
   planTier: PlanTier | null | undefined;
+  availableClusters: Array<{ id: string; name: string; status: string; ownershipType?: string }>;
+  selectedTargetCluster: string;
+  onTargetClusterChange: (value: string) => void;
   onContinue: () => void;
 }) {
   const engineOptions = databaseEngineOptions.map((option) =>
@@ -1309,12 +1301,8 @@ function DatabaseStagePanel({
               <div
                 role="listbox"
                 aria-label="Database engine"
-                className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-2 border p-2.5"
+                className="a8s-glass-panel a8s-dropdown-scroll absolute top-[calc(100%+8px)] z-20 grid w-full gap-2 rounded-[16px] p-2.5"
                 style={{
-                  borderRadius: borderRadius.lg,
-                  borderColor: "var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
-                  boxShadow: "0 14px 28px var(--dashboard-shadow)",
                   maxHeight: 262,
                   overflowY: "auto",
                   scrollbarGutter: "stable",
@@ -1464,6 +1452,13 @@ function DatabaseStagePanel({
         </div>
       </div>
 
+      <TargetClusterSelector
+        variant="panel"
+        workloadKind={deploymentMode === "cluster" ? "database-cluster" : "database"}
+        value={selectedTargetCluster}
+        onChange={(sel) => onTargetClusterChange(sel.agentName || "")}
+      />
+
       <div
         className="flex flex-wrap items-start gap-3"
         style={{
@@ -1510,16 +1505,8 @@ function DatabaseStagePanel({
       <button
         type="button"
         onClick={onContinue}
-        className="inline-flex min-h-13 items-center justify-center gap-2 border-0"
+        className="a8s-btn-primary w-full min-h-12"
         style={{
-          width: "100%",
-          minHeight: 48,
-          borderRadius: borderRadius.lg,
-          color: "#fff7ed",
-          backgroundImage:
-            "linear-gradient(135deg, var(--primary), var(--secondary))",
-          boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
-          cursor: "pointer",
           ...typography.button,
           fontWeight: 700,
         }}
@@ -1721,11 +1708,9 @@ function ConfigureStagePanel({
       </div>
 
       <div
-        className="grid gap-6 rounded-xl border border-(--dashboard-border)"
+        className="a8s-glass-card grid gap-6 rounded-[24px]"
         style={{
           padding: "22px",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 54%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1831,12 +1816,9 @@ function ConfigureStagePanel({
 
           {deploymentMode === "cluster" ? (
             <div
-              className="md:col-span-2 rounded-2xl border"
+              className="a8s-glass-subcard md:col-span-2 rounded-[16px]"
               style={{
                 padding: "16px 18px",
-                borderColor: "var(--dashboard-border)",
-                background:
-                  "color-mix(in srgb, var(--dashboard-card) 76%, transparent)",
               }}
             >
               <p
@@ -1918,11 +1900,11 @@ function ConfigureStagePanel({
                         </button>
                         {redisAclUserMenuOpen ? (
                           <div
-                            className="absolute top-[calc(100%+8px)] z-30 grid w-full gap-1 border p-2 shadow-2xl"
+                            className="absolute top-[calc(100%+8px)] z-30 grid w-full gap-1 rounded-[16px] border p-2"
                             style={{
-                              borderRadius: borderRadius.lg,
-                              background: "var(--dashboard-panel)",
-                              borderColor: "var(--dashboard-border)",
+                              background: "var(--form-popover-bg)",
+                              borderColor: "var(--glass-panel-border)",
+                              boxShadow: "var(--glass-panel-shadow)",
                             }}
                           >
                             {redisAclUserTypeOptions.map((option) => {
@@ -2022,12 +2004,9 @@ function ConfigureStagePanel({
 
                   {deploymentMode === "cluster" ? (
                     <div
-                      className="grid gap-3 rounded-2xl border"
+                      className="a8s-glass-subcard grid gap-3 rounded-[16px]"
                     style={{
                       padding: "14px",
-                      borderColor: "var(--dashboard-border)",
-                      background:
-                        "color-mix(in srgb, var(--dashboard-card) 70%, transparent)",
                     }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2074,15 +2053,11 @@ function ConfigureStagePanel({
                         return (
                           <label
                             key={permission.value}
-                            className="flex items-start gap-3 rounded-xl border"
+                            className={`flex items-start gap-3 rounded-[14px] transition-colors ${
+                              checked ? "a8s-glass-elevated ring-1 ring-(--primary)/35" : "a8s-glass-tray"
+                            }`}
                             style={{
                               padding: "11px 12px",
-                              borderColor: checked
-                                ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
-                                : "var(--dashboard-border)",
-                              background: checked
-                                ? "var(--dashboard-accent-soft)"
-                                : "var(--dashboard-panel-soft)",
                               cursor: disabled ? "not-allowed" : "pointer",
                               opacity: disabled ? 0.78 : 1,
                             }}
@@ -2135,15 +2110,13 @@ function ConfigureStagePanel({
 
                   {deploymentMode === "cluster" ? (
                     <label
-                      className="flex items-start gap-3 rounded-2xl border"
+                      className={`flex items-start gap-3 rounded-[16px] transition-colors ${
+                        redisFollowersEnabled
+                          ? "a8s-glass-elevated ring-1 ring-(--primary)/35"
+                          : "a8s-glass-subcard"
+                      }`}
                       style={{
                         padding: "14px",
-                        borderColor: redisFollowersEnabled
-                          ? "color-mix(in srgb, var(--dashboard-accent) 35%, var(--dashboard-border) 65%)"
-                          : "var(--dashboard-border)",
-                        background: redisFollowersEnabled
-                          ? "var(--dashboard-accent-soft)"
-                          : "color-mix(in srgb, var(--dashboard-card) 70%, transparent)",
                         cursor: "pointer",
                       }}
                     >
@@ -2252,11 +2225,11 @@ function ConfigureStagePanel({
               </button>
               {versionMenuOpen && (
                 <div
-                  className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 border p-2 shadow-2xl"
+                  className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 rounded-[16px] border p-2"
                   style={{
-                    borderRadius: borderRadius.lg,
-                    background: "var(--dashboard-panel)",
-                    borderColor: "var(--dashboard-border)",
+                    background: "var(--form-popover-bg)",
+                    borderColor: "var(--glass-panel-border)",
+                    boxShadow: "var(--glass-panel-shadow)",
                   }}
                 >
                   {selectedEngine.versions.map((option) => (
@@ -2346,11 +2319,11 @@ function ConfigureStagePanel({
               </button>
               {sizeMenuOpen && (
                 <div
-                  className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 border p-2 shadow-2xl"
+                  className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 rounded-[16px] border p-2"
                   style={{
-                    borderRadius: borderRadius.lg,
-                    background: "var(--dashboard-panel)",
-                    borderColor: "var(--dashboard-border)",
+                    background: "var(--form-popover-bg)",
+                    borderColor: "var(--glass-panel-border)",
+                    boxShadow: "var(--glass-panel-shadow)",
                   }}
                 >
                   {(deploymentMode === "cluster"
@@ -2433,15 +2406,8 @@ function ConfigureStagePanel({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-12 items-center justify-center gap-2"
+          className="a8s-btn-glass min-h-12 px-4"
           style={{
-            padding: "0 16px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-            color: "var(--dashboard-text)",
-            cursor: "pointer",
             ...typography.button,
           }}
         >
@@ -2452,17 +2418,10 @@ function ConfigureStagePanel({
         <button
           type="button"
           onClick={handleContinueClick}
-          className="inline-flex min-h-12 items-center justify-center gap-2 border-0"
+          className="a8s-btn-primary min-h-12 px-[18px]"
           style={{
-            padding: "0 18px",
-            borderRadius: borderRadius.lg,
-            color: "#fff7ed",
-            backgroundImage:
-              "linear-gradient(135deg, var(--primary), var(--secondary))",
-            boxShadow: canContinue
-              ? "0 12px 24px rgb(255 106 24 / 0.18)"
-              : "none",
             cursor: canContinue ? "pointer" : "not-allowed",
+            opacity: canContinue ? 1 : 0.65,
             ...typography.button,
             fontWeight: 700,
           }}
@@ -2563,11 +2522,9 @@ function ReviewStagePanel({
       </div>
 
       <section
-        className="grid gap-3 rounded-xl border border-(--dashboard-border)"
+        className="a8s-glass-card grid gap-3 rounded-[24px]"
         style={{
           padding: "18px",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 16%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2602,13 +2559,9 @@ function ReviewStagePanel({
             {[selectedEngine.label, selectedMode.label].map((item) => (
               <span
                 key={item}
-                className="inline-flex min-h-8 items-center justify-center"
+                className="a8s-glass-tray inline-flex min-h-8 items-center justify-center rounded-full"
                 style={{
                   padding: "0 11px",
-                  borderRadius: borderRadius.pill,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel) 88%, transparent)",
                   color: "var(--dashboard-text)",
                   ...typography.caption,
                 }}
@@ -2621,22 +2574,18 @@ function ReviewStagePanel({
       </section>
 
       <section
-        className="grid gap-3 rounded-xl border border-(--dashboard-border)"
+        className="a8s-glass-card grid gap-3 rounded-[24px]"
         style={{
           padding: "18px",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {configurationItems.map(([label, value]) => (
             <div
               key={label}
-              className="grid gap-1 rounded-lg border border-(--dashboard-border)"
+              className="a8s-glass-subcard grid gap-1 rounded-[16px]"
               style={{
                 padding: "13px 14px",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 78%, transparent) 100%)",
               }}
             >
               <span style={fieldLabelStyle}>{label}</span>
@@ -2657,19 +2606,15 @@ function ReviewStagePanel({
 
       {duplicateProjectName ? (
         <div
-          className="grid gap-2 rounded-xl border"
+          className="a8s-glass-card grid gap-2 rounded-[20px] ring-1 ring-red-500/25"
           style={{
             padding: "16px 18px",
-            borderColor:
-              "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
           }}
         >
           <span
             style={{
               ...typography.bodyStrong,
-              color: "#fca5a5",
+              color: "#ef4444",
             }}
           >
             This project name is already taken.
@@ -2703,19 +2648,15 @@ function ReviewStagePanel({
 
       {quotaBlockedMessage ? (
         <div
-          className="grid gap-2 rounded-xl border"
+          className="a8s-glass-card grid gap-2 rounded-[20px] ring-1 ring-amber-500/30"
           style={{
             padding: "16px 18px",
-            borderColor:
-              "color-mix(in srgb, #f59e0b 28%, var(--dashboard-border) 72%)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, #f59e0b 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
           }}
         >
           <span
+            className="text-amber-600 dark:text-amber-400"
             style={{
               ...typography.bodyStrong,
-              color: "#fbbf24",
             }}
           >
             Resource limit reached
@@ -2736,15 +2677,8 @@ function ReviewStagePanel({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-12 items-center justify-center gap-2"
+          className="a8s-btn-glass min-h-12 px-4"
           style={{
-            padding: "0 16px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-            color: "var(--dashboard-text)",
-            cursor: "pointer",
             ...typography.button,
           }}
         >
@@ -2756,19 +2690,8 @@ function ReviewStagePanel({
           type="button"
           onClick={onDeploy}
           disabled={isDeploying || deployBlocked}
-          className="inline-flex min-h-12 items-center justify-center gap-2 border-0"
+          className="a8s-btn-primary min-h-12 px-[18px] disabled:opacity-50"
           style={{
-            padding: "0 18px",
-            borderRadius: borderRadius.lg,
-            color: "#fff7ed",
-            backgroundImage:
-              isDeploying || deployBlocked
-                ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 42%, var(--dashboard-border) 58%), color-mix(in srgb, var(--dashboard-muted) 36%, var(--dashboard-border) 64%))"
-                : "linear-gradient(135deg, var(--primary), var(--secondary))",
-            boxShadow:
-              isDeploying || deployBlocked
-                ? "none"
-                : "0 12px 24px rgb(255 106 24 / 0.18)",
             cursor: isDeploying
               ? "wait"
               : deployBlocked
@@ -2923,19 +2846,17 @@ function DeploymentStatusPanel({
 
       {isLoading ? (
         <div
-          className="w-full rounded-xl border border-(--dashboard-border)"
+          className="a8s-glass-card w-full rounded-[24px]"
           style={{
             maxWidth: 780,
             padding: "16px 18px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
           }}
         >
           <div
-            className="rounded-lg border border-(--dashboard-border)"
+            className="rounded-[14px] border border-(--app-border)"
             style={{
               overflow: "hidden",
-              background: "#1F2937",
+              background: "#090b0e",
             }}
           >
             {deploymentLogEntries.length > 0 ? (
@@ -2948,10 +2869,10 @@ function DeploymentStatusPanel({
               />
             ) : (
               <div
-                className="grid h-80 place-items-center px-4 py-3 text-center"
+                className="grid h-80 place-items-center px-4 py-3 text-center font-mono"
                 style={{
-                  color: "var(--dashboard-muted)",
-                  fontSize: 16,
+                  color: "#cbd5e1",
+                  fontSize: 15,
                 }}
               >
                 {deployResponse?.statusMessage ||
@@ -2963,13 +2884,8 @@ function DeploymentStatusPanel({
           <div className="flex items-center justify-center pt-4 mt-4 border-t border-(--dashboard-border-soft)">
             <Link
               href="/project"
-              className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+              className="a8s-btn-glass min-h-10 px-3.5 no-underline"
               style={{
-                padding: "0 14px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel)",
-                color: "var(--dashboard-text)",
                 ...typography.bodySm,
               }}
             >
@@ -2982,12 +2898,10 @@ function DeploymentStatusPanel({
 
       {showFailureLogs ? (
         <div
-          className="w-full rounded-xl border border-(--dashboard-border)"
+          className="a8s-glass-card w-full rounded-[24px]"
           style={{
             maxWidth: 780,
             padding: "16px 18px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
           }}
         >
           <div
@@ -3028,15 +2942,8 @@ function DeploymentStatusPanel({
           <button
             type="button"
             onClick={onReviewAgain}
-            className="inline-flex min-h-12 items-center justify-center gap-2"
+            className="a8s-btn-glass min-h-12 px-4"
             style={{
-              padding: "0 16px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-              color: "var(--dashboard-text)",
-              cursor: "pointer",
               ...typography.button,
             }}
           >
@@ -3095,6 +3002,76 @@ export function DatabaseProjectSetupContent() {
     [dispatch],
   );
   const deployResponseRef = useRef<unknown | null>(deployResponse);
+  const searchParams = useSearchParams();
+  const reduxTargetClusterId = useAppSelector(selectProjectSetupTargetClusterId);
+  const [availableClusters, setAvailableClusters] = useState<
+    Array<{ id: string; name: string; status: string; ownershipType?: string }>
+  >([]);
+  const [selectedTargetCluster, setSelectedTargetCluster] = useState<string>(
+    reduxTargetClusterId
+      ? reduxTargetClusterId.startsWith("cluster-")
+        ? reduxTargetClusterId
+        : `cluster-${reduxTargetClusterId}`
+      : "",
+  );
+
+  useEffect(() => {
+    const modeParam = searchParams.get("mode");
+    if (modeParam === "single" || modeParam === "single-instance") {
+      dispatch(setProjectSetupDatabaseSetup({ deploymentMode: "single-instance" }));
+    } else if (modeParam === "cluster") {
+      dispatch(setProjectSetupDatabaseSetup({ deploymentMode: "cluster" }));
+    }
+  }, [searchParams, dispatch]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/clusters?includeManaged=true", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data.content)
+            ? data.content
+            : Array.isArray(data.data)
+              ? data.data
+              : [];
+        const normalized = list
+          .filter(
+            (
+              item: unknown,
+            ): item is { id: string; name?: string; status?: string; ownershipType?: string } =>
+              typeof item === "object" &&
+              item !== null &&
+              typeof (item as { id?: unknown }).id === "string",
+          )
+          .map((item: { id: string; name?: string; status?: string; ownershipType?: string }) => ({
+            id: item.id,
+            name: item.name?.trim() || item.id,
+            status: (item.status || "UNKNOWN").toUpperCase(),
+            ownershipType: (item.ownershipType || "BYOC").toUpperCase(),
+          }));
+        setAvailableClusters(normalized);
+        const preferred =
+          normalized.find(
+            (c: { status: string }) => c.status === "ACTIVE" || c.status === "CONNECTED",
+          ) ?? normalized[0];
+        if (preferred) {
+          setSelectedTargetCluster(
+            preferred.id.startsWith("cluster-")
+              ? preferred.id
+              : `cluster-${preferred.id}`,
+          );
+        }
+      })
+      .catch(() => {
+        // Keep fallback target cluster when /api/clusters is unreachable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (entitlements && deploymentMode === "cluster" && !clusterUnlocked) {
@@ -3331,7 +3308,8 @@ export function DatabaseProjectSetupContent() {
               sizeProfile: normalizedSizeProfile,
               storageSize: selectedClusterResourceProfile?.storageSize,
               sharedGatewayEnabled,
-              targetClusterName: clusterDefaultTargetName,
+              targetClusterName:
+                selectedTargetCluster || clusterDefaultTargetName,
             }),
           )
         : await dispatch(
@@ -3344,6 +3322,7 @@ export function DatabaseProjectSetupContent() {
               password: databasePassword,
               version,
               sizeProfile: normalizedSizeProfile,
+              targetClusterName: selectedTargetCluster || undefined,
               tls: {
                 enabled: true,
                 requireSsl: true,
@@ -3770,16 +3749,8 @@ export function DatabaseProjectSetupContent() {
             <div className="flex items-center gap-3">
               <Link
                 href="/project/new"
-                className="inline-flex h-9 w-9 items-center justify-center no-underline"
+                className="a8s-btn-glass h-9 w-9 shrink-0 no-underline"
                 aria-label="Back to project type"
-                style={{
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-                  color: "var(--dashboard-muted-strong)",
-                  flexShrink: 0,
-                }}
               >
                 <ArrowLeft size={16} />
               </Link>
@@ -3810,13 +3781,9 @@ export function DatabaseProjectSetupContent() {
             </div>
 
             <span
-              className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2"
+              className="a8s-glass-tray inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-full"
               style={{
                 padding: "0 12px",
-                borderRadius: borderRadius.lg,
-                border:
-                  "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
-                background: "var(--dashboard-accent-soft)",
                 color: "var(--dashboard-accent)",
                 ...typography.caption,
                 fontWeight: 700,
@@ -3846,6 +3813,9 @@ export function DatabaseProjectSetupContent() {
               deploymentMode={deploymentMode}
               clusterUnlocked={clusterUnlocked}
               planTier={currentPlanTier}
+              availableClusters={availableClusters}
+              selectedTargetCluster={selectedTargetCluster}
+              onTargetClusterChange={setSelectedTargetCluster}
               onDeploymentModeChange={(value) => {
                 updateDatabaseSetup({ deploymentMode: value });
               }}

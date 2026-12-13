@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -59,11 +60,10 @@ const inputStyle: CSSProperties = {
   minHeight: 50,
   width: "100%",
   padding: "0 14px",
-  borderRadius: 16,
-  border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 100%)",
-  color: "var(--dashboard-text)",
+  borderRadius: 14,
+  border: "1px solid var(--form-input-border)",
+  background: "var(--form-input-bg)",
+  color: "var(--app-text)",
   outline: "none",
   boxSizing: "border-box",
   ...typography.bodySm,
@@ -159,15 +159,11 @@ export function NewProjectSetupPageContent({
       }}
     >
       <article
+        className="a8s-glass-card rounded-[24px]"
         style={{
           display: "grid",
           gap: 24,
           padding: "clamp(24px, 3vw, 32px)",
-          borderRadius: 30,
-          border: "1px solid var(--dashboard-border)",
-          background:
-            "radial-gradient(circle at top right, color-mix(in srgb, var(--dashboard-accent-soft) 76%, transparent) 0%, transparent 34%), radial-gradient(circle at bottom left, color-mix(in srgb, var(--dashboard-accent-soft) 60%, transparent) 0%, transparent 28%), linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, var(--dashboard-panel-soft) 100%)",
-          boxShadow: "0 22px 40px var(--dashboard-shadow)",
           overflow: "hidden",
         }}
       >
@@ -209,20 +205,7 @@ export function NewProjectSetupPageContent({
                 <Link
                   href="/project/new"
                   aria-label="Back to architecture selection"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 12,
-                    border: "1px solid var(--dashboard-border)",
-                    background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
-                    color: "var(--dashboard-muted-strong)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    textDecoration: "none",
-                    flexShrink: 0,
-                  }}
+                  className="a8s-btn-glass h-9 w-9 shrink-0 no-underline"
                 >
                   <ArrowLeft size={16} />
                 </Link>
@@ -239,12 +222,10 @@ export function NewProjectSetupPageContent({
                 </h1>
               </div>
                 <span
+                  className="a8s-glass-tray rounded-full"
                   style={{
                     minHeight: 34,
                     padding: "0 12px",
-                    borderRadius: 999,
-                    border: "1px solid color-mix(in srgb, var(--dashboard-accent) 24%, var(--dashboard-border) 76%)",
-                    background: "var(--dashboard-accent-soft)",
                     color: "var(--dashboard-accent)",
                     display: "inline-flex",
                     alignItems: "center",
@@ -274,16 +255,13 @@ export function NewProjectSetupPageContent({
             </div>
 
           <div
+            className="a8s-glass-subcard rounded-[16px]"
             style={{
               minWidth: "min(100%, 280px)",
               maxWidth: 340,
               display: "grid",
               gap: 12,
               padding: 18,
-              borderRadius: 24,
-              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 20%, var(--dashboard-border) 80%)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 72%, var(--dashboard-panel) 28%) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
             }}
           >
             <span
@@ -325,12 +303,10 @@ export function NewProjectSetupPageContent({
               {selectedArchitecture.highlights.map((item) => (
                 <span
                   key={item}
+                  className="a8s-glass-tray rounded-full"
                   style={{
                     minHeight: 32,
                     padding: "0 10px",
-                    borderRadius: 999,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
                     color: "var(--dashboard-text)",
                     display: "inline-flex",
                     alignItems: "center",
@@ -372,40 +348,33 @@ export function NewProjectSetupPageContent({
                   key={option.id}
                   type="button"
                   onClick={() => dispatch(setProjectSetupArchitecture(option.id))}
+                  className={`rounded-[16px] transition-all ${
+                    active
+                      ? "a8s-glass-elevated ring-2 ring-(--primary)/45"
+                      : "a8s-glass-subcard hover:ring-1 hover:ring-(--app-border-strong)"
+                  }`}
                   style={{
                     display: "grid",
                     gap: 14,
                     padding: "20px 18px",
-                    borderRadius: 24,
-                    border: `1px solid ${
-                      active
-                        ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-                        : "var(--dashboard-border)"
-                    }`,
-                    background: active
-                      ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 78%, var(--dashboard-panel) 22%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)"
-                      : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-                    boxShadow: active ? "0 18px 30px var(--dashboard-shadow)" : "none",
                     textAlign: "left",
                     cursor: "pointer",
                   }}
                 >
                   <span
+                    className={`rounded-[14px] ${active ? "" : "a8s-glass-tray"}`}
                     style={{
                       width: 52,
                       height: 52,
-                      borderRadius: 18,
                       display: "grid",
                       placeItems: "center",
                       background: active
                         ? `linear-gradient(135deg, ${option.tone}, var(--secondary))`
-                        : "var(--dashboard-panel)",
-                      color: active ? "#fff7ed" : option.tone,
-                      border: `1px solid ${
-                        active
-                          ? "color-mix(in srgb, #ffffff 28%, transparent)"
-                          : "color-mix(in srgb, var(--dashboard-border) 72%, transparent)"
-                      }`,
+                        : undefined,
+                      color: active ? "#ffffff" : option.tone,
+                      border: active
+                        ? "1px solid rgb(255 255 255 / 0.24)"
+                        : undefined,
                     }}
                   >
                     <Icon size={22} />
@@ -483,16 +452,13 @@ export function NewProjectSetupPageContent({
             }}
           >
             <div
+              className="a8s-glass-subcard rounded-[20px]"
               style={{
                 flex: "1 1 720px",
                 minWidth: 0,
                 display: "grid",
                 gap: 18,
                 padding: "clamp(20px, 2.8vw, 26px)",
-                borderRadius: 26,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 95%, transparent) 100%)",
               }}
             >
               <div style={{ display: "grid", gap: 6 }}>
@@ -555,18 +521,17 @@ export function NewProjectSetupPageContent({
                 </Field>
 
                 <Field label="Deploy target">
-                  <select
+                  <SearchableSelect
                     value={deployTarget}
-                    onChange={(event) =>
-                      dispatch(setProjectSetupDeployTarget(event.target.value))
-                    }
-                    style={inputStyle}
-                  >
-                    <option>Web application</option>
-                    <option>API service</option>
-                    <option>Background worker</option>
-                    <option>Managed database</option>
-                  </select>
+                    onChange={(val) => dispatch(setProjectSetupDeployTarget(val))}
+                    searchable={false}
+                    options={[
+                      { value: "Web application", label: "Web application" },
+                      { value: "API service", label: "API service" },
+                      { value: "Background worker", label: "Background worker" },
+                      { value: "Managed database", label: "Managed database" },
+                    ]}
+                  />
                 </Field>
 
                 <Field
@@ -621,14 +586,8 @@ export function NewProjectSetupPageContent({
                   <button
                     type="button"
                     onClick={() => dispatch(setProjectSetupDraftState("saved"))}
+                    className="a8s-btn-glass min-h-[42px] px-4"
                     style={{
-                      minHeight: 42,
-                      padding: "0 16px",
-                      borderRadius: 14,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel)",
-                      color: "var(--dashboard-text)",
-                      cursor: "pointer",
                       ...typography.button,
                     }}
                   >
@@ -644,21 +603,8 @@ export function NewProjectSetupPageContent({
                       //   router.push("/project/new/import");
                       // }
                     }}
+                    className="a8s-btn-primary min-h-[42px] px-[18px] disabled:cursor-not-allowed disabled:opacity-50"
                     style={{
-                      minHeight: 42,
-                      padding: "0 18px",
-                      border: "none",
-                      borderRadius: 14,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 10,
-                      color: "#fff7ed",
-                      backgroundImage: isReady
-                        ? "linear-gradient(135deg, var(--primary), var(--secondary))"
-                        : "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-muted) 42%, var(--dashboard-border) 58%), color-mix(in srgb, var(--dashboard-muted) 36%, var(--dashboard-border) 64%))",
-                      boxShadow: isReady ? "0 12px 24px rgb(255 106 24 / 0.18)" : "none",
-                      cursor: isReady ? "pointer" : "not-allowed",
                       ...typography.button,
                     }}
                   >
@@ -678,14 +624,11 @@ export function NewProjectSetupPageContent({
               }}
             >
               <div
+                className="a8s-glass-subcard rounded-[16px]"
                 style={{
                   display: "grid",
                   gap: 12,
                   padding: 20,
-                  borderRadius: 24,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
                 }}
               >
                 <span
@@ -762,14 +705,11 @@ export function NewProjectSetupPageContent({
               </div>
 
               <div
+                className="a8s-glass-subcard rounded-[16px]"
                 style={{
                   display: "grid",
                   gap: 14,
                   padding: 20,
-                  borderRadius: 24,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
                 }}
               >
                 <span

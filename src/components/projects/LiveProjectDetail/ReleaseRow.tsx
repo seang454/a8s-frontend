@@ -63,8 +63,8 @@ export function ReleaseRow({
   if (minimal) {
     return (
       <div
-        className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0"
-        style={{ borderColor: "var(--dashboard-border-soft)" }}
+        className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0 transition-colors hover:bg-[var(--glass-tray-bg)]/40"
+        style={{ borderColor: "var(--app-border)" }}
       >
         {/* Label + "Current" pill */}
         <div className="flex-grow min-w-0 flex flex-wrap items-center gap-2 overflow-hidden">
@@ -130,8 +130,8 @@ export function ReleaseRow({
 
   return (
     <div
-      className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0"
-      style={{ borderColor: "var(--dashboard-border-soft)" }}
+      className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0 transition-colors hover:bg-[var(--glass-tray-bg)]/40"
+      style={{ borderColor: "var(--app-border)" }}
     >
       {/* Left: label + meta */}
       <div className="flex-grow min-w-0 grid gap-0.5 overflow-hidden">
@@ -232,16 +232,8 @@ export function ReleaseRow({
         disabled={rollbackBusy}
         aria-disabled={!canRollback || rollbackBusy}
         title={rollbackUnavailableReason || "Roll back to this release"}
-        className="inline-flex items-center gap-1.5 border shrink-0"
+        className="a8s-btn-glass h-8 px-2.5 rounded-[10px] text-sm shrink-0"
         style={{
-          height: 28,
-          padding: "0 10px",
-          borderRadius: 8,
-          background: "var(--dashboard-panel)",
-          borderColor: "var(--dashboard-border)",
-          color: "var(--dashboard-text)",
-          fontSize: 16,
-          fontWeight: 500,
           cursor: rollbackBusy ? "progress" : canRollback ? "pointer" : "not-allowed",
           opacity: rollbackBusy || !canRollback ? 0.5 : 1,
         }}

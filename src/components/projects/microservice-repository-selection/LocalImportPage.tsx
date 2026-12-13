@@ -10,15 +10,19 @@ import {
   FileArchive,
   FolderSearch2,
   LoaderCircle,
+  Sparkles,
+  Upload,
   Workflow,
 } from "lucide-react";
 import type { CanvasImportedService } from "@/types/project-canvas";
+import {
+  PROJECT_NAME_MAX_LENGTH,
+  ScanProgress,
+  ScanStatus,
+} from "@/types/micro-import-content";
 import { Field } from "./Field";
-
 import { ScanProgressBanner } from "./ScanProgressBanner";
 import { EmptyServicesState } from "./EmptyServicesState";
-import { PROJECT_NAME_MAX_LENGTH, ScanProgress, ScanStatus } from "@/types/micro-import-content";
-import { ScanInfoList } from "./buildScanInfoItems";
 import { ServiceCard } from "./ServiceCard";
 
 interface LocalImportPageProps {
@@ -36,6 +40,12 @@ interface LocalImportPageProps {
   canContinue: boolean;
   isBusy: boolean;
   resolvedUserId: string | null | undefined;
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export function LocalImportPage({
@@ -61,70 +71,75 @@ export function LocalImportPage({
     ready ? "#59b45a" : "var(--dashboard-muted)";
 
   const inputClassName =
-    "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[16px] text-(--dashboard-text) outline-none";
+    "a8s-form-input h-10 w-full rounded-[14px] px-3.5 text-sm";
+
+  const canQuickScan =
+    !isBusy && hasLocalSourceSelection && Boolean(resolvedUserId);
 
   return (
-    <section className="grid w-full gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="grid max-w-4xl gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/project/new/setup?architecture=microservice"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] text-(--dashboard-muted-strong)"
-            >
-              <ArrowLeft size={16} />
-            </Link>
-            <h1 className="text-[clamp(28px,4vw,40px)] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
-              Import Local Source
-            </h1>
-          </div>
-          <p className="max-w-3xl text-[16px] leading-7 text-(--dashboard-muted)">
-            Upload a local zip file, scan it into the canvas, and then continue shaping the detected services.
-          </p>
-        </div>
-      </div>
+    <section className="grid w-full gap-5">
+      {/* Header Card (Matches Import Repository Scan 1-to-1) */}
+      <header className="a8s-glass-card flex flex-wrap items-center justify-between gap-4 rounded-[24px] p-5">
+        <div className="flex min-w-0 items-start gap-3.5">
+          <Link
+            href="/project/new/setup?architecture=microservice"
+            className="a8s-btn-glass mt-0.5 h-9 w-9 shrink-0 no-underline"
+            aria-label="Back to repository selection"
+          >
+            <ArrowLeft size={16} />
+          </Link>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)]">
-        <section className="grid gap-5 rounded-4xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_20px_36px_var(--dashboard-shadow)] lg:sticky lg:top-6">
-          <div className="grid gap-2">
-            <span className="text-base font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
-              Selected Sources
-            </span>
-            <h2 className="text-[24px] font-extrabold tracking-[-0.03em] text-(--dashboard-text)">
-              Prepare the workspace scan
-            </h2>
-            <p className="text-[16px] leading-6 text-(--dashboard-muted)">
-              The local source is staged here. This step now focuses on scan controls and the detected output, just like the repository import flow.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4">
-            <div className="grid gap-1">
-              <span className="text-base font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
-                Workspace mode
-              </span>
-              <span className="text-[16px] font-bold text-(--dashboard-text)">
-                Uploaded Zip
+          <div className="grid min-w-0 gap-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1
+                className="m-0 font-extrabold tracking-[-0.03em] text-content"
+                style={{ fontSize: "var(--type-size-title)" }}
+              >
+                Import Local Source
+              </h1>
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+                <Sparkles size={11} />
+                Step 3 of 4
               </span>
             </div>
+            <p className="m-0 text-[13px] leading-relaxed text-muted">
+              Upload a local project zip archive to automatically detect deployable microservices before mapping them on the canvas.
+            </p>
+          </div>
+        </div>
 
-            <span className="inline-flex min-h-7 items-center justify-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/project/new/setup?architecture=microservice"
+            className="a8s-btn-glass h-9 px-4 text-xs font-semibold no-underline"
+          >
+            Use Git Repository
+          </Link>
+        </div>
+      </header>
+
+      {/* Main 2-Column Workspace */}
+      <div className="grid items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
+        {/* Left: Scan Configuration + Integrated Readiness */}
+        <aside className="a8s-glass-card grid gap-4 rounded-[24px] p-5 lg:sticky lg:top-6">
+          <div className="flex items-center justify-between gap-2">
+            <div className="grid gap-0.5">
+              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+                Scan Configuration
+              </span>
+              <h2 className="m-0 text-[16px] font-bold text-content">
+                Local Archive Source
+              </h2>
+            </div>
+
+            <span className="a8s-glass-elevated inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-primary">
               <FileArchive size={12} />
-              1 source
+              Uploaded Zip
             </span>
           </div>
 
-          <Field label="Project Name" required>
-            <input
-              value={projectName}
-              onChange={(e) => onProjectNameChange(e.target.value.slice(0, PROJECT_NAME_MAX_LENGTH + 1))}
-              onBlur={onProjectNameBlur}
-              placeholder="invoice-workspace"
-              className={`${inputClassName} ${projectNameError ? "border-[#ff8a7a]" : ""}`}
-            />
-          </Field>
-
-          <div className="grid gap-3">
+          {/* Source Archive Card + File Picker */}
+          <div className="grid gap-2.5">
             <input
               ref={localArchiveInputRef}
               type="file"
@@ -132,112 +147,166 @@ export function LocalImportPage({
               className="hidden"
               onChange={onArchiveSelect}
             />
-            <button
-              type="button"
-              onClick={() => localArchiveInputRef.current?.click()}
-              className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
-            >
-              <FileArchive size={16} />
-              {localArchiveFile ? "Replace Zip" : "Choose Zip"}
-            </button>
 
-            <div className={`grid gap-4 rounded-3xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4
-                ${localArchiveFile
-                      ? "border border-[color-mix(in_srgb,var(--dashboard-accent)_38%,var(--dashboard-border)_62%)] bg-(--dashboard-accent-soft) text-(--dashboard-accent)"
-                      : "border border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted-strong)"}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="grid min-w-0 gap-1">
-                  <span className="text-base font-semibold uppercase tracking-[0.08em] text-(--dashboard-muted)">
+            <div
+              className={`grid gap-2.5 rounded-[16px] p-3.5 transition-all ${
+                localArchiveFile
+                  ? "a8s-card-selected"
+                  : "a8s-glass-subcard border-dashed"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="grid min-w-0 gap-0.5">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
                     Source Archive
                   </span>
-                  <span className="truncate text-[18px] font-bold text-(--dashboard-text)">
+                  <span
+                    className="truncate text-sm font-bold text-content"
+                    title={localArchiveFile?.name || "No zip selected yet"}
+                  >
                     {localArchiveFile ? localArchiveFile.name : "No zip selected yet"}
+                  </span>
+                  <span className="text-xs text-muted">
+                    {localArchiveFile
+                      ? `${formatFileSize(localArchiveFile.size)} · Ready to scan`
+                      : "Select a .zip archive containing your microservices"}
                   </span>
                 </div>
 
                 <span
-                  className={`inline-flex min-h-7 items-center justify-center rounded-full px-3 text-base font-semibold ${
+                  className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[10px] font-semibold ${
                     localArchiveFile
-                      ? "border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) text-(--dashboard-accent)"
-                      : "border border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted-strong)"
+                      ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                      : "a8s-glass-elevated text-muted"
                   }`}
                 >
-                  {localArchiveFile ? "Ready to scan" : "Awaiting zip"}
+                  {localArchiveFile ? "Ready" : "Awaiting"}
                 </span>
               </div>
 
-              <span className="text-base leading-6 text-(--dashboard-muted)">
-                {localArchiveFile
-                  ? "Replace the archive anytime before scanning."
-                  : "Upload one project zip to run a stable local microservice scan."}
-              </span>
+              <button
+                type="button"
+                onClick={() => localArchiveInputRef.current?.click()}
+                className="a8s-btn-glass h-8.5 w-full text-xs font-semibold"
+              >
+                <Upload size={13} className="text-primary" />
+                {localArchiveFile ? "Replace Zip File" : "Choose Zip File"}
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              disabled={isBusy || !hasLocalSourceSelection || !resolvedUserId}
-              onClick={onScan}
-              className={`inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold ${
-                isBusy || !hasLocalSourceSelection || !resolvedUserId
-                  ? "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"
-                  : "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
-              }`}
-            >
-              {scanStatus === "loading" ? (
-                <LoaderCircle size={16} className="animate-spin" />
-              ) : (
-                <FolderSearch2 size={16} />
-              )}
-              Scan Source
-            </button>
+          {/* Project Name */}
+          <Field label="Project Name" required>
+            <input
+              value={projectName}
+              onChange={(event) =>
+                onProjectNameChange(
+                  event.target.value.slice(0, PROJECT_NAME_MAX_LENGTH + 1),
+                )
+              }
+              onBlur={onProjectNameBlur}
+              placeholder="my-microservice-app"
+              className={`${inputClassName} ${projectNameError ? "border-red-500/60" : ""}`}
+            />
+            <span className="flex items-center justify-between gap-2 text-xs">
+              <span className={projectNameError ? "text-red-500" : "text-muted"}>
+                {projectNameError ?? "Lowercase letters, numbers, and hyphens."}
+              </span>
+              <span
+                className={
+                  projectName.trim().length > PROJECT_NAME_MAX_LENGTH
+                    ? "shrink-0 text-red-500"
+                    : "shrink-0 text-muted"
+                }
+              >
+                {projectName.trim().length}/{PROJECT_NAME_MAX_LENGTH}
+              </span>
+            </span>
+          </Field>
 
-            <button
-              type="button"
-              disabled={!canContinue}
-              onClick={() => router.push("/project/new/canvas")}
-              className={`inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border px-4 text-[16px] font-bold ${
-                canContinue
-                  ? "border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] text-(--dashboard-text)"
-                  : "cursor-not-allowed border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted)"
-              }`}
-            >
-              <ArrowRight size={16} />
-              Continue to Canvas
-            </button>
+          {/* Primary Scan Action */}
+          <button
+            type="button"
+            disabled={!canQuickScan}
+            onClick={onScan}
+            className="a8s-btn-primary h-10 w-full px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {scanStatus === "loading" ? (
+              <LoaderCircle size={15} className="animate-spin" />
+            ) : (
+              <FolderSearch2 size={15} />
+            )}
+            {scanStatus === "loading"
+              ? "Scanning..."
+              : previewServices.length > 0
+                ? "Rescan Zip Archive"
+                : "Scan Zip Archive"}
+          </button>
+
+          {/* Integrated Readiness Checklist */}
+          <div className="grid gap-2.5 border-t border-[var(--app-border)] pt-3.5">
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+              Readiness Check
+            </span>
+            <div className="grid gap-2">
+              {[
+                {
+                  label: "Zip archive selected",
+                  ready: hasLocalSourceSelection,
+                },
+                {
+                  label: "Authenticated session",
+                  ready: Boolean(resolvedUserId) && !isBusy,
+                },
+                {
+                  label: "Valid project name",
+                  ready:
+                    projectName.trim().length >= 2 && !projectNameError,
+                },
+                {
+                  label: "Services detected",
+                  ready: previewServices.length > 0,
+                },
+              ].map(({ label, ready }) => (
+                <div
+                  key={label}
+                  className="flex items-center justify-between gap-2 text-[13px]"
+                >
+                  <span className={ready ? "font-medium text-content" : "text-muted"}>
+                    {label}
+                  </span>
+                  <CheckCircle2 size={15} color={readinessTone(ready)} />
+                </div>
+              ))}
+            </div>
           </div>
+        </aside>
 
-          <ScanInfoList importMode="mono-repo" />
-        </section>
-
-        <section className="grid gap-4 overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[radial-gradient(circle_at_top_right,color-mix(in_srgb,var(--dashboard-accent-soft)_72%,transparent)_0%,transparent_34%),linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] p-6 shadow-[0_24px_42px_var(--dashboard-shadow)]">
-          <div className="grid gap-3">
-            <div className="grid max-w-4xl gap-2">
-              <span className="text-base font-bold uppercase tracking-[0.16em] text-(--dashboard-accent)">
+        {/* Right: Detection Preview & Single Continue Footer */}
+        <section className="a8s-glass-card flex flex-col gap-4 rounded-[24px] p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="grid gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
                 Detection Preview
               </span>
-              <h2 className="max-w-3xl text-[clamp(24px,2.6vw,32px)] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
+              <h2 className="m-0 text-[18px] font-bold tracking-[-0.02em] text-content">
                 {previewServices.length > 0
-                  ? "Services ready for mapping"
-                  : "Run the scan to generate component candidates"}
+                  ? `${previewServices.length} service${previewServices.length === 1 ? "" : "s"} ready for the canvas`
+                  : "Detected services will appear here"}
               </h2>
-              <p className="max-w-3xl text-[16px] leading-6 text-(--dashboard-muted)">
-                The scan will verify what the backend detected inside the uploaded zip before you shape the service graph on the canvas.
+              <p className="m-0 text-[13px] leading-relaxed text-muted">
+                Review detected services, frameworks, and ports inside your zip archive before shaping the deployment graph.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-muted-strong)">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="a8s-glass-elevated inline-flex h-7 items-center rounded-full px-3 text-xs font-semibold text-content">
                 {previewServices.length} detected
-              </span>
-              <span className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 text-base font-semibold text-(--dashboard-muted-strong)">
-                local source
               </span>
               {Object.entries(serviceBreakdown).map(([label, count]) => (
                 <span
                   key={label}
-                  className="inline-flex min-h-7.5 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--dashboard-accent)_18%,var(--dashboard-border)_82%)] bg-(--dashboard-accent-soft) px-3 text-base font-semibold text-(--dashboard-accent)"
+                  className="inline-flex h-7 items-center rounded-full border border-primary/20 bg-primary/10 px-3 text-xs font-semibold text-primary"
                 >
                   {label}: {count}
                 </span>
@@ -245,76 +314,64 @@ export function LocalImportPage({
             </div>
           </div>
 
-          {scanProgress && (
-            <ScanProgressBanner progress={scanProgress} fallbackLabel="local source" />
-          )}
+          {scanProgress ? (
+            <ScanProgressBanner
+              progress={scanProgress}
+              fallbackLabel="local zip archive"
+            />
+          ) : null}
 
-          <div className="grid min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
-            <div className="grid min-h-0 gap-4 content-start">
-              {previewServices.length === 0 ? (
-                <EmptyServicesState
-                  scanStatus={scanStatus}
-                  importMode="mono-repo"
-                  isLocal
-                />
-              ) : (
-                <div className="grid gap-3">
-                  {previewServices.map((service) => (
-                    <ServiceCard
-                      key={`${service.repoFullName}:${service.path}:${service.name}`}
-                      service={service}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="grid h-fit gap-4 rounded-3xl border border-[color-mix(in_srgb,var(--dashboard-accent)_20%,var(--dashboard-border)_80%)] bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-accent-soft)_68%,var(--dashboard-panel)_32%)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] p-5 xl:sticky xl:top-6">
-              <span className="text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-muted)">
-                Ready Check
-              </span>
-
-              <div className="grid gap-3">
-                {[
-                  {
-                    label: "Zip selected",
-                    ready: hasLocalSourceSelection,
-                  },
-                  {
-                    label: "Authenticated session ready",
-                    ready: Boolean(resolvedUserId) && !isBusy,
-                  },
-                  {
-                    label: "Components detected",
-                    ready: previewServices.length > 0,
-                  },
-                ].map(({ label, ready }) => (
-                  <div
-                    key={label}
-                    className="flex items-center justify-between gap-3"
-                  >
-                    <span className="text-[16px] font-medium text-(--dashboard-muted-strong)">
-                      {label}
-                    </span>
-                    <CheckCircle2 size={16} color={readinessTone(ready)} />
-                  </div>
+          <div className="min-h-0 flex-1">
+            {previewServices.length === 0 ? (
+              <EmptyServicesState
+                scanStatus={scanStatus}
+                importMode="mono-repo"
+                isLocal
+                onQuickScan={hasLocalSourceSelection ? onScan : undefined}
+                canQuickScan={canQuickScan}
+              />
+            ) : (
+              <div className="grid max-h-[400px] gap-3 overflow-y-auto pr-1.5 [scrollbar-width:thin] sm:grid-cols-2">
+                {previewServices.map((service, index) => (
+                  <ServiceCard
+                    key={`${service.repoFullName}:${service.path}:${service.name}`}
+                    service={service}
+                    index={index}
+                  />
                 ))}
               </div>
+            )}
+          </div>
 
-              <button
-                type="button"
-                disabled={!canContinue}
-                onClick={() => router.push("/project/new/canvas")}
-                className={`inline-flex min-h-11.5 w-full items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold ${
-                  canContinue
-                    ? "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
-                    : "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"
-                }`}
-              >
-                <Workflow size={16} />
-                Continue to Canvas
-              </button>
+          {/* Single Footer Action Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--app-border)] pt-4">
+            <div className="grid gap-0.5">
+              <span className="text-sm font-bold text-content">
+                {canContinue
+                  ? "Ready to open the visual canvas"
+                  : "Scan required before continuing"}
+              </span>
+              <span className="text-xs text-muted">
+                {canContinue
+                  ? "All detected services will be preloaded into your microservice workspace."
+                  : "Upload a zip, run a scan, and make sure your project name is valid to unlock the canvas."}
+              </span>
             </div>
+
+            <button
+              type="button"
+              disabled={!canContinue}
+              onClick={() => router.push("/project/new/canvas")}
+              className={`inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-all ${
+                canContinue
+                  ? "a8s-btn-primary cursor-pointer"
+                  : "border border-[var(--app-border)] bg-[var(--app-surface-strong)] text-muted opacity-70 cursor-not-allowed"
+              }`}
+            >
+              <Workflow size={15} />
+              Continue to Canvas
+              <ArrowRight size={15} />
+            </button>
           </div>
         </section>
       </div>

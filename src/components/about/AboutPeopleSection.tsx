@@ -275,7 +275,7 @@ function MentorSpotlightPortal({
           isClosing
             ? "about-mentor-spotlight-backdrop is-exiting"
             : "about-mentor-spotlight-backdrop"
-        } fixed inset-0 z-20 p-0 m-0 cursor-pointer`}
+        } fixed inset-0 z-[1000] p-0 m-0 cursor-pointer`}
         aria-label={closeLabel}
         onClick={onClose}
         style={{
@@ -288,7 +288,7 @@ function MentorSpotlightPortal({
           isClosing
             ? "about-mentor-spotlight-wrap is-exiting"
             : "about-mentor-spotlight-wrap"
-        } fixed inset-0 z-21 flex items-center justify-center overflow-auto`}
+        } fixed inset-0 z-[1001] flex items-center justify-center overflow-auto`}
         onClick={(event) => {
           if (event.target === event.currentTarget) {
             onClose();

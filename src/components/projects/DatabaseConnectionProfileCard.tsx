@@ -11,7 +11,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
   DatabaseDeploymentCredentialsRecord,
@@ -54,18 +53,15 @@ function ConnectionMetric({
 
   return (
     <div
-      className="grid gap-1"
+      className="a8s-glass-subcard rounded-[16px] grid gap-1"
       style={{
         gridColumn: fullWidth ? "1 / -1" : undefined,
         padding: "10px 12px",
-        borderRadius: borderRadius.md,
-        border: "1px solid var(--dashboard-border)",
-        background: "rgba(255, 255, 255, 0.02)",
       }}
     >
       <span
-        className="inline-flex items-center gap-1.5 opacity-60"
-        style={{ ...typography.caption, fontSize: 16 }}
+        className="inline-flex items-center gap-1.5"
+        style={{ ...typography.caption, fontSize: 15, color: "var(--app-text-muted)" }}
       >
 
         {icon}
@@ -92,10 +88,8 @@ function ConnectionMetric({
           <button
             type="button"
             onClick={onCopy}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-0 transition-all hover:bg-white/10"
+            className="a8s-glass-elevated rounded-[10px] inline-flex h-8 w-8 shrink-0 items-center justify-center transition-all hover:border-[var(--app-border-strong)]"
             style={{
-              borderRadius: borderRadius.sm,
-              background: "rgba(255, 255, 255, 0.04)",
               color: copied ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
               cursor: "pointer",
             }}
@@ -172,35 +166,28 @@ export function DatabaseConnectionProfileCard({
 
   return (
     <article
-      className="grid gap-5 p-5 shadow-md"
+      className="a8s-glass-card rounded-[24px] grid gap-5 p-5"
       style={{
         height: "100%",
         alignContent: "start",
-        borderRadius: borderRadius.xl,
-        border: "1px solid rgba(255, 255, 255, 0.08)",
-        background: "linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%)",
       }}
     >
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h3
           className="m-0"
-          style={{ ...typography.bodyStrong, fontSize: 16, opacity: 0.8 }}
+          style={{ ...typography.bodyStrong, fontSize: 16, color: "var(--app-text)" }}
         >
           Connection Profile
         </h3>
         {deployment?.id || consoleHref ? (
           <Link
             href={consoleHref || `/database-deployments/${deployment?.id}/console`}
-            className="inline-flex h-9 items-center justify-center gap-2 no-underline px-3 transition-all hover:bg-white/10"
+            className="a8s-btn-glass inline-flex h-9 items-center justify-center gap-2 no-underline px-3.5"
             style={{
-              borderRadius: borderRadius.md,
-              border: "1px solid var(--dashboard-border)",
-              background: "rgba(255, 255, 255, 0.05)",
-              color: "var(--dashboard-text)",
               ...typography.caption,
               fontWeight: 600,
-              fontSize: 16,
+              fontSize: 14,
             }}
           >
 

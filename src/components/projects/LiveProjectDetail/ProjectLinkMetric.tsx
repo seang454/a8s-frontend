@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
 function normalizeWebTarget(value: string | null | undefined) {
@@ -39,14 +38,10 @@ export function ProjectLinkMetric({
 
   return (
     <div
-      className="grid gap-1.5 rounded-4"
+      className="a8s-glass-subcard rounded-[16px] grid gap-1.5"
       style={{
         gridColumn: fullWidth ? "1 / -1" : undefined,
         padding: "13px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
       }}
     >
       <span
@@ -98,14 +93,7 @@ export function ProjectLinkMetric({
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 w-8 items-center justify-center border-0"
-              style={{
-                borderRadius: borderRadius.lg,
-                background: "transparent",
-                color: "var(--dashboard-muted)",
-                cursor: "pointer",
-                flexShrink: 0,
-              }}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
               aria-label={`Open ${label}`}
               title={`Open ${label}`}
             >
@@ -116,15 +104,11 @@ export function ProjectLinkMetric({
             <button
               type="button"
               onClick={onCopy}
-              className="inline-flex h-8 w-8 items-center justify-center border-0"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent hover:bg-[var(--glass-tray-bg)] transition-colors cursor-pointer shrink-0"
               style={{
-                borderRadius: borderRadius.lg,
-                background: "transparent",
                 color: copied
                   ? "var(--dashboard-accent)"
                   : "var(--dashboard-muted)",
-                cursor: "pointer",
-                flexShrink: 0,
               }}
               aria-label={copied ? "Copied" : `Copy ${label}`}
               title={copied ? "Copied" : `Copy ${label}`}

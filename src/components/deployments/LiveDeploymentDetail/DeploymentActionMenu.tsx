@@ -79,18 +79,13 @@ export function DeploymentActionMenu({
           setOpen(next);
           onOpenChange?.(next);
         }}
-        className="inline-flex items-center justify-center"
+        className={`inline-flex items-center justify-center transition ${isOpen ? "a8s-glass-elevated" : "a8s-btn-glass"}`}
         style={{
           width: 36,
           height: 36,
-          borderRadius: borderRadius.lg,
-          border: "1px solid var(--dashboard-border)",
-          background: isOpen
-            ? "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)"
-            : "var(--dashboard-panel)",
-          color: "var(--dashboard-text)",
+          borderRadius: 12,
+          color: "var(--app-text)",
           cursor: removing ? "wait" : "pointer",
-          transition: "background-color 160ms ease, border-color 160ms ease",
         }}
         disabled={removing}
       >
@@ -99,19 +94,15 @@ export function DeploymentActionMenu({
 
       {isOpen ? (
         <div
-          className="grid"
+          className="grid a8s-glass-panel"
           style={{
             position: "absolute",
             top: "calc(100% + 8px)",
             right: 0,
-            minWidth: 148,
+            minWidth: 160,
             padding: 6,
             gap: 2,
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-            boxShadow: "0 8px 20px color-mix(in srgb, var(--dashboard-shadow) 54%, transparent)",
+            borderRadius: 16,
             zIndex: 80,
           }}
         >
@@ -128,23 +119,19 @@ export function DeploymentActionMenu({
                 }}
                 className={`inline-flex items-center gap-2 transition-colors focus-visible:outline-none ${
                   item.tone === "danger"
-                    ? "hover:bg-red-500/10 focus-visible:bg-red-500/10"
-                    : "hover:bg-white/6 focus-visible:bg-white/6"
+                    ? "hover:bg-red-500/12 focus-visible:bg-red-500/12 text-red-600 dark:text-red-400"
+                    : "hover:bg-white/60 dark:hover:bg-white/[0.08] focus-visible:bg-white/60 dark:focus-visible:bg-white/[0.08] text-content"
                 }`}
                 style={{
-                  minHeight: 32,
+                  minHeight: 34,
                   padding: "0 10px",
-                  borderRadius: borderRadius.md,
+                  borderRadius: 10,
                   border: "none",
                   background: "transparent",
-                  color:
-                    item.tone === "danger"
-                      ? "#ff8e74"
-                      : "var(--dashboard-text)",
                   cursor: item.disabled ? "not-allowed" : "pointer",
                   whiteSpace: "nowrap",
                   opacity: item.disabled ? 0.55 : 1,
-                  fontSize: 16,
+                  fontSize: 13.5,
                   fontWeight: 600,
                 }}
                 disabled={item.disabled}

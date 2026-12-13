@@ -17,14 +17,11 @@ export function ProjectsDashboardContent({
 
   return (
     <section className="grid gap-5 w-full">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <WorkspacePageHeader
-          title="Legacy Workspace"
-          description="A consolidated view of all legacy repositories attached to this workspace."
-        />
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-2.5 w-full md:w-auto">
-          <div className="flex flex-wrap items-center gap-2.5">
+      <WorkspacePageHeader
+        title="Legacy Workspace"
+        description="A consolidated view of all legacy repositories attached to this workspace."
+        actions={
+          <>
             <DashboardMetricChip
               label="projects"
               value={String(projects.length)}
@@ -33,25 +30,16 @@ export function ProjectsDashboardContent({
               label="deployments"
               value={String(deploymentCount)}
             />
-          </div>
-          <Link
-            className="w-full sm:w-auto min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline shrink-0"
-            href="/project/new"
-            style={{
-              padding: "0 18px",
-              borderRadius: borderRadius.lg,
-              border: "none",
-              color: "#ffffff",
-              backgroundImage:
-                "linear-gradient(135deg, var(--primary), var(--secondary))",
-              boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-              fontSize: 16,
-            }}
-          >
-            Create Project
-          </Link>
-        </div>
-      </div>
+            <Link
+              className="a8s-btn-primary min-h-10.5 inline-flex items-center justify-center gap-2.5 type-button cursor-pointer no-underline shrink-0 rounded-full"
+              href="/project/new"
+              style={{ padding: "0 18px", fontSize: 16 }}
+            >
+              Create Project
+            </Link>
+          </>
+        }
+      />
 
       <section className="grid gap-3.5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -76,11 +64,9 @@ export function ProjectsDashboardContent({
           </div>
 
           <span
-            className="min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
+            className="a8s-glass-elevated min-h-7.5 rounded-full inline-flex items-center justify-center type-caption weight-bold"
             style={{
               padding: "0 12px",
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
               lineHeight: 1,
             }}

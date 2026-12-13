@@ -64,7 +64,7 @@ const spotlightMemberData: AboutPersonData[] = [
     shape: "portrait",
   },
   {
-    accent: "#f97316",
+    accent: "#5f7f98",
     imageSrc: MEMBER_IMAGES.eric,
     imagePosition: "center 50%",
     imageScale: 1,
@@ -113,7 +113,7 @@ const spotlightMemberData: AboutPersonData[] = [
     shape: "portrait",
   },
   {
-    accent: "#38bdf8",
+    accent: "#5f7f98",
     imageSrc: MEMBER_IMAGES.devith,
     imagePosition: "center 50%",
     imageScale: 1,
@@ -139,7 +139,7 @@ const mentorMemberData: AboutPersonData[] = [
   },
   {
     socials: [...mentorSocialLinks],
-    accent: "#f97316",
+    accent: "#5f7f98",
     imageSrc: "/mentors/teacher_cheatV2.JPG",
     imagePosition: "center 50%",
     imageScale: 1,
@@ -154,7 +154,7 @@ const teamMemberData: AboutPersonData[] = [
       git: "https://github.com/PorKeat",
       linkedin: "https://www.linkedin.com/in/porkeat-seng-06202134b/",
     }),
-    accent: "#f97316",
+    accent: "#5f7f98",
     imageSrc: MEMBER_IMAGES.porkeat,
     imagePosition: "center 30%",
     imageScale: 1,
@@ -198,7 +198,7 @@ const teamMemberData: AboutPersonData[] = [
       git: "https://github.com/lengsenghong",
       linkedin: "https://www.linkedin.com/in/leng-senghong-55a830281/",
     }),
-    accent: "#38bdf8",
+    accent: "#5f7f98",
     imageSrc: MEMBER_IMAGES.senghong,
     imagePosition: "center 40%",
     imageScale: 1,
@@ -258,7 +258,7 @@ const teamMemberData: AboutPersonData[] = [
       git: "https://github.com/TaingAnKorm",
       linkedin: "https://www.linkedin.com/in/taing-an-005343325/",
     }),
-    accent: "#f97316",
+    accent: "#5f7f98",
     imageSrc: MEMBER_IMAGES.taingan,
     imagePosition: "center 55%",
     imageScale: 1,
@@ -273,7 +273,7 @@ const teamMemberData: AboutPersonData[] = [
       git: "https://github.com/chengdevith",
       linkedin: "https://www.linkedin.com/in/cheng-devith-6505453b6",
     }),
-    accent: "#38bdf8",
+    accent: "#5f7f98",
     imageSrc: MEMBER_IMAGES.devith,
     imagePosition: "center 50%",
     imageScale: 1,
@@ -302,7 +302,7 @@ const teamMemberData: AboutPersonData[] = [
 const storyCardData: AboutStoryCardData[] = [
   {
     iconKey: "history",
-    accent: "#f97316",
+    accent: "#5f7f98",
   },
   {
     iconKey: "vision",

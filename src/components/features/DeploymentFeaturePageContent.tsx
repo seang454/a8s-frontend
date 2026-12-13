@@ -36,7 +36,6 @@ import {
 import {
   createGlassShadow,
   mixWithTransparent,
-  themeColors,
   withBrandOpacity,
   withThemeOpacity,
 } from "@/styles/colors";
@@ -156,8 +155,8 @@ export function DeploymentFeaturePageContent() {
       : `linear-gradient(180deg, rgb(12 12 12 / ${darkSurfaceOpacity}) 0%, ${mixWithTransparent(accent, darkAccentOpacity)} 100%)`;
 
   const pageBackground = isLightTheme
-    ? `linear-gradient(180deg, #fffdfa 0%, ${withBrandOpacity("primary", 0.06)} 18%, #fff9f4 44%, ${themeColors.background} 100%)`
-    : `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.06)} 18%, ${themeColors.background} 46%, ${withBrandOpacity("secondary", 0.035)} 100%)`;
+    ? `linear-gradient(180deg, transparent 0%, ${withBrandOpacity("primary", 0.04)} 20%, transparent 48%, ${withBrandOpacity("secondary", 0.03)} 100%)`
+    : `linear-gradient(180deg, transparent 0%, ${withBrandOpacity("primary", 0.05)} 18%, transparent 46%, ${withBrandOpacity("secondary", 0.035)} 100%)`;
 
   return (
     <main

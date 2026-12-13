@@ -20,8 +20,10 @@ const RELATIONSHIP_ALIAS_ENV_NAMES: Record<string, string[]> = {
   auth_provider: ["NEXT_PUBLIC_AUTH_BASE_URL"],
   config_source: ["CONFIG_SERVER_URL", "SPRING_CONFIG_IMPORT"],
   depends_on: [],
+  grpc_upstream: ["GRPC_CLIENT_ADDRESS"],
   http_upstream: ["UPSTREAM_BASE_URL"],
   public_api: ["NEXT_PUBLIC_API_BASE_URL"],
+  rsocket_upstream: ["RSOCKET_SERVER_URL"],
   service_registry: [
     "EUREKA_URL",
     "EUREKA_SERVER_URL",
@@ -65,6 +67,18 @@ const RELATIONSHIP_OPTIONS: RelationshipOption[] = [
     label: "Frontend auth",
     description: "Generate a public auth URL for frontend sign-in and callback flows.",
     envName: "NEXT_PUBLIC_AUTH_BASE_URL",
+  },
+  {
+    value: "grpc_upstream",
+    label: "gRPC upstream",
+    description: "Generate a static gRPC target address for inter-service gRPC calls.",
+    envName: "GRPC_CLIENT_ADDRESS",
+  },
+  {
+    value: "rsocket_upstream",
+    label: "RSocket upstream",
+    description: "Generate an RSocket server URI for reactive TCP/WebSocket calls.",
+    envName: "RSOCKET_SERVER_URL",
   },
 ];
 

@@ -8,7 +8,7 @@ pipeline {
     environment {
         DOCKER_IMAGE_NAME = "a8s-frontend"
         REPLICAS = "1"
-        DOMAIN = "autonomous-istad.com"
+        DOMAIN = "seang.shop"
         HELM_REPO = "https://github.com/chengdevith/a8s-frontend-chart.git"
         PROXY_BODY_SIZE = "200m"
         PROXY_BUFFERING = "off"

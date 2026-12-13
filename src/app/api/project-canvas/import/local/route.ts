@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
+import { detectMicroservicesFromGitTree } from "@/lib/github-microservice-detector";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
+import { readZipFileTree } from "@/lib/zip-tree-reader";
 import type { CanvasImportResponse } from "@/types/project-canvas";
 
 type ImportErrorCode =
@@ -79,17 +81,31 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
-  const contentType = request.headers.get("content-type");
-  if (!contentType) {
+
+  const formData = await request.formData().catch(() => null);
+  const archive = formData?.get("archive");
+  const rawSourceName = formData?.get("sourceName");
+
+  if (!(archive instanceof File)) {
     return NextResponse.json(
       {
-        message: "The local-source upload is missing a multipart content type.",
+        message: "Please upload a .zip archive before scanning.",
       },
       { status: 400 },
     );
   }
 
+  const sourceName =
+    (typeof rawSourceName === "string" && rawSourceName.trim())
+    || archive.name.replace(/\.zip$/i, "")
+    || "local-source";
+
+  // 1. Try backend upload detector if available
   try {
+    const forwardForm = new FormData();
+    forwardForm.set("sourceName", sourceName);
+    forwardForm.set("archive", archive, archive.name);
+
     const backendResponse = await fetch(
       `${getBackendApiBaseUrl()}/api/v1/projects/microservices/detect/upload`,
       {
@@ -97,16 +113,27 @@ export async function POST(request: Request) {
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${keycloakBearerToken}`,
-          "Content-Type": contentType,
         },
-        body: request.body,
-        duplex: "half",
+        body: forwardForm,
         cache: "no-store",
-      } as RequestInit & { duplex: "half" },
+      },
     );
 
-    const backendPayload = await parsePayload(backendResponse);
-    if (!backendResponse.ok) {
+    if (backendResponse.ok) {
+      const backendPayload = await parsePayload(backendResponse);
+      return NextResponse.json(backendPayload as CanvasImportResponse, {
+        status: backendResponse.status,
+      });
+    }
+
+    if (
+      backendResponse.status !== 404
+      && backendResponse.status !== 405
+      && backendResponse.status !== 501
+      && backendResponse.status !== 502
+      && backendResponse.status !== 503
+    ) {
+      const backendPayload = await parsePayload(backendResponse);
       return NextResponse.json(
         {
           message: extractErrorMessage(
@@ -117,16 +144,52 @@ export async function POST(request: Request) {
         { status: backendResponse.status },
       );
     }
-
-    return NextResponse.json(backendPayload as CanvasImportResponse, {
-      status: backendResponse.status,
-    });
   } catch {
+    // Fall back to built-in ZIP tree scanner below
+  }
+
+  // 2. Built-in ZIP Central Directory Reader + Smart Microservice Detector
+  try {
+    const arrayBuffer = await archive.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const tree = readZipFileTree(buffer);
+
+    const rawRootPath = formData?.get("rootPath");
+    const rootPath = typeof rawRootPath === "string" ? rawRootPath : undefined;
+    const repoFullName = `local/${sourceName}`;
+    const detectedServices = detectMicroservicesFromGitTree({
+      repoFullName,
+      repoName: sourceName,
+      repoHtmlUrl: `local://${sourceName}`,
+      branch: "local",
+      rootPath,
+      tree,
+    }).map((service) => ({
+      ...service,
+      repoProvider: "local",
+    }));
+
+    const responsePayload: CanvasImportResponse = {
+      repository: {
+        provider: "local",
+        fullName: repoFullName,
+        htmlUrl: `local://${sourceName}`,
+        defaultBranch: "local",
+        visibility: "private",
+      },
+      services: detectedServices,
+    };
+
+    return NextResponse.json(responsePayload, { status: 200 });
+  } catch (error) {
     return NextResponse.json(
       {
-        message: "Could not reach the backend local-source detection endpoint.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Could not inspect the uploaded ZIP archive.",
       },
-      { status: 502 },
+      { status: 400 },
     );
   }
 }

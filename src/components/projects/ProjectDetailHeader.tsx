@@ -19,7 +19,8 @@ export function ProjectDetailHeader({
   sectionLabel?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 flex-wrap mt-5"
+    <div className="a8s-glass-card flex items-center justify-between gap-4 flex-wrap mt-5 rounded-[24px]"
+      style={{ padding: "16px 24px" }}
     >
       <div className="inline-flex items-center gap-3 min-w-0"
         style={{ flex: "1 1 0%", overflow: "hidden" }}
@@ -66,11 +67,9 @@ export function ProjectDetailHeader({
         {actionContent ? (
           actionContent
         ) : showActionButton ? (
-          <Link className="w-11 h-11 rounded-3 grid no-underline"
+          <Link className="a8s-btn-glass w-11 h-11 rounded-full grid no-underline"
             href={`/project/${projectId}/deployments`}
             style={{
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
               placeItems: "center",
               color: "var(--dashboard-text)",
             }}

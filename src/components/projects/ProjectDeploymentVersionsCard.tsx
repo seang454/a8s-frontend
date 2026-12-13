@@ -45,7 +45,7 @@ export function ProjectDeploymentVersionsCard({
           >
             {projectHistory.length} versions
           </span>
-          <Link className="min-h-8.5 rounded-2.5 no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
+          <Link className="min-h-8.5 rounded-full no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
             href={`/project/${project.id}/deployments`}
             style={{
               padding: "0 12px",

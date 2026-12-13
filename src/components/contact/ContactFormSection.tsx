@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import type { FormEvent, RefObject } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
+import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 import { borderRadius } from "@/styles/border";
 import { withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 import {
@@ -58,8 +59,8 @@ export function ContactFormSection({
       ref={formRef}
       className={
         formInView
-          ? "contact-page-reveal contact-form-shell is-visible mx-auto max-w-330"
-          : "contact-page-reveal contact-form-shell mx-auto max-w-330"
+          ? "relative overflow-hidden contact-page-reveal contact-form-shell is-visible mx-auto max-w-330"
+          : "relative overflow-hidden contact-page-reveal contact-form-shell mx-auto max-w-330"
       }
       style={{
         ["--contact-reveal-delay" as string]: "320ms",
@@ -77,8 +78,9 @@ export function ContactFormSection({
         boxShadow: `0 20px 38px ${withThemeOpacity("shadow", 0.09)}`,
       }}
     >
+      <FormGridBackdrop />
       <div
-        className="grid items-stretch"
+        className="relative z-10 grid items-stretch"
         style={{
           gridTemplateColumns: useSingleColumnForm
             ? "1fr"
@@ -328,7 +330,7 @@ export function ContactFormSection({
                 style={{
                   cursor: isSubmitting ? "wait" : "pointer",
                   opacity: isSubmitting ? 0.74 : 1,
-                  borderRadius: borderRadius.md,
+                  borderRadius: 9999,
                   boxShadow: `0 14px 24px ${withBrandOpacity("primary", 0.2)}`,
                 }}
               >

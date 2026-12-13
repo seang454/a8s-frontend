@@ -1,18 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { GuideMascot } from "./GuideMascot";
-import { Hero } from "./Hero";
+import GlobeDemo from "@/components/globe-demo";
 import { SectionDivider } from "./SectionDivider";
-import { useHomeI18n } from "@/hooks/useHomeI18n";
-import { useHomeGuide } from "@/hooks/useHomeGuide";
-import { isHomeMascotEnabled } from "@/lib/home-runtime";
-import { themeColors, withBrandOpacity } from "@/styles/colors";
+import { withBrandOpacity } from "@/styles/colors";
 
-const Particles = dynamic(
-  () => import("./Particles").then((mod) => mod.Particles),
-  { ssr: false },
-);
 const TechStack = dynamic(
   () => import("./TechStack").then((mod) => mod.TechStack),
 );
@@ -27,103 +19,28 @@ const Steps = dynamic(
 );
 
 export function HomePageContent() {
-  const homeMascotEnabled = isHomeMascotEnabled;
-  const { messages } = useHomeI18n();
-  const guideSectionMessages = messages.guideMessages;
-  const {
-    activeGuideSection,
-    guideTrackRef,
-    setFeaturesAnchorRef,
-    setServicesAnchorRef,
-    setHowItWorksAnchorRef,
-    setStepsAnchorRef,
-    setTechStackAnchorRef,
-    stageRef,
-  } = useHomeGuide(homeMascotEnabled);
-
   return (
-    <main className="min-h-screen text-content relative overflow-x-hidden isolate"
+    <main
+      className="min-h-screen text-content relative overflow-x-hidden isolate bg-transparent"
       style={{
-        background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.02)} 26%, ${themeColors.background} 58%, ${withBrandOpacity("secondary", 0.018)} 100%)`,
         transition: "background-color 0.3s ease, color 0.3s ease",
       }}
     >
-      <div className="absolute inset-0 z-0 pointer-events-none"
-        aria-hidden="true"
-        style={{
-          background: `radial-gradient(circle at 8% 14%, ${withBrandOpacity("primary", 0.08)} 0%, transparent 24%), radial-gradient(circle at 88% 26%, ${withBrandOpacity("secondary", 0.06)} 0%, transparent 22%), radial-gradient(circle at 54% 74%, ${withBrandOpacity("primary", 0.04)} 0%, transparent 26%)`,
-        }}
-      />
-      <div className="absolute inset-0 z-0 pointer-events-none"
-        aria-hidden="true"
-        style={{
-          background:
-            "linear-gradient(180deg, rgb(255 255 255 / 0.018) 0%, transparent 12%, transparent 88%, rgb(255 255 255 / 0.014) 100%)",
-        }}
-      />
-      <Particles />
-      <div
-        ref={stageRef}
-        className="home-guide-stage relative z-1"
-      >
-        {homeMascotEnabled ? (
-          <div className="home-guide-float">
-            <div ref={guideTrackRef} className="home-guide-float-track">
-              <GuideMascot
-                autoMessageKey={activeGuideSection}
-                autoShowMessage
-                autoHideMs={3200}
-                greetingText={guideSectionMessages[activeGuideSection]}
-              />
-            </div>
-          </div>
-        ) : null}
-
+      <div className="home-guide-stage relative z-1">
         <div className="home-guide-content">
-          <Hero showMascot={homeMascotEnabled} />
+          <GlobeDemo />
           <SectionDivider color={withBrandOpacity("primary", 0.35)} />
 
-          <div className="home-guide-anchor-wrap home-guide-anchor-left home-guide-anchor-tech-stack">
-            <div
-              ref={setTechStackAnchorRef}
-              className="home-guide-section-anchor home-guide-section-anchor-tech-stack"
-              aria-hidden="true"
-            />
-            <TechStack servicesAnchorRef={setServicesAnchorRef} />
-          </div>
-
+          <TechStack />
           <SectionDivider color={withBrandOpacity("primary", 0.2)} />
 
-          <div className="home-guide-anchor-wrap home-guide-anchor-right">
-            <div
-              ref={setFeaturesAnchorRef}
-              className="home-guide-section-anchor"
-              aria-hidden="true"
-            />
-            <Features />
-          </div>
-
+          <Features />
           <SectionDivider color={withBrandOpacity("primary", 0.2)} />
 
-          <div className="home-guide-anchor-wrap home-guide-anchor-left">
-            <div
-              ref={setHowItWorksAnchorRef}
-              className="home-guide-section-anchor"
-              aria-hidden="true"
-            />
-            <HowItWorks />
-          </div>
-
+          <HowItWorks />
           <SectionDivider color={withBrandOpacity("primary", 0.2)} />
 
-          <div className="home-guide-anchor-wrap home-guide-anchor-right">
-            <div
-              ref={setStepsAnchorRef}
-              className="home-guide-section-anchor"
-              aria-hidden="true"
-            />
-            <Steps />
-          </div>
+          <Steps />
         </div>
       </div>
     </main>

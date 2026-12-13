@@ -40,12 +40,8 @@ export function ProjectOverviewDeploymentCard({
   });
 
   return (
-    <article className="grid gap-0 rounded-5 overflow-hidden"
+    <article className="a8s-glass-card grid gap-0 rounded-[24px] overflow-hidden"
       style={{
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 18px 34px var(--dashboard-shadow)",
       }}
     >
       <div className="flex items-center justify-between gap-3 flex-wrap"
@@ -244,7 +240,7 @@ export function ProjectOverviewDeploymentCard({
 
           <div className="flex items-center gap-2.5 flex-wrap"
           >
-            <Link className="min-h-10 rounded-3 inline-flex items-center gap-2 no-underline type-button"
+            <Link className="min-h-10 rounded-full inline-flex items-center gap-2 no-underline type-button"
               href={`/project/${project.id}/deployments`}
               style={{
                 padding: "0 16px",

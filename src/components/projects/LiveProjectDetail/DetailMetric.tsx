@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 
 export function DetailMetric({
@@ -19,14 +18,10 @@ export function DetailMetric({
 }) {
   return (
     <div
-      className="grid gap-1.5 rounded-4"
+      className="a8s-glass-subcard rounded-[16px] grid gap-1.5"
       style={{
         gridColumn: fullWidth ? "1 / -1" : undefined,
         padding: "13px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
       }}
     >
       <span

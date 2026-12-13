@@ -6,6 +6,12 @@ import { authClient, signInWithKeycloak } from "@/lib/auth-client";
 
 const heartbeatIntervalMs = 4 * 60 * 1000;
 const disabledHeartbeatPaths = new Set([
+  "/",
+  "/home",
+  "/about",
+  "/contact",
+  "/features",
+  "/pricing",
   "/sign-in",
   "/sign-out",
   "/account-recovery",

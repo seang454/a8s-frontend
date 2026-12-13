@@ -3,7 +3,6 @@
 import Image from "next/image";
 
 import type { ArchitectureId } from "@/data/projects/project-architecture";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { supportMatrix } from "@/data/supportmatrix";
 
@@ -21,24 +20,16 @@ function SupportBadge({
 }) {
   return (
     <div
-      className="flex items-center gap-4 transition-colors group hover:bg-(--dashboard-panel)"
+      className="a8s-glass-subcard rounded-[16px] flex items-center gap-4 transition-all group hover:-translate-y-0.5"
       style={{
         padding: "16px 20px",
-        borderRadius: borderRadius.xl,
-        background: "var(--dashboard-panel-soft)",
-        border: "1px solid var(--dashboard-border-soft)",
-        boxShadow: "0 2px 8px var(--dashboard-shadow)",
       }}
     >
       <div 
-        className="flex items-center justify-center shrink-0 transition-transform group-hover:scale-110"
+        className="a8s-glass-elevated rounded-[12px] flex items-center justify-center shrink-0 transition-transform group-hover:scale-110"
         style={{
           width: 44,
           height: 44,
-          borderRadius: borderRadius.md,
-          background: "var(--dashboard-panel)",
-          border: "1px solid var(--dashboard-border)",
-          boxShadow: "0 2px 4px var(--dashboard-shadow)",
           overflow: "hidden",
         }}
       >
@@ -63,23 +54,21 @@ function SupportBadge({
         )}
       </div>
 
-      <div className="grid gap-1 min-w-0">
+      <div className="grid gap-0.5 min-w-0">
         <span
-          className="type-body-strong truncate"
+          className="text-sm font-bold truncate"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
-            lineHeight: 1.2,
+            lineHeight: 1.3,
           }}
         >
           {item.name}
         </span>
         {item.subtitle ? (
           <span
-            className="type-caption truncate"
+            className="text-[13px] truncate"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 16,
             }}
           >
             {item.subtitle}
@@ -100,32 +89,23 @@ export function ArchitectureSupportMatrix({
 
   return (
     <section
-      className="grid gap-6"
-      style={{
-        padding: "32px 28px",
-        borderRadius: borderRadius.xl,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-      }}
+      className="a8s-glass-card rounded-[24px] grid gap-5 p-6"
     >
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-2">
           <div 
-            className="flex items-center justify-center"
+            className="a8s-glass-elevated rounded-[10px] flex items-center justify-center"
             style={{
-              width: 32,
-              height: 32,
-              borderRadius: borderRadius.md,
-              background: "var(--dashboard-accent-soft)",
-              color: "var(--dashboard-accent)",
-              border: "1px solid color-mix(in srgb, var(--dashboard-accent) 20%, transparent)",
+              width: 30,
+              height: 30,
+              color: "var(--primary)",
             }}
           >
-            <Icon size={16} />
+            <Icon size={15} />
           </div>
           <span
-            className="type-caption uppercase tracking-[0.1em] font-bold"
-            style={{ color: "var(--dashboard-muted)", fontSize: 16 }}
+            className="text-[11px] uppercase tracking-[0.1em] font-bold"
+            style={{ color: "var(--dashboard-muted)" }}
           >
             {content.kicker}
           </span>
@@ -133,22 +113,20 @@ export function ArchitectureSupportMatrix({
 
         <div className="flex items-baseline justify-between gap-4 flex-wrap">
           <h2
-            className="type-title m-0"
+            className="text-[18px] font-bold m-0"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 28,
-              letterSpacing: "-0.02em",
+              letterSpacing: "-0.015em",
             }}
           >
             {content.title}
           </h2>
           
           <p
-            className="type-body-sm m-0 max-w-140"
+            className="text-[13px] m-0 max-w-140"
             style={{
               color: "var(--dashboard-muted)",
               lineHeight: 1.5,
-              opacity: 0.8,
             }}
           >
             {content.description}
@@ -156,22 +134,20 @@ export function ArchitectureSupportMatrix({
         </div>
       </div>
 
-      <div className="grid gap-10">
+      <div className="grid gap-6">
         {content.groups.map((group) => (
-          <div className="grid gap-6" key={group.title}>
-            <div className="flex items-center gap-4">
+          <div className="grid gap-3.5" key={group.title}>
+            <div className="flex items-center gap-3">
               <h3
-                className="type-caption uppercase tracking-[0.2em] font-black"
+                className="text-[11px] uppercase tracking-[0.12em] font-bold m-0"
                 style={{
-                  color: "var(--dashboard-text)",
-                  fontSize: 16,
-                  opacity: 0.5,
+                  color: "var(--dashboard-muted)",
                   whiteSpace: "nowrap",
                 }}
               >
                 {group.title}
               </h3>
-              <div className="h-px flex-1 bg-(--dashboard-border) opacity-30" />
+              <div className="h-px flex-1" style={{ background: "var(--app-border)" }} />
             </div>
 
             <div

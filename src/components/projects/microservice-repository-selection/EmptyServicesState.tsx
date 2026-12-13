@@ -6,45 +6,64 @@ interface EmptyServicesStateProps {
   scanStatus: ScanStatus;
   importMode: CanvasImportMode;
   isLocal?: boolean;
+  onQuickScan?: () => void;
+  canQuickScan?: boolean;
 }
 
 export function EmptyServicesState({
   scanStatus,
   importMode,
   isLocal = false,
+  onQuickScan,
+  canQuickScan = false,
 }: EmptyServicesStateProps) {
   const isLoading = scanStatus === "loading";
 
   const title = isLoading
     ? isLocal
-      ? "Scanning local source"
-      : "Scanning repositories..."
-    : "No components detected yet";
+      ? "Scanning local archive..."
+      : "Scanning repository..."
+    : "Ready to detect services";
 
   const description = isLoading
     ? isLocal
-      ? "We are checking your uploaded project files. This may take a little longer, please be patient."
+      ? "Inspecting your uploaded archive for deployable services and manifests."
       : importMode === "mono-repo"
-        ? "We are scanning your repository now. Detected services will appear here shortly. Please wait a moment."
-        : "We are scanning the selected repositories now. Services will appear here as each scan finishes. This may take a few minutes."
+        ? "Analyzing folders, build manifests, and Dockerfiles to detect deployable microservices."
+        : "Scanning each selected repository and merging detected services into one workspace."
     : isLocal
-      ? "Choose a zip file on the left, then start a scan to preview the detected services here."
+      ? "Upload a zip file on the left, then start the scan to preview detected services here."
       : importMode === "mono-repo"
-        ? "Start the repository scan to detect and preview microservices from the selected repository."
-        : "Start the batch scan to detect and preview services from the selected repositories.";
+        ? "Run a quick scan to automatically detect deployable microservices, frameworks, and ports."
+        : "Run a batch scan to detect and merge services from all selected repositories.";
 
   return (
-    <div className="grid min-h-104 place-items-center rounded-3xl border border-dashed border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel-soft)_88%,transparent)_100%)] p-8 text-center">
-      <div className="grid max-w-md gap-4">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+    <div className="a8s-glass-subcard grid min-h-[290px] place-items-center rounded-[18px] border-dashed p-8 text-center">
+      <div className="grid max-w-sm justify-items-center gap-3">
+        <span className="grid h-13 w-13 place-items-center rounded-2xl bg-primary/10 text-primary">
           {isLoading ? (
-            <LoaderCircle size={28} className="animate-spin" />
+            <LoaderCircle size={24} className="animate-spin" />
           ) : (
-            <FolderSearch2 size={28} />
+            <FolderSearch2 size={24} />
           )}
         </span>
-        <span className="text-[24px] font-bold text-(--dashboard-text)">{title}</span>
-        <span className="text-[16px] leading-7 text-(--dashboard-muted)">{description}</span>
+        <div className="grid gap-1">
+          <span className="text-[16px] font-bold text-content">{title}</span>
+          <span className="text-[13px] leading-relaxed text-muted">
+            {description}
+          </span>
+        </div>
+        {!isLoading && onQuickScan ? (
+          <button
+            type="button"
+            disabled={!canQuickScan}
+            onClick={onQuickScan}
+            className="a8s-btn-primary mt-1 h-9 px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FolderSearch2 size={14} />
+            {importMode === "mono-repo" ? "Start Scan Now" : "Scan All Repos"}
+          </button>
+        ) : null}
       </div>
     </div>
   );

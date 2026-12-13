@@ -2,6 +2,7 @@
 
 import { AlertSettingsSection } from "@/components/settings/settings-sections/AlertSettingsSection";
 import { LocaleSettingsSection } from "@/components/settings/settings-sections/LocaleSettingsSection";
+import { SystemKillSwitchesSection } from "@/components/settings/settings-sections/SystemKillSwitchesSection";
 import { ThemeSettingsSection } from "@/components/settings/settings-sections/ThemeSettingsSection";
 
 type SettingsPageContentProps = {
@@ -32,6 +33,7 @@ export function SettingsPageContent({
         baseUserId={baseUserId}
         projectOptions={projectOptions}
       />
+      <SystemKillSwitchesSection />
       <ThemeSettingsSection />
       <LocaleSettingsSection />
     </section>

@@ -81,14 +81,10 @@ function ReadonlyField({
       }}
     >
       <div
-        className="flex items-center gap-2"
+        className="a8s-glass-subcard flex items-center gap-2 rounded-[16px]"
         style={{
           minHeight: 88,
           padding: "14px 14px 13px 15px",
-          borderRadius: borderRadius.xl,
-          border: "1px solid var(--dashboard-border)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
         }}
       >
         <div
@@ -133,11 +129,8 @@ function ReadonlyField({
           <button
             type="button"
             onClick={onToggleSecret}
-            className="inline-flex h-10 w-10 items-center justify-center border-0"
+            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-[12px] transition-colors"
             style={{
-              borderRadius: borderRadius.lg,
-              background:
-                "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
               color: "var(--dashboard-muted)",
               cursor: "pointer",
               flexShrink: 0,
@@ -152,11 +145,8 @@ function ReadonlyField({
           <button
             type="button"
             onClick={onCopy}
-            className="inline-flex h-10 w-10 items-center justify-center border-0"
+            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-[12px] transition-colors"
             style={{
-              borderRadius: borderRadius.lg,
-              background:
-                "color-mix(in srgb, var(--dashboard-panel) 92%, transparent)",
               color:
                 copyState === "copied"
                   ? "#10b981"
@@ -303,13 +293,11 @@ export function DatabaseDeploymentSuccessPageContent({
       {loading ? (
         <div className="grid w-full justify-items-center">
           <div
-            className="grid justify-items-center gap-4 rounded-xl border border-(--dashboard-border)"
+            className="a8s-glass-card grid justify-items-center gap-4 rounded-[24px]"
             style={{
               width: "min(100%, 460px)",
               padding: "28px 24px",
               textAlign: "center",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
             }}
           >
             <span
@@ -353,13 +341,11 @@ export function DatabaseDeploymentSuccessPageContent({
       {error ? (
         <div className="grid w-full justify-items-center">
           <div
-            className="grid w-full gap-3 rounded-xl border border-(--dashboard-border)"
+            className="a8s-glass-card grid w-full gap-3 rounded-[24px] ring-1 ring-red-500/25"
             style={{
               width: "min(100%, 560px)",
               padding: "22px 20px",
               textAlign: "center",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
             }}
           >
             <h2
@@ -386,13 +372,11 @@ export function DatabaseDeploymentSuccessPageContent({
 
       {!loading && !error && deployment ? (
         <article
-          className="grid w-full gap-5 rounded-xl border border-(--dashboard-border)"
+          className="a8s-glass-card grid w-full gap-5 rounded-[24px]"
           style={{
             maxWidth: 760,
             margin: "0 auto",
             padding: "24px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, #10b981 12%, transparent) 12%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, transparent) 20%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
             alignSelf: "center",
           }}
         >
@@ -408,13 +392,11 @@ export function DatabaseDeploymentSuccessPageContent({
               style={{ textAlign: "center" }}
             >
               <span
-                className="inline-flex items-center justify-center gap-2 rounded-(--radius-pill) border border-(--dashboard-border)"
+                className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-full"
                 style={{
                   width: "fit-content",
                   minHeight: 34,
                   padding: "0 12px",
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
                   color: "#10b981",
                   ...typography.caption,
                 }}
@@ -497,13 +479,9 @@ export function DatabaseDeploymentSuccessPageContent({
                   ].map((item) => (
                     <span
                       key={item}
-                      className="inline-flex min-h-8 items-center justify-center"
+                      className="a8s-glass-tray inline-flex min-h-8 items-center justify-center rounded-full"
                       style={{
                         padding: "0 10px",
-                        borderRadius: borderRadius.pill,
-                        border: "1px solid var(--dashboard-border)",
-                        background:
-                          "color-mix(in srgb, var(--dashboard-panel) 90%, transparent)",
                         color: "var(--dashboard-text)",
                         ...typography.caption,
                       }}
@@ -519,15 +497,13 @@ export function DatabaseDeploymentSuccessPageContent({
           <div className="grid gap-4 relative">
             {credentialsLoading ? (
               <div
-                className="absolute inset-0 flex items-center justify-center z-10"
+                className="absolute inset-0 flex items-center justify-center z-10 rounded-[16px]"
                 style={{
                   background:
-                    "color-mix(in srgb, var(--dashboard-panel) 40%, transparent)",
-                  backdropFilter: "blur(2px)",
-                  borderRadius: borderRadius.xl,
+                    "color-mix(in srgb, var(--app-background) 62%, transparent)",
                 }}
               >
-                <div className="flex items-center gap-3 px-4 py-2 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) shadow-lg">
+                <div className="a8s-glass-elevated flex items-center gap-3 px-4 py-2 rounded-full">
                   <LoaderCircle
                     size={16}
                     className="animate-spin text-(--dashboard-accent)"
@@ -539,15 +515,10 @@ export function DatabaseDeploymentSuccessPageContent({
               </div>
             ) : null}
             <div
-              className="flex items-start gap-3"
+              className="a8s-glass-subcard flex items-start gap-3 rounded-[16px] ring-1 ring-amber-500/35"
               style={{
                 gridColumn: "1 / -1",
                 padding: "14px 15px",
-                borderRadius: borderRadius.xl,
-                border:
-                  "1px solid color-mix(in srgb, var(--dashboard-warning, #f59e0b) 40%, var(--dashboard-border))",
-                background:
-                  "color-mix(in srgb, var(--dashboard-warning, #f59e0b) 10%, var(--dashboard-panel))",
               }}
             >
               <span
@@ -688,11 +659,9 @@ export function DatabaseDeploymentSuccessPageContent({
 
             {credentialsError ? (
               <div
-                className="grid gap-2 rounded-xl border border-(--dashboard-border)"
+                className="a8s-glass-subcard grid gap-2 rounded-[16px] ring-1 ring-red-500/25"
                 style={{
                   padding: "14px 16px",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, #ef4444 8%, var(--dashboard-panel) 92%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
                 }}
               >
                 <span
@@ -718,14 +687,8 @@ export function DatabaseDeploymentSuccessPageContent({
             <div className="flex justify-end gap-2 flex-wrap pt-1">
               <Link
                 href={projectHref}
-                className="inline-flex min-h-12 items-center justify-center gap-2 no-underline"
+                className="a8s-btn-glass min-h-12 px-[18px] no-underline"
                 style={{
-                  padding: "0 18px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  color: "var(--dashboard-text)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
                   ...typography.button,
                   fontWeight: 700,
                 }}
@@ -737,14 +700,8 @@ export function DatabaseDeploymentSuccessPageContent({
               {deploymentId ? (
                 <Link
                   href={`/database-deployments/${deploymentId}/console`}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 no-underline"
+                  className="a8s-btn-primary min-h-12 px-[18px] no-underline"
                   style={{
-                    padding: "0 18px",
-                    borderRadius: borderRadius.lg,
-                    color: "#fff7ed",
-                    backgroundImage:
-                      "linear-gradient(135deg, var(--primary), var(--secondary))",
-                    boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
                     ...typography.button,
                     fontWeight: 700,
                   }}

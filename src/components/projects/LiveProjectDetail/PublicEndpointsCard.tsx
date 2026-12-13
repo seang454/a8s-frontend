@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Copy, ExternalLink } from "lucide-react";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { LiveMicroserviceProjectPublicUrlRecord } from "@/types/live-project";
 import { normalizeWebTarget } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
@@ -23,14 +22,8 @@ export function PublicEndpointsCard({
 
   return (
     <article
-      className="grid gap-3.5 p-4.5"
+      className="a8s-glass-card rounded-[24px] grid gap-3.5 p-5 h-full"
       style={{
-        height: "100%",
-        borderRadius: borderRadius.xl,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 16px 32px var(--dashboard-shadow)",
         alignContent: "start",
       }}
     >
@@ -54,13 +47,9 @@ export function PublicEndpointsCard({
           return (
             <div
               key={`${entry.serviceName}:${entry.url || "pending"}`}
-              className="grid gap-1.5 rounded-4"
+              className="a8s-glass-subcard rounded-[16px] grid gap-1.5"
               style={{
                 padding: "13px 14px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent) 100%)",
               }}
             >
               <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -134,14 +123,7 @@ export function PublicEndpointsCard({
                       href={href}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-8 w-8 items-center justify-center border-0"
-                      style={{
-                        borderRadius: borderRadius.lg,
-                        background: "transparent",
-                        color: "var(--dashboard-muted)",
-                        cursor: "pointer",
-                        flexShrink: 0,
-                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
                       aria-label={`Open ${entry.serviceName}`}
                       title={`Open ${entry.serviceName}`}
                     >
@@ -153,16 +135,12 @@ export function PublicEndpointsCard({
                     <button
                       type="button"
                       onClick={() => void onCopy(entry.url!, copyKey)}
-                      className="inline-flex h-8 w-8 items-center justify-center border-0"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent hover:bg-[var(--glass-tray-bg)] transition-colors cursor-pointer shrink-0"
                       style={{
-                        borderRadius: borderRadius.lg,
-                        background: "transparent",
                         color:
                           copiedField === copyKey
                             ? "var(--dashboard-accent)"
                             : "var(--dashboard-muted)",
-                        cursor: "pointer",
-                        flexShrink: 0,
                       }}
                       aria-label={
                         copiedField === copyKey

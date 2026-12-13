@@ -1,5 +1,8 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
+
 import {
   startTransition,
   useDeferredValue,
@@ -96,7 +99,7 @@ import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 const providers: ProviderKey[] = ["github", "gitlab"];
-const initialRepositoryLimit = 5;
+const initialRepositoryLimit = 500;
 const frontendRepoCacheTtlMs = 1000 * 60 * 2;
 const inFlightProviderStateLoads = new Map<
   string,
@@ -404,10 +407,10 @@ function buildProviderCallbackErrorMessage(
 const compactFieldStyle = {
   minHeight: 40,
   width: "100%",
-  borderRadius: borderRadius.lg,
-  border: "1px solid var(--dashboard-border)",
-  background: "var(--dashboard-panel)",
-  color: "var(--dashboard-text)",
+  borderRadius: 14,
+  border: "1px solid var(--form-input-border)",
+  background: "var(--form-input-bg)",
+  color: "var(--app-text)",
   outline: "none",
   boxSizing: "border-box" as const,
   ...typography.bodySm,
@@ -417,9 +420,6 @@ const providerFieldStyle = {
   ...compactFieldStyle,
   minHeight: 42,
   padding: "0 44px 0 56px",
-  border:
-    "1px solid color-mix(in srgb, var(--dashboard-border) 76%, #7a5434 24%)",
-  background: "color-mix(in srgb, var(--dashboard-panel) 98%, transparent)",
   fontWeight: fontWeights.semibold,
   letterSpacing: "-0.01em",
   cursor: "pointer",
@@ -431,10 +431,10 @@ const providerMenuStyle = {
   left: 0,
   right: 0,
   padding: 12,
-  borderRadius: borderRadius.lg,
-  border:
-    "1px solid color-mix(in srgb, var(--dashboard-border) 78%, white 22%)",
-  background: "var(--dashboard-panel)",
+  borderRadius: 16,
+  border: "1px solid var(--glass-panel-border)",
+  background: "var(--form-popover-bg)",
+  boxShadow: "var(--glass-panel-shadow)",
   display: "grid",
   gap: 8,
   zIndex: 50,
@@ -577,8 +577,8 @@ export function MonolithRepositoryImportPageContent() {
   );
   const visibleRepositories = useMemo(() => {
     if (activeState.status !== "ready") return [];
-    return activeRepositories.slice(0, visibleLimit);
-  }, [activeRepositories, activeState.status, visibleLimit]);
+    return activeRepositories;
+  }, [activeRepositories, activeState.status]);
   const autoConnectProvider = providers.find(
     (candidateProvider) =>
       providerStates[candidateProvider].status === "auto-connect",
@@ -622,8 +622,8 @@ export function MonolithRepositoryImportPageContent() {
         Boolean(provider === "github" && activeInstallationId),
       installationId:
         provider === "github" ? activeInstallationId : null,
-      limit: deferredSearchValue.length > 0 ? null : visibleLimit,
-      query: deferredSearchValue,
+      limit: null,
+      query: "",
     }),
     [
       deferredSearchValue,
@@ -1404,6 +1404,30 @@ export function MonolithRepositoryImportPageContent() {
     void handleConnectProvider("private");
   }
 
+  async function handleSyncRepositories() {
+    if (isRefreshingProvider) return;
+    dispatch(setRepoImportIsRefreshingProvider(true));
+    dispatch(clearRepoImportProviderCache(provider));
+    try {
+      const nextState = await loadProviderState(provider, {
+        force: true,
+        installationId: provider === "github" ? activeInstallationId : null,
+        limit: null,
+        query: "",
+      });
+      dispatch(updateRepoImportProviderState({ provider, nextState }));
+      if (nextState.status === "ready") {
+        toast.success(
+          `Synced ${nextState.repositories.length} ${getRepositoryProviderLabel(provider)} repositories.`,
+        );
+      }
+    } catch {
+      toast.error(`Failed to refresh ${getRepositoryProviderLabel(provider)} repositories.`);
+    } finally {
+      dispatch(setRepoImportIsRefreshingProvider(false));
+    }
+  }
+
   function handleLoadMoreRepositories() {
     dispatch(setRepoImportPendingAction("more"));
     dispatch(incrementRepoImportVisibleLimit(initialRepositoryLimit));
@@ -1469,13 +1493,9 @@ export function MonolithRepositoryImportPageContent() {
         />
 
         <div
-          className="flex flex-col gap-3 w-full flex-1 min-h-0 overflow-hidden"
+          className="a8s-glass-card flex flex-col gap-3 w-full flex-1 min-h-0 overflow-hidden rounded-[24px]"
           style={{
             padding: "12px 16px",
-            borderRadius: borderRadius.xl,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
           }}
         >
           <div
@@ -1700,13 +1720,9 @@ export function MonolithRepositoryImportPageContent() {
 
             {selectedRepository ? (
               <span
-                className="min-h-8.5 inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
+                className="a8s-glass-tray min-h-8.5 inline-flex items-center justify-center gap-1.5 rounded-full type-caption weight-bold"
                 style={{
                   padding: "0 8px 0 12px",
-                  borderRadius: borderRadius.lg,
-                  border:
-                    "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
-                  background: "var(--dashboard-accent-soft)",
                   color: "var(--dashboard-accent)",
                   lineHeight: 1,
                 }}
@@ -1734,13 +1750,9 @@ export function MonolithRepositoryImportPageContent() {
             ) : null}
             {selectedZipSource ? (
               <span
-                className="min-h-8.5 inline-flex items-center justify-center gap-1.5 type-caption weight-bold"
+                className="a8s-glass-tray min-h-8.5 inline-flex items-center justify-center gap-1.5 rounded-full type-caption weight-bold"
                 style={{
                   padding: "0 8px 0 12px",
-                  borderRadius: borderRadius.lg,
-                  border:
-                    "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
-                  background: "var(--dashboard-accent-soft)",
                   color: "var(--dashboard-accent)",
                   lineHeight: 1,
                 }}
@@ -1768,19 +1780,21 @@ export function MonolithRepositoryImportPageContent() {
             ) : null}
           </div>
 
-          <div className="grid gap-3">
-
+          <div className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
             <RepositoryBrowser
               activeState={activeState}
               canLoadMoreRepositories={canLoadMoreRepositories}
               deferredSearchValue={deferredSearchValue}
               isLoadingMoreRepositories={isLoadingMoreRepositories}
               isSearching={isSearchingAllRepositories}
+              listClassName="grid gap-2.5"
               loadMoreSummary={loadMoreSummary}
               pendingImportRepositoryKey={pendingRepositoryKey}
               provider={provider}
               selectedRepositoryKeys={selectedRepositoryKeys}
               repositoryLimitStep={initialRepositoryLimit}
+              isSyncingRepositories={isRefreshingProvider}
+              onSyncRepositories={handleSyncRepositories}
               onRefresh={handleRefreshProvider}
               onDisconnect={handleDisconnectProvider}
               onConnectProvider={handleConnectProvider}
@@ -1793,23 +1807,16 @@ export function MonolithRepositoryImportPageContent() {
 
             {!isInitialLoading && activeState.status === "connect-required" ? (
               <div
-                className="grid gap-3.5"
+                className="a8s-glass-subcard grid gap-3.5 rounded-[16px]"
                 style={{
                   padding: "20px 18px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
                 }}
               >
                 <div className="grid gap-2">
                   <span
-                    className="w-10.5 h-10.5 inline-flex items-center justify-center"
+                    className="a8s-glass-elevated w-10.5 h-10.5 inline-flex items-center justify-center rounded-[12px]"
                     style={{
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
                       color: "var(--dashboard-accent)",
-                      background: "var(--dashboard-panel)",
                     }}
                   >
                     <Link2 size={18} />
@@ -1837,22 +1844,12 @@ export function MonolithRepositoryImportPageContent() {
                 </div>
 
                 <button
-                  className="min-h-10.5 inline-flex items-center justify-center gap-2 type-button"
+                  className="a8s-btn-primary min-h-10.5 px-4 type-button disabled:cursor-wait disabled:opacity-75"
                   type="button"
                   onClick={() => {
                     handleConnectProvider("private");
                   }}
                   disabled={isProviderConnecting}
-                  style={{
-                    padding: "0 16px",
-                    borderRadius: borderRadius.lg,
-                    border: "none",
-                    color: "#ffffff",
-                    backgroundImage:
-                      "linear-gradient(135deg, var(--primary), var(--secondary))",
-                    boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-                    cursor: isProviderConnecting ? "wait" : "pointer",
-                  }}
                 >
                   Connect {getRepositoryProviderLabel(provider)}
                 </button>
@@ -1861,13 +1858,9 @@ export function MonolithRepositoryImportPageContent() {
 
             {!isInitialLoading && activeState.status === "error" ? (
               <div
-                className="grid gap-2.5"
+                className="a8s-glass-subcard grid gap-2.5 rounded-[16px] ring-1 ring-red-500/30"
                 style={{
                   padding: "20px 18px",
-                  borderRadius: borderRadius.lg,
-                  border:
-                    "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
-                  background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
                 }}
               >
                 <div
@@ -1902,61 +1895,25 @@ export function MonolithRepositoryImportPageContent() {
           </div>
 
           <div
-            className="flex items-center justify-end gap-3 flex-wrap mt-auto"
-            style={{
-              paddingTop: 10,
-              borderTop: "1px solid var(--dashboard-border-soft)",
-            }}
+            className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--app-border)] pt-3"
           >
             {activeState.status === "ready" && activeState.totalCount > 0 ? (
-              <span
-                className="type-body-sm"
-                style={{
-                  color: "var(--dashboard-muted)",
-                  marginRight: "auto",
-                  fontWeight: fontWeights.semibold,
-                }}
-              >
+              <span className="mr-auto text-xs font-semibold text-muted">
                 {visibleRepositoryCount} / {activeState.totalCount}
               </span>
             ) : (
-              <span style={{ marginRight: "auto" }} />
-            )}
-            {canLoadMoreRepositories && (
-              <button
-                type="button"
-                disabled={isLoadingMoreRepositories}
-                onClick={handleLoadMoreRepositories}
-                className="min-h-9 inline-flex items-center justify-center gap-2 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-base font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
-              >
-                {isLoadingMoreRepositories ? (
-                  <LoaderCircle size={16} className="animate-spin" />
-                ) : (
-                  "Show more repositories"
-                )}
-              </button>
+              <span className="mr-auto" />
             )}
             <button
               type="button"
               onClick={() => setZipImportOpen(true)}
-              className="min-h-9 inline-flex items-center justify-center gap-2 transition-all active:scale-95"
-              style={{
-                padding: "0 16px",
-                borderRadius: borderRadius.lg,
-                border: selectedZipSource
-                  ? "1px solid color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)"
-                  : "1px solid var(--dashboard-border)",
-                background: selectedZipSource
-                  ? "var(--dashboard-accent-soft)"
-                  : "var(--dashboard-panel)",
-                color: selectedZipSource
-                  ? "var(--dashboard-accent)"
-                  : "var(--dashboard-text)",
-                fontSize: 16,
-                fontWeight: fontWeights.bold,
-              }}
+              className={`h-9 px-4 text-xs font-semibold transition-all active:scale-95 ${
+                selectedZipSource
+                  ? "a8s-card-selected inline-flex items-center justify-center gap-1.5 rounded-full text-primary cursor-pointer"
+                  : "a8s-btn-glass"
+              }`}
             >
-              <FileArchive size={15} />
+              <FileArchive size={14} className="text-primary" />
               Import Zip
             </button>
             <button
@@ -1965,183 +1922,146 @@ export function MonolithRepositoryImportPageContent() {
                 router.push("/project/new/setup?architecture=monolith");
               }}
               disabled={!selectedRepository && !selectedZipSource}
-              className="min-h-9 inline-flex items-center justify-center gap-2"
-              style={{
-                padding: "0 18px",
-                borderRadius: borderRadius.lg,
-                border: "none",
-                color: "#fff7ed",
-                backgroundImage:
-                  "linear-gradient(135deg, var(--primary), var(--secondary))",
-                boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-                cursor: selectedRepository || selectedZipSource ? "pointer" : "not-allowed",
-                opacity: selectedRepository || selectedZipSource ? 1 : 0.7,
-                fontSize: 16,
-                fontWeight: fontWeights.bold,
-              }}
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-5 text-xs font-semibold transition-all ${
+                selectedRepository || selectedZipSource
+                  ? "a8s-btn-primary cursor-pointer"
+                  : "border border-[var(--app-border)] bg-[var(--app-surface-strong)] text-muted opacity-70 cursor-not-allowed"
+              }`}
             >
               Continue
-              <ArrowRight size={16} />
+              <ArrowRight size={14} />
             </button>
           </div>
         </div>
       </article>
 
       {zipImportOpen ? (
-        <div
-          className="fixed inset-0 z-80 flex items-center justify-center px-4"
-          style={{
-            background: "rgb(0 0 0 / 0.54)",
-            backdropFilter: "blur(8px)",
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Deploy via ZIP"
-        >
+        <ViewportPortal>
           <div
-            className="grid gap-4 w-full"
-            style={{
-              maxWidth: 560,
-              borderRadius: borderRadius.xl,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              boxShadow: "0 22px 60px rgb(0 0 0 / 0.32)",
-              padding: 20,
+            className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/35 px-4 py-6 backdrop-blur-md dark:bg-black/55"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setZipImportOpen(false);
+              }
             }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Deploy via ZIP"
           >
-            <div className="flex items-start justify-between gap-4">
-              <div className="grid gap-1">
-                <strong
-                  className="type-body-strong"
-                  style={{ color: "var(--dashboard-text)", fontSize: 18 }}
+            <div className="a8s-glass-panel relative flex w-full max-w-[560px] flex-col overflow-hidden rounded-[26px] shadow-2xl">
+              <FormGridBackdrop />
+
+              {/* Header */}
+              <div className="relative z-10 flex items-start justify-between gap-4 border-b border-[var(--app-border)] px-6 py-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                    <FileArchive size={18} />
+                  </span>
+                  <div className="grid min-w-0 gap-0.5">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+                      Local Archive
+                    </span>
+                    <h2 className="m-0 text-[17px] font-extrabold tracking-[-0.02em] text-content">
+                      Deploy via ZIP
+                    </h2>
+                    <p className="m-0 text-xs leading-relaxed text-muted">
+                      Jenkins receives this ZIP during deploy, unzips it, then cleans the workspace.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close ZIP import"
+                  onClick={() => setZipImportOpen(false)}
+                  className="a8s-btn-glass h-8 w-8 shrink-0"
                 >
-                  Deploy via ZIP
-                </strong>
-                <span
-                  className="type-body-sm"
-                  style={{ color: "var(--dashboard-muted)" }}
-                >
-                  Jenkins receives this ZIP during deploy, unzips it, then cleans the workspace.
-                </span>
+                  <X size={14} />
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label="Close ZIP import"
-                onClick={() => setZipImportOpen(false)}
-                className="inline-flex items-center justify-center"
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: borderRadius.circle,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                  color: "var(--dashboard-text)",
-                }}
-              >
-                <X size={16} />
-              </button>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => zipFileInputRef.current?.click()}
-              onDragOver={(event) => {
-                event.preventDefault();
-                setZipDragActive(true);
-              }}
-              onDragLeave={() => setZipDragActive(false)}
-              onDrop={(event) => {
-                event.preventDefault();
-                setZipDragActive(false);
-                handleZipFile(event.dataTransfer.files?.[0]);
-              }}
-              className="grid place-items-center gap-2 text-center"
-              style={{
-                minHeight: 150,
-                borderRadius: borderRadius.lg,
-                border: zipDragActive
-                  ? "1px solid var(--dashboard-accent)"
-                  : "1px dashed color-mix(in srgb, var(--dashboard-border) 78%, var(--dashboard-accent) 22%)",
-                background: zipDragActive
-                  ? "var(--dashboard-accent-soft)"
-                  : "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-text)",
-                cursor: "pointer",
-              }}
-            >
-              <input
-                ref={zipFileInputRef}
-                type="file"
-                accept=".zip,application/zip,application/x-zip-compressed"
-                className="hidden"
-                onChange={(event) => handleZipFile(event.target.files?.[0])}
-              />
-              <span
-                className="inline-flex items-center justify-center"
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: borderRadius.circle,
-                  background: "var(--dashboard-accent-soft)",
-                  color: "var(--dashboard-accent)",
-                }}
-              >
-                <Upload size={18} />
-              </span>
-              <span className="type-body-strong">
-                {zipDraftFileName || "Click to choose a ZIP or drag it here"}
-              </span>
-              <span className="type-body-sm" style={{ color: "var(--dashboard-muted)" }}>
-                {zipDraftFileName ? formatZipFileSize(zipDraftFileSize) : "The archive is used only for this deploy flow."}
-              </span>
-            </button>
+              {/* Body */}
+              <div className="relative z-10 grid gap-4 px-6 py-5">
+                <button
+                  type="button"
+                  onClick={() => zipFileInputRef.current?.click()}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setZipDragActive(true);
+                  }}
+                  onDragLeave={() => setZipDragActive(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setZipDragActive(false);
+                    handleZipFile(event.dataTransfer.files?.[0]);
+                  }}
+                  className={`grid min-h-[156px] w-full cursor-pointer place-items-center rounded-[18px] border-dashed px-5 py-6 text-center transition-all ${
+                    zipDragActive
+                      ? "a8s-card-selected ring-2 ring-primary/40"
+                      : zipDraftFileName
+                        ? "a8s-card-selected"
+                        : "a8s-glass-subcard hover:border-primary/40"
+                  }`}
+                >
+                  <input
+                    ref={zipFileInputRef}
+                    type="file"
+                    accept=".zip,application/zip,application/x-zip-compressed"
+                    className="hidden"
+                    onChange={(event) => handleZipFile(event.target.files?.[0])}
+                  />
+                  <div className="grid justify-items-center gap-2">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary">
+                      {zipDraftFileName ? (
+                        <FileArchive size={20} />
+                      ) : (
+                        <Upload size={18} />
+                      )}
+                    </span>
+                    <span className="text-sm font-bold text-content">
+                      {zipDraftFileName || "Click to choose a ZIP or drag it here"}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {zipDraftFileName
+                        ? `${formatZipFileSize(zipDraftFileSize)} · Click to replace archive`
+                        : "The archive is used only for this deploy flow."}
+                    </span>
+                  </div>
+                </button>
 
-            <label className="grid gap-1.5">
-              <span className="type-caption weight-bold" style={{ color: "var(--dashboard-muted)" }}>
-                Project name
-              </span>
-              <input
-                value={zipDraftName}
-                onChange={(event) => setZipDraftName(event.target.value)}
-                placeholder="static-site"
-                style={{ ...compactFieldStyle, padding: "0 12px" }}
-              />
-            </label>
+                <label className="grid gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+                    Project Name
+                  </span>
+                  <input
+                    value={zipDraftName}
+                    onChange={(event) => setZipDraftName(event.target.value)}
+                    placeholder="static-site"
+                    className="a8s-form-input h-10 w-full rounded-[14px] px-3.5 text-sm"
+                  />
+                </label>
+              </div>
 
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setZipImportOpen(false)}
-                className="min-h-9 inline-flex items-center justify-center px-4"
-                style={{
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                  color: "var(--dashboard-text)",
-                  fontWeight: fontWeights.bold,
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmZipSource}
-                className="min-h-9 inline-flex items-center justify-center gap-2 px-4"
-                style={{
-                  borderRadius: borderRadius.lg,
-                  border: "none",
-                  backgroundImage:
-                    "linear-gradient(135deg, var(--primary), var(--secondary))",
-                  color: "#fff7ed",
-                  fontWeight: fontWeights.bold,
-                }}
-              >
-                Use ZIP source
-                <ArrowRight size={15} />
-              </button>
+              {/* Footer */}
+              <div className="relative z-10 flex items-center justify-end gap-2 border-t border-[var(--app-border)] px-6 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => setZipImportOpen(false)}
+                  className="a8s-btn-glass h-9 px-4 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmZipSource}
+                  className="a8s-btn-primary h-9 px-5 text-xs font-semibold"
+                >
+                  Use ZIP source
+                  <ArrowRight size={14} />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ViewportPortal>
       ) : null}
     </section>
   );

@@ -11,6 +11,7 @@ import type {
 
 type ProjectSetupDraftState = "idle" | "saved" | "prepared";
 type MonolithSourceType = "GIT" | "ZIP_URL";
+type TargetClusterMode = "PLATFORM_QUOTA" | "BOUGHT_DEDICATED" | "IMPORTED_BYOC";
 type MonolithDeploymentPhase =
   | "idle"
   | "submitting"
@@ -44,6 +45,10 @@ type ProjectSetupState = {
   projectName: string;
   repository: string;
   deployTarget: string;
+  targetClusterId: string | null;
+  targetClusterName: string | null;
+  targetClusterDomain: string | null;
+  targetClusterMode: TargetClusterMode;
   entrypoint: string;
   draftState: ProjectSetupDraftState;
   monolithBranch: string;
@@ -147,6 +152,10 @@ const initialState: ProjectSetupState = {
   projectName: "",
   repository: "",
   deployTarget: "Web application",
+  targetClusterId: null,
+  targetClusterName: null,
+  targetClusterDomain: null,
+  targetClusterMode: "PLATFORM_QUOTA",
   entrypoint: "",
   draftState: "idle",
   monolithBranch: "",
@@ -258,6 +267,20 @@ const projectSetupSlice = createSlice({
       state.deployTarget = action.payload;
       state.draftState = "idle";
     },
+    setProjectSetupTargetCluster(
+      state,
+      action: PayloadAction<{
+        clusterId: string | null;
+        clusterName: string | null;
+        clusterDomain?: string | null;
+        mode: TargetClusterMode;
+      }>,
+    ) {
+      state.targetClusterId = action.payload.clusterId;
+      state.targetClusterName = action.payload.clusterName;
+      state.targetClusterDomain = action.payload.clusterDomain ?? null;
+      state.targetClusterMode = action.payload.mode;
+    },
     setProjectSetupEntrypoint(state, action: PayloadAction<string>) {
       state.entrypoint = action.payload;
       state.draftState = "idle";
@@ -292,6 +315,7 @@ export const {
   setProjectSetupArchitecture,
   setProjectSetupDatabaseSetup,
   setProjectSetupDeployTarget,
+  setProjectSetupTargetCluster,
   setProjectSetupDraftState,
   setProjectSetupEntrypoint,
   setProjectSetupMonolithBranch,
@@ -315,6 +339,7 @@ export type {
   ProjectSetupDraftState,
   ProjectSetupState,
   DatabaseSetupState,
+  TargetClusterMode,
 };
 
 export { defaultMonolithStreamStatus };

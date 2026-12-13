@@ -33,7 +33,7 @@
     "environmentLabel": "Environment",
     "environmentValue": "Production",
     "domainLabel": "Domain",
-    "domainValue": "autonomous-istad.com",
+    "domainValue": "seang.shop",
     "pipelineLabel": "Pipeline",
     "pipelineValue": "main · auto deploy",
     "checklistTitle": "Release checklist",

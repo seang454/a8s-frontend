@@ -294,35 +294,35 @@ function ConsoleScreen({
         style={{ background: "#0c0a09", animationDelay: "700ms" }}
       >
         <div className="flex gap-0.5">
-          <span className="text-orange-500 font-bold">k/up</span>
+          <span className="text-primary font-bold">k/up</span>
           <span>prev</span>
         </div>
         <div className="flex gap-0.5">
-          <span className="text-orange-500 font-bold">j/down</span>
+          <span className="text-primary font-bold">j/down</span>
           <span>next</span>
         </div>
         <div className="flex gap-0.5">
-          <span className="text-orange-500 font-bold">tab</span>
+          <span className="text-primary font-bold">tab</span>
           <span>focus</span>
         </div>
         <div className="flex gap-0.5">
-          <span className="text-orange-500 font-bold">enter</span>
+          <span className="text-primary font-bold">enter</span>
           <span>open</span>
         </div>
         <div className="flex gap-0.5">
-          <span className="text-orange-500 font-bold">/</span>
+          <span className="text-primary font-bold">/</span>
           <span>search</span>
         </div>
         <div className="flex gap-0.5">
-          <span className="text-orange-500 font-bold">r</span>
+          <span className="text-primary font-bold">r</span>
           <span>refresh</span>
         </div>
         <div className="flex gap-0.5 cursor-pointer hover:opacity-85" onClick={onReset}>
-          <span className="text-orange-500 font-bold">o</span>
+          <span className="text-primary font-bold">o</span>
           <span>logout</span>
         </div>
         <div className="flex gap-0.5 cursor-pointer hover:opacity-85" onClick={onReset}>
-          <span className="text-orange-500 font-bold">q</span>
+          <span className="text-primary font-bold">q</span>
           <span>quit</span>
         </div>
       </div>
@@ -455,7 +455,7 @@ function HeroTerminal({
             
             <div 
               className="type-body-sm animate-tui-pop"
-              style={{ color: "#38bdf8", animationDelay: "250ms", fontSize: isPhone ? 11.5 : 13.5 }}
+              style={{ color: "#a9bdc9", animationDelay: "250ms", fontSize: isPhone ? 11.5 : 13.5 }}
             >
               Connecting to keycloak.autonomous.ai...
             </div>
@@ -601,7 +601,7 @@ export function CliHero({
           }}
         >
           <Link
-            className="cli-feature-hero-cta inline-flex items-center justify-center gap-2 min-h-12.5 rounded-3.5 bg-brand-gradient no-underline type-button weight-bold"
+            className="cli-feature-hero-cta inline-flex items-center justify-center gap-2 min-h-12.5 rounded-full bg-brand-gradient no-underline type-button weight-bold"
             href="/contact"
             style={{
               minWidth: isPhone ? "100%" : 160,
@@ -617,7 +617,7 @@ export function CliHero({
           </Link>
 
           <Link
-            className="cli-feature-hero-cta inline-flex items-center justify-center gap-2 min-h-12.5 rounded-3.5 text-content no-underline type-button weight-semibold"
+            className="cli-feature-hero-cta inline-flex items-center justify-center gap-2 min-h-12.5 rounded-full text-content no-underline type-button weight-semibold"
             href="/home"
             style={{
               minWidth: isPhone ? "100%" : 152,

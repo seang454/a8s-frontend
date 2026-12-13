@@ -8,7 +8,7 @@ const SEARCH_BRAND_NAME = `${PRODUCT_NAME} ${CORE_BRAND_NAME}`;
 const SITE_ORIGIN =
   process.env.NEXT_PUBLIC_SITE_URL?.trim()
   || process.env.SITE_URL?.trim()
-  || "https://autonomous-istad.com";
+  || "https://seang.shop";
 const SITE_URL = new URL(SITE_ORIGIN);
 const DEFAULT_TITLE = `${PRODUCT_NAME} - ${CORE_BRAND_NAME} Deployment and Monitoring Platform`;
 const DEFAULT_DESCRIPTION =
@@ -78,10 +78,10 @@ function buildPageMetadata({
     icons: {
       icon: [
         { url: "/favicon.ico" },
-        { url: "/logo/a8s-logo.png", sizes: "32x32", type: "image/png" },
+        { url: "/logo/a8s-cloud-logo.png", sizes: "32x32", type: "image/png" },
       ],
       apple: [
-        { url: "/logo/a8s-logo.png", sizes: "180x180", type: "image/png" },
+        { url: "/logo/a8s-cloud-logo.png", sizes: "180x180", type: "image/png" },
       ],
     },
     alternates: {
@@ -134,10 +134,10 @@ function getBaseMetadata(): Metadata {
     icons: {
       icon: [
         { url: "/favicon.ico" },
-        { url: "/logo/a8s-logo.png", sizes: "32x32", type: "image/png" },
+        { url: "/logo/a8s-cloud-logo.png", sizes: "32x32", type: "image/png" },
       ],
       apple: [
-        { url: "/logo/a8s-logo.png", sizes: "180x180", type: "image/png" },
+        { url: "/logo/a8s-cloud-logo.png", sizes: "180x180", type: "image/png" },
       ],
     },
     robots: {
@@ -195,7 +195,7 @@ function getOrganizationSchema() {
       "Autonomous ISTAD",
     ],
     url: SITE_URL.origin,
-    logo: new URL("/logo/a8s-logo.png", SITE_URL).toString(),
+    logo: new URL("/logo/a8s-cloud-logo.png", SITE_URL).toString(),
     email: "autonomous.istad@gmail.com",
     telephone: "+85512740222",
     description: DEFAULT_DESCRIPTION,

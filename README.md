@@ -19,8 +19,8 @@
 </p>
 
 <p align="center">
-  <a href="https://autonomous-istad.com/" target="_blank">
-    <img src="https://img.shields.io/badge/Live%20Preview-autonomous--istad.com-ff6b1a?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Preview" />
+  <a href="https://seang.shop/" target="_blank">
+    <img src="https://img.shields.io/badge/Live%20Preview-seang.shop-ff6b1a?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Live Preview" />
   </a>
 </p>
 

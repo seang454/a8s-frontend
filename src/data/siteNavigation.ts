@@ -6,7 +6,7 @@ import type {
 
 const siteNavigationConfig = {
   navbar: [
-    { key: "docs", href: "https://doc.autonomous-istad.com", external: true },
+    { key: "docs", href: "https://doc.seang.shop", external: true },
     {
       key: "features",
       href: "/features/deployment-features",
@@ -40,7 +40,7 @@ const siteNavigationConfig = {
   footer: [
     { key: "home", href: "/home" },
     { key: "features", href: "/features/deployment-features" },
-    { key: "doc", href: "https://doc.autonomous-istad.com", external: true },
+    { key: "doc", href: "https://doc.seang.shop", external: true },
     { key: "aboutUs", href: "/about" },
   ],
 } as const;

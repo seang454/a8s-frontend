@@ -2,11 +2,17 @@ import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import {
   getAuth,
-  resolveBrokeredProviderFromSession,
   resolveFreshKeycloakBearerToken,
   resolveFreshOAuthAccessToken,
-  upsertBrokeredGitProviderAccountFromKeycloak,
 } from "@/lib/auth";
+import {
+  detectMicroservicesFromGitTree,
+  type GitTreeEntry,
+} from "@/lib/github-microservice-detector";
+import {
+  enrichServicesWithLayerA,
+  type ScannedServiceFiles,
+} from "@/lib/microservice-config-scanner";
 import { getGitProviderLabel } from "@/lib/git-provider-sync";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
 import type { CanvasImportResponse } from "@/types/project-canvas";
@@ -15,6 +21,7 @@ type ImportPayload = {
   provider?: "github" | "gitlab";
   repoUrl?: string;
   branch?: string;
+  rootPath?: string;
   accessToken?: string;
   githubToken?: string;
 };
@@ -23,28 +30,6 @@ type ImportErrorCode =
   | "AUTH_SESSION_REQUIRED"
   | "KEYCLOAK_TOKEN_REQUIRED"
   | "GITHUB_TOKEN_REQUIRED";
-
-type GithubTokenResolutionResult = {
-  accessToken: string;
-  message: string | null;
-};
-
-function buildGithubReconnectMessage(details?: string | null) {
-  const normalizedDetails = details?.trim() || "";
-
-  if (
-    normalizedDetails.includes("Keycloak could not provide a stored GitHub token right now")
-    || normalizedDetails.includes("The brokered GitHub account could not be recovered from Keycloak")
-    || normalizedDetails.includes("This session does not advertise a brokered GitHub identity")
-    || normalizedDetails.includes("Better Auth still could not return a live GitHub access token")
-  ) {
-    return "We could not recover a live GitHub access token for repository scanning. Reconnect or Reconfigure GitHub in your repositories listing, then try scanning again.";
-  }
-
-  return normalizedDetails
-    ? `We could not recover a GitHub access token for repository scanning. ${normalizedDetails}`
-    : "We could not recover a GitHub access token for repository scanning. Repository lists can still appear from stored connection state, but scanning needs a live GitHub token. Reconnect GitHub and try again.";
-}
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -104,79 +89,330 @@ function inferRepositoryProvider(
   return null;
 }
 
-async function resolveGithubTokenForScan(
+function parseGithubOwnerRepo(repoUrl: string): { owner: string; repo: string } | null {
+  const cleaned = repoUrl.trim().replace(/\.git$/i, "").replace(/\/+$/, "");
+  const match = cleaned.match(/github\.com[/:]([^/]+)\/([^/?#]+)/i);
+  if (!match) {
+    return null;
+  }
+  return { owner: match[1], repo: match[2] };
+}
+
+async function resolveGithubTokenFromBackend(
+  keycloakBearerToken: string,
+): Promise<string> {
+  try {
+    const response = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/git-integrations/github/token`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakBearerToken}`,
+        },
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) {
+      return "";
+    }
+    const data = (await response.json().catch(() => null)) as
+      | { accessToken?: string }
+      | null;
+    return data?.accessToken?.trim() || "";
+  } catch {
+    return "";
+  }
+}
+
+async function resolveOptionalGithubToken(
   headers: Headers,
   userId: string,
+  keycloakBearerToken: string,
   manualGithubToken: string,
-): Promise<GithubTokenResolutionResult> {
+): Promise<string> {
   if (manualGithubToken) {
-    return {
-      accessToken: manualGithubToken,
-      message: null,
-    };
+    return manualGithubToken;
   }
 
-  let githubTokenResult = await resolveFreshOAuthAccessToken(
+  const backendToken = await resolveGithubTokenFromBackend(keycloakBearerToken);
+  if (backendToken) {
+    return backendToken;
+  }
+
+  try {
+    const oauthResult = await resolveFreshOAuthAccessToken(
+      headers,
+      "github",
+      userId,
+    );
+    return oauthResult.accessToken?.trim() || "";
+  } catch {
+    return "";
+  }
+}
+
+function buildGithubHeaders(token: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "a8s-platform-scanner",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+async function detectGithubMicroservices(
+  repoUrl: string,
+  requestedBranch: string | undefined,
+  githubToken: string,
+  rootPath?: string,
+): Promise<CanvasImportResponse> {
+  const parsed = parseGithubOwnerRepo(repoUrl);
+  if (!parsed) {
+    throw new Error("Invalid GitHub repository URL.");
+  }
+
+  const headers = buildGithubHeaders(githubToken);
+  const fullName = `${parsed.owner}/${parsed.repo}`;
+
+  const repoRes = await fetch(`https://api.github.com/repos/${fullName}`, {
+    method: "GET",
     headers,
-    "github",
-    userId,
+    cache: "no-store",
+  });
+  const repoPayload = (await parsePayload(repoRes)) as {
+    full_name?: string;
+    html_url?: string;
+    default_branch?: string;
+    private?: boolean;
+    message?: string;
+  } | null;
+
+  if (!repoRes.ok) {
+    if (repoRes.status === 404 && !githubToken) {
+      throw new Error(
+        "Repository not found or is private. Reconnect GitHub App in your repositories list (and ensure git-integration-service is running) to scan private repositories.",
+      );
+    }
+    throw new Error(
+      extractErrorMessage(
+        repoPayload,
+        `GitHub API returned ${repoRes.status} while reading ${fullName}.`,
+      ),
+    );
+  }
+
+  const resolvedFullName = repoPayload?.full_name || fullName;
+  const resolvedHtmlUrl = repoPayload?.html_url || `https://github.com/${resolvedFullName}`;
+  const resolvedBranch =
+    requestedBranch?.trim() || repoPayload?.default_branch || "main";
+  const visibility: "public" | "private" = repoPayload?.private ? "private" : "public";
+
+  const treeRes = await fetch(
+    `https://api.github.com/repos/${resolvedFullName}/git/trees/${encodeURIComponent(resolvedBranch)}?recursive=1`,
+    {
+      method: "GET",
+      headers,
+      cache: "no-store",
+    },
   );
-  let githubToken = githubTokenResult.accessToken?.trim() || "";
+  const treePayload = (await parsePayload(treeRes)) as {
+    tree?: GitTreeEntry[];
+    truncated?: boolean;
+    message?: string;
+  } | null;
 
-  if (githubToken) {
-    return {
-      accessToken: githubToken,
-      message: null,
-    };
+  if (!treeRes.ok || !Array.isArray(treePayload?.tree)) {
+    throw new Error(
+      extractErrorMessage(
+        treePayload,
+        `Could not read repository file tree for ${resolvedFullName}@${resolvedBranch}.`,
+      ),
+    );
   }
 
-  const brokeredProvider = await resolveBrokeredProviderFromSession(
-    headers,
-    userId,
-  ).catch(() => null);
-  const sessionExposesGithubBroker = brokeredProvider === "github";
-
-  const brokeredSyncResult = await upsertBrokeredGitProviderAccountFromKeycloak(
-    headers,
-    "github",
-    userId,
-  ).catch((error) => ({
-    status: "error" as const,
-    provider: "github" as const,
-    message: error instanceof Error ? error.message : "Unknown brokered GitHub sync failure.",
-  }));
-
-  if (!brokeredSyncResult || brokeredSyncResult.status !== "ready") {
-    return {
-      accessToken: "",
-      message: sessionExposesGithubBroker
-        ? brokeredSyncResult?.message?.trim()
-          || "The brokered GitHub account could not be recovered from Keycloak."
-        : brokeredSyncResult?.message?.trim()
-          || "This session does not advertise a brokered GitHub identity, and the fallback GitHub broker token recovery from Keycloak also failed.",
-    };
+  if (treePayload.truncated) {
+    console.warn(
+      `[a8s-scanner] GitHub recursive tree was truncated for ${resolvedFullName}@${resolvedBranch}; some deeply nested files may be omitted.`,
+    );
   }
 
-  githubTokenResult = await resolveFreshOAuthAccessToken(
+  const rawServices = detectMicroservicesFromGitTree({
+    repoFullName: resolvedFullName,
+    repoName: parsed.repo,
+    repoHtmlUrl: resolvedHtmlUrl,
+    branch: resolvedBranch,
+    rootPath,
+    tree: treePayload.tree,
+  });
+
+  const services = await enrichGithubServicesWithLayerA(
+    resolvedFullName,
+    resolvedBranch,
     headers,
-    "github",
-    userId,
+    treePayload.tree,
+    rawServices,
   );
-  githubToken = githubTokenResult.accessToken?.trim() || "";
-
-  if (githubToken) {
-    return {
-      accessToken: githubToken,
-      message: null,
-    };
-  }
 
   return {
-    accessToken: "",
-    message: sessionExposesGithubBroker
-      ? "The brokered GitHub account was synced, but Better Auth still could not return a live GitHub access token for this session."
-      : "Keycloak fallback recovery for the brokered GitHub account succeeded, but Better Auth still could not return a live GitHub access token for this session.",
+    repository: {
+      provider: "github",
+      fullName: resolvedFullName,
+      htmlUrl: resolvedHtmlUrl,
+      defaultBranch: resolvedBranch,
+      visibility,
+    },
+    services,
   };
+}
+
+const PRIORITY_CONFIG_PATTERNS = [
+  /(?:^|\/)(?:application|bootstrap)(?:-[a-z0-9]+)?\.(?:ya?ml|properties)$/i,
+  /(?:^|\/)pom\.xml$/i,
+  /(?:^|\/)build\.gradle(?:\.kts)?$/i,
+  /(?:^|\/)Dockerfile(?:\.[a-z0-9._-]+)?$/i,
+  /(?:^|\/)\.env(?:\.example|\.local|\.production)?$/i,
+  /(?:^|\/)package\.json$/i,
+];
+
+const COMPOSE_FILE_PATTERN = /^(?:docker-)?compose(?:\.[a-z0-9._-]+)?\.ya?ml$/i;
+
+function isIgnoredScanPath(filePath: string) {
+  return /(?:^|\/)(?:node_modules|target|build|dist|\.git|src\/test)\//i.test(filePath);
+}
+
+async function fetchGithubBlobText(
+  fullName: string,
+  sha: string | undefined,
+  filePath: string,
+  branch: string,
+  headers: HeadersInit,
+): Promise<string | null> {
+  try {
+    if (sha) {
+      const blobRes = await fetch(
+        `https://api.github.com/repos/${fullName}/git/blobs/${encodeURIComponent(sha)}`,
+        { method: "GET", headers, cache: "no-store" },
+      );
+      if (blobRes.ok) {
+        const blobJson = (await blobRes.json().catch(() => null)) as {
+          content?: string;
+          encoding?: string;
+        } | null;
+        if (blobJson?.content && blobJson.encoding === "base64") {
+          return Buffer.from(blobJson.content.replace(/\n/g, ""), "base64").toString("utf8");
+        }
+      }
+    }
+
+    const rawRes = await fetch(
+      `https://api.github.com/repos/${fullName}/contents/${filePath
+        .split("/")
+        .map((seg) => encodeURIComponent(seg))
+        .join("/")}?ref=${encodeURIComponent(branch)}`,
+      { method: "GET", headers, cache: "no-store" },
+    );
+    if (!rawRes.ok) return null;
+    const rawJson = (await rawRes.json().catch(() => null)) as {
+      content?: string;
+      encoding?: string;
+    } | null;
+    if (rawJson?.content && rawJson.encoding === "base64") {
+      return Buffer.from(rawJson.content.replace(/\n/g, ""), "base64").toString("utf8");
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function enrichGithubServicesWithLayerA(
+  fullName: string,
+  branch: string,
+  headers: HeadersInit,
+  tree: GitTreeEntry[],
+  services: CanvasImportResponse["services"],
+): Promise<CanvasImportResponse["services"]> {
+  if (!services.length) return services;
+
+  const blobs = tree.filter(
+    (entry) => entry.type === "blob" && entry.path && !isIgnoredScanPath(entry.path),
+  );
+
+  const composeEntry = blobs.find((entry) => COMPOSE_FILE_PATTERN.test(entry.path || "")) || null;
+  const targetsToFetch = new Map<string, GitTreeEntry>();
+
+  if (composeEntry?.path) {
+    targetsToFetch.set(composeEntry.path, composeEntry);
+  }
+
+  for (const svc of services) {
+    const prefix = svc.path && svc.path !== "." ? `${svc.path.replace(/\/+$/, "")}/` : "";
+    let countForService = 0;
+    for (const entry of blobs) {
+      const p = entry.path || "";
+      if (prefix && !p.startsWith(prefix)) continue;
+      if (
+        PRIORITY_CONFIG_PATTERNS.some((pattern) => pattern.test(p))
+        || (/(?:Feign|Gateway|Route|Client)/i.test(p) && /\.(?:java|kt)$/i.test(p))
+      ) {
+        if (!targetsToFetch.has(p)) {
+          targetsToFetch.set(p, entry);
+          countForService += 1;
+        }
+      }
+      if (countForService >= 6 || targetsToFetch.size >= 36) break;
+    }
+    if (targetsToFetch.size >= 36) break;
+  }
+
+  if (!targetsToFetch.size) return services;
+
+  const fetchedContents = new Map<string, string>();
+  const entries = Array.from(targetsToFetch.entries());
+  await Promise.allSettled(
+    entries.map(async ([filePath, entry]) => {
+      const text = await fetchGithubBlobText(fullName, entry.sha, filePath, branch, headers);
+      if (text !== null) {
+        fetchedContents.set(filePath, text);
+      }
+    }),
+  );
+
+  const filesByServiceId = new Map<string, ScannedServiceFiles>();
+  for (const svc of services) {
+    const prefix = svc.path && svc.path !== "." ? `${svc.path.replace(/\/+$/, "")}/` : "";
+    const bucket: ScannedServiceFiles = {
+      configFiles: [],
+      buildFiles: [],
+      sourceFiles: [],
+      envFiles: [],
+      dockerfileContent: null,
+    };
+
+    for (const [filePath, content] of fetchedContents.entries()) {
+      if (prefix && !filePath.startsWith(prefix)) continue;
+      if (/(?:^|\/)(?:application|bootstrap)(?:-[a-z0-9]+)?\.(?:ya?ml|properties)$/i.test(filePath)) {
+        bucket.configFiles.push({ path: filePath, content });
+      } else if (/(?:^|\/)(?:pom\.xml|build\.gradle(?:\.kts)?)$/i.test(filePath)) {
+        bucket.buildFiles.push({ path: filePath, content });
+      } else if (/(?:^|\/)Dockerfile(?:\.[a-z0-9._-]+)?$/i.test(filePath)) {
+        bucket.dockerfileContent = content;
+      } else if (/(?:^|\/)\.env(?:\.example|\.local|\.production)?$/i.test(filePath)) {
+        bucket.envFiles.push({ path: filePath, content });
+      } else if (/\.(?:java|kt)$/i.test(filePath)) {
+        bucket.sourceFiles.push({ path: filePath, content });
+      }
+    }
+
+    filesByServiceId.set(svc.id, bucket);
+  }
+
+  const composeContent = composeEntry?.path ? fetchedContents.get(composeEntry.path) || null : null;
+  return enrichServicesWithLayerA(services, filesByServiceId, composeContent);
 }
 
 export async function POST(request: Request) {
@@ -208,7 +444,7 @@ export async function POST(request: Request) {
   if (provider !== "github") {
     return NextResponse.json(
       {
-        message: `${getGitProviderLabel(provider)} repository scanning is not supported yet. The backend detector currently supports GitHub repositories only.`,
+        message: `${getGitProviderLabel(provider)} repository scanning is not supported yet. Repository detection currently supports GitHub repositories only.`,
       },
       { status: 400 },
     );
@@ -243,40 +479,49 @@ export async function POST(request: Request) {
   }
 
   const manualGithubToken = payload.accessToken?.trim() || payload.githubToken?.trim() || "";
-  const githubTokenResult = await resolveGithubTokenForScan(
+  const githubToken = await resolveOptionalGithubToken(
     request.headers,
     session.user.id,
+    keycloakBearerToken,
     manualGithubToken,
   );
 
-  if (!githubTokenResult.accessToken) {
-    return NextResponse.json(
-      {
-        code: "GITHUB_TOKEN_REQUIRED" satisfies ImportErrorCode,
-        message: buildGithubReconnectMessage(githubTokenResult.message),
-      },
-      { status: 409 },
-    );
-  }
-
+  // 1. Try backend detector if available
   try {
-    const backendResponse = await fetch(`${getBackendApiBaseUrl()}/api/v1/projects/microservices/detect`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${keycloakBearerToken}`,
-        "Content-Type": "application/json",
+    const backendResponse = await fetch(
+      `${getBackendApiBaseUrl()}/api/v1/projects/microservices/detect`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloakBearerToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          branch: payload.branch,
+          githubToken,
+          repoUrl: payload.repoUrl,
+          rootPath: payload.rootPath,
+        }),
+        cache: "no-store",
       },
-      body: JSON.stringify({
-        branch: payload.branch,
-        githubToken: githubTokenResult.accessToken,
-        repoUrl: payload.repoUrl,
-      }),
-      cache: "no-store",
-    });
+    );
 
-    const backendPayload = await parsePayload(backendResponse);
-    if (!backendResponse.ok) {
+    if (backendResponse.ok) {
+      const backendPayload = await parsePayload(backendResponse);
+      return NextResponse.json(backendPayload as CanvasImportResponse, {
+        status: backendResponse.status,
+      });
+    }
+
+    if (
+      backendResponse.status !== 404
+      && backendResponse.status !== 405
+      && backendResponse.status !== 501
+      && backendResponse.status !== 502
+      && backendResponse.status !== 503
+    ) {
+      const backendPayload = await parsePayload(backendResponse);
       return NextResponse.json(
         {
           message: extractErrorMessage(
@@ -287,14 +532,26 @@ export async function POST(request: Request) {
         { status: backendResponse.status },
       );
     }
-
-    return NextResponse.json(backendPayload as CanvasImportResponse, {
-      status: backendResponse.status,
-    });
   } catch {
+    // Fall back to built-in GitHub tree scanner below
+  }
+
+  // 2. Built-in Smart GitHub Tree Microservice Detector
+  try {
+    const detected = await detectGithubMicroservices(
+      payload.repoUrl,
+      payload.branch,
+      githubToken,
+      payload.rootPath,
+    );
+    return NextResponse.json(detected, { status: 200 });
+  } catch (error) {
     return NextResponse.json(
       {
-        message: "Could not reach the backend repository detection endpoint.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Could not scan this GitHub repository.",
       },
       { status: 502 },
     );

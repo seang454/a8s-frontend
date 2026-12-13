@@ -1,5 +1,7 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+
 import {
   startTransition,
   useCallback,
@@ -179,8 +181,8 @@ export function MicroserviceRepositorySelectionPageContent() {
   const installationIdFromUrl = provider === "github" ? activeInstallationId : null;
   const providerSyncedFromUrl = searchParams.get("provider_synced") === "true";
   const forceRefreshFromUrl = searchParams.get("refresh") === "true";
-  const repositoryQuery = deferredSearchValue.trim();
-  const providerRequestLimit = repositoryQuery.length > 0 ? null : visibleLimit;
+  const repositoryQuery = "";
+  const providerRequestLimit = null;
   const repositorySWRKey = hasResolvedPreferredProvider
     ? [
       "microservice-repositories",
@@ -550,9 +552,35 @@ export function MicroserviceRepositorySelectionPageContent() {
     }
   }, [pathname, provider, searchParams]);
 
+  const [isSyncingRepositories, setIsSyncingRepositories] = useState(false);
+
   const handleRefreshProvider = useCallback(() => {
     handleConnectProvider("private");
   }, [handleConnectProvider]);
+
+  const handleSyncRepositories = useCallback(async () => {
+    if (isSyncingRepositories) return;
+    setIsSyncingRepositories(true);
+    try {
+      const nextState = await loadProviderState(provider, {
+        force: true,
+        installationId: provider === "github" ? activeInstallationId : null,
+        limit: null,
+        query: "",
+      });
+      setActiveState(nextState);
+      void mutateProviderState(nextState, { revalidate: false });
+      if (nextState.status === "ready") {
+        toast.success(
+          `Synced ${nextState.repositories.length} ${getRepositoryProviderLabel(provider)} repositories.`,
+        );
+      }
+    } catch {
+      toast.error(`Failed to refresh ${getRepositoryProviderLabel(provider)} repositories.`);
+    } finally {
+      setIsSyncingRepositories(false);
+    }
+  }, [activeInstallationId, isSyncingRepositories, mutateProviderState, provider]);
 
   const handleDisconnectProvider = useCallback(async () => {
     try {
@@ -884,8 +912,9 @@ export function MicroserviceRepositorySelectionPageContent() {
   return (
     <section className="grid w-full gap-2.5">
       {isRouting && (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/10 backdrop-blur-sm">
-          <div className="grid place-items-center gap-4 rounded-2xl p-8">
+        <ViewportPortal>
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/35">
+          <div className="a8s-glass-panel grid place-items-center gap-4 rounded-[24px] p-8">
             <LoaderCircle
               size={40}
               className="animate-spin text-(--dashboard-accent)"
@@ -895,38 +924,46 @@ export function MicroserviceRepositorySelectionPageContent() {
             </span>
           </div>
         </div>
+        </ViewportPortal>
       )}
-      <article className="grid w-full gap-4">
-        <div className="grid gap-4 border-b border-(--dashboard-border-soft) pb-1.5">
+      <article className="grid w-full gap-5">
+        <div className="a8s-glass-card rounded-[24px] p-6 grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Link
                 href="/project/new"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] text-(--dashboard-muted-strong) no-underline"
+                className="a8s-btn-glass h-9 w-9 no-underline rounded-full"
               >
                 <ArrowLeft size={16} />
               </Link>
 
               <div className="grid gap-1">
-                <h1 className="m-0 text-[clamp(28px,4vw,40px)] font-extrabold leading-[1.05] tracking-[-0.04em] text-(--dashboard-text)">
+                <h1
+                  className="type-title m-0 text-content"
+                  style={{
+                    fontSize: "var(--type-size-title)",
+                    lineHeight: 1.18,
+                    letterSpacing: "-0.025em",
+                  }}
+                >
                   Import Repositories
                 </h1>
-                <p className="m-0 text-[16px] leading-6 text-(--dashboard-muted)">
+                <p className="m-0 text-sm text-muted">
                   Start the microservice workspace with either one mono repo or
                   a selected set of repos.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/project/new/import?source=local"
-                className="inline-flex min-h-8.5 items-center justify-center gap-2 rounded-[18px] border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_96%,white_4%)_0%,var(--dashboard-panel-soft)_100%)] px-3 text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-text) no-underline"
+                className="a8s-btn-glass h-9 px-4 text-xs font-semibold uppercase tracking-[0.06em] no-underline"
               >
                 Import Zip
               </Link>
-              <span className="inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-[18px] border border-[color-mix(in_srgb,var(--dashboard-accent)_24%,var(--dashboard-border)_76%)] bg-(--dashboard-accent-soft) px-3 text-base font-bold uppercase tracking-[0.08em] text-(--dashboard-accent)">
-                <Sparkles size={14} />
+              <span className="a8s-glass-elevated inline-flex h-9 w-fit items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-bold uppercase tracking-[0.06em] text-primary">
+                <Sparkles size={13} />
                 Step 2 of 4
               </span>
             </div>
@@ -938,7 +975,7 @@ export function MicroserviceRepositorySelectionPageContent() {
           />
         </div>
 
-        <div className="grid gap-3 w-full">
+        <div className="a8s-glass-card rounded-[24px] p-5 grid gap-4 w-full">
           <MicroserviceRepositoryToolbar
             importMode={importMode}
             provider={provider}
@@ -971,11 +1008,14 @@ export function MicroserviceRepositorySelectionPageContent() {
             deferredSearchValue={deferredSearchValue}
             isLoadingMoreRepositories={isLoadingMoreRepositories}
             isSearching={deferredSearchValue.length > 0 && activeState.status === "loading"}
+            listClassName="max-h-[380px] overflow-y-auto pr-1.5"
             loadMoreSummary={loadMoreSummary}
             pendingImportRepositoryKey={pendingImportRepositoryKey}
             provider={provider}
             selectedRepositoryKeys={selectedRepositoryKeys}
             repositoryLimitStep={repositoryLimitStep}
+            isSyncingRepositories={isSyncingRepositories}
+            onSyncRepositories={handleSyncRepositories}
             onRefresh={handleRefreshProvider}
             onDisconnect={handleDisconnectProvider}
             onConnectProvider={handleConnectProvider}
@@ -996,23 +1036,16 @@ export function MicroserviceRepositorySelectionPageContent() {
 
           {activeState.status === "connect-required" && (
             <div
-              className="grid gap-3.5"
+              className="a8s-glass-card grid gap-3.5 rounded-[24px]"
               style={{
                 padding: "20px 18px",
-                borderRadius: 24,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
               }}
             >
               <div className="grid gap-2">
                 <span
-                  className="inline-flex h-10.5 w-10.5 items-center justify-center"
+                  className="a8s-glass-elevated inline-flex h-10.5 w-10.5 items-center justify-center rounded-[14px]"
                   style={{
-                    borderRadius: 18,
-                    border: "1px solid var(--dashboard-border)",
                     color: "var(--dashboard-accent)",
-                    background: "var(--dashboard-panel)",
                   }}
                 >
                   <Link2 size={18} />
@@ -1035,13 +1068,7 @@ export function MicroserviceRepositorySelectionPageContent() {
                   handleConnectProvider("private");
                 }}
                 disabled={isProviderConnecting}
-                className="inline-flex min-h-10.5 items-center justify-center gap-2 rounded-xl px-4 text-base font-bold text-white disabled:cursor-wait disabled:opacity-80"
-                style={{
-                  border: "none",
-                  backgroundImage:
-                    "linear-gradient(135deg, var(--primary), var(--secondary))",
-                  boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-                }}
+                className="a8s-btn-primary min-h-10.5 px-4 text-base disabled:cursor-wait disabled:opacity-80"
               >
                 Connect {getRepositoryProviderLabel(provider)}
               </button>
@@ -1062,27 +1089,7 @@ export function MicroserviceRepositorySelectionPageContent() {
               });
             }}
             onRemoveRepository={handleRemoveRepository}
-          >
-            {loadMoreSummary && canLoadMoreRepositories && (
-              <button
-                type="button"
-                disabled={isLoadingMoreRepositories}
-                onClick={() => {
-                  setIsLoadingMoreRepositories(true);
-                  startTransition(() => {
-                    setVisibleLimit((current) => current + repositoryLimitStep);
-                  });
-                }}
-                className="min-h-10.5 inline-flex items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-6 text-base font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 disabled:opacity-50"
-              >
-                {isLoadingMoreRepositories ? (
-                  <LoaderCircle size={16} className="animate-spin" />
-                ) : (
-                  "Show more repositories"
-                )}
-              </button>
-            )}
-          </MicroserviceRepositorySelectionSummary>
+          />
         </div>
       </article>
     </section>

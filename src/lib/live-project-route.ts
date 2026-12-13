@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
+import { getFrontBffServerUrl } from "@/lib/front-bff";
 import { callBackendProfileGet } from "@/lib/profile-api";
 
 type BackendUserSession = {
@@ -71,62 +71,73 @@ function extractBackendErrorMessage(payload: unknown, fallback: string) {
 
 async function resolveBackendUserSession(requestHeaders: Headers) {
   try {
-    const auth = getAuth();
-    const session = await auth.api.getSession({
-      headers: requestHeaders,
+    const cookie = requestHeaders.get("cookie") || "";
+    if (!cookie) {
+      return {
+        ok: false as const,
+        response: NextResponse.json(
+          {
+            message: "An authenticated front-bff session is required.",
+          },
+          { status: 401 },
+        ),
+      };
+    }
+
+    const tokenRes = await fetch(`${getFrontBffServerUrl()}/auth/token`, {
+      method: "GET",
+      headers: { cookie },
+      cache: "no-store",
     });
 
-    if (!session?.user?.id) {
-      console.warn("[live-projects] no Better Auth session user was found");
+    if (!tokenRes.ok) {
       return {
         ok: false as const,
         response: NextResponse.json(
           {
-            message: "An authenticated session is required before loading projects.",
+            message: "An authenticated front-bff session is required.",
           },
           { status: 401 },
         ),
       };
     }
 
-    const keycloakAccessToken = await resolveFreshKeycloakBearerToken(
-      requestHeaders,
-      session.user.id,
-    );
+    const tokenJson = (await tokenRes.json().catch(() => null)) as {
+      accessToken?: string;
+      userId?: string;
+    } | null;
 
+    const keycloakAccessToken = tokenJson?.accessToken?.trim() || "";
     if (!keycloakAccessToken) {
-      console.warn("[live-projects] no Keycloak access token was resolved", {
-        betterAuthUserId: session.user.id,
-      });
       return {
         ok: false as const,
         response: NextResponse.json(
           {
-            message: "A Keycloak access token is required before loading projects.",
+            message: "An access token from front-bff is required.",
           },
           { status: 401 },
         ),
       };
     }
 
-    const backendProfileResult = await callBackendProfileGet(keycloakAccessToken);
-    const backendUserId = extractBackendUserId(backendProfileResult.payload);
+    let backendUserId: string | null = tokenJson?.userId?.trim() || null;
+    try {
+      const backendProfileResult = await callBackendProfileGet(keycloakAccessToken);
+      if (backendProfileResult.response.ok) {
+        backendUserId = extractBackendUserId(backendProfileResult.payload) || backendUserId;
+      }
+    } catch {
+      // Backend profile endpoint may not be implemented yet; fall back to front-bff user id
+    }
 
-    if (!backendProfileResult.response.ok || !backendUserId) {
-      console.error("[live-projects] backend profile lookup failed", {
-        status: backendProfileResult.response.status,
-        message: backendProfileResult.message,
-        payload: backendProfileResult.payload,
-      });
+    if (!backendUserId) {
       return {
         ok: false as const,
         response: NextResponse.json(
           {
-            message: !backendProfileResult.response.ok
-              ? backendProfileResult.message
-              : "Could not resolve the backend user profile before loading projects.",
+            message: "Could not determine user identity from front-bff session.",
           },
-          { status: backendProfileResult.response.status },
+          { status: 401 },
         ),
       };
     }
@@ -139,12 +150,12 @@ async function resolveBackendUserSession(requestHeaders: Headers) {
       } satisfies BackendUserSession,
     };
   } catch (error) {
-    console.error("[live-projects] unexpected error while resolving backend session", error);
+    console.error("[live-projects] unexpected error while resolving front-bff session", error);
     return {
       ok: false as const,
       response: NextResponse.json(
         {
-          message: "Could not resolve the authenticated backend session before loading projects.",
+          message: "Could not resolve the authenticated backend session.",
         },
         { status: 502 },
       ),

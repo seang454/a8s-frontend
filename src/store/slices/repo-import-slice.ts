@@ -12,6 +12,8 @@ type RepositoryListItem = {
   cloneUrl: string | null;
   defaultBranch: string | null;
   privateRepo: boolean;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 };
 
 type ProviderImportState = {

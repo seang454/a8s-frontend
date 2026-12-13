@@ -52,7 +52,7 @@ function BashCommand({ command }: { command: string }) {
               : token.kind === "path"
                 ? "text-amber-200"
                 : token.kind === "package"
-                  ? "text-orange-300"
+                  ? "text-primary"
                   : "text-slate-100";
 
         return (
@@ -198,7 +198,7 @@ export function Terminal({
         ref={scrollRef}
       >
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-orange-500/10 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-primary/15 to-transparent"
           aria-hidden="true"
         />
 
@@ -206,7 +206,7 @@ export function Terminal({
           {completedCommandIndexes.map((index) => (
             <div key={`command-${index}`}>
               <div>
-                <span className="text-orange-300">{username}</span>
+                <span className="text-primary">{username}</span>
                 <span className="text-slate-500">@a8s</span>
                 <span className="text-slate-500">:~$ </span>
                 <BashCommand command={safeCommands[index] || ""} />
@@ -222,11 +222,11 @@ export function Terminal({
           {commandIndex < safeCommands.length ? (
             <div>
               <div>
-                <span className="text-orange-300">{username}</span>
+                <span className="text-primary">{username}</span>
                 <span className="text-slate-500">@a8s</span>
                 <span className="text-slate-500">:~$ </span>
                 <BashCommand command={typedCommand} />
-                <span className="ml-0.5 inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-orange-400" />
+                <span className="ml-0.5 inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-primary" />
               </div>
               {currentOutputs.slice(0, visibleOutputCount).map((line, index) => (
                 <div className="text-slate-400" key={`${line}-${index}`}>
@@ -236,10 +236,10 @@ export function Terminal({
             </div>
           ) : (
             <div>
-              <span className="text-orange-300">{username}</span>
+              <span className="text-primary">{username}</span>
               <span className="text-slate-500">@a8s</span>
               <span className="text-slate-500">:~$ </span>
-              <span className="ml-0.5 inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-orange-400" />
+              <span className="ml-0.5 inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-primary" />
             </div>
           )}
         </div>

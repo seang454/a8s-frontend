@@ -1,5 +1,7 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -111,16 +113,16 @@ function featuresForPlan(planTier: PlanTier): Record<PlatformFeature, boolean> {
   ) as Record<PlatformFeature, boolean>;
 
   features.MONOLITHIC_DEPLOYMENT = true;
-  features.SINGLE_DATABASE_BASIC = true;
+  features.SINGLE_DATABASE_BASIC = planRank[planTier] >= planRank.EDUCATION;
   features.AUTOMATED_BACKUP = planRank[planTier] >= planRank.EDUCATION;
-  features.DATABASE_CLUSTER = planRank[planTier] >= planRank.PLUS;
+  features.DATABASE_CLUSTER = planRank[planTier] >= planRank.PREMIUM;
   features.MICROSERVICE_ROUTING = planRank[planTier] >= planRank.PRO;
   features.ADVANCED_ANALYTICS = planRank[planTier] >= planRank.PRO;
-  features.MULTI_DOMAIN_ROUTING = planRank[planTier] >= planRank.PRO;
-  features.AUTOMATED_ALERTING = planRank[planTier] >= planRank.PRO;
-  features.CUSTOM_STORAGE = planRank[planTier] >= planRank.PRO;
+  features.MULTI_DOMAIN_ROUTING = planRank[planTier] >= planRank.EDUCATION;
+  features.AUTOMATED_ALERTING = true;
+  features.CUSTOM_STORAGE = planRank[planTier] >= planRank.PREMIUM;
   features.PRIORITY_SUPPORT = planRank[planTier] >= planRank.PRO;
-  features.DEDICATED_ACCOUNT_MANAGER = planRank[planTier] >= planRank.PRO;
+  features.DEDICATED_ACCOUNT_MANAGER = planRank[planTier] >= planRank.PREMIUM;
 
   return features;
 }
@@ -160,13 +162,17 @@ const pricingPlans: PricingPlan[] = [
     cpu: "4",
     ram: "4Gi",
     storage: "15Gi",
-    included: ["Monolithic deployments", "Single Database Basic", "Workspace dashboard"],
+    included: [
+      "Monolithic deployments only",
+      "Up to 3 projects · 1 BYOC cluster · 1 member",
+      "24h logs · 1 alert · 5 scans/mo · 10 AI/day",
+    ],
     notIncluded: [
-      "Database clusters",
+      "Single Database deployments",
+      "Microservice deployments",
+      "HA Database clusters",
+      "Custom domains",
       "Automated backups",
-      "Microservices routing",
-      "Advanced analytics",
-      "Automated alerting",
     ],
   },
   {
@@ -175,17 +181,20 @@ const pricingPlans: PricingPlan[] = [
     eyebrow: "Student tier",
     price: "$0",
     suffix: "/mo",
-    resources: "Student access with guided limits",
+    resources: "6 CPU, 6 RAM, 30GB storage",
     description:
-      "Free for verified students who need real deployment practice with scheduled backup support.",
-    cta: "Contact us",
-    href: "/contact",
-    included: ["Monolithic deployments", "Single Database Basic", "Automated backups"],
+      "Free for verified students with Monolithic + Single Database deployments, 7-day backups, and 3 team members.",
+    cta: "Apply for Education",
+    href: "/upgrade",
+    included: [
+      "Monolithic + Single Database",
+      "Up to 5 projects · 2 BYOC clusters · 3 members",
+      "1 custom domain · 7d backups & logs · 5 alerts",
+      "Auto-scan on deploy · 50 AI prompts/day",
+    ],
     notIncluded: [
-      "Database clusters",
-      "Microservices routing",
-      "Advanced analytics",
-      "Automated alerting",
+      "Microservice deployments",
+      "HA Database clusters",
       "Priority support",
     ],
   },
@@ -197,23 +206,22 @@ const pricingPlans: PricingPlan[] = [
     suffix: "/mo",
     resources: "6 CPU, 6 RAM, 30GB storage",
     description:
-      "Adds managed database clusters and backups for teams moving beyond a single app.",
+      "Monolithic + Single Database with 15 projects, 5 team members, 3 custom domains, and 7-day backups.",
     cta: "Choose Plus",
     href: "/sign-in",
     cpu: "6",
     ram: "6Gi",
     storage: "30Gi",
     included: [
-      "Monolithic deployments",
-      "Single Database Basic",
-      "Database Clusters (Postgres)",
-      "Automated backups",
+      "Monolithic + Single Database",
+      "Up to 15 projects · 3 BYOC clusters · 5 members",
+      "3 custom domains · 7d backups & logs · 5 alerts",
+      "Auto-scan on deploy · 50 AI prompts/day",
     ],
     notIncluded: [
-      "Microservices routing",
-      "Advanced analytics",
-      "Automated alerting",
-      "Priority support",
+      "Microservice deployments",
+      "HA Database clusters",
+      "CVE security reports",
     ],
   },
   {
@@ -224,7 +232,7 @@ const pricingPlans: PricingPlan[] = [
     suffix: "/mo",
     resources: `8 CPU, 8 RAM, ${proStorageGi}GB storage`,
     description:
-      "Unlocks the full platform feature set for growing products.",
+      "Unlocks Microservice deployments, unlimited projects, 20 team members, 30-day backups, and CVE reports.",
     badge: "Popular",
     cta: "Choose Pro",
     href: "/sign-in",
@@ -232,27 +240,22 @@ const pricingPlans: PricingPlan[] = [
     ram: "8Gi",
     storage: `${proStorageGi}Gi`,
     included: [
-      "Monolithic deployments",
-      "Database Clusters (Postgres)",
-      "Automated backups",
-      "Microservices routing",
-      "Advanced analytics",
-      "Automated alerting",
-      "Multi-domain routing",
-      "Priority support",
-      "Dedicated account manager",
+      "Monolithic + Database + Microservice",
+      "Unlimited projects · 10 BYOC clusters · 20 members",
+      "10 custom domains · 30d backups & logs · 25 alerts",
+      "Unlimited scans + CVE reports · 200 AI prompts/day",
     ],
-    notIncluded: [],
+    notIncluded: ["HA Database clusters"],
   },
   {
     key: "premium",
     name: "Premium",
     eyebrow: "Scale freely",
-    price: "Usage",
-    suffix: "pricing",
-    resources: `8 CPU, 8 RAM, ${fallbackPremiumIncludedStorageGi}GB+ storage`,
+    price: "$49",
+    suffix: "/mo+",
+    resources: "8 CPU, 8 RAM, 100GB+ storage",
     description:
-      "Same feature access as Pro, with more included storage and room to scale capacity.",
+      "Full platform access including HA Database Clusters, unlimited clusters/projects/team/domains/alerts, and 90-day retention.",
     cta: "Talk to us",
     href: "/contact",
     cpu: "8",
@@ -333,21 +336,15 @@ function PlanCard({
       ) : null}
 
       <article
-        className="relative flex h-full flex-col overflow-hidden rounded-2xl p-6 sm:p-7"
-        style={{
-          background: isPopular
-            ? `linear-gradient(155deg, ${withBrandOpacity("primary", 0.18)} 0%, ${withThemeOpacity("surfaceStrong", 0.98)} 36%, ${withThemeOpacity("surface", 0.93)} 100%)`
-            : createGlassSurface({
-                angle: 155,
-                strongOpacity: 0.95,
-                surfaceOpacity: 0.88,
-                accentOpacity: 0.045,
-              }),
-          border: `1px solid ${isPopular ? withBrandOpacity("primary", 0.7) : themeColors.borderStrong}`,
-          boxShadow: isPopular
-            ? `0 24px 60px ${withBrandOpacity("primary", 0.12)}, ${createGlassShadow(0.13)}`
-            : createGlassShadow(0.08),
-        }}
+        className="a8s-glass-card relative flex h-full flex-col overflow-hidden rounded-[24px] p-6 sm:p-7"
+        style={
+          isPopular
+            ? {
+                borderColor: withBrandOpacity("primary", 0.55),
+                boxShadow: `0 22px 54px ${withBrandOpacity("primary", 0.14)}, var(--glass-card-shadow)`,
+              }
+            : undefined
+        }
       >
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-px"
@@ -700,7 +697,7 @@ export function PricingPageContent() {
     <main
       className="relative isolate min-h-screen overflow-hidden px-5 pb-24 pt-32 text-content sm:px-8 lg:px-10 xl:px-12"
       style={{
-        background: `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.035)} 34%, ${themeColors.background} 100%)`,
+        background: `linear-gradient(180deg, transparent 0%, ${withBrandOpacity("primary", 0.035)} 34%, transparent 100%)`,
       }}
     >
       <style>
@@ -791,20 +788,13 @@ export function PricingPageContent() {
         </div>
 
         <div
-          className="pricing-rise mt-12 grid gap-5 rounded-2xl border p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-6"
+          className="a8s-glass-card pricing-rise mt-12 grid gap-5 rounded-[24px] p-5 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-6"
           style={{
             animationDelay: "0.28s",
-            background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.1)} 0%, ${withThemeOpacity("surfaceStrong", 0.94)} 46%, ${withThemeOpacity("surface", 0.88)} 100%)`,
-            borderColor: withBrandOpacity("primary", 0.22),
-            boxShadow: createGlassShadow(0.08),
           }}
         >
           <span
-            className="flex h-12 w-12 items-center justify-center rounded-xl text-primary"
-            style={{
-              background: withBrandOpacity("primary", 0.12),
-              border: `1px solid ${withBrandOpacity("primary", 0.22)}`,
-            }}
+            className="a8s-glass-elevated flex h-12 w-12 items-center justify-center rounded-[14px] text-primary"
           >
             <GraduationCap size={22} />
           </span>
@@ -830,11 +820,7 @@ export function PricingPageContent() {
           <button
             type="button"
             onClick={handleEducationSelect}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-base font-bold text-white no-underline transition duration-300 hover:-translate-y-0.5"
-            style={{
-              background: brandGradients.horizontal,
-              boxShadow: `0 14px 28px ${withBrandOpacity("primary", 0.16)}`,
-            }}
+            className="a8s-btn-primary inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-base font-bold no-underline transition duration-300 hover:-translate-y-0.5"
           >
             Verify student access
             <ArrowRight size={17} />
@@ -862,17 +848,9 @@ export function PricingPageContent() {
 
       <section className="mx-auto mt-20 max-w-7xl">
         <div
-          className="pricing-rise pricing-sheen relative overflow-hidden rounded-2xl border p-6 sm:p-8"
+          className="a8s-glass-card pricing-rise pricing-sheen relative overflow-hidden rounded-[24px] p-6 sm:p-8"
           style={{
             animationDelay: "0.45s",
-            background: createGlassSurface({
-              angle: 145,
-              strongOpacity: 0.95,
-              surfaceOpacity: 0.9,
-              accentOpacity: 0.06,
-            }),
-            borderColor: themeColors.borderStrong,
-            boxShadow: createGlassShadow(0.1),
           }}
         >
           <div className="relative grid gap-6 md:grid-cols-[0.9fr_1.1fr] md:items-center">
@@ -888,11 +866,7 @@ export function PricingPageContent() {
               {platformHighlights.map(({ icon: Icon, title, description }) => (
                 <div key={title} className="grid grid-cols-[44px_1fr] gap-4">
                   <span
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-primary"
-                    style={{
-                      background: withBrandOpacity("primary", 0.1),
-                      border: `1px solid ${withBrandOpacity("primary", 0.18)}`,
-                    }}
+                    className="a8s-glass-elevated flex h-11 w-11 items-center justify-center rounded-[14px] text-primary"
                   >
                     <Icon size={20} />
                   </span>
@@ -921,11 +895,7 @@ export function PricingPageContent() {
           </div>
           <Link
             href="/contact"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-5 text-base font-bold text-content no-underline transition duration-300 hover:-translate-y-0.5"
-            style={{
-              borderColor: withBrandOpacity("primary", 0.26),
-              background: withBrandOpacity("primary", 0.08),
-            }}
+            className="a8s-btn-glass inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-base font-bold text-content no-underline transition duration-300 hover:-translate-y-0.5"
           >
             Ask about custom needs
             <ArrowRight size={17} />
@@ -933,17 +903,9 @@ export function PricingPageContent() {
         </div>
 
         <div
-          className="pricing-rise overflow-hidden rounded-2xl border"
+          className="a8s-glass-card pricing-rise overflow-hidden rounded-[24px]"
           style={{
             animationDelay: "0.6s",
-            background: createGlassSurface({
-              angle: 150,
-              strongOpacity: 0.95,
-              surfaceOpacity: 0.88,
-              accentOpacity: 0.035,
-            }),
-            borderColor: themeColors.borderStrong,
-            boxShadow: createGlassShadow(0.08),
           }}
         >
           <div className="overflow-x-auto">
@@ -979,21 +941,14 @@ export function PricingPageContent() {
 
       <section className="mx-auto mt-20 max-w-7xl">
         <div
-          className="pricing-rise grid gap-6 rounded-2xl border p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center"
+          className="a8s-glass-card pricing-rise grid gap-6 rounded-[24px] p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center"
           style={{
             animationDelay: "0.68s",
-            background: `linear-gradient(135deg, ${withBrandOpacity("primary", 0.14)} 0%, ${withThemeOpacity("surfaceStrong", 0.96)} 44%, ${withBrandOpacity("secondary", 0.08)} 100%)`,
-            borderColor: withBrandOpacity("primary", 0.24),
-            boxShadow: createGlassShadow(0.1),
           }}
         >
           <div className="flex items-start gap-4">
             <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-primary"
-              style={{
-                background: withBrandOpacity("primary", 0.12),
-                border: `1px solid ${withBrandOpacity("primary", 0.24)}`,
-              }}
+              className="a8s-glass-elevated flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] text-primary"
             >
               <HardDrive size={22} />
             </span>
@@ -1013,11 +968,7 @@ export function PricingPageContent() {
           <button
             type="button"
             onClick={() => handleSelectPlan(pricingPlans.find((plan) => plan.key === "premium") as PricingPlan)}
-            className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 text-base font-bold text-white no-underline transition duration-300 hover:-translate-y-0.5"
-            style={{
-              background: brandGradients.horizontal,
-              boxShadow: `0 18px 34px ${withBrandOpacity("primary", 0.2)}`,
-            }}
+            className="a8s-btn-primary inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-base font-bold no-underline transition duration-300 hover:-translate-y-0.5"
           >
             Plan Premium
             <Layers3 size={17} />
@@ -1034,11 +985,7 @@ export function PricingPageContent() {
           ].map(([title, body]) => (
             <div
               key={title}
-              className="rounded-2xl border p-5"
-              style={{
-                background: withThemeOpacity("surface", 0.68),
-                borderColor: themeColors.border,
-              }}
+              className="a8s-glass-card rounded-[24px] p-5"
             >
               <div className="mb-3 flex items-center gap-2 text-base font-bold text-content">
                 <GraduationCap className="h-4 w-4 text-primary" />
@@ -1051,8 +998,9 @@ export function PricingPageContent() {
       </section>
 
       {planPaymentStep && (
+        <ViewportPortal>
         <div
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm ${
+          className={`fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-md ${
             isPlanPaymentClosing
               ? "animate-out fade-out duration-200"
               : "animate-in fade-in duration-200"
@@ -1071,18 +1019,14 @@ export function PricingPageContent() {
               }`}
             >
               <div
-                className={`min-h-[444px] rounded-2xl border p-8 shadow-2xl [backface-visibility:hidden] [transform:translateZ(1px)] ${
+                className={`a8s-glass-panel min-h-[444px] rounded-[26px] p-8 [backface-visibility:hidden] [transform:translateZ(1px)] ${
                   planPaymentStep === "confirm" ? "relative" : "absolute inset-0 pointer-events-none"
                 }`}
-                style={{
-                  background: themeColors.surfaceStrong,
-                  borderColor: withBrandOpacity("primary", 0.3),
-                }}
               >
                 <button
                   type="button"
                   onClick={closePlanPaymentModal}
-                  className="absolute right-4 top-4 rounded-full p-2 text-muted transition-colors hover:text-content"
+                  className="a8s-form-close-btn absolute right-4 top-4 rounded-full p-2 text-muted transition-colors hover:text-content"
                   aria-label="Close payment modal"
                 >
                   <X size={20} />
@@ -1140,19 +1084,14 @@ export function PricingPageContent() {
                         <button
                           type="button"
                           onClick={closePlanPaymentModal}
-                          className="rounded-full border px-6 py-2.5 font-medium text-content transition-colors"
-                          style={{
-                            borderColor: themeColors.border,
-                            background: withThemeOpacity("surface", 0.72),
-                          }}
+                          className="a8s-form-cancel-btn rounded-full px-6 py-2.5 font-medium text-content transition-colors"
                         >
                           Cancel
                         </button>
                         <button
                           type="button"
                           onClick={executePlanUpgrade}
-                          className="rounded-full px-6 py-2.5 font-semibold text-white shadow-[0_4px_14px_0_rgba(var(--primary-rgb),0.32)] transition-all hover:scale-105 active:scale-95"
-                          style={{ background: brandGradients.horizontal }}
+                          className="a8s-form-submit-btn rounded-full px-6 py-2.5 font-semibold transition-all hover:scale-105 active:scale-95"
                         >
                           Pay now
                         </button>
@@ -1163,18 +1102,14 @@ export function PricingPageContent() {
               </div>
 
               <div
-                className={`min-h-[444px] rounded-2xl border p-8 shadow-2xl [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] ${
+                className={`a8s-glass-panel min-h-[444px] rounded-[26px] p-8 [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] ${
                   planPaymentStep === "confirm" ? "absolute inset-0 pointer-events-none" : "relative"
                 }`}
-                style={{
-                  background: themeColors.surfaceStrong,
-                  borderColor: withBrandOpacity("primary", 0.3),
-                }}
               >
                 <button
                   type="button"
                   onClick={closePlanPaymentModal}
-                  className="absolute right-4 top-4 rounded-full p-2 text-muted transition-colors hover:text-content"
+                  className="a8s-form-close-btn absolute right-4 top-4 rounded-full p-2 text-muted transition-colors hover:text-content"
                   aria-label="Close payment modal"
                 >
                   <X size={20} />
@@ -1221,14 +1156,14 @@ export function PricingPageContent() {
                             value={qrData.qrString}
                             size={210}
                             ecLevel="M"
-                            fgColor="#ff6a18"
+                            fgColor="#16314a"
                             qrStyle="fluid"
                             eyeRadius={[
                               [10, 10, 0, 10],
                               [10, 10, 10, 0],
                               [10, 0, 10, 10],
                             ]}
-                            logoImage="/logo/a8s-logo.png"
+                            logoImage="/logo/a8s-cloud-logo.png"
                             logoWidth={40}
                             logoHeight={40}
                             removeQrCodeBehindLogo
@@ -1239,8 +1174,7 @@ export function PricingPageContent() {
                         </div>
                       )}
                       <div
-                        className="flex items-center gap-3 rounded-full px-5 py-2.5 text-primary"
-                        style={{ background: withBrandOpacity("primary", 0.1) }}
+                        className="a8s-glass-elevated flex items-center gap-3 rounded-full px-5 py-2.5 text-primary"
                       >
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
                         <span className="text-base font-bold tracking-wide">Waiting for payment...</span>
@@ -1252,6 +1186,7 @@ export function PricingPageContent() {
             </div>
           </div>
         </div>
+        </ViewportPortal>
       )}
 
       <EducationRequestModal
@@ -1273,13 +1208,10 @@ export function PricingPageContent() {
       />
 
       {isDowngradeWarningOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+        <ViewportPortal>
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-md">
           <div
-            className="w-full max-w-md rounded-2xl border p-6 shadow-2xl"
-            style={{
-              background: themeColors.surfaceStrong,
-              borderColor: withBrandOpacity("primary", 0.3),
-            }}
+            className="a8s-glass-panel w-full max-w-md rounded-[26px] p-6"
           >
             <div
               className="mb-4 flex h-12 w-12 items-center justify-center rounded-full text-primary"
@@ -1297,11 +1229,7 @@ export function PricingPageContent() {
               <strong className="text-content">{pendingPlanData?.name}</strong> immediately and remove features from the higher plan.
             </p>
             <div
-              className="mb-6 rounded-xl border px-4 py-3 text-base text-content"
-              style={{
-                borderColor: withBrandOpacity("primary", 0.2),
-                background: withBrandOpacity("primary", 0.08),
-              }}
+              className="a8s-glass-subcard mb-6 rounded-[14px] px-4 py-3 text-base text-content"
             >
               Paid features such as DB clusters, microservices, analytics, domains, or alerting may become unavailable depending on the lower plan.
             </div>
@@ -1309,8 +1237,7 @@ export function PricingPageContent() {
               <button
                 type="button"
                 onClick={() => setIsDowngradeWarningOpen(false)}
-                className="flex-1 rounded-full px-4 py-2.5 font-semibold text-content transition-colors"
-                style={{ background: withThemeOpacity("surface", 0.74) }}
+                className="a8s-form-cancel-btn flex-1 rounded-full px-4 py-2.5 font-semibold text-content transition-colors"
               >
                 Keep current plan
               </button>
@@ -1321,21 +1248,21 @@ export function PricingPageContent() {
                   setIsPlanPaymentClosing(false);
                   setPlanPaymentStep("confirm");
                 }}
-                className="flex-1 rounded-full px-4 py-2.5 font-semibold text-white transition-all hover:scale-105 active:scale-95"
-                style={{ background: brandGradients.horizontal }}
+                className="a8s-form-submit-btn flex-1 rounded-full px-4 py-2.5 font-semibold transition-all hover:scale-105 active:scale-95"
               >
                 Continue
               </button>
             </div>
           </div>
         </div>
+        </ViewportPortal>
       )}
 
       {isSuccessModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+        <ViewportPortal>
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-md">
           <div
-            className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-green-500/30 p-8 text-center shadow-2xl"
-            style={{ background: themeColors.surfaceStrong }}
+            className="a8s-glass-panel flex w-full max-w-sm flex-col items-center rounded-[26px] p-8 text-center"
           >
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20">
               <CheckCircle2 className="h-10 w-10 text-green-500" />
@@ -1348,20 +1275,20 @@ export function PricingPageContent() {
             <button
               type="button"
               onClick={() => setIsSuccessModalOpen(false)}
-              className="w-full rounded-full px-5 py-2.5 font-semibold text-white transition-all hover:scale-105 active:scale-95"
-              style={{ background: brandGradients.horizontal }}
+              className="a8s-form-submit-btn w-full rounded-full px-5 py-2.5 font-semibold transition-all hover:scale-105 active:scale-95"
             >
               Close
             </button>
           </div>
         </div>
+        </ViewportPortal>
       )}
 
       {isFailModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
+        <ViewportPortal>
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 p-4 backdrop-blur-md">
           <div
-            className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-red-500/30 p-8 text-center shadow-2xl"
-            style={{ background: themeColors.surfaceStrong }}
+            className="a8s-glass-panel flex w-full max-w-sm flex-col items-center rounded-[26px] p-8 text-center"
           >
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/20">
               <XCircle className="h-10 w-10 text-red-500" />
@@ -1373,13 +1300,13 @@ export function PricingPageContent() {
             <button
               type="button"
               onClick={() => setIsFailModalOpen(false)}
-              className="w-full rounded-full px-5 py-2.5 font-semibold text-content transition-colors"
-              style={{ background: withThemeOpacity("surface", 0.74) }}
+              className="a8s-form-cancel-btn w-full rounded-full px-5 py-2.5 font-semibold text-content transition-colors"
             >
               Close
             </button>
           </div>
         </div>
+        </ViewportPortal>
       )}
     </main>
   );

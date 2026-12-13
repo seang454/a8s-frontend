@@ -4,12 +4,12 @@ import { ArrowLeft, FileArchive, GitBranch } from "lucide-react";
 export function NoRepositoryPage() {
   return (
     <section className="grid w-full gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="a8s-glass-card flex flex-wrap items-start justify-between gap-4 rounded-[24px] p-6">
         <div className="grid max-w-4xl gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/project/new/setup?architecture=microservice"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] text-(--dashboard-muted-strong)"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_80%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_96%,transparent)_100%)] text-(--dashboard-muted-strong)"
             >
               <ArrowLeft size={16} />
             </Link>
@@ -36,7 +36,7 @@ export function NoRepositoryPage() {
           </p>
           <Link
             href="/project/new/setup?architecture=microservice"
-            className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
+            className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
           >
             <GitBranch size={16} />
             Choose Repositories
@@ -55,7 +55,7 @@ export function NoRepositoryPage() {
           </p>
           <Link
             href="/project/new/import?source=local"
-            className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] px-4 text-[16px] font-bold text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
+            className="inline-flex min-h-11.5 items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] px-4 text-[16px] font-bold text-[#fff7ed] shadow-[0_16px_30px_var(--dashboard-shadow)]"
           >
             <FileArchive size={16} />
             Open Local Source Scan

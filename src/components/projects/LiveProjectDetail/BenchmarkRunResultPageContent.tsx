@@ -102,7 +102,7 @@ export function BenchmarkRunResultPageContent({
           <button
             type="button"
             onClick={() => router.push(`/project/${projectId}?tab=benchmark`)}
-            className="mx-auto inline-flex items-center gap-2 rounded-lg border border-(--dashboard-border) px-4 py-2 text-base font-semibold hover:bg-panel transition-colors"
+            className="a8s-btn-glass mx-auto px-4 py-2 text-base"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Benchmarks
@@ -118,7 +118,7 @@ export function BenchmarkRunResultPageContent({
         <button
           type="button"
           onClick={() => router.push(`/project/${projectId}?tab=benchmark`)}
-          className="inline-flex items-center gap-2 rounded-lg border border-(--dashboard-border) px-3 py-2 text-base font-semibold hover:bg-panel transition-colors"
+          className="a8s-btn-glass px-3.5 py-2 text-base"
         >
           <ArrowLeft className="h-4 w-4" />
           Back
@@ -131,7 +131,7 @@ export function BenchmarkRunResultPageContent({
               toast.success("Benchmark report downloaded.");
             });
           }}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-base font-bold text-white shadow-sm hover:opacity-90 transition-opacity"
+          className="a8s-btn-primary px-4 py-2 text-base"
         >
           <Download className="h-4 w-4" />
           Download PDF
@@ -152,10 +152,7 @@ export function BenchmarkRunResultPageContent({
             helper="Average latency per concurrent batch"
             icon={<Clock className="h-4 w-4 text-yellow-500" />}
           />
-          <div
-            className="grid gap-3 rounded-xl border border-(--dashboard-border) p-5 shadow-sm"
-            style={{ background: "var(--dashboard-panel)" }}
-          >
+          <div className="a8s-glass-card rounded-[24px] grid gap-3 p-5">
             <div className="flex items-center justify-between text-base font-semibold uppercase tracking-wider text-muted-foreground">
               <span>Complete vs Failed</span>
               <Activity className="h-4 w-4 text-emerald-500" />
@@ -175,10 +172,7 @@ export function BenchmarkRunResultPageContent({
           </div>
         </div>
 
-        <div
-          className="grid gap-4 rounded-xl border border-(--dashboard-border) p-6 shadow-sm"
-          style={{ background: "var(--dashboard-panel)" }}
-        >
+        <div className="a8s-glass-card rounded-[24px] grid gap-4 p-6">
           <h3 className="m-0 flex items-center gap-2 text-base font-bold">
             <Activity className="h-4 w-4 text-primary" />
             Latency Distribution Percentiles (ms)
@@ -191,9 +185,9 @@ export function BenchmarkRunResultPageContent({
                   <YAxis stroke="var(--dashboard-muted)" fontSize={12} tickLine={false} />
                   <Tooltip
                     contentStyle={{
-                      background: "var(--dashboard-panel)",
-                      borderColor: "var(--dashboard-border)",
-                      borderRadius: "8px",
+                      background: "var(--app-surface-solid)",
+                      borderColor: "var(--app-border-strong)",
+                      borderRadius: "14px",
                       fontSize: "16px",
                     }}
                   />
@@ -201,7 +195,7 @@ export function BenchmarkRunResultPageContent({
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-(--dashboard-border) text-base text-muted-foreground">
+              <div className="a8s-glass-tray flex h-full w-full items-center justify-center rounded-[16px] border-dashed text-base text-muted-foreground">
                 No percentile data available for this run.
               </div>
             )}
@@ -209,17 +203,17 @@ export function BenchmarkRunResultPageContent({
         </div>
       </div>
 
-      <div className="grid gap-3 rounded-xl border border-(--dashboard-border) p-6 shadow-sm" style={{ background: "#0f172a" }}>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-base font-semibold text-slate-400">
-          <span className="flex items-center gap-1.5">
-            <Terminal className="h-4 w-4 text-slate-300" />
+      <div className="a8s-glass-card rounded-[24px] grid gap-3 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-base font-semibold text-[var(--app-text-muted)]">
+          <span className="flex items-center gap-1.5 text-[var(--app-text)]">
+            <Terminal className="h-4 w-4 text-[var(--primary)]" />
             Raw Apache Benchmark Output
           </span>
           <span className="min-w-0 truncate">Target: {run.targetUrl}</span>
         </div>
-        <pre className="m-0 max-h-[460px] overflow-x-auto rounded-lg border border-slate-800 bg-[#1F2937] p-4 font-mono text-base leading-relaxed text-slate-300 whitespace-pre-wrap">
+        <pre className="m-0 max-h-[460px] overflow-x-auto rounded-[16px] border border-slate-800/80 bg-[#0d1117] p-4 font-mono text-base leading-relaxed text-slate-200 whitespace-pre-wrap">
           {run.status === "RUNNING" || run.status === "QUEUED" ? (
-            <span className="animate-pulse text-slate-500">ab is warming up... waiting for server response buffer...</span>
+            <span className="animate-pulse text-slate-400">ab is warming up... waiting for server response buffer...</span>
           ) : run.rawOutput ? (
             run.rawOutput
           ) : run.errorMessage ? (
@@ -245,10 +239,7 @@ function MetricCard({
   icon: ReactNode;
 }) {
   return (
-    <div
-      className="grid gap-3 rounded-xl border border-(--dashboard-border) p-5 shadow-sm"
-      style={{ background: "var(--dashboard-panel)" }}
-    >
+    <div className="a8s-glass-card rounded-[24px] grid gap-3 p-5">
       <div className="flex items-center justify-between text-base font-semibold uppercase tracking-wider text-muted-foreground">
         <span>{label}</span>
         {icon}

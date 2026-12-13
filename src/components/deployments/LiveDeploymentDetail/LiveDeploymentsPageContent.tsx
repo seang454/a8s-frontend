@@ -45,19 +45,17 @@ import { LiveMonolithProjectReleaseRecord, LiveMicroserviceProjectRollbackOption
 function SummaryPill({ label, value }: { label: string; value: string }) {
   return (
     <span
-      className="inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
+      className="a8s-glass-elevated inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
       style={{
-        padding: "0 10px",
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-        color: "var(--dashboard-muted-strong)",
+        padding: "0 11px",
+        color: "var(--app-text-soft)",
         lineHeight: 1,
-        fontSize: 16,
+        fontSize: 14,
       }}
     >
       <strong
         style={{
-          color: "var(--dashboard-text)",
+          color: "var(--app-text)",
           fontWeight: 700,
         }}
       >
@@ -71,21 +69,17 @@ function SummaryPill({ label, value }: { label: string; value: string }) {
 function EmptyDeploymentsState() {
   return (
     <div
-      className="grid gap-3 rounded-xl border border-(--dashboard-border)"
+      className="a8s-glass-card grid gap-3 rounded-[24px]"
       style={{
-        padding: "20px",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+        padding: "24px",
       }}
     >
       <span
-        className="inline-flex items-center justify-center"
+        className="a8s-glass-elevated inline-flex items-center justify-center text-primary"
         style={{
           width: 44,
           height: 44,
-          borderRadius: borderRadius.lg,
-          background: "var(--dashboard-accent-soft)",
-          color: "var(--dashboard-accent)",
+          borderRadius: 14,
         }}
       >
         <FolderKanban size={20} />
@@ -286,16 +280,13 @@ export function LiveDeploymentsPageContent() {
         description="Monitor active rollouts, inspect deployment logs, and review historical releases across your entire workspace."
       />
 
-      <div className="grid gap-4" ref={filtersRef}>
+      <div className="a8s-glass-card grid gap-4 rounded-[24px]" ref={filtersRef} style={{ padding: "16px 20px" }}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[1fr_200px_200px]">
           <div
-            className="flex items-center gap-3"
+            className="a8s-glass-tray flex items-center gap-3 rounded-full"
             style={{
               minHeight: 40,
               padding: "0 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
             }}
           >
             <Search size={15} color="var(--dashboard-muted)" />
@@ -330,7 +321,7 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedKind(option.value); setOpenFilter(null); }}
-                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-base font-medium transition-colors hover:bg-white/4"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-base font-medium transition-colors hover:bg-[var(--glass-elevated-bg)]"
                     style={{
                       padding: "0 12px",
                       borderRadius: borderRadius.md,
@@ -364,7 +355,7 @@ export function LiveDeploymentsPageContent() {
                     key={option.value}
                     type="button"
                     onClick={() => { setSelectedStatus(option.value); setOpenFilter(null); }}
-                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-base font-medium transition-colors hover:bg-white/4"
+                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-base font-medium transition-colors hover:bg-[var(--glass-elevated-bg)]"
                     style={{
                       padding: "0 12px",
                       borderRadius: borderRadius.md,
@@ -399,11 +390,8 @@ export function LiveDeploymentsPageContent() {
               filteredItems.map((item) => (
                 <article
                   key={item.id}
-                  className="group relative transition-all"
+                  className="group relative a8s-glass-card rounded-[20px] transition-transform duration-200 hover:-translate-y-0.5"
                   style={{
-                    borderRadius: borderRadius.xl,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
                     overflow: "visible",
                     zIndex: openMenuId === item.id ? 20 : 1,
                   }}

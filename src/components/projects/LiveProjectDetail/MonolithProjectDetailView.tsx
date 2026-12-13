@@ -276,7 +276,7 @@ export function MonolithProjectDetailView({
       />
 
       {project.maintenanceMode && (
-        <div className="p-3 rounded-lg border border-sky-500/20 bg-sky-500/5 text-base text-sky-700 dark:text-sky-400 flex items-center gap-2">
+        <div className="p-3.5 rounded-[16px] border border-sky-500/25 bg-sky-500/10 text-base text-sky-700 dark:text-sky-300 flex items-center gap-2">
           <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
           <span className="text-base">
             <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
@@ -298,17 +298,16 @@ export function MonolithProjectDetailView({
           framework={project.framework}
           actions={
             <div className="relative">
-              <button 
+              <button
                 onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
-                className="flex items-center justify-center w-10 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
+                className="a8s-btn-glass w-10 h-10 rounded-xl"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
 
               {actionsMenuOpen && (
-                <div 
-                  className="absolute right-0 top-12 w-64 p-1.5 rounded-xl border border-white/10 bg-background shadow-2xl z-50 flex flex-col gap-0.5"
-                  style={{ backdropFilter: "blur(20px)" }}
+                <div
+                  className="a8s-glass-panel absolute right-0 top-12 w-64 p-1.5 rounded-[18px] z-50 flex flex-col gap-0.5"
                 >
                   <button
                     onClick={() => {
@@ -316,7 +315,7 @@ export function MonolithProjectDetailView({
                       void handleRedeploy();
                     }}
                     disabled={redeploying}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
                     style={{ ...typography.bodySm }}
                   >
                     <Rocket className="w-4 h-4" />
@@ -330,14 +329,14 @@ export function MonolithProjectDetailView({
                           setActionsMenuOpen(false);
                           handleTabChange("versions");
                         }}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-colors text-left"
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
                         style={{ ...typography.bodySm }}
                       >
                         <RotateCcw className="w-4 h-4" />
                         <span>Rollback / Versions</span>
                       </button>
 
-                      <div className="h-px bg-white/10 my-1" />
+                      <div className="h-px bg-[var(--app-border)] my-1" />
                     </>
                   )}
 
@@ -346,7 +345,7 @@ export function MonolithProjectDetailView({
                       setActionsMenuOpen(false);
                       setRemovalModalOpen(true);
                     }}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-red-500/10 text-red-500 transition-colors text-left"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-500/10 text-red-500 transition-colors text-left"
                     style={{ ...typography.bodySm }}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -362,15 +361,8 @@ export function MonolithProjectDetailView({
       {activeTab === "overview" && (
         <div className="grid gap-6">
           <div className="grid gap-6 lg:grid-cols-2">
-            <div
-              className="rounded-xl border overflow-hidden flex flex-col"
-              style={{
-                borderColor: "var(--dashboard-border)",
-                background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                height: "100%",
-              }}
-            >
-              <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
+            <div className="a8s-glass-card rounded-[24px] overflow-hidden flex flex-col h-full">
+              <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--app-border)" }}>
                 <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
                   Latest Deployment
                 </h3>
@@ -403,15 +395,8 @@ export function MonolithProjectDetailView({
             </div>
 
             {/* Vercel-like Deployment Preview Card */}
-            <div
-              className="rounded-xl border overflow-hidden flex flex-col"
-              style={{
-                borderColor: "var(--dashboard-border)",
-                background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-                height: "100%",
-              }}
-            >
-              <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}>
+            <div className="a8s-glass-card rounded-[24px] overflow-hidden flex flex-col h-full">
+              <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--app-border)" }}>
                 <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
                   Deployment Preview
                 </h3>
@@ -420,26 +405,29 @@ export function MonolithProjectDetailView({
                 {project.deployUrl && project.status !== "FAILED" ? (
                   <div className="w-full flex flex-col gap-3">
                     {/* Mock Browser Frame */}
-                    <div 
-                      className="w-full rounded-lg overflow-hidden border border-white/10 shadow-lg bg-black/40 flex flex-col"
+                    <div
+                      className="a8s-glass-subcard w-full rounded-[16px] overflow-hidden flex flex-col"
                       style={{ aspectRatio: "16/10" }}
                     >
                       {/* Browser Header */}
-                      <div className="flex items-center gap-2 px-3 py-2 bg-white/5 border-b border-white/5">
+                      <div className="flex items-center gap-2 px-3 py-2 bg-[var(--glass-tray-bg)] border-b border-[var(--app-border)]">
                         <div className="flex gap-1.5">
                           <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
                           <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
                           <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
                         </div>
-                        <div 
-                          className="flex-grow mx-8 px-2 py-0.5 rounded bg-white/5 text-base text-white/50 text-center truncate select-all cursor-pointer hover:bg-white/10 hover:text-white transition-colors"
+                        <div
+                          className="flex-grow mx-8 px-2.5 py-0.5 rounded-lg bg-[var(--glass-elevated-bg)] border border-[var(--glass-elevated-border)] text-sm text-[var(--app-text-muted)] text-center truncate select-all cursor-pointer hover:text-[var(--app-text)] transition-colors"
                           onClick={() => handleCopy(normalizedPreviewUrl)}
                         >
                           {project.deployUrl}
                         </div>
                       </div>
                       {/* Browser Content */}
-                      <div className="relative flex-grow w-full bg-zinc-950 group overflow-hidden flex items-center justify-center" style={{ minHeight: "200px" }}>
+                      <div
+                        className={`relative flex-grow w-full group overflow-hidden flex items-center justify-center ${previewError ? "bg-[var(--glass-tray-bg)]" : "bg-zinc-950"}`}
+                        style={{ minHeight: "200px" }}
+                      >
                         {!previewError ? (
                           <>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -452,13 +440,8 @@ export function MonolithProjectDetailView({
                             />
                           </>
                         ) : (
-                          <div 
-                            className="w-full h-full flex flex-col items-center justify-center p-6 gap-3 text-center"
-                            style={{
-                              background: "linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%)",
-                            }}
-                          >
-                            <div className="p-4 rounded-full bg-white/5 border border-white/10 text-[var(--dashboard-accent)] animate-pulse">
+                          <div className="w-full h-full flex flex-col items-center justify-center p-6 gap-3 text-center">
+                            <div className="a8s-glass-elevated p-4 rounded-full text-[var(--dashboard-accent)] animate-pulse">
                               <Globe size={32} />
                             </div>
                             <div className="flex flex-col gap-1">
@@ -476,7 +459,7 @@ export function MonolithProjectDetailView({
                             href={normalizedPreviewUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 rounded-lg bg-black/80 hover:bg-black text-white text-base font-semibold flex items-center gap-1.5 transition-colors shadow-md border border-white/10"
+                            className="a8s-btn-primary px-3 py-1.5 rounded-full text-sm flex items-center gap-1.5"
                           >
                             <span>Open Live</span>
                             <ExternalLink size={12} />
@@ -501,17 +484,15 @@ export function MonolithProjectDetailView({
 
       {activeTab === "versions" && (
         <div
-          className="rounded-xl border overflow-hidden flex flex-col"
+          className="a8s-glass-card rounded-[24px] overflow-hidden flex flex-col"
           style={{
-            borderColor: "var(--dashboard-border)",
-            background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
             minHeight: "calc(100vh - 260px)",
             maxHeight: "calc(100vh - 180px)",
           }}
         >
           <div
             className="flex items-center justify-between gap-4 flex-wrap"
-            style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--dashboard-border-soft)" }}
+            style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--app-border)" }}
           >
             <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>Deployment History</h3>
             {historicalReleases.length > 0 && (

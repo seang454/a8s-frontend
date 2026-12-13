@@ -12,9 +12,12 @@ export default async function ProjectDeployPage({
 }: {
   searchParams: Promise<{
     architecture?: string;
+    buildNumber?: string;
     deploymentId?: string;
     clusterId?: string;
     jenkinsJobName?: string;
+    mode?: string;
+    pipelineId?: string;
     projectId?: string;
     projectName?: string;
     queueItemId?: string;
@@ -25,9 +28,12 @@ export default async function ProjectDeployPage({
   const searchParamsObj = await searchParams;
   const {
     architecture,
+    buildNumber,
     deploymentId,
     clusterId,
     jenkinsJobName,
+    mode,
+    pipelineId,
     projectId,
     projectName,
     queueItemId,
@@ -62,8 +68,15 @@ export default async function ProjectDeployPage({
 
     return (
       <MicroserviceDeploymentLoadingPageContent
-        key={`microservices:${typeof projectId === "string" ? projectId : "unknown"}:${typeof queueItemId === "string" ? queueItemId : "no-queue"}:${typeof jenkinsJobName === "string" ? jenkinsJobName : "deploy-microservices"}`}
+        key={`microservices:${typeof projectId === "string" ? projectId : "unknown"}:${typeof buildNumber === "string" ? buildNumber : "no-build"}:${typeof queueItemId === "string" ? queueItemId : "no-queue"}:${typeof jenkinsJobName === "string" ? jenkinsJobName : "deploy-microservices"}`}
+        buildNumber={
+          typeof buildNumber === "string"
+            ? parsePositiveInteger(buildNumber)
+            : null
+        }
+        historyMode={mode === "history"}
         jenkinsJobName={typeof jenkinsJobName === "string" ? jenkinsJobName : null}
+        pipelineId={typeof pipelineId === "string" ? pipelineId : null}
         projectId={typeof projectId === "string" ? projectId : null}
         projectName={typeof projectName === "string" ? projectName : null}
         queueItemId={

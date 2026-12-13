@@ -12,7 +12,22 @@ import {
 export const maxDuration = 300;
 
 
-const clusterDefaultTargetName = "k8s-cluster2";
+const clusterDefaultTargetName =
+  process.env.A8S_DEFAULT_TARGET_CLUSTER?.trim() || "k8s-cluster2";
+
+function resolveTargetClusterName(rawPayload: Record<string, unknown>) {
+  const explicitTargetName = toOptionalTrimmedString(rawPayload.targetClusterName);
+  if (explicitTargetName) {
+    return explicitTargetName;
+  }
+  const targetClusterId = toOptionalTrimmedString(rawPayload.targetClusterId);
+  if (targetClusterId) {
+    return targetClusterId.startsWith("cluster-")
+      ? targetClusterId
+      : `cluster-${targetClusterId}`;
+  }
+  return clusterDefaultTargetName;
+}
 const allowedRedisAclPermissions = new Set([
   "+@read",
   "+@write",
@@ -25,7 +40,7 @@ const allowedRedisAclPermissions = new Set([
   "+@dangerous",
   "+@all",
 ]);
-const clusterWildcardZone = "cluster-db.autonomous-istad.com";
+const clusterWildcardZone = "cluster-db.seang.shop";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -275,9 +290,7 @@ function buildSimpleClusterDeploymentPayload(
       externalIp: toOptionalTrimmedString(rawPayload.externalIp),
       notes: toOptionalTrimmedString(rawPayload.notes) || "",
       platformConfig: {
-        targetClusterName:
-          toOptionalTrimmedString(rawPayload.targetClusterName) ||
-          clusterDefaultTargetName,
+        targetClusterName: resolveTargetClusterName(rawPayload),
         cloudflareEnabled:
           typeof rawPayload.cloudflareEnabled === "boolean"
             ? rawPayload.cloudflareEnabled

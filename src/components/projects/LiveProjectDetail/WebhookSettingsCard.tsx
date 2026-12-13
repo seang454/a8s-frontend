@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { 
   ShieldCheck, 
   Settings2, 
@@ -24,7 +25,6 @@ import {
   fetchLiveMonolithRepositoryBranches,
   updateLiveMonolithAutoDeploy,
 } from "@/lib/live-project-client";
-import { borderRadius } from "@/styles/border";
 
 import type {
   GitRepositoryBranchRecord,
@@ -60,7 +60,6 @@ export function WebhookSettingsCard({
   const [configuring, setConfiguring] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [secretRevealed, setSecretRevealed] = useState(false);
-  const [buttonHovered, setButtonHovered] = useState(false);
   const [selectedTrigger, setSelectedTrigger] = useState<MonolithAutoDeployTrigger>(
     kind === "monolith"
       ? webhook?.autoDeployTrigger || autoDeployTrigger || "BRANCH"
@@ -271,22 +270,13 @@ export function WebhookSettingsCard({
   return (
     <div className="grid gap-6" style={{ minWidth: 0 }}>
       {/* ─── Header card ─── */}
-      <div
-        className="rounded-2xl border grid gap-0 overflow-hidden"
-        style={{
-          borderColor: "var(--dashboard-border)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-          boxShadow:
-            "0 1px 3px var(--dashboard-shadow), 0 8px 24px color-mix(in srgb, var(--dashboard-shadow) 60%, transparent)",
-        }}
-      >
+      <div className="a8s-glass-card rounded-[24px] grid gap-0 overflow-hidden">
         {/* Card header */}
         <div
           className="flex items-center justify-between gap-4 flex-wrap"
           style={{
             padding: "20px 24px 16px",
-            borderBottom: "1px solid var(--dashboard-border-soft)",
+            borderBottom: "1px solid var(--app-border)",
           }}
         >
           <div className="flex items-center gap-3">
@@ -349,12 +339,12 @@ export function WebhookSettingsCard({
           className="grid gap-4"
           style={{
             padding: "18px 24px",
-            borderBottom: "1px solid var(--dashboard-border-soft)",
+            borderBottom: "1px solid var(--app-border)",
           }}
         >
           {isMonolith && (
             <div
-              className="grid gap-2"
+              className="a8s-glass-tray rounded-[14px] p-1 grid gap-1.5"
               style={{
                 gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
               }}
@@ -392,38 +382,27 @@ export function WebhookSettingsCard({
                   : "Branch"}
             </span>
             {shouldShowBranchSelect ? (
-              <select
+              <SearchableSelect
                 value={selectedBranchOptionValue}
-                onChange={(event) => setBranchValue(event.target.value)}
+                onChange={(val) => setBranchValue(val)}
                 disabled={branchesLoading && branchSelectOptions.length === 0}
-                className="w-full rounded-lg border px-3 text-base outline-none disabled:opacity-60"
-                style={{
-                  height: 40,
-                  borderColor: "var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                  color: "var(--dashboard-text)",
-                }}
-              >
-                {branchesLoading && branchSelectOptions.length === 0 && (
-                  <option value={branchValue}>Loading branches...</option>
-                )}
-                {branchSelectOptions.map((branch) => (
-                  <option key={branch.name} value={branch.name}>
-                    {branch.protectedBranch ? `${branch.name} (protected)` : branch.name}
-                  </option>
-                ))}
-              </select>
+                placeholder={branchesLoading && branchSelectOptions.length === 0 ? "Loading branches..." : "Select branch..."}
+                searchPlaceholder="Search branch..."
+                options={
+                  branchesLoading && branchSelectOptions.length === 0
+                    ? [{ value: branchValue, label: "Loading branches..." }]
+                    : branchSelectOptions.map((branch) => ({
+                        value: branch.name,
+                        label: branch.name,
+                        badge: branch.protectedBranch ? "Protected" : undefined,
+                      }))
+                }
+              />
             ) : (
               <input
                 value={branchValue}
                 onChange={(event) => setBranchValue(event.target.value)}
-                className="w-full rounded-lg border px-3 text-base outline-none"
-                style={{
-                  height: 40,
-                  borderColor: "var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                  color: "var(--dashboard-text)",
-                }}
+                className="a8s-form-input text-base"
               />
             )}
             {isMonolith && branchStatusMessage && (
@@ -452,15 +431,9 @@ export function WebhookSettingsCard({
               </span>
               <input
                 value={tagPatternValue}
-              onChange={(event) => setTagPatternValue(event.target.value)}
-              placeholder="v*"
-              className="w-full rounded-lg border px-3 text-base outline-none"
-                style={{
-                  height: 40,
-                  borderColor: "var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                  color: "var(--dashboard-text)",
-                }}
+                onChange={(event) => setTagPatternValue(event.target.value)}
+                placeholder="v*"
+                className="a8s-form-input text-base"
               />
             </label>
           )}
@@ -468,10 +441,9 @@ export function WebhookSettingsCard({
 
         {/* Metrics area */}
         <div
-          className="grid gap-px"
+          className="grid divide-y divide-[var(--app-border)]"
           style={{
             gridTemplateColumns: "1fr",
-            background: "var(--dashboard-border-soft)",
           }}
         >
           <WebhookMetricRow
@@ -506,26 +478,9 @@ export function WebhookSettingsCard({
           <button
             onClick={handleConfigure}
             disabled={configuring}
-            onMouseEnter={() => setButtonHovered(true)}
-            onMouseLeave={() => setButtonHovered(false)}
-            className="w-full flex items-center justify-center gap-2.5 font-semibold disabled:opacity-50"
+            className="a8s-btn-primary w-full h-12 rounded-[14px] text-base disabled:opacity-50"
             style={{
-              height: 48,
-              borderRadius: borderRadius.lg,
-              border: "none",
-              background: buttonHovered
-                ? "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent) 100%, #000 8%) 0%, color-mix(in srgb, var(--dashboard-accent) 92%, #000 20%) 100%)"
-                : "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 85%, #000 15%) 100%)",
-              color: "#ffffff",
-              fontSize: 16,
-              letterSpacing: "0.01em",
               cursor: configuring ? "wait" : "pointer",
-              boxShadow: buttonHovered
-                ? "0 4px 16px color-mix(in srgb, var(--dashboard-accent) 35%, transparent), 0 1px 3px color-mix(in srgb, var(--dashboard-accent) 20%, transparent)"
-                : "0 2px 8px color-mix(in srgb, var(--dashboard-accent) 20%, transparent), 0 1px 2px color-mix(in srgb, var(--dashboard-accent) 10%, transparent)",
-              transform: buttonHovered ? "translateY(-1px)" : "translateY(0)",
-              transition:
-                "background 200ms ease, box-shadow 200ms ease, transform 200ms ease",
             }}
           >
             {configuring ? (
@@ -558,19 +513,11 @@ function WebhookModeButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center justify-center gap-2 rounded-lg border px-3 text-base font-semibold"
-      style={{
-        height: 40,
-        borderColor: active
-          ? "color-mix(in srgb, var(--dashboard-accent) 52%, var(--dashboard-border) 48%)"
-          : "var(--dashboard-border)",
-        background: active
-          ? "color-mix(in srgb, var(--dashboard-accent) 14%, var(--dashboard-panel) 86%)"
-          : "var(--dashboard-panel-soft)",
-        color: active ? "var(--dashboard-accent)" : "var(--dashboard-text)",
-        cursor: "pointer",
-        transition: "background 180ms ease, border-color 180ms ease, color 180ms ease",
-      }}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-3 text-base font-semibold transition-all cursor-pointer ${
+        active
+          ? "a8s-glass-elevated text-[var(--primary)]"
+          : "border border-transparent bg-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
+      }`}
     >
       {icon}
       {label}
@@ -601,21 +548,13 @@ function WebhookMetricRow({
   onCopy?: () => void;
   copied?: boolean;
 }) {
-  const [hovered, setHovered] = useState(false);
-
   return (
     <div
-      className="grid gap-2"
+      className="grid gap-2 transition-colors hover:bg-[var(--glass-tray-bg)]/40"
       style={{
         padding: "16px 24px",
-        background: hovered
-          ? "color-mix(in srgb, var(--dashboard-panel) 98%, var(--dashboard-accent) 2%)"
-          : "var(--dashboard-panel)",
-        transition: "background 180ms ease",
         minWidth: 0,
       }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
     >
       <div className="flex items-center gap-2">
         <span
@@ -638,13 +577,9 @@ function WebhookMetricRow({
         </span>
       </div>
       <div
-        className="flex items-center gap-2"
+        className="a8s-glass-tray flex items-center gap-2 rounded-[12px]"
         style={{
           padding: "8px 12px",
-          borderRadius: borderRadius.md,
-          border: "1px solid var(--dashboard-border-soft)",
-          background:
-            "color-mix(in srgb, var(--dashboard-panel-soft) 60%, transparent)",
           minWidth: 0,
           overflow: "hidden",
         }}
@@ -664,7 +599,7 @@ function WebhookMetricRow({
           {onCopy && (
             <button
               onClick={onCopy}
-              className="inline-flex items-center justify-center rounded-md"
+              className="inline-flex items-center justify-center rounded-full"
               style={{
                 width: 28,
                 height: 28,
@@ -684,7 +619,7 @@ function WebhookMetricRow({
           {secret && onToggleSecret && (
             <button
               onClick={onToggleSecret}
-              className="inline-flex items-center justify-center rounded-md"
+              className="inline-flex items-center justify-center rounded-full"
               style={{
                 width: 28,
                 height: 28,

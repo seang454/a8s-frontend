@@ -14,8 +14,8 @@ import { useInView } from "@/hooks/useInView";
 import { useViewportWidth } from "@/hooks/useViewportWidth";
 import { getPublicAssetUrl } from "@/lib/assets";
 
-const BRAND_LOGO_SRC = "/logo/a8s-logo.png";
-const BRAND_LOGO_FALLBACK = "/logo/a8s-logo.png";
+const BRAND_LOGO_SRC = "/logo/a8s-cloud-logo.png";
+const BRAND_LOGO_FALLBACK = "/logo/a8s-cloud-logo.png";
 const SCHOOL_LOGO_SRC = "/logo/Istad-Logo.svg";
 const BRAND_LOGO_RATIO = 1;
 const SCHOOL_LOGO_RATIO = 191 / 66;
@@ -64,9 +64,9 @@ export function Footer() {
       ref={footerRef}
       style={{
         padding: footerPadding,
-        color: "#ffffff",
-        background:
-          "linear-gradient(110deg, #b30c00 0%, #ec2007 44%, #ff6d1b 100%)",
+        color: "#eff1f2",
+        background: "linear-gradient(135deg, #1b3751 0%, #203d57 52%, #294964 100%)",
+        borderTop: "1px solid rgb(169 189 201 / 0.18)",
       }}
     >
       <div className="absolute inset-0 pointer-events-none"
@@ -116,6 +116,7 @@ export function Footer() {
                 height={brandLogoHeight}
                 sizes={`${brandLogoWidth}px`}
                 loading="eager"
+                unoptimized
                 style={{
                   objectPosition: "left center",
                 }}

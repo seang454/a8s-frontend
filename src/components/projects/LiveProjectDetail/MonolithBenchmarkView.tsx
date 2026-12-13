@@ -214,13 +214,7 @@ export function MonolithBenchmarkView({
 
   return (
     <div className="grid gap-6 w-full">
-      <div
-        className="rounded-xl border p-2 flex flex-wrap items-center gap-2"
-        style={{
-          borderColor: "var(--dashboard-border)",
-          background: "var(--dashboard-panel)",
-        }}
-      >
+      <div className="a8s-glass-tray rounded-[20px] p-1.5 flex flex-wrap items-center gap-2">
         <TestingKitTabButton
           active={activeTestingTab === "load"}
           icon={<Zap className="w-4 h-4" />}
@@ -249,16 +243,10 @@ export function MonolithBenchmarkView({
       {activeTestingTab === "load" && (
         <>
       {/* Configuration Console */}
-      <div 
-        className="rounded-xl border overflow-hidden p-6 grid gap-6"
-        style={{
-          borderColor: "var(--dashboard-border)",
-          background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-        }}
-      >
-        <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-(--dashboard-border-soft)">
+      <div className="a8s-glass-card rounded-[24px] overflow-hidden p-6 grid gap-6">
+        <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-[var(--app-border)]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
               <Zap className="w-5 h-5" />
             </div>
             <div>
@@ -266,22 +254,22 @@ export function MonolithBenchmarkView({
               <p className="text-base text-muted-foreground m-0">Stress-test your live monolithic deployment with real-time latency percentiles</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => applyPreset(10, 100, "Gentle Smoke Test")}
-              className="px-3 py-1.5 rounded-lg border border-(--dashboard-border) text-base font-medium hover:bg-panel transition-all"
+              className="a8s-btn-glass px-3 py-1.5 text-sm"
             >
               Smoke Test (10c/100n)
             </button>
             <button
               onClick={() => applyPreset(50, 1000, "Standard Load")}
-              className="px-3 py-1.5 rounded-lg border border-(--dashboard-border) text-base font-medium hover:bg-panel transition-all"
+              className="a8s-btn-glass px-3 py-1.5 text-sm"
             >
               Standard Load (50c/1kn)
             </button>
             <button
               onClick={() => applyPreset(100, 5000, "Heavy Storm")}
-              className="px-3 py-1.5 rounded-lg border border-red-500/30 text-base font-medium text-red-500 hover:bg-red-500/10 transition-all"
+              className="px-3 py-1.5 rounded-xl border border-red-500/30 bg-red-500/5 text-sm font-semibold text-red-500 hover:bg-red-500/12 transition-all cursor-pointer"
             >
               Heavy Storm (100c/5kn)
             </button>
@@ -335,12 +323,12 @@ export function MonolithBenchmarkView({
           <div className="grid gap-4 content-start">
             <div className="grid gap-1.5">
               <label className="text-base font-semibold">Target Path</label>
-              <input 
-                type="text" 
-                value={targetPath} 
+              <input
+                type="text"
+                value={targetPath}
                 onChange={(e) => setTargetPath(e.target.value)}
-                placeholder="/api/v1/health" 
-                className="px-3 py-2 rounded-lg border border-(--dashboard-border) bg-panel text-base focus:outline-none focus:border-primary"
+                placeholder="/api/v1/health"
+                className="a8s-form-input text-base"
                 disabled={running}
               />
               <span className="text-base text-muted-foreground">Appended to your live project deployment domain</span>
@@ -349,10 +337,10 @@ export function MonolithBenchmarkView({
             <div className="grid gap-2 mt-1">
               <div className="flex items-center justify-between">
                 <label className="text-base font-semibold">Custom Headers (-H)</label>
-                <button 
-                  onClick={addHeader} 
+                <button
+                  onClick={addHeader}
                   disabled={running}
-                  className="flex items-center gap-1 text-base text-primary font-medium hover:underline"
+                  className="flex items-center gap-1 text-base text-primary font-medium hover:underline cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Header
                 </button>
@@ -360,26 +348,26 @@ export function MonolithBenchmarkView({
               <div className="grid gap-2 max-h-[140px] overflow-y-auto pr-1">
                 {headers.map((h, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <input 
-                      type="text" 
-                      placeholder="Header Name (e.g. Authorization)" 
-                      value={h.key} 
+                    <input
+                      type="text"
+                      placeholder="Header Name (e.g. Authorization)"
+                      value={h.key}
                       onChange={(e) => updateHeader(i, e.target.value, h.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-(--dashboard-border) bg-panel text-base"
+                      className="a8s-form-input flex-1 text-base"
                       disabled={running}
                     />
-                    <input 
-                      type="text" 
-                      placeholder="Value (e.g. Bearer token)" 
-                      value={h.value} 
+                    <input
+                      type="text"
+                      placeholder="Value (e.g. Bearer token)"
+                      value={h.value}
                       onChange={(e) => updateHeader(i, h.key, e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-(--dashboard-border) bg-panel text-base"
+                      className="a8s-form-input flex-1 text-base"
                       disabled={running}
                     />
-                    <button 
-                      onClick={() => removeHeader(i)} 
+                    <button
+                      onClick={() => removeHeader(i)}
                       disabled={running}
-                      className="p-1.5 rounded-lg hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors"
+                      className="p-2 rounded-xl hover:bg-red-500/10 text-muted-foreground hover:text-red-500 transition-colors cursor-pointer"
                     >
                       <Trash className="w-3.5 h-3.5" />
                     </button>
@@ -393,11 +381,7 @@ export function MonolithBenchmarkView({
         <button
           onClick={handleStartBenchmark}
           disabled={running}
-          className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-white shadow-lg disabled:opacity-50 transition-all cursor-pointer mt-2"
-          style={{
-            background: "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 80%, #000 20%) 100%)",
-            boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-accent) 30%, transparent)",
-          }}
+          className="a8s-btn-primary px-6 py-3 rounded-[14px] text-base disabled:opacity-50 mt-2"
         >
           {running ? (
             <>
@@ -414,19 +398,16 @@ export function MonolithBenchmarkView({
       </div>
 
       {/* Historical Runs Table */}
-      <div 
-        className="rounded-xl border border-(--dashboard-border) overflow-hidden shadow-sm"
-        style={{ background: "var(--dashboard-panel)" }}
-      >
-        <div className="p-5 border-b border-(--dashboard-border-soft) flex items-center justify-between">
+      <div className="a8s-glass-card rounded-[24px] overflow-hidden">
+        <div className="p-5 border-b border-[var(--app-border)] flex items-center justify-between">
           <h3 className="text-base font-bold m-0">Benchmark Execution History</h3>
-          <button 
+          <button
             type="button"
             aria-label="Refresh benchmark history"
             title="Refresh benchmark history"
-            onClick={() => void handleRefreshHistory()} 
-            disabled={loadingRuns} 
-            className="p-1.5 rounded-lg hover:bg-panel text-muted-foreground hover:text-foreground transition-colors"
+            onClick={() => void handleRefreshHistory()}
+            disabled={loadingRuns}
+            className="a8s-btn-glass h-9 w-9 rounded-xl text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
           >
             <RefreshCw className={`w-4 h-4 ${loadingRuns ? "animate-spin" : ""}`} />
           </button>
@@ -435,7 +416,7 @@ export function MonolithBenchmarkView({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-base">
             <thead>
-              <tr className="border-b border-(--dashboard-border-soft) text-base text-muted-foreground uppercase bg-panel/50">
+              <tr className="border-b border-[var(--app-border)] text-base text-muted-foreground uppercase bg-[var(--glass-tray-bg)]">
                 <th className="py-3 px-5 font-semibold">Run ID / Date</th>
                 <th className="py-3 px-5 font-semibold">Target URL</th>
                 <th className="py-3 px-5 font-semibold">Config</th>
@@ -444,7 +425,7 @@ export function MonolithBenchmarkView({
                 <th className="py-3 px-5 font-semibold text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-(--dashboard-border-soft)">
+            <tbody className="divide-y divide-[var(--app-border)]">
               {loadingRuns && runs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-muted-foreground text-base">Loading historical runs...</td>
@@ -455,9 +436,9 @@ export function MonolithBenchmarkView({
                 </tr>
               ) : (
                 runs.map((r) => (
-                  <tr 
-                    key={r.id} 
-                    className="hover:bg-panel/50 transition-colors"
+                  <tr
+                    key={r.id}
+                    className="hover:bg-[var(--glass-tray-bg)]/50 transition-colors"
                   >
                     <td className="py-3.5 px-5 font-mono text-base">
                       <div className="font-bold text-foreground">{r.id.split("-")[0]}</div>
@@ -490,14 +471,14 @@ export function MonolithBenchmarkView({
                             e.stopPropagation();
                             setOpenActionRunId((current) => current === r.id ? null : r.id);
                           }}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-(--dashboard-border) text-muted-foreground hover:bg-panel hover:text-foreground transition-colors"
+                          className="a8s-btn-glass h-8 w-8 rounded-lg text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
                         >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
 
                         {openActionRunId === r.id ? (
                           <div
-                            className="absolute right-0 top-9 z-30 w-44 overflow-hidden rounded-lg border border-(--dashboard-border) bg-popover shadow-xl"
+                            className="a8s-glass-panel absolute right-0 top-9 z-30 w-44 overflow-hidden rounded-[14px] p-1"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <button
@@ -506,7 +487,7 @@ export function MonolithBenchmarkView({
                                 router.push(`/project/${projectId}/benchmark/${r.id}`);
                                 setOpenActionRunId(null);
                               }}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-base font-medium hover:bg-panel transition-colors"
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-base font-medium text-[var(--app-text)] hover:bg-[var(--glass-tray-bg)] transition-colors"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               View
@@ -519,7 +500,7 @@ export function MonolithBenchmarkView({
                                   toast.success("Benchmark report downloaded.");
                                 });
                               }}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-base font-medium hover:bg-panel transition-colors"
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-base font-medium text-[var(--app-text)] hover:bg-[var(--glass-tray-bg)] transition-colors"
                             >
                               <Download className="w-3.5 h-3.5" />
                               Download PDF
@@ -540,7 +521,7 @@ export function MonolithBenchmarkView({
                                     toast.error(message);
                                   });
                               }}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-base font-medium text-red-500 hover:bg-red-500/10 transition-colors"
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-base font-medium text-red-500 hover:bg-red-500/10 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               Delete
@@ -580,18 +561,17 @@ function TestingKitTabButton({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className="flex min-w-[190px] flex-1 items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors"
-      style={{
-        background: active ? "var(--dashboard-panel-soft)" : "transparent",
-        color: active ? "var(--dashboard-text)" : "var(--dashboard-muted)",
-        border: active ? "1px solid var(--dashboard-border)" : "1px solid transparent",
-      }}
+      className={`flex min-w-[190px] flex-1 items-center gap-3 rounded-[14px] px-4 py-3 text-left transition-all cursor-pointer ${
+        active
+          ? "a8s-glass-elevated text-[var(--app-text)]"
+          : "border border-transparent bg-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
+      }`}
     >
       <span
-        className="flex h-9 w-9 items-center justify-center rounded-md"
+        className="flex h-9 w-9 items-center justify-center rounded-xl"
         style={{
-          background: active ? "var(--dashboard-accent)" : "var(--dashboard-panel-soft)",
-          color: active ? "#fff" : "var(--dashboard-muted)",
+          background: active ? "var(--brand-gradient)" : "var(--glass-tray-bg)",
+          color: active ? "#fff" : "var(--app-text-muted)",
         }}
       >
         {icon}
@@ -619,16 +599,10 @@ function RouteCheckPanel({
 
   return (
     <div className="grid gap-6">
-      <div
-        className="rounded-xl border overflow-hidden p-6 grid gap-6"
-        style={{
-          borderColor: "var(--dashboard-border)",
-          background: "linear-gradient(180deg, var(--dashboard-panel) 0%, var(--dashboard-panel-soft) 100%)",
-        }}
-      >
-        <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-(--dashboard-border-soft)">
+      <div className="a8s-glass-card rounded-[24px] overflow-hidden p-6 grid gap-6">
+        <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-[var(--app-border)]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
               <Route className="w-5 h-5" />
             </div>
             <div>
@@ -642,11 +616,7 @@ function RouteCheckPanel({
             type="button"
             onClick={onRun}
             disabled={running || !deployUrl}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            style={{
-              background: "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 80%, #000 20%) 100%)",
-              boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-accent) 30%, transparent)",
-            }}
+            className="a8s-btn-primary px-5 py-2.5 rounded-[14px] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {running ? (
               <>
@@ -671,7 +641,7 @@ function RouteCheckPanel({
         </div>
 
         {job?.errorMessage ? (
-          <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-base text-red-500">
+          <div className="rounded-[16px] border border-red-500/20 bg-red-500/10 p-4 text-base text-red-500">
             {job.errorMessage}
           </div>
         ) : null}
@@ -702,7 +672,7 @@ function RouteCheckMetric({
         : "var(--dashboard-text)";
 
   return (
-    <div className={`rounded-xl border border-(--dashboard-border) p-4 grid gap-2 bg-panel/40 min-w-0 ${wide ? "md:col-span-1" : ""}`}>
+    <div className={`a8s-glass-subcard rounded-[16px] p-4 grid gap-2 min-w-0 ${wide ? "md:col-span-1" : ""}`}>
       <span className="text-base font-semibold text-muted-foreground">{label}</span>
       <span className="text-base font-bold truncate" style={{ color }} title={value}>
         {value}
@@ -720,7 +690,7 @@ function RouteCheckResultsTable({
 }) {
   if (!job && !running) {
     return (
-      <div className="rounded-xl border border-(--dashboard-border) p-8 text-center text-base text-muted-foreground">
+      <div className="a8s-glass-subcard rounded-[16px] p-8 text-center text-base text-muted-foreground">
         No route check has been run yet.
       </div>
     );
@@ -728,18 +698,18 @@ function RouteCheckResultsTable({
 
   if (running && (!job || job.routes.length === 0)) {
     return (
-      <div className="rounded-xl border border-(--dashboard-border) p-8 text-center text-base text-muted-foreground">
+      <div className="a8s-glass-subcard rounded-[16px] p-8 text-center text-base text-muted-foreground">
         Discovering public routes and opening them in the browser...
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-(--dashboard-border) overflow-hidden">
+    <div className="a8s-glass-table-wrap overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-base">
           <thead>
-            <tr className="border-b border-(--dashboard-border-soft) text-base text-muted-foreground uppercase bg-panel/50">
+            <tr className="border-b border-[var(--app-border)] text-base text-muted-foreground uppercase bg-[var(--glass-tray-bg)]">
               <th className="py-3 px-5 font-semibold">Route</th>
               <th className="py-3 px-5 font-semibold">HTTP</th>
               <th className="py-3 px-5 font-semibold">Browser</th>
@@ -747,9 +717,9 @@ function RouteCheckResultsTable({
               <th className="py-3 px-5 font-semibold">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-(--dashboard-border-soft)">
+          <tbody className="divide-y divide-[var(--app-border)]">
             {(job?.routes || []).map((route) => (
-              <tr key={route.path} className="hover:bg-panel/50 transition-colors">
+              <tr key={route.path} className="hover:bg-[var(--glass-tray-bg)]/50 transition-colors">
                 <td className="py-3.5 px-5 font-mono text-base">{route.path}</td>
                 <td className="py-3.5 px-5 font-semibold">
                   {route.httpStatus ?? "N/A"}

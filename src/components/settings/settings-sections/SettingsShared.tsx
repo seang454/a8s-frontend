@@ -89,14 +89,10 @@ export function SettingSection({
 }) {
   return (
     <section
-      className="grid gap-4.5"
+      className="a8s-glass-card grid gap-4.5"
       style={{
         padding: "clamp(20px, 3vw, 28px)",
-        borderRadius: radius.section,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, var(--dashboard-panel) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, var(--dashboard-panel) 18%) 100%)",
-        boxShadow: "0 18px 38px var(--dashboard-shadow)",
+        borderRadius: 24,
         overflow: "hidden",
       }}
     >
@@ -384,7 +380,7 @@ export function EmptyChannelState({
         onClick={onAdd}
         style={{
           padding: "0 14px",
-          borderRadius: radius.pill,
+          borderRadius: 9999,
           border:
             "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)",
           background: "var(--dashboard-panel)",
@@ -494,7 +490,7 @@ export function AlertConfigCard({
               style={{
                 width: 32,
                 height: 32,
-                borderRadius: radius.pill,
+                borderRadius: 9999,
                 border: "none",
                 background: "transparent",
                 color: !isEditable ? "var(--dashboard-muted)" : "var(--dashboard-accent)",
@@ -513,10 +509,10 @@ export function AlertConfigCard({
             style={{
               width: 32,
               height: 32,
-              borderRadius: radius.pill,
+              borderRadius: 9999,
               border: "none",
               background: "transparent",
-              color: !isEditable ? "var(--dashboard-muted)" : "#ff6a18",
+              color: !isEditable ? "var(--dashboard-muted)" : "var(--primary)",
               cursor: !isEditable ? "not-allowed" : "pointer",
             }}
           >
@@ -593,7 +589,7 @@ export function AlertChannelCard({
           onClick={onAdd}
           aria-label={`Add ${title} alert`}
           style={{
-            borderRadius: radius.pill,
+            borderRadius: 9999,
             border: "1px solid rgb(255 255 255 / 0.4)",
             background: "rgb(255 255 255 / 0.15)",
             color: "#ffffff",

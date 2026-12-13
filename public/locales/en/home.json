@@ -8,8 +8,8 @@
   },
   "auth": {
     "title": "Continue to your dashboard",
-    "description": "Sign in with Keycloak to open the protected A8S dashboard.",
-    "continueWithKeycloak": "Continue with Keycloak",
+    "description": "Sign in with IAM to open the protected A8S dashboard.",
+    "continueWithKeycloak": "Continue with IAM",
     "returnHome": "Back to home",
     "signedInRedirecting": "You are already signed in. Redirecting now...",
     "errorMessage": "Sign-in could not be completed. Please try again."

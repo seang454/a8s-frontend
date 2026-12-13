@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { getLiveMonolithProjectStatusPalette } from "@/lib/live-project-client";
 import { formatDeploymentAge } from "@/lib/database-deployment-ui";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { normalizeWebTarget } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
 
@@ -25,16 +24,11 @@ type MetricBoxProps = {
 
 function MetricBox({ label, value, icon, actionButtons, className }: MetricBoxProps) {
   return (
-    <div 
-      className={`flex flex-col gap-1 p-3 transition-all hover:bg-white/4 relative group/metric ${className || ""}`}
-      style={{
-        borderRadius: borderRadius.lg,
-        border: "1px solid rgba(255, 255, 255, 0.05)",
-        background: "rgba(255, 255, 255, 0.03)",
-      }}
+    <div
+      className={`a8s-glass-subcard rounded-[16px] flex flex-col gap-1 p-3 transition-colors hover:border-[var(--app-border-strong)] relative group/metric ${className || ""}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 opacity-60" style={{ ...typography.caption, fontSize: 16 }}>
+        <div className="flex items-center gap-1.5 text-[var(--app-text-muted)]" style={{ ...typography.caption, fontSize: 16 }}>
           {icon}
           <span>{label}</span>
         </div>
@@ -159,16 +153,16 @@ export function MonolithProjectOverviewCard({
   const currentLogoSrc = useMemo(() => {
     if (!deployUrl) {
       if (frameworkLogo && !usePlatformFallback) return frameworkLogo;
-      return "/logo/a8s-logo.png";
+      return "/logo/a8s-cloud-logo.png";
     }
 
     if (usePlatformFallback) {
-      return "/logo/a8s-logo.png";
+      return "/logo/a8s-cloud-logo.png";
     }
 
     if (useFrameworkFallback) {
       if (frameworkLogo) return frameworkLogo;
-      return "/logo/a8s-logo.png";
+      return "/logo/a8s-cloud-logo.png";
     }
 
     if (candidateIndex < candidates.length) {
@@ -176,11 +170,11 @@ export function MonolithProjectOverviewCard({
     }
 
     if (frameworkLogo) return frameworkLogo;
-    return "/logo/a8s-logo.png";
+    return "/logo/a8s-cloud-logo.png";
   }, [deployUrl, candidateIndex, candidates, frameworkLogo, useFrameworkFallback, usePlatformFallback]);
 
   const handleLogoError = () => {
-    if (currentLogoSrc === "/logo/a8s-logo.png") {
+    if (currentLogoSrc === "/logo/a8s-cloud-logo.png") {
       return;
     }
 
@@ -208,26 +202,11 @@ export function MonolithProjectOverviewCard({
 
 
   return (
-    <div 
-      className="p-5 flex flex-col gap-5 shadow-md"
-      style={{
-        borderRadius: borderRadius.xl,
-        border: "1px solid rgba(255, 255, 255, 0.08)",
-        background: "linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)",
-        backdropFilter: "blur(12px)",
-      }}
-    >
+    <div className="a8s-glass-card rounded-[24px] p-5 flex flex-col gap-5">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4 w-full sm:w-auto">
-            <div 
-              className="flex items-center justify-center overflow-hidden w-14 h-14 relative"
-              style={{
-                borderRadius: borderRadius.lg,
-                background: "rgba(255, 255, 255, 0.05)",
-                border: "1px solid var(--dashboard-border)",
-              }}
-            >
+            <div className="a8s-glass-elevated rounded-[16px] flex items-center justify-center overflow-hidden w-14 h-14 relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img 
                 src={currentLogoSrc}
@@ -271,8 +250,8 @@ export function MonolithProjectOverviewCard({
         </div>
         
         {operatorNote && (
-          <div className="text-base text-foreground/80 bg-black/20 p-3 rounded-lg border border-white/5">
-            <span className="font-semibold text-white/50 mr-2">Operator Note:</span>
+          <div className="a8s-glass-tray text-base text-[var(--app-text)] p-3.5 rounded-[14px]">
+            <span className="font-semibold text-[var(--app-text-muted)] mr-2">Operator Note:</span>
             {operatorNote}
           </div>
         )}
@@ -304,7 +283,7 @@ export function MonolithProjectOverviewCard({
                       href={formattedDeployUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-5 w-5 items-center justify-center border-0 text-muted hover:text-white transition-colors"
+                      className="inline-flex h-5 w-5 items-center justify-center border-0 text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors"
                       title="Open external link"
                     >
                       <ExternalLink size={12} />
@@ -312,7 +291,7 @@ export function MonolithProjectOverviewCard({
                     <button
                       type="button"
                       onClick={handleCopyEndpoint}
-                      className="inline-flex h-5 w-5 items-center justify-center border-0 text-muted hover:text-white transition-colors"
+                      className="inline-flex h-5 w-5 items-center justify-center border-0 text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors"
                       title={copiedEndpoint ? "Copied" : "Copy URL"}
                     >
                       {copiedEndpoint ? <Check size={12} className="text-(--dashboard-accent)" /> : <Copy size={12} />}

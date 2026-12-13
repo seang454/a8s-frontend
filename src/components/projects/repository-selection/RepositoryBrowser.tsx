@@ -1,7 +1,23 @@
 "use client";
 
-import { ArrowUpRight, Check, FolderGit2, GitBranch, Globe, LoaderCircle, LockKeyhole, Plus, Settings } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import {
+  ArrowDownAZ,
+  ArrowUpRight,
+  ArrowUpZA,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FolderGit2,
+  GitBranch,
+  Globe,
+  LoaderCircle,
+  LockKeyhole,
+  Plus,
+  RefreshCw,
+  Settings,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   buildRepositoryUrl,
@@ -30,6 +46,8 @@ export type RepositoryBrowserProps = {
   provider: ProviderKey;
   selectedRepositoryKeys: Set<string>;
   repositoryLimitStep: number;
+  isSyncingRepositories?: boolean;
+  onSyncRepositories?: () => void;
   onRefresh?: () => void;
   onDisconnect?: () => void;
   onConnectProvider: (accessLevel?: "public" | "private") => void;
@@ -72,6 +90,8 @@ export function RepositoryBrowser({
   provider,
   selectedRepositoryKeys,
   repositoryLimitStep,
+  isSyncingRepositories = false,
+  onSyncRepositories,
   onRefresh,
   onDisconnect,
   onConnectProvider,
@@ -79,10 +99,88 @@ export function RepositoryBrowser({
   hideFooterActions = false,
   importModeLabel = { added: "Added", add: "Add" },
 }: RepositoryBrowserProps) {
-  
-  const visibleRepositories = useMemo(() => {
-    return activeState.repositories;
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "az" | "za">("newest");
+  const [visibilityFilter, setVisibilityFilter] = useState<"all" | "public" | "private">("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const visibilityCounts = useMemo(() => {
+    let publicCount = 0;
+    let privateCount = 0;
+    for (const repo of activeState.repositories) {
+      if (repo.privateRepo) {
+        privateCount += 1;
+      } else {
+        publicCount += 1;
+      }
+    }
+    return {
+      all: activeState.repositories.length,
+      public: publicCount,
+      private: privateCount,
+    };
   }, [activeState.repositories]);
+
+  const visibleRepositories = useMemo(() => {
+    const normalizedQuery = deferredSearchValue.trim().toLowerCase();
+    const filtered = activeState.repositories.filter((repo) => {
+      if (visibilityFilter === "public" && repo.privateRepo) return false;
+      if (visibilityFilter === "private" && !repo.privateRepo) return false;
+      if (normalizedQuery) {
+        const name = (repo.name || "").toLowerCase();
+        const fullName = (repo.fullName || "").toLowerCase();
+        if (!name.includes(normalizedQuery) && !fullName.includes(normalizedQuery)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    if (sortBy === "newest" || sortBy === "oldest") {
+      const hasTimestamps = filtered.some((repo) => Boolean(repo.updatedAt || repo.createdAt));
+      if (!hasTimestamps) {
+        return sortBy === "oldest" ? [...filtered].reverse() : filtered;
+      }
+      return [...filtered].sort((a, b) => {
+        const aTime = Date.parse(a.updatedAt || a.createdAt || "") || 0;
+        const bTime = Date.parse(b.updatedAt || b.createdAt || "") || 0;
+        return sortBy === "newest" ? bTime - aTime : aTime - bTime;
+      });
+    }
+
+    return [...filtered].sort((a, b) => {
+      const aLabel = (a.fullName || a.name || "").toLowerCase();
+      const bLabel = (b.fullName || b.name || "").toLowerCase();
+      return sortBy === "az" ? aLabel.localeCompare(bLabel) : bLabel.localeCompare(aLabel);
+    });
+  }, [activeState.repositories, deferredSearchValue, sortBy, visibilityFilter]);
+
+  const totalFilteredCount = visibleRepositories.length;
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / pageSize));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [deferredSearchValue, sortBy, visibilityFilter, provider, pageSize]);
+
+  const paginatedRepositories = useMemo(() => {
+    const start = (safeCurrentPage - 1) * pageSize;
+    return visibleRepositories.slice(start, start + pageSize);
+  }, [visibleRepositories, safeCurrentPage, pageSize]);
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    }
+    const pages: Array<number | "ellipsis-left" | "ellipsis-right"> = [1];
+    const start = Math.max(2, safeCurrentPage - 1);
+    const end = Math.min(totalPages - 1, safeCurrentPage + 1);
+    if (start > 2) pages.push("ellipsis-left");
+    for (let p = start; p <= end; p += 1) pages.push(p);
+    if (end < totalPages - 1) pages.push("ellipsis-right");
+    pages.push(totalPages);
+    return pages;
+  }, [totalPages, safeCurrentPage]);
 
   const providerLabel = getRepositoryProviderLabel(provider);
   const isReady = activeState.status === "ready";
@@ -101,23 +199,106 @@ export function RepositoryBrowser({
   const showInitialLoading = (isLoading || isSearching) && visibleRepositories.length === 0;
 
   return (
-    <div className="grid gap-5">
-      {/* Utility Actions Bar */}
+    <div className="grid gap-3.5">
+      {/* Utility Actions & Filter Bar */}
       {provider && (
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2">
-            <span className="text-base font-bold uppercase tracking-wider text-(--dashboard-muted)">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted mr-1">
               {providerLabel}
             </span>
+
+            {/* Visibility Filter Pills */}
+            <div
+              className="inline-flex items-center gap-0.5 rounded-full border border-[var(--app-border)] a8s-glass-tray p-0.5"
+              role="group"
+              aria-label="Filter repositories by visibility"
+            >
+              {(
+                [
+                  { key: "all", label: "All", count: visibilityCounts.all },
+                  { key: "public", label: "Public", count: visibilityCounts.public },
+                  { key: "private", label: "Private", count: visibilityCounts.private },
+                ] as const
+              ).map((tab) => {
+                const active = visibilityFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setVisibilityFilter(tab.key)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                      active
+                        ? "bg-primary text-white shadow-xs"
+                        : "text-muted hover:text-content"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span className={`text-[10px] ${active ? "opacity-85" : "opacity-65"}`}>
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Sort Pills */}
+            <div
+              className="inline-flex items-center gap-0.5 rounded-full border border-[var(--app-border)] a8s-glass-tray p-0.5"
+              role="group"
+              aria-label="Sort repositories"
+            >
+              {(
+                [
+                  { key: "newest", label: "Newest", Icon: Clock },
+                  { key: "oldest", label: "Oldest", Icon: Clock },
+                  { key: "az", label: "A–Z", Icon: ArrowDownAZ },
+                  { key: "za", label: "Z–A", Icon: ArrowUpZA },
+                ] as const
+              ).map((opt) => {
+                const active = sortBy === opt.key;
+                const Icon = opt.Icon;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setSortBy(opt.key)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                      active
+                        ? "bg-primary text-white shadow-xs"
+                        : "text-muted hover:text-content"
+                    }`}
+                  >
+                    <Icon size={11} />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {onSyncRepositories && (
+              <button
+                type="button"
+                disabled={isSyncingRepositories}
+                onClick={onSyncRepositories}
+                className="a8s-btn-glass h-8 px-3.5 text-xs font-semibold disabled:opacity-55 cursor-pointer"
+                title={`Sync latest ${providerLabel} repositories`}
+              >
+                <RefreshCw
+                  size={13}
+                  className={`text-primary ${isSyncingRepositories ? "animate-spin" : ""}`}
+                />
+                {isSyncingRepositories ? "Syncing..." : "Refresh"}
+              </button>
+            )}
             {onRefresh && (
               <button
                 type="button"
                 onClick={onRefresh}
-                className="inline-flex h-8.5 items-center justify-center gap-2 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-3.5 text-base font-bold text-(--dashboard-text) hover:bg-(--dashboard-panel-soft) transition-all active:scale-95 shadow-sm"
+                className="a8s-btn-glass h-8 px-3.5 text-xs font-semibold"
               >
-                <Settings size={14} className="text-(--dashboard-muted-strong)" />
+                <Settings size={13} className="text-primary" />
                 Configure
               </button>
             )}
@@ -125,7 +306,7 @@ export function RepositoryBrowser({
               <button
                 type="button"
                 onClick={onDisconnect}
-                className="inline-flex h-8.5 items-center justify-center rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-3.5 text-base font-bold text-(--dashboard-muted) hover:text-red-500 hover:border-red-500/30 hover:bg-red-500/5 transition-all active:scale-95 shadow-sm"
+                className="a8s-btn-glass h-8 px-3.5 text-xs font-semibold text-muted hover:text-rose-600 dark:hover:text-rose-400"
               >
                 Disconnect
               </button>
@@ -137,26 +318,26 @@ export function RepositoryBrowser({
 
       {/* Empty State / No Repos Found */}
       {isReady && !isSearching && visibleRepositories.length === 0 && (
-        <div className="grid justify-items-center gap-5 rounded-3xl border border-(--dashboard-border) bg-[color-mix(in_srgb,var(--dashboard-panel)_40%,transparent)] px-6 py-16 text-center">
-          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-(--dashboard-panel-soft) text-(--dashboard-muted) border border-(--dashboard-border-soft)">
-            <FolderGit2 size={32} />
+        <div className="a8s-glass-subcard grid justify-items-center gap-4 rounded-[20px] px-6 py-12 text-center">
+          <div className="a8s-glass-elevated grid h-12 w-12 place-items-center rounded-[14px] text-primary">
+            <FolderGit2 size={24} />
           </div>
-          <div className="grid gap-2">
-            <strong className="text-lg font-bold text-(--dashboard-text)">
+          <div className="grid gap-1.5">
+            <strong className="text-[15px] font-bold text-content">
               No repositories found
             </strong>
-            <p className="max-w-[340px] text-[16px] leading-relaxed text-(--dashboard-muted)">
-              {deferredSearchValue.trim() 
-                ? `No repositories matching &quot;${deferredSearchValue}&quot; were found in your authorized list.`
-                : "You haven&apos;t authorized any repositories yet, or your list is empty."}
+            <p className="max-w-[360px] text-[13px] leading-relaxed text-muted m-0">
+              {deferredSearchValue.trim()
+                ? `No repositories matching "${deferredSearchValue}" were found in your authorized list.`
+                : "You haven't authorized any repositories yet, or your list is empty."}
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             {onRefresh && (
               <button
                 type="button"
                 onClick={onRefresh}
-                className="inline-flex h-11 items-center justify-center rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-8 text-[16px] font-bold text-(--dashboard-text) transition-all hover:bg-(--dashboard-panel-soft)"
+                className="a8s-btn-glass h-9.5 px-5 text-[13px]"
               >
                 Refresh List
               </button>
@@ -164,30 +345,30 @@ export function RepositoryBrowser({
             <button
               type="button"
               onClick={() => onConnectProvider("private")}
-              className="inline-flex h-11 items-center justify-center gap-2.5 rounded-2xl bg-[linear-gradient(135deg,var(--primary),var(--secondary))] px-8 text-[16px] font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
+              className="a8s-btn-primary h-9.5 px-5 text-[13px]"
             >
-              <Plus size={18} />
+              <Plus size={15} />
               Connect {providerLabel} Repositories
             </button>
           </div>
         </div>
       )}
 
-      {/* Repository List Container */}
+      {/* Repository List Container (Internally Scrollable) */}
       {(showInitialLoading || visibleRepositories.length > 0) && !isError && (
         <div className="relative grid gap-2">
           <div
-            className={`grid content-start gap-2 ${listClassName ?? ""}`}
+            className={`grid content-start gap-2 ${listClassName ?? "max-h-[400px] overflow-y-auto pr-1.5"}`}
             style={{
               padding: "2px",
             }}
           >
             {showInitialLoading ? (
               <div className="animate-in fade-in duration-500">
-                <RepositorySkeleton limit={repositoryLimitStep || 5} />
+                <RepositorySkeleton limit={Math.min(pageSize, 5)} />
               </div>
             ) : (
-              visibleRepositories.map((repository) => {
+              paginatedRepositories.map((repository) => {
                 const key = `${repository.provider}:${repository.id ?? repository.fullName ?? repository.name}`;
                 const isSelected = selectedRepositoryKeys.has(key);
                 const isPendingImport = pendingImportRepositoryKey === key;
@@ -199,52 +380,41 @@ export function RepositoryBrowser({
                 return (
                   <div
                     key={key}
-                    className={`group relative grid items-center gap-4 rounded-2xl border px-4 py-2.5 transition-all md:grid-cols-[minmax(0,1fr)_auto] ${
-                      isPendingImport ? "opacity-70 grayscale-[0.5]" : ""
-                    }`}
-                    style={{
-                      borderColor: isSelected
-                        ? "var(--dashboard-accent)"
-                        : "var(--dashboard-border)",
-                      background: isSelected
-                        ? "var(--dashboard-accent-soft)"
-                        : "var(--dashboard-panel)",
-                      boxShadow: isSelected 
-                        ? "0 4px 12px color-mix(in srgb, var(--dashboard-accent) 12%, transparent)"
-                        : "none",
-                    }}
+                    className={`group relative grid items-center gap-3 rounded-[16px] border px-4 py-2.5 transition-all md:grid-cols-[minmax(0,1fr)_auto] ${
+                      isSelected ? "a8s-card-selected" : "a8s-glass-subcard hover:border-primary/40"
+                    } ${isPendingImport ? "opacity-70 grayscale-[0.5]" : ""}`}
                   >
                     {isPendingImport && (
-                      <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-(--dashboard-panel-soft)/40 backdrop-blur-[1px]">
-                        <LoaderCircle size={24} className="animate-spin text-(--dashboard-accent)" />
+                      <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[16px] bg-(--dashboard-panel-soft)/40 backdrop-blur-[1px]">
+                        <LoaderCircle size={22} className="animate-spin text-primary" />
                       </div>
                     )}
-                    <div className="grid min-w-0 gap-2">
+                    <div className="grid min-w-0 gap-1">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition-colors ${
-                          isSelected ? "bg-(--dashboard-accent) border-transparent text-white" : "bg-(--dashboard-panel-soft) border-(--dashboard-border-soft) text-(--dashboard-muted)"
+                        <div className={`grid h-8.5 w-8.5 shrink-0 place-items-center rounded-[10px] transition-colors ${
+                          isSelected ? "bg-primary text-white" : "a8s-glass-elevated text-primary"
                         }`}>
-                          <FolderGit2 size={16} />
+                          <FolderGit2 size={15} />
                         </div>
                         <div className="grid min-w-0 gap-0.5">
                           <div className="flex items-center gap-2">
                             <strong
-                              className="truncate text-[16px] font-bold text-(--dashboard-text)"
+                              className="truncate text-sm font-bold text-content"
                               title={repositoryLabel}
                             >
                               {repositoryLabel}
                             </strong>
                             {repository.privateRepo ? (
-                              <LockKeyhole size={12} className="text-(--dashboard-muted-strong)" />
+                              <LockKeyhole size={12} className="text-muted shrink-0" />
                             ) : (
-                              <Globe size={12} className="text-(--dashboard-muted-strong)" />
+                              <Globe size={12} className="text-muted shrink-0" />
                             )}
                           </div>
                           <a
                             href={repositoryUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-base text-(--dashboard-muted) hover:text-(--dashboard-accent) transition-colors no-underline"
+                            className="inline-flex items-center gap-1 text-xs text-muted hover:text-primary transition-colors no-underline w-fit"
                           >
                             View on {providerLabel}
                             <ArrowUpRight size={11} />
@@ -254,9 +424,19 @@ export function RepositoryBrowser({
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <div className="hidden flex-col items-end gap-1 sm:flex">
-                        <span className="flex items-center gap-1.5 text-base font-medium text-(--dashboard-muted-strong)">
-                          <GitBranch size={12} />
+                      <div className="hidden items-center gap-2 sm:flex">
+                        {(repository.updatedAt || repository.createdAt) && (
+                          <span className="inline-flex items-center gap-1 rounded-full a8s-glass-tray px-2.5 py-0.5 text-[11px] text-muted">
+                            <Clock size={10} />
+                            {new Date(repository.updatedAt || repository.createdAt || "").toLocaleDateString(undefined, {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1.5 rounded-full a8s-glass-elevated px-2.5 py-0.5 text-xs font-medium text-muted">
+                          <GitBranch size={11} />
                           {repository.defaultBranch || "main"}
                         </span>
                       </div>
@@ -265,10 +445,10 @@ export function RepositoryBrowser({
                         type="button"
                         disabled={isPendingImport}
                         onClick={() => onRepositoryAction(repository)}
-                        className={`inline-flex min-h-9 min-w-[100px] items-center justify-center gap-2 rounded-xl border px-5 text-base font-bold transition-all ${
+                        className={`inline-flex h-8.5 min-w-[96px] items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all cursor-pointer ${
                           isSelected
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 cursor-default"
-                            : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text) hover:border-(--dashboard-accent) hover:bg-(--dashboard-accent-soft) hover:text-(--dashboard-accent) active:scale-95 shadow-sm"
+                            ? "border border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                            : "a8s-btn-glass hover:border-primary/50"
                         }`}
                       >
                         {isPendingImport ? (
@@ -297,14 +477,93 @@ export function RepositoryBrowser({
               </div>
             )}
 
-            {canLoadMoreRepositories && !hideFooterActions && !isLoadingMoreRepositories && (
-              <div className="mt-1 flex flex-col items-center gap-3 py-2">
-                <span className="text-base font-bold text-(--dashboard-muted) uppercase tracking-wider">
-                   {loadMoreSummary}
-                </span>
-              </div>
-            )}
           </div>
+
+          {/* Pagination Bar */}
+          {!showInitialLoading && totalFilteredCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 px-1">
+              <div className="flex items-center gap-2.5 text-xs text-muted">
+                <span>
+                  Showing{" "}
+                  <strong className="text-content font-semibold">
+                    {(safeCurrentPage - 1) * pageSize + 1}–{Math.min(safeCurrentPage * pageSize, totalFilteredCount)}
+                  </strong>{" "}
+                  of <strong className="text-content font-semibold">{totalFilteredCount}</strong>
+                </span>
+                <div
+                  className="inline-flex items-center gap-0.5 rounded-full border border-[var(--app-border)] a8s-glass-tray p-0.5"
+                  role="group"
+                  aria-label="Repositories per page"
+                >
+                  {([10, 25, 50] as const).map((size) => {
+                    const active = pageSize === size;
+                    return (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setPageSize(size)}
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
+                          active
+                            ? "bg-primary text-white shadow-xs"
+                            : "text-muted hover:text-content"
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {totalPages > 1 && (
+                <div className="flex items-center gap-1" role="navigation" aria-label="Repository pagination">
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="a8s-btn-glass inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    aria-label="Previous page"
+                  >
+                    <ChevronLeft size={14} />
+                    Prev
+                  </button>
+
+                  {pageNumbers.map((item) =>
+                    typeof item === "number" ? (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setCurrentPage(item)}
+                        aria-current={item === safeCurrentPage ? "page" : undefined}
+                        className={`inline-flex h-8 min-w-[32px] items-center justify-center rounded-full px-2 text-xs font-semibold transition cursor-pointer ${
+                          item === safeCurrentPage
+                            ? "bg-primary text-white shadow-sm"
+                            : "a8s-btn-glass text-muted hover:text-content"
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    ) : (
+                      <span key={item} className="px-1 text-xs text-muted select-none">
+                        …
+                      </span>
+                    ),
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={safeCurrentPage >= totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    className="a8s-btn-glass inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    aria-label="Next page"
+                  >
+                    Next
+                    <ChevronRight size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

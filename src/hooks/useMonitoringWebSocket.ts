@@ -16,6 +16,11 @@ export function useMonitoringWebSocket(onMessage?: (data: MonitoringOverviewReco
   }
 
   useEffect(() => {
+    // Disabled by default until /ws/monitoring/overview is backed by a gateway route and service.
+    if (process.env.NEXT_PUBLIC_ENABLE_MONITORING_WS !== "true") {
+      return;
+    }
+
     let cancelled = false;
     let retryTimeout: ReturnType<typeof setTimeout> | null = null;
     let retryCount = 0;

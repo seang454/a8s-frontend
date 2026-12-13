@@ -26,8 +26,10 @@ export async function POST(
         method: "POST",
         headers: {
           Accept: "application/json",
+          "Content-Type": "application/json",
           Authorization: `Bearer ${backendUserSession.data.keycloakAccessToken}`,
         },
+        body: "{}",
         cache: "no-store",
       },
     );
@@ -45,10 +47,25 @@ export async function POST(
       );
     }
 
+    const nowIso = new Date().toISOString();
+    const rawProject =
+      backendPayload && typeof backendPayload === "object"
+        ? (backendPayload as Record<string, unknown>)
+        : {};
+    const normalizedProjectPayload = {
+      ...rawProject,
+      id: rawProject.id ?? rawProject.projectId ?? projectId,
+      name: rawProject.name ?? rawProject.projectName ?? "microservice-workspace",
+      architectureType: rawProject.architectureType ?? "MICROSERVICES",
+      status: rawProject.status ?? "QUEUED",
+      createdAt: rawProject.createdAt ?? nowIso,
+      updatedAt: rawProject.updatedAt ?? nowIso,
+    };
+
     return NextResponse.json(
       {
         kind: "microservices",
-        project: backendPayload,
+        project: normalizedProjectPayload,
       },
       { status: backendResponse.status },
     );

@@ -12,17 +12,10 @@ export function ContactPageBackground({
   return (
     <>
       <div
-        className="contact-page-grid pointer-events-none absolute inset-0 opacity-7"
+        className="contact-page-grid a8s-dot-grid-surface pointer-events-none absolute inset-0"
         aria-hidden="true"
         style={{
-          backgroundImage: `linear-gradient(${withBrandOpacity("primary", 0.04)} 1px, transparent 1px), linear-gradient(90deg, ${withBrandOpacity("primary", 0.04)} 1px, transparent 1px)`,
-          backgroundSize: isPhone
-            ? "28px 28px"
-            : isMobile
-              ? "38px 38px"
-              : isTablet
-                ? "48px 48px"
-                : "60px 60px",
+          backgroundSize: isPhone ? "16px 16px" : "20px 20px",
         }}
       />
       <div

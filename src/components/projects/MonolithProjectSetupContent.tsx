@@ -1,5 +1,7 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+
 import {
   startTransition,
   useDeferredValue,
@@ -1983,7 +1985,7 @@ function MonolithProjectSetupContent() {
                 className="w-9 h-9 inline-flex items-center justify-center no-underline"
                 href="/project/new"
                 style={{
-                  borderRadius: borderRadius.lg,
+                  borderRadius: 9999,
                   border: "1px solid var(--dashboard-border)",
                   background:
                     "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
@@ -2485,14 +2487,15 @@ function MonolithProjectSetupContent() {
             />
 
             {zipImportOpen ? (
+              <ViewportPortal>
                 <div
-                  className="fixed inset-0 z-60 grid place-items-center px-4 py-6"
+                  className="fixed inset-0 z-[1000] grid place-items-center px-4 py-6"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Import ZIP source"
                 style={{
-                  zIndex: 60,
-                  background: "color-mix(in srgb, black 44%, transparent)",
+                  zIndex: 1000,
+                  background: "color-mix(in srgb, black 55%, transparent)",
                   backdropFilter: "blur(10px)",
                 }}
                 onMouseDown={(event) => {
@@ -2690,6 +2693,7 @@ function MonolithProjectSetupContent() {
                   </div>
                 </div>
               </div>
+              </ViewportPortal>
             ) : null}
 
             {!isInitialLoading && activeState.status === "error" ? (

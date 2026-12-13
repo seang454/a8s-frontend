@@ -24,15 +24,11 @@ export function FilterDropdown({
       <button
         type="button"
         onClick={() => onToggle(id)}
-        className="min-h-11 w-full flex items-center justify-between gap-3 cursor-pointer"
+        className={`min-h-11 w-full flex items-center justify-between gap-3 cursor-pointer transition ${isOpen ? "a8s-glass-elevated" : "a8s-btn-glass"}`}
         style={{
-          borderRadius: borderRadius.lg,
-          padding: "0 13px",
-          border: "1px solid var(--dashboard-border)",
-          background: isOpen
-            ? "color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent)"
-            : "var(--dashboard-panel)",
-          color: "var(--dashboard-text)",
+          borderRadius: 14,
+          padding: "0 14px",
+          color: "var(--app-text)",
         }}
       >
         <span className="inline-flex items-center gap-2.5 min-w-0">
@@ -70,14 +66,10 @@ export function FilterDropdown({
 
       {isOpen ? (
         <div
-          className="absolute left-0 z-30 w-[min(280px,100%)] min-w-full p-2.5 rounded-lg"
+          className="absolute left-0 z-30 w-[min(280px,100%)] min-w-full p-2.5 a8s-glass-panel"
           style={{
             top: "calc(100% + 8px)",
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-            boxShadow:
-              "0 6px 16px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)",
+            borderRadius: 18,
           }}
         >
           {children}

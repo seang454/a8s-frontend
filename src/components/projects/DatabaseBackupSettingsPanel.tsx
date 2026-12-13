@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import {
   CalendarClock,
   ChevronDown,
@@ -78,10 +79,6 @@ function fieldStyle() {
     ...typography.bodySm,
     minHeight: 42,
     padding: "0 12px",
-    borderRadius: borderRadius.lg,
-    border: "1px solid var(--dashboard-border)",
-    background: "var(--dashboard-panel-soft)",
-    color: "var(--dashboard-text)",
     outline: "none",
   } as const;
 }
@@ -473,13 +470,9 @@ export function DatabaseBackupSettingsPanel({
 
   return (
     <div
-      className="grid gap-4"
+      className="a8s-glass-card rounded-[24px] grid gap-4"
       style={{
-        padding: "16px",
-        borderRadius: borderRadius.xl,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
+        padding: "20px",
       }}
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -495,19 +488,10 @@ export function DatabaseBackupSettingsPanel({
           type="button"
           onClick={() => void handleSave()}
           disabled={loading || saving}
+          className="a8s-btn-primary inline-flex items-center gap-2 disabled:opacity-55 disabled:cursor-not-allowed"
           style={{
             ...typography.bodySm,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "10px 14px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-            color: "var(--dashboard-text)",
-            cursor: loading || saving ? "not-allowed" : "pointer",
-            opacity: loading || saving ? 0.6 : 1,
+            padding: "9px 16px",
           }}
         >
           {saving ? <LoaderCircle className="animate-spin" size={14} /> : <Save size={14} />}
@@ -523,7 +507,7 @@ export function DatabaseBackupSettingsPanel({
       ) : null}
 
       {error ? (
-        <span style={{ ...typography.bodySm, color: "var(--dashboard-danger)" }}>
+        <span className="text-red-600 dark:text-red-400" style={{ ...typography.bodySm }}>
           {error}
         </span>
       ) : null}
@@ -545,17 +529,12 @@ export function DatabaseBackupSettingsPanel({
               <button
                 type="button"
                 onClick={() => setEnabled((current) => !current)}
+                className="a8s-glass-subcard rounded-[14px] flex items-center justify-between gap-3 transition-colors hover:border-[var(--app-border-strong)]"
                 style={{
                   ...typography.bodySm,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  padding: "12px 14px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                  color: "var(--dashboard-text)",
+                  minHeight: 42,
+                  padding: "0 14px",
+                  color: "var(--app-text)",
                   cursor: "pointer",
                 }}
               >
@@ -593,16 +572,17 @@ export function DatabaseBackupSettingsPanel({
                 <CalendarClock size={14} />
                 Schedule mode
               </span>
-              <select
+              <SearchableSelect
                 value={scheduleMode}
-                onChange={(event) => setScheduleMode(event.target.value as ScheduleMode)}
-                style={fieldStyle()}
-              >
-                <option value="manual">Manual only</option>
-                <option value="minutely">Backup every N minutes</option>
-                <option value="hourly">Backup every N hours</option>
-                <option value="daily">Backup every N days</option>
-              </select>
+                onChange={(val) => setScheduleMode(val as ScheduleMode)}
+                searchable={false}
+                options={[
+                  { value: "manual", label: "Manual only" },
+                  { value: "minutely", label: "Backup every N minutes" },
+                  { value: "hourly", label: "Backup every N hours" },
+                  { value: "daily", label: "Backup every N days" },
+                ]}
+              />
             </label>
 
             {(scheduleMode === "minutely" || scheduleMode === "hourly" || scheduleMode === "daily") ? (
@@ -616,6 +596,7 @@ export function DatabaseBackupSettingsPanel({
                   max={scheduleMode === "minutely" ? 59 : scheduleMode === "hourly" ? 23 : 31}
                   value={scheduleInterval}
                   onChange={(event) => setScheduleInterval(event.target.value)}
+                  className="a8s-form-input"
                   style={fieldStyle()}
                 />
               </label>
@@ -647,12 +628,7 @@ export function DatabaseBackupSettingsPanel({
 
               {showAdvanced ? (
                 <div
-                  className="grid gap-3 p-3"
-                  style={{
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "color-mix(in srgb, var(--dashboard-panel-soft) 34%, transparent)",
-                  }}
+                  className="a8s-glass-subcard rounded-[16px] grid gap-3 p-3.5"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
@@ -711,6 +687,7 @@ export function DatabaseBackupSettingsPanel({
                           min={dateInputValue(now)}
                           value={customStartDate}
                           onChange={(event) => setCustomStartDate(event.target.value)}
+                          className="a8s-form-input"
                           style={fieldStyle()}
                         />
                       </label>
@@ -723,6 +700,7 @@ export function DatabaseBackupSettingsPanel({
                           type="time"
                           value={customStartTime}
                           onChange={(event) => setCustomStartTime(event.target.value)}
+                          className="a8s-form-input"
                           style={fieldStyle()}
                         />
                       </label>
@@ -730,7 +708,7 @@ export function DatabaseBackupSettingsPanel({
                   ) : null}
 
                   {customStartIsPast ? (
-                    <span style={{ ...typography.bodySm, color: "var(--dashboard-danger)" }}>
+                    <span className="text-red-600 dark:text-red-400" style={{ ...typography.bodySm }}>
                       Choose a future start time.
                     </span>
                   ) : null}
@@ -741,12 +719,7 @@ export function DatabaseBackupSettingsPanel({
 
           {enabled && scheduleMode !== "manual" ? (
             <div
-              className="flex items-center justify-between p-3"
-              style={{
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "color-mix(in srgb, var(--dashboard-panel-soft) 40%, transparent)",
-              }}
+              className="a8s-glass-subcard rounded-[16px] flex items-center justify-between p-3.5"
             >
               <div className="grid gap-0.5">
                 <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>

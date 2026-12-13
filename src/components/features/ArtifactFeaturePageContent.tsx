@@ -323,11 +323,11 @@ export function ArtifactFeaturePageContent() {
   const sectionSpacing = isPhone ? 108 : isMobile ? 126 : 152;
   const sectionSeparation = isPhone ? 46 : isMobile ? 62 : 78;
   const pageBackground = isDarkTheme
-    ? "linear-gradient(180deg, #130d0a 0%, #160f0d 40%, #120d0b 100%)"
-    : "linear-gradient(180deg, #fcf3e6 0%, #fff8ee 38%, #fff5e9 100%)";
+    ? "linear-gradient(180deg, transparent 0%, rgb(var(--primary-rgb) / 0.04) 40%, transparent 100%)"
+    : "linear-gradient(180deg, transparent 0%, rgb(var(--primary-rgb) / 0.05) 38%, transparent 100%)";
   const gridColor = isDarkTheme
-    ? "rgba(255,255,255,0.05)"
-    : "rgba(255,106,34,0.05)";
+    ? "rgba(186,230,253,0.06)"
+    : "rgb(var(--primary-rgb) / 0.06)";
 
   return (
     <main

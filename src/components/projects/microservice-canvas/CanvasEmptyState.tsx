@@ -35,7 +35,7 @@ export function CanvasEmptyState({
           <button
             type="button"
             onClick={onOpenPalette}
-            className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
+            className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
           >
             <Sparkles size={16} />
             Open detected components
@@ -44,7 +44,7 @@ export function CanvasEmptyState({
           <button
             type="button"
             onClick={onAddAll}
-            className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-(--dashboard-accent) px-4 text-[16px] font-bold text-white"
+            className="pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-(--dashboard-accent) px-4 text-[16px] font-bold text-white"
           >
             <Plus size={16} />
             Add all services

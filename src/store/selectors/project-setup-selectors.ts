@@ -9,6 +9,14 @@ export const selectProjectSetupRepository = (state: RootState) =>
   state.projectSetup.repository;
 export const selectProjectSetupDeployTarget = (state: RootState) =>
   state.projectSetup.deployTarget;
+export const selectProjectSetupTargetClusterId = (state: RootState) =>
+  state.projectSetup.targetClusterId;
+export const selectProjectSetupTargetClusterName = (state: RootState) =>
+  state.projectSetup.targetClusterName;
+export const selectProjectSetupTargetClusterDomain = (state: RootState) =>
+  state.projectSetup.targetClusterDomain;
+export const selectProjectSetupTargetClusterMode = (state: RootState) =>
+  state.projectSetup.targetClusterMode;
 export const selectProjectSetupEntrypoint = (state: RootState) =>
   state.projectSetup.entrypoint;
 export const selectProjectSetupDraftState = (state: RootState) =>

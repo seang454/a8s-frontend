@@ -46,14 +46,34 @@ export function GithubAppCallbackPageContent() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
+    let active = true;
+    const installationId = searchParams.get("installation_id");
     const storedReturnPath = resolveStoredReturnPath(
       window.sessionStorage.getItem(githubAppReturnStorageKey),
     );
 
     window.sessionStorage.removeItem(githubAppReturnStorageKey);
 
-    const returnPath = storedReturnPath ?? resolveFallbackReturnPath(searchParams);
-    router.replace(buildReturnUrl(returnPath, searchParams));
+    const finalize = async () => {
+      if (installationId) {
+        await fetch("/api/git-integrations/github", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            installationId,
+            accessLevel: "private",
+          }),
+        }).catch(() => null);
+      }
+      if (!active) return;
+      const returnPath = storedReturnPath ?? (searchParams.get("architecture") ? resolveFallbackReturnPath(searchParams) : "/profile");
+      router.replace(buildReturnUrl(returnPath, searchParams));
+    };
+
+    void finalize();
+    return () => {
+      active = false;
+    };
   }, [router, searchParams]);
 
   return (

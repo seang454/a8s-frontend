@@ -3,6 +3,7 @@ import type { BrandColor, ThemeTone } from "@/types/styles";
 const brandColorRgbVars: Record<BrandColor, string> = {
   primary: "var(--primary-rgb)",
   secondary: "var(--secondary-rgb)",
+  tertiary: "var(--tertiary-rgb)",
 };
 
 const themeColorRgbVars: Record<ThemeTone, string> = {
@@ -19,6 +20,7 @@ const themeColorRgbVars: Record<ThemeTone, string> = {
 export const brandColors = {
   primary: "var(--primary)",
   secondary: "var(--secondary)",
+  tertiary: "var(--tertiary)",
 } as const;
 
 export const themeColors = {
@@ -34,18 +36,16 @@ export const themeColors = {
 } as const;
 
 export const brandGradients = {
-  diagonal: `linear-gradient(135deg, ${brandColors.primary}, ${brandColors.secondary})`,
-  horizontal: `linear-gradient(90deg, ${brandColors.primary}, ${brandColors.secondary})`,
-  footer: `linear-gradient(135deg, ${brandColors.secondary} 0%, ${brandColors.primary} 50%, ${brandColors.secondary} 100%)`,
+  diagonal: `linear-gradient(135deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
+  horizontal: `linear-gradient(90deg, ${brandColors.primary} 0%, ${brandColors.secondary} 100%)`,
+  footer: "linear-gradient(135deg, #1b3751 0%, #203d57 52%, #294964 100%)",
 } as const;
 
 export function createGlassSurface({
-  angle = 155,
-  strongOpacity = 0.96,
-  surfaceOpacity = 0.88,
+  angle = 160,
+  surfaceOpacity = 0.72,
   accent = "primary",
-  accentOpacity = 0.08,
-  accentStop = 100,
+  accentOpacity = 0.04,
 }: {
   angle?: number;
   strongOpacity?: number;
@@ -54,15 +54,24 @@ export function createGlassSurface({
   accentOpacity?: number;
   accentStop?: number;
 } = {}) {
-  return `linear-gradient(${angle}deg, ${withThemeOpacity("surfaceStrong", strongOpacity)} 0%, ${withThemeOpacity("surface", surfaceOpacity)} 72%, ${withBrandOpacity(accent, accentOpacity)} ${accentStop}%)`;
+  if (accentOpacity <= 0.05 && angle === 160 && surfaceOpacity >= 0.62) {
+    return "var(--glass-card-bg)";
+  }
+  const clamped = Math.min(0.78, Math.max(0.54, surfaceOpacity * 0.74));
+  if (accentOpacity <= 0.05) {
+    return `linear-gradient(${angle}deg, ${withThemeOpacity("surface", clamped + 0.06)} 0%, ${withThemeOpacity("surface", clamped - 0.06)} 100%)`;
+  }
+  return `linear-gradient(${angle}deg, ${withThemeOpacity("surface", clamped + 0.06)} 0%, color-mix(in srgb, ${withBrandOpacity(accent, Math.min(accentOpacity, 0.09))} 28%, ${withThemeOpacity("surface", clamped - 0.06)}) 100%)`;
 }
 
-export function createGlassBorder(opacity = 0.16) {
-  return `1px solid ${withBrandOpacity("primary", opacity)}`;
+export function createGlassBorder(opacity = 0.14) {
+  return `1px solid ${opacity > 0.25 ? "var(--app-border-strong)" : "var(--glass-card-border)"}`;
 }
 
-export function createGlassShadow(opacity = 0.12) {
-  return `0 20px 44px ${withThemeOpacity("shadow", opacity)}`;
+export function createGlassShadow(opacity = 0.14) {
+  return opacity <= 0.16
+    ? "var(--glass-card-shadow)"
+    : `0 16px 40px ${withThemeOpacity("shadow", Math.min(opacity, 0.22))}, 0 0 0 1px var(--app-border), inset 0 1px 0 rgb(255 255 255 / 0.45)`;
 }
 
 export function withBrandOpacity(color: BrandColor, opacity: number) {

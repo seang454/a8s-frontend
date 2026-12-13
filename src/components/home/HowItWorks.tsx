@@ -74,7 +74,7 @@ export function HowItWorks() {
   const activePhase = phaseOrder[frame];
 
   return (
-    <section className="w-full"
+    <section className="w-full a8s-section-lazy"
       id="how-it-works"
       ref={sectionRef}
       style={{
@@ -143,10 +143,9 @@ export function HowItWorks() {
             style={{
               top: isMobile ? -54 : -86,
               left: isMobile ? -36 : -28,
-              width: isMobile ? 180 : 260,
-              height: isMobile ? 180 : 260,
-              background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.08)} 0%, transparent 72%)`,
-              filter: "blur(14px)",
+              width: isMobile ? 210 : 300,
+              height: isMobile ? 210 : 300,
+              background: `radial-gradient(circle, ${withBrandOpacity("primary", 0.08)} 0%, transparent 70%)`,
             }}
           />
           <div className="absolute rounded-full pointer-events-none"
@@ -154,10 +153,9 @@ export function HowItWorks() {
             style={{
               right: isMobile ? -48 : -72,
               bottom: isMobile ? -62 : -92,
-              width: isMobile ? 220 : 320,
-              height: isMobile ? 220 : 320,
-              background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 72%)`,
-              filter: "blur(16px)",
+              width: isMobile ? 250 : 360,
+              height: isMobile ? 250 : 360,
+              background: `radial-gradient(circle, ${withBrandOpacity("secondary", 0.08)} 0%, transparent 70%)`,
             }}
           />
 

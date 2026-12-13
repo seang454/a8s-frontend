@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { RouteLoader } from "@/components/loading/RouteLoader";
 import { ProjectAnalyticsSection } from "@/components/projects/workspace/ProjectAnalyticsSection";
+import { ProjectCodeQualitySection } from "@/components/projects/workspace/ProjectCodeQualitySection";
+import { ProjectSecurityReportSection } from "@/components/projects/workspace/ProjectSecurityReportSection";
 import { ProjectDeploymentsSection } from "@/components/projects/workspace/ProjectDeploymentsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectEnvironmentVariablesSection } from "@/components/projects/workspace/ProjectEnvironmentVariablesSection";
@@ -115,6 +117,23 @@ export function ProjectWorkspaceSectionPageContent({
           monolithDetail={monolithDetail}
           microserviceProject={microserviceProject}
           clusterProject={clusterProject}
+        />
+      );
+      break;
+    case "codeQuality":
+      sectionContent = (
+        <ProjectCodeQualitySection
+          projectId={projectId}
+          projectName={projectName}
+          workspaceNamespace={microserviceProject?.workspaceNamespace || null}
+        />
+      );
+      break;
+    case "securityReport":
+      sectionContent = (
+        <ProjectSecurityReportSection
+          projectId={projectId}
+          projectName={projectName}
         />
       );
       break;

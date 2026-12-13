@@ -48,6 +48,8 @@ export type ProjectWorkspaceSectionId =
   | "deployments"
   | "logs"
   | "analytics"
+  | "codeQuality"
+  | "securityReport"
   | "environmentVariables"
   | "domains"
   | "settings";

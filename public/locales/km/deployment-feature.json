@@ -33,7 +33,7 @@
     "environmentLabel": "បរិស្ថាន (Environment)",
     "environmentValue": "Production",
     "domainLabel": "Domain",
-    "domainValue": "autonomous-istad.com",
+    "domainValue": "seang.shop",
     "pipelineLabel": "Pipeline",
     "pipelineValue": "main · auto deploy",
     "checklistTitle": "បញ្ជីត្រួតពិនិត្យការ Release",

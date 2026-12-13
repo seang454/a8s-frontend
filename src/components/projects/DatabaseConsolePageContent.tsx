@@ -1,5 +1,7 @@
 "use client";
 
+import { ViewportPortal } from "@/components/ui/viewport-portal";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -2122,7 +2124,7 @@ export function DatabaseConsolePageContent({
                 onClick={item.onClick}
                 className="inline-flex h-8 w-8 items-center justify-center border-0"
                 style={{
-                  borderRadius: 10,
+                  borderRadius: 9999,
                   background: CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.muted,
                   cursor: "pointer",
@@ -2814,7 +2816,7 @@ export function DatabaseConsolePageContent({
                 className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
                 style={{
                   padding: "0 10px",
-                  borderRadius: 10,
+                  borderRadius: 9999,
                   background: workspaceTab === "query" ? CONSOLE_COLORS.accentSoft : CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.text,
                   cursor: "pointer",
@@ -2830,7 +2832,7 @@ export function DatabaseConsolePageContent({
                 className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
                 style={{
                   padding: "0 10px",
-                  borderRadius: 10,
+                  borderRadius: 9999,
                   background: CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.text,
                   cursor: "pointer",
@@ -3210,7 +3212,7 @@ export function DatabaseConsolePageContent({
                           className="inline-flex min-h-10 items-center justify-center gap-2 border-0"
                           style={{
                             padding: "0 14px",
-                            borderRadius: 12,
+                            borderRadius: 9999,
                             background: CONSOLE_COLORS.accent,
                             color: "#08111d",
                             cursor: "pointer",
@@ -3806,6 +3808,7 @@ export function DatabaseConsolePageContent({
         </div>
       ) : null}
       {manualDataSourceEngine && manualDataSourceForm ? (
+        <ViewportPortal>
         <div
           className="grid place-items-center"
           role="dialog"
@@ -3814,7 +3817,7 @@ export function DatabaseConsolePageContent({
           style={{
             position: "fixed",
             inset: 0,
-            zIndex: 80,
+            zIndex: 1000,
             padding: 24,
             background: "rgba(5, 8, 13, 0.72)",
             backdropFilter: "blur(10px)",
@@ -3889,7 +3892,7 @@ export function DatabaseConsolePageContent({
                 onClick={handleCloseManualDataSourceModal}
                 className="inline-flex h-10 w-10 items-center justify-center border-0"
                 style={{
-                  borderRadius: 12,
+                  borderRadius: 9999,
                   background: CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.muted,
                   cursor: "pointer",
@@ -4014,7 +4017,7 @@ export function DatabaseConsolePageContent({
                 className="inline-flex min-h-11 items-center justify-center border-0"
                 style={{
                   padding: "0 16px",
-                  borderRadius: 14,
+                  borderRadius: 9999,
                   background: CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.text,
                   cursor: "pointer",
@@ -4029,7 +4032,7 @@ export function DatabaseConsolePageContent({
                 className="inline-flex min-h-11 items-center justify-center gap-2 border-0"
                 style={{
                   padding: "0 16px",
-                  borderRadius: 14,
+                  borderRadius: 9999,
                   background: CONSOLE_COLORS.accent,
                   color: "#08111d",
                   cursor: "pointer",
@@ -4043,6 +4046,7 @@ export function DatabaseConsolePageContent({
             </div>
           </div>
         </div>
+        </ViewportPortal>
       ) : null}
     </section>
   );

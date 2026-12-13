@@ -211,7 +211,7 @@ function readResendContactEmailConfig(): ResendContactEmailConfig {
   const fallbackFromAddress = readOptionalEnv(
     "CONTACT_EMAIL_FROM_ADDRESS",
     "CONTACT_SMTP_FROM",
-  ) || "contact@autonomous-istad.com";
+  ) || "contact@seang.shop";
   const from = readOptionalEnv("CONTACT_EMAIL_FROM")
     || formatMailbox(fromName, fallbackFromAddress);
   const recipientEmail = readOptionalEnv(

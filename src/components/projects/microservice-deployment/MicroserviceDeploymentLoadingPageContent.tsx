@@ -1,16 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
+  ChevronDown,
+  Copy,
+  GitBranch,
+  Layers,
   LoaderCircle,
+  Search,
   Sparkles,
+  Terminal,
 } from "lucide-react";
 import {
+  buildJenkinsQueueSseUrl,
   buildJenkinsQueueWsUrl,
   buildJenkinsSseUrl,
   parseStreamMessage,
@@ -201,6 +209,78 @@ function classifyLogLine(line: string) {
   return "default";
 }
 
+type ChildBuildDescriptor = {
+  key: string;
+  job: string;
+  buildNumber: number;
+  serviceName: string | null;
+  status: "running" | "success" | "failed";
+};
+
+type ChildLogState = {
+  output: string;
+  serviceName: string | null;
+  status: "running" | "success" | "failed";
+  completed: boolean;
+  error: string | null;
+};
+
+function parseChildBuildsFromOrchestratorLog(output: string): ChildBuildDescriptor[] {
+  if (!output) {
+    return [];
+  }
+
+  const byKey = new Map<string, ChildBuildDescriptor>();
+
+  // 1. Detect child builds as soon as Jenkins starts them in parallel:
+  //    "Starting building: deploy-service #12"
+  const startRegex = /Starting building:\s*([A-Za-z0-9._/-]+)\s+#(\d+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = startRegex.exec(output)) !== null) {
+    const job = match[1].trim();
+    const buildNumber = Number.parseInt(match[2], 10);
+    if (!Number.isInteger(buildNumber) || buildNumber <= 0) continue;
+    const key = `${job}:${buildNumber}`;
+    if (!byKey.has(key)) {
+      byKey.set(key, {
+        key,
+        job,
+        buildNumber,
+        serviceName: null,
+        status: "running",
+      });
+    }
+  }
+
+  // 2. Enrich with exact service name + terminal result emitted by Jenkinsfile-microservices:
+  //    "[[child-build service=config-service job=deploy-service build=12 result=FAILURE]]"
+  const markerRegex =
+    /\[\[child-build\s+service=([^\s\]]+)\s+job=([^\s\]]+)\s+build=(\d+)\s+result=([^\s\]]+)\]\]/g;
+  while ((match = markerRegex.exec(output)) !== null) {
+    const serviceName = match[1].trim();
+    const job = match[2].trim();
+    const buildNumber = Number.parseInt(match[3], 10);
+    const rawResult = match[4].trim().toUpperCase();
+    if (!Number.isInteger(buildNumber) || buildNumber <= 0) continue;
+    const key = `${job}:${buildNumber}`;
+    const status: ChildBuildDescriptor["status"] =
+      rawResult === "SUCCESS"
+        ? "success"
+        : rawResult === "FAILURE" || rawResult === "ABORTED" || rawResult === "UNSTABLE" || rawResult === "ERROR"
+          ? "failed"
+          : "running";
+    byKey.set(key, {
+      key,
+      job,
+      buildNumber,
+      serviceName,
+      status,
+    });
+  }
+
+  return Array.from(byKey.values()).sort((a, b) => a.buildNumber - b.buildNumber);
+}
+
 function toEnterpriseLogEntries(output: string): EnterpriseLogEntry[] {
   const lines = splitLogLines(output).filter(Boolean);
   return lines.map((line, index) => {
@@ -234,13 +314,19 @@ function toEnterpriseLogEntries(output: string): EnterpriseLogEntry[] {
 }
 
 export function MicroserviceDeploymentLoadingPageContent({
+  buildNumber = null,
+  historyMode = false,
   jenkinsJobName,
+  pipelineId = null,
   projectId,
   projectName,
   queueItemId,
   repositoryLabel,
 }: {
+  buildNumber?: number | null;
+  historyMode?: boolean;
   jenkinsJobName: string | null;
+  pipelineId?: string | null;
   projectId: string | null;
   projectName: string | null;
   queueItemId: number | null;
@@ -256,16 +342,25 @@ export function MicroserviceDeploymentLoadingPageContent({
   const startedRef = useRef(false);
   const redirectTimeoutRef = useRef<number | null>(null);
 
-  const resolvedProjectName = projectName?.trim() || "Microservice workspace";
+  const cleanProjectName =
+    projectName &&
+    projectName.trim().length > 0 &&
+    projectName.trim().toLowerCase() !== "undefined" &&
+    projectName.trim().toLowerCase() !== "null"
+      ? projectName.trim()
+      : null;
+  const resolvedProjectName = cleanProjectName || "Microservice workspace";
   const resolvedJobName = resolveJenkinsJobName(
     jenkinsJobName || "deploy-microservices",
   );
   const resolvedQueueItemId = queueItemId;
+  const resolvedInitialBuildNumber =
+    typeof buildNumber === "number" && buildNumber > 0 ? buildNumber : null;
   const hasRequiredDeploymentContext = Boolean(
-    projectId && projectName && resolvedQueueItemId !== null,
+    projectId && (resolvedQueueItemId !== null || resolvedInitialBuildNumber !== null),
   );
   const missingContextMessage =
-    "Project id, project name, or deployment queue item is missing.";
+    "Project id or deployment build/queue identifier is missing.";
   const deploymentCompletionStorageKey = getDeploymentCompletionStorageKey(
     projectId,
     resolvedQueueItemId,
@@ -293,7 +388,9 @@ export function MicroserviceDeploymentLoadingPageContent({
       window.sessionStorage.getItem(deploymentCompletionStorageKey) === "true"
     );
   });
-  const [, setCurrentBuildNumber] = useState<number | null>(null);
+  const [currentBuildNumber, setCurrentBuildNumber] = useState<number | null>(
+    resolvedInitialBuildNumber,
+  );
   const [, setCurrentQueueItem] = useState<number | null>(resolvedQueueItemId);
   const [, setCurrentStreamJobName] = useState<string | null>(resolvedJobName);
 
@@ -310,7 +407,7 @@ export function MicroserviceDeploymentLoadingPageContent({
   }, [projectId, resolvedJobName, resolvedQueueItemId]);
 
   const initialProjectCheckSettled =
-    !projectId || !projectName || initialProjectCheckDone;
+    historyMode || !projectId || !projectName || initialProjectCheckDone;
   const deploymentCompletionChecked = typeof window !== "undefined";
 
   const markBuildCompletedForQueue = useCallback(() => {
@@ -418,15 +515,6 @@ export function MicroserviceDeploymentLoadingPageContent({
   }, [router]);
 
   useEffect(() => {
-    if (!streamLogContainerRef.current) {
-      return;
-    }
-
-    streamLogContainerRef.current.scrollTop =
-      streamLogContainerRef.current.scrollHeight;
-  }, [streamOutput]);
-
-  useEffect(() => {
     return () => {
       if (wsStreamRef.current) {
         wsStreamRef.current.close(1000, "Page cleanup");
@@ -447,13 +535,14 @@ export function MicroserviceDeploymentLoadingPageContent({
       !deploymentCompletionChecked ||
       !initialProjectCheckSettled ||
       !hasRequiredDeploymentContext ||
-      resolvedQueueItemId === null
+      (resolvedQueueItemId === null && resolvedInitialBuildNumber === null)
     ) {
       return;
     }
 
     const currentJobName = resolvedJobName;
     const currentQueueItemId = resolvedQueueItemId;
+    const initialBuildNum = resolvedInitialBuildNumber;
 
     if (startedRef.current) {
       return;
@@ -487,26 +576,55 @@ export function MicroserviceDeploymentLoadingPageContent({
       return { token, wsBaseUrl };
     }
 
-    function startSseFallbackStream(jobName: string, buildNumber: number) {
+    function startSseFallbackStream(
+      jobName: string,
+      buildNumber?: number | null,
+      queueId?: number | null,
+    ) {
       if (typeof window === "undefined" || sseStreamRef.current) {
         return;
       }
 
-      const eventSource = new EventSource(
-        buildJenkinsSseUrl(jobName, buildNumber),
-      );
+      const rawSseUrl = buildNumber
+        ? buildJenkinsSseUrl(jobName, buildNumber)
+        : queueId
+          ? buildJenkinsQueueSseUrl(jobName, queueId)
+          : null;
+      if (!rawSseUrl) {
+        handleEarlyStreamDisconnect();
+        return;
+      }
+
+      const enrichedSseUrl = new URL(rawSseUrl);
+      if (projectId) {
+        enrichedSseUrl.searchParams.set("projectId", projectId);
+      }
+      if (pipelineId) {
+        enrichedSseUrl.searchParams.set("pipelineId", pipelineId);
+      }
+      const eventSource = new EventSource(enrichedSseUrl.toString());
       sseStreamRef.current = eventSource;
-      setPhase("streaming");
+      setPhase(buildNumber ? "streaming" : "queued");
       setStreamError(null);
+      setMessage("Connected to live deployment stream.");
       setStreamStatus(
-        `Connection interrupted. Continuing with fallback streaming for build...`,
+        buildNumber
+          ? `Streaming Jenkins build #${buildNumber} logs...`
+          : "Connected to Jenkins stream. Waiting for build to start...",
       );
 
+      const parseSseJson = (rawData: string) => {
+        try {
+          return JSON.parse(rawData) as Record<string, unknown>;
+        } catch {
+          return null;
+        }
+      };
+
       eventSource.addEventListener("open", (event: Event) => {
-        const message = parseStreamMessage(
-          (event as MessageEvent<string>).data || "",
-        );
-        if (typeof message?.build === "number") {
+        const raw = (event as MessageEvent<string>).data || "";
+        const message = parseStreamMessage(raw);
+        if (typeof message?.build === "number" && message.build > 0) {
           setCurrentBuildNumber(message.build);
         }
         if (typeof message?.job === "string" && message.job.trim()) {
@@ -515,12 +633,36 @@ export function MicroserviceDeploymentLoadingPageContent({
       });
 
       eventSource.addEventListener("log", (event: Event) => {
-        const message = parseStreamMessage(
-          (event as MessageEvent<string>).data || "",
-        );
-        if (message?.chunk) {
-          notePotentialBuildFailure(message.chunk);
-          setStreamOutput((current) => appendLogChunk(current, message.chunk!)); // ← add !
+        const raw = (event as MessageEvent<string>).data || "";
+        const message = parseStreamMessage(raw);
+        const rawObj = parseSseJson(raw);
+        const buildNum =
+          typeof message?.build === "number"
+            ? message.build
+            : typeof rawObj?.buildNumber === "number"
+              ? rawObj.buildNumber
+              : null;
+        if (buildNum && buildNum > 0) {
+          setCurrentBuildNumber(buildNum);
+          setPhase("streaming");
+          setStreamStatus(`Streaming Jenkins build #${buildNum} logs...`);
+        }
+
+        const chunkText =
+          message?.chunk ??
+          (typeof rawObj?.text === "string"
+            ? sanitizeJenkinsConsoleText(rawObj.text)
+            : null);
+        if (chunkText) {
+          notePotentialBuildFailure(chunkText);
+          setStreamOutput((current) => appendLogChunk(current, chunkText));
+        }
+      });
+
+      eventSource.addEventListener("status", (event: Event) => {
+        const rawObj = parseSseJson((event as MessageEvent<string>).data || "");
+        if (typeof rawObj?.message === "string" && rawObj.message.trim()) {
+          setStreamStatus(rawObj.message.trim());
         }
       });
 
@@ -536,16 +678,32 @@ export function MicroserviceDeploymentLoadingPageContent({
         }
       });
 
-      eventSource.addEventListener("done", (event: Event) => {
-        const message = parseStreamMessage(
-          (event as MessageEvent<string>).data || "",
-        );
-        handleBuildStreamDone(message);
+      const handleSseComplete = (event: Event) => {
+        const raw = (event as MessageEvent<string>).data || "";
+        const message = parseStreamMessage(raw);
+        const rawObj = parseSseJson(raw);
+        const completedMessage: JenkinsStreamMessage | null =
+          message ??
+          (rawObj
+            ? {
+                type: "done",
+                build:
+                  typeof rawObj.buildNumber === "number"
+                    ? rawObj.buildNumber
+                    : undefined,
+                result:
+                  typeof rawObj.result === "string" ? rawObj.result : "SUCCESS",
+              }
+            : null);
+        handleBuildStreamDone(completedMessage);
         if (sseStreamRef.current === eventSource) {
           eventSource.close();
           sseStreamRef.current = null;
         }
-      });
+      };
+
+      eventSource.addEventListener("done", handleSseComplete);
+      eventSource.addEventListener("complete", handleSseComplete);
 
       eventSource.addEventListener("error", () => {
         if (streamDoneRef.current) {
@@ -585,15 +743,11 @@ export function MicroserviceDeploymentLoadingPageContent({
         const streamAuth = await resolveJenkinsWsToken();
         streamToken = streamAuth.token;
         wsBaseUrl = streamAuth.wsBaseUrl;
-      } catch (error) {
-        setPhase("error");
-        setMessage("Could not open live deployment logs.");
-        setStreamError(
-          error instanceof Error
-            ? error.message
-            : "Could not resolve deployment stream credentials.",
-        );
-        setStreamStatus("Stream failed.");
+      } catch {
+        if (!sseFallbackStartedRef.current) {
+          sseFallbackStartedRef.current = true;
+          startSseFallbackStream(jobName, null, queueId);
+        }
         return;
       }
 
@@ -689,9 +843,9 @@ export function MicroserviceDeploymentLoadingPageContent({
           return;
         }
 
-        if (activeBuildNumber && !sseFallbackStartedRef.current) {
+        if ((activeBuildNumber || queueId) && !sseFallbackStartedRef.current) {
           sseFallbackStartedRef.current = true;
-          startSseFallbackStream(jobName, activeBuildNumber);
+          startSseFallbackStream(jobName, activeBuildNumber, queueId);
           return;
         }
 
@@ -707,9 +861,9 @@ export function MicroserviceDeploymentLoadingPageContent({
           return;
         }
 
-        if (activeBuildNumber && !sseFallbackStartedRef.current) {
+        if ((activeBuildNumber || queueId) && !sseFallbackStartedRef.current) {
           sseFallbackStartedRef.current = true;
-          startSseFallbackStream(jobName, activeBuildNumber);
+          startSseFallbackStream(jobName, activeBuildNumber, queueId);
           return;
         }
 
@@ -717,7 +871,12 @@ export function MicroserviceDeploymentLoadingPageContent({
       };
     }
 
-    void startQueueLogStreaming(currentJobName, currentQueueItemId);
+    if (initialBuildNum !== null) {
+      sseFallbackStartedRef.current = true;
+      startSseFallbackStream(currentJobName, initialBuildNum, currentQueueItemId);
+    } else if (currentQueueItemId !== null) {
+      void startQueueLogStreaming(currentJobName, currentQueueItemId);
+    }
   }, [
     deploymentCompletionChecked,
     handleBuildStreamDone,
@@ -726,6 +885,9 @@ export function MicroserviceDeploymentLoadingPageContent({
     hasRequiredDeploymentContext,
     markBuildCompletedForQueue,
     notePotentialBuildFailure,
+    pipelineId,
+    projectId,
+    resolvedInitialBuildNumber,
     resolvedJobName,
     resolvedProjectName,
     resolvedQueueItemId,
@@ -767,6 +929,256 @@ export function MicroserviceDeploymentLoadingPageContent({
     );
   }, []);
 
+  const [copiedLogs, setCopiedLogs] = useState(false);
+  const [logFilter, setLogFilter] = useState<"all" | "error" | "warn" | "success">("all");
+  const [logSearch, setLogSearch] = useState("");
+  const [activeLogTab, setActiveLogTab] = useState<string>("orchestrator");
+  const [childLogsByKey, setChildLogsByKey] = useState<Record<string, ChildLogState>>({});
+  const childSseRef = useRef<EventSource | null>(null);
+  const [serviceDropdownOpen, setServiceDropdownOpen] = useState(false);
+  const [serviceSearch, setServiceSearch] = useState("");
+  const serviceDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!serviceDropdownOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        serviceDropdownRef.current &&
+        !serviceDropdownRef.current.contains(event.target as Node)
+      ) {
+        setServiceDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setServiceDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [serviceDropdownOpen]);
+
+  const discoveredChildBuilds = useMemo(
+    () => parseChildBuildsFromOrchestratorLog(streamOutput),
+    [streamOutput],
+  );
+
+  const childBuildTabs = useMemo(
+    () =>
+      discoveredChildBuilds.map((child) => {
+        const cached = childLogsByKey[child.key];
+        const serviceName = child.serviceName || cached?.serviceName || null;
+        const status =
+          child.status !== "running"
+            ? child.status
+            : cached?.status ?? "running";
+        return {
+          ...child,
+          serviceName,
+          status,
+        };
+      }),
+    [discoveredChildBuilds, childLogsByKey],
+  );
+
+  const activeChildTab = useMemo(
+    () =>
+      activeLogTab === "orchestrator"
+        ? null
+        : childBuildTabs.find((item) => item.key === activeLogTab) ?? null,
+    [activeLogTab, childBuildTabs],
+  );
+
+  const filteredChildBuildTabs = useMemo(() => {
+    const q = serviceSearch.trim().toLowerCase();
+    if (!q) return childBuildTabs;
+    return childBuildTabs.filter((child) => {
+      const label = (child.serviceName || child.job).toLowerCase();
+      return (
+        label.includes(q) ||
+        `#${child.buildNumber}`.includes(q) ||
+        child.status.includes(q)
+      );
+    });
+  }, [childBuildTabs, serviceSearch]);
+
+  const childStatusSummary = useMemo(() => {
+    let running = 0;
+    let success = 0;
+    let failed = 0;
+    for (const c of childBuildTabs) {
+      if (c.status === "failed") failed += 1;
+      else if (c.status === "success") success += 1;
+      else running += 1;
+    }
+    return { running, success, failed };
+  }, [childBuildTabs]);
+
+  // Stream the selected parallel child build (e.g. deploy-service #12) on demand via SSE.
+  useEffect(() => {
+    if (childSseRef.current) {
+      childSseRef.current.close();
+      childSseRef.current = null;
+    }
+
+    if (!activeChildTab) {
+      return;
+    }
+
+    const existing = childLogsByKey[activeChildTab.key];
+    if (existing?.completed) {
+      return;
+    }
+
+    const tabKey = activeChildTab.key;
+    const sseUrl = buildJenkinsSseUrl(activeChildTab.job, activeChildTab.buildNumber);
+
+    setChildLogsByKey((prev) => ({
+      ...prev,
+      [tabKey]: {
+        output: "",
+        serviceName: prev[tabKey]?.serviceName ?? activeChildTab.serviceName,
+        status: prev[tabKey]?.status ?? activeChildTab.status,
+        completed: false,
+        error: null,
+      },
+    }));
+
+    const source = new EventSource(sseUrl);
+    childSseRef.current = source;
+
+    const handleChildEvent = (event: MessageEvent) => {
+      let rawText = "";
+      let isComplete = false;
+      let eventStatus = "";
+      try {
+        const parsed = JSON.parse(event.data);
+        if (parsed && typeof parsed === "object") {
+          if (typeof parsed.text === "string") rawText = parsed.text;
+          else if (typeof parsed.chunk === "string") rawText = parsed.chunk;
+          else if (typeof parsed.data === "string") rawText = parsed.data;
+          if (parsed.complete === true || parsed.done === true) isComplete = true;
+          if (typeof parsed.status === "string") eventStatus = parsed.status.toUpperCase();
+          else if (typeof parsed.result === "string") eventStatus = parsed.result.toUpperCase();
+        }
+      } catch {
+        if (typeof event.data === "string") {
+          rawText = event.data;
+        }
+      }
+
+      const cleaned = rawText ? sanitizeJenkinsConsoleText(rawText) : "";
+      const serviceMatch = cleaned.match(/SERVICE_NAME=([A-Za-z0-9._-]+)/);
+      const finishedMatch = cleaned.match(/Finished:\s*(SUCCESS|FAILURE|ABORTED|UNSTABLE)/i);
+
+      setChildLogsByKey((prev) => {
+        const current = prev[tabKey] ?? {
+          output: "",
+          serviceName: activeChildTab.serviceName,
+          status: activeChildTab.status,
+          completed: false,
+          error: null,
+        };
+        const nextOutput = cleaned ? appendLogChunk(current.output, cleaned) : current.output;
+        const nextServiceName = serviceMatch?.[1] || current.serviceName;
+        const resolvedTerminal = (finishedMatch?.[1] || eventStatus).toUpperCase();
+        const nextStatus: ChildLogState["status"] =
+          resolvedTerminal === "SUCCESS"
+            ? "success"
+            : resolvedTerminal === "FAILURE" ||
+                resolvedTerminal === "ABORTED" ||
+                resolvedTerminal === "UNSTABLE" ||
+                resolvedTerminal === "FAILED"
+              ? "failed"
+              : current.status;
+        return {
+          ...prev,
+          [tabKey]: {
+            output: nextOutput,
+            serviceName: nextServiceName,
+            status: nextStatus,
+            completed: isComplete || current.completed,
+            error: null,
+          },
+        };
+      });
+
+      if (isComplete) {
+        source.close();
+        if (childSseRef.current === source) {
+          childSseRef.current = null;
+        }
+      }
+    };
+
+    source.onmessage = handleChildEvent;
+    source.addEventListener("log", handleChildEvent as EventListener);
+    source.addEventListener("complete", ((event: MessageEvent) => {
+      handleChildEvent(event);
+      setChildLogsByKey((prev) => {
+        const current = prev[tabKey];
+        if (!current) return prev;
+        return {
+          ...prev,
+          [tabKey]: { ...current, completed: true },
+        };
+      });
+      source.close();
+      if (childSseRef.current === source) {
+        childSseRef.current = null;
+      }
+    }) as EventListener);
+
+    source.onerror = () => {
+      setChildLogsByKey((prev) => {
+        const current = prev[tabKey];
+        if (!current) return prev;
+        return {
+          ...prev,
+          [tabKey]: {
+            ...current,
+            completed: true,
+            error: current.output ? null : "Could not stream this service build log.",
+          },
+        };
+      });
+      source.close();
+      if (childSseRef.current === source) {
+        childSseRef.current = null;
+      }
+    };
+
+    return () => {
+      source.close();
+      if (childSseRef.current === source) {
+        childSseRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChildTab?.key]);
+
+  const activeDisplayedOutput =
+    activeLogTab === "orchestrator"
+      ? streamOutput
+      : childLogsByKey[activeLogTab]?.output ?? "";
+
+  const handleCopyLogs = useCallback(async () => {
+    if (!activeDisplayedOutput || typeof navigator === "undefined" || !navigator.clipboard) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(activeDisplayedOutput);
+      setCopiedLogs(true);
+      window.setTimeout(() => setCopiedLogs(false), 1800);
+    } catch {
+      // Ignore clipboard permission errors.
+    }
+  }, [activeDisplayedOutput]);
+
   const effectivePhase: DeploymentPhase = hasRequiredDeploymentContext
     ? phase
     : "error";
@@ -787,17 +1199,59 @@ export function MicroserviceDeploymentLoadingPageContent({
         ? "Finalizing deployment"
         : "Deploying project";
 
+  const allLogEntries = useMemo(
+    () => (activeDisplayedOutput ? toEnterpriseLogEntries(activeDisplayedOutput) : []),
+    [activeDisplayedOutput],
+  );
+  const logLevelCounts = useMemo(() => {
+    let error = 0;
+    let warn = 0;
+    let success = 0;
+    for (const entry of allLogEntries) {
+      if (entry.level === "error") error += 1;
+      else if (entry.level === "warn") warn += 1;
+      else if (entry.level === "success") success += 1;
+    }
+    return {
+      all: allLogEntries.length,
+      error,
+      warn,
+      success,
+    };
+  }, [allLogEntries]);
+  const filteredLogEntries = useMemo(() => {
+    const query = logSearch.trim().toLowerCase();
+    return allLogEntries.filter((entry) => {
+      if (logFilter !== "all" && entry.level !== logFilter) {
+        return false;
+      }
+      if (query && !entry.message.toLowerCase().includes(query)) {
+        return false;
+      }
+      return true;
+    });
+  }, [allLogEntries, logFilter, logSearch]);
+  const activeStepIndex =
+    effectivePhase === "error"
+      ? -1
+      : effectivePhase === "success" || buildCompletedForQueue
+        ? 2
+        : effectivePhase === "streaming" || currentBuildNumber !== null
+          ? 1
+          : 0;
+  const deploymentSteps = ["Queued in Jenkins", "Building & Scanning", "Deploying to Cluster"];
+
   return (
     <section
-      className="grid w-full"
+      className="grid w-full px-4 py-5"
       style={{
-        minHeight: "calc(100vh - 150px)",
+        minHeight: "calc(100vh - 110px)",
         alignContent: "center",
       }}
     >
       <MicroserviceDeploymentReadinessWatcher
-        allowRecoveryPolling={recoveryPollingActive}
-        enabled={deploymentCompletionChecked}
+        allowRecoveryPolling={recoveryPollingActive && !historyMode}
+        enabled={deploymentCompletionChecked && !historyMode}
         buildCompletedForQueue={buildCompletedForQueue}
         phase={phase}
         projectId={projectId}
@@ -809,77 +1263,125 @@ export function MicroserviceDeploymentLoadingPageContent({
         onReadinessTimeout={handleReadinessTimeout}
       />
       <article
-        className="grid w-full gap-5 rounded-xl border border-(--dashboard-border)"
+        className="grid w-full gap-4 rounded-2xl border border-(--dashboard-border) shadow-xl backdrop-blur-md"
         style={{
-          width: "min(100%, 860px)",
+          width: "min(100%, 80vw)",
           margin: "0 auto",
-          padding: "24px",
+          padding: "20px 24px",
           background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
+            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 98%, transparent) 100%)",
         }}
       >
-        <div className="grid justify-items-center gap-4 text-center">
-          <span
-            className="inline-flex items-center justify-center gap-2 rounded-(--radius-pill) border border-(--dashboard-border)"
-            style={{
-              minHeight: 34,
-              padding: "0 12px",
-              background:
-                "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-              color:
-                effectivePhase === "error"
-                  ? "#f87171"
-                  : "var(--dashboard-accent)",
-            }}
-          >
-            {effectivePhase === "error" ? (
-              <AlertTriangle size={14} />
-            ) : (
-              <Sparkles size={14} />
-            )}
-            {statusTitle}
-          </span>
-
-          <div className="grid gap-2 justify-items-center">
+        {/* Top Standard Header Bar */}
+        <header className="flex items-start justify-between gap-4 flex-wrap border-b border-(--dashboard-border-soft) pb-4">
+          <div className="flex items-start gap-3.5 min-w-0">
             <span
-              className="inline-flex items-center justify-center"
+              className="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-xl border"
               style={{
-                width: 60,
-                height: 60,
-                borderRadius: borderRadius.circle,
+                width: 42,
+                height: 42,
+                borderColor:
+                  effectivePhase === "error"
+                    ? "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)"
+                    : "var(--dashboard-border)",
                 background:
                   effectivePhase === "error"
-                    ? "color-mix(in srgb, #ef4444 18%, var(--dashboard-panel) 82%)"
+                    ? "color-mix(in srgb, #ef4444 12%, var(--dashboard-panel) 88%)"
                     : "var(--dashboard-accent-soft)",
                 color:
                   effectivePhase === "error"
-                    ? "#f87171"
+                    ? "#ef4444"
                     : "var(--dashboard-accent)",
               }}
             >
               {effectivePhase === "error" ? (
-                <AlertTriangle size={26} />
+                <AlertTriangle size={20} />
               ) : isBusy ? (
-                <LoaderCircle size={26} className="animate-spin" />
+                <LoaderCircle size={20} className="animate-spin" />
               ) : (
-                <CheckCircle2 size={26} />
+                <CheckCircle2 size={20} />
               )}
             </span>
 
-            <div className="grid gap-1.5">
-              <h1
-                style={{
-                  ...typography.title,
-                  margin: 0,
-                  color: "var(--dashboard-text)",
-                  fontSize: "clamp(32px, 4vw, 48px)",
-                }}
-              >
-                {statusTitle}
-              </h1>
+            <div className="grid gap-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1
+                  style={{
+                    ...typography.title,
+                    margin: 0,
+                    color: "var(--dashboard-text)",
+                    fontSize: "clamp(20px, 2vw, 26px)",
+                    lineHeight: 1.2,
+                    letterSpacing: "-0.02em",
+                  }}
+                >
+                  {cleanProjectName ? cleanProjectName : statusTitle}
+                </h1>
+
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                  style={{
+                    borderColor:
+                      effectivePhase === "error"
+                        ? "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)"
+                        : "var(--dashboard-border)",
+                    background:
+                      effectivePhase === "error"
+                        ? "color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%)"
+                        : "color-mix(in srgb, var(--dashboard-accent) 10%, var(--dashboard-panel) 90%)",
+                    color:
+                      effectivePhase === "error"
+                        ? "#ef4444"
+                        : "var(--dashboard-accent)",
+                  }}
+                >
+                  {effectivePhase === "error" ? (
+                    <AlertTriangle size={11} />
+                  ) : (
+                    <Sparkles size={11} />
+                  )}
+                  {statusTitle}
+                </span>
+
+                {currentBuildNumber !== null ? (
+                  <span
+                    className="inline-flex items-center rounded-full border border-(--dashboard-border) px-2.5 py-0.5 text-[11px] font-mono"
+                    style={{
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Build #{currentBuildNumber}
+                  </span>
+                ) : resolvedQueueItemId ? (
+                  <span
+                    className="inline-flex items-center rounded-full border border-(--dashboard-border) px-2.5 py-0.5 text-[11px] font-mono"
+                    style={{
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Queue #{resolvedQueueItemId}
+                  </span>
+                ) : null}
+
+                {repositoryLabel ? (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full border border-(--dashboard-border) px-2.5 py-0.5 text-[11px]"
+                    style={{
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    <GitBranch size={11} />
+                    {repositoryLabel}
+                  </span>
+                ) : null}
+              </div>
+
               <p
                 style={{
-                  ...typography.body,
+                  ...typography.bodySm,
                   margin: 0,
                   color: "var(--dashboard-muted)",
                 }}
@@ -889,122 +1391,464 @@ export function MicroserviceDeploymentLoadingPageContent({
             </div>
           </div>
 
-          <div
-            className="flex items-center justify-center gap-2 flex-wrap"
+          <Link
+            href={historyMode && projectId ? `/project/${encodeURIComponent(projectId)}/deployments` : "/project"}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-(--dashboard-border) px-3 text-xs font-medium no-underline transition hover:opacity-85"
             style={{
-              color: "var(--dashboard-muted)",
-              ...typography.bodySm,
+              background: "var(--dashboard-panel)",
+              color: "var(--dashboard-text)",
             }}
           >
-            {/* <span>{resolvedProjectName}</span> */}
-            {repositoryLabel ? (
-              <>
-                <span>·</span>
-                <span>{repositoryLabel}</span>
-              </>
-            ) : null}
-          </div>
-        </div>
+            <ArrowLeft size={14} />
+            {historyMode && projectId ? "Back to deployments" : "Back to dashboard"}
+          </Link>
+        </header>
 
-        <div
-          className="grid gap-3"
-          style={{
-            paddingTop: 6,
-            borderTop: "1px solid var(--dashboard-border-soft)",
-          }}
-        >
-          {effectiveStreamError ? (
-            <div
-              className="grid gap-1 rounded-lg border"
-              style={{
-                padding: "10px 12px",
-                borderColor:
-                  "color-mix(in srgb, #ef4444 28%, var(--dashboard-border) 72%)",
-                background:
-                  "color-mix(in srgb, #7f1d1d 10%, var(--dashboard-panel) 90%)",
-              }}
-            >
-              <strong style={{ ...typography.bodyStrong, color: "#fca5a5" }}>
-                Deployment update
-              </strong>
-              <span style={{ ...typography.bodySm, color: "#fecaca" }}>
-                {effectiveStreamError}
-              </span>
-            </div>
-          ) : null}
-
-          <div
-            className="flex items-center justify-between gap-3 flex-wrap"
-            style={{
-              padding: "0 2px",
-            }}
-          >
-            <span
-              style={{
-                ...typography.bodyStrong,
-                color: "var(--dashboard-text)",
-              }}
-            >
-              Live console
-            </span>
-          </div>
-
-          <div
-            ref={streamLogContainerRef}
-            className="overflow-hidden rounded-lg border border-(--dashboard-border)"
-            style={{
-              height: 360,
-              margin: 0,
-            }}
-          >
-            {streamOutput ? (
-              <EnterpriseLogViewer
-                entries={toEnterpriseLogEntries(streamOutput)}
-                height={360}
-                showSource={false}
-                showTimestamps
-                wrapText
-              />
-            ) : (
+        {/* Horizontal 3-Stage Pipeline Bar */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {deploymentSteps.map((stepLabel, idx) => {
+            const isDone = activeStepIndex > idx;
+            const isActive = activeStepIndex === idx;
+            return (
               <div
-                className="grid h-full place-items-center opacity-60"
+                key={stepLabel}
+                className="flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium transition-colors"
                 style={{
-                  background: "#1F2937",
-                  color: "var(--dashboard-text)",
-                  fontFamily:
-                    "ui-monospace, SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
-                  fontSize: 16,
+                  borderColor: isActive
+                    ? "var(--dashboard-accent)"
+                    : isDone
+                      ? "color-mix(in srgb, #10b981 40%, var(--dashboard-border) 60%)"
+                      : "var(--dashboard-border)",
+                  background: isActive
+                    ? "color-mix(in srgb, var(--dashboard-accent) 8%, var(--dashboard-panel) 92%)"
+                    : isDone
+                      ? "color-mix(in srgb, #10b981 8%, var(--dashboard-panel) 92%)"
+                      : "var(--dashboard-panel)",
+                  color: isActive
+                    ? "var(--dashboard-accent)"
+                    : isDone
+                      ? "#10b981"
+                      : "var(--dashboard-muted)",
                 }}
               >
-                Waiting for the first deployment log line...
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                    style={{
+                      background: isDone
+                        ? "rgba(16, 185, 129, 0.16)"
+                        : isActive
+                          ? "color-mix(in srgb, var(--dashboard-accent) 16%, transparent)"
+                          : "var(--dashboard-panel-soft)",
+                    }}
+                  >
+                    {isDone ? (
+                      <Check size={12} />
+                    ) : isActive ? (
+                      <LoaderCircle size={12} className="animate-spin" />
+                    ) : (
+                      idx + 1
+                    )}
+                  </span>
+                  <span className="truncate">{stepLabel}</span>
+                </div>
+                <span className="text-[10px] uppercase tracking-wider opacity-75">
+                  {isDone ? "Done" : isActive ? "Running" : "Pending"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {effectiveStreamError ? (
+          <div
+            className="flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs"
+            style={{
+              borderColor:
+                "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)",
+              background:
+                "color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%)",
+              color: "#ef4444",
+            }}
+          >
+            <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+            <div className="grid gap-0.5">
+              <strong className="font-semibold">Deployment update</strong>
+              <span>{effectiveStreamError}</span>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Standard Terminal Log Console */}
+        <div
+          className="rounded-xl border shadow-lg"
+          style={{
+            borderColor: "#1e293b",
+            background: "#0b1120",
+            margin: 0,
+          }}
+        >
+          <div
+            className="flex items-center justify-between gap-3 flex-wrap rounded-t-xl border-b px-4 py-2.5"
+            style={{
+              borderColor: "#1e293b",
+              background: "#0f172a",
+            }}
+          >
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+              </div>
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
+                <Terminal size={13} className="text-sky-400" />
+                <span>Build Logs</span>
+                {isBusy ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                    Live
+                  </span>
+                ) : null}
+              </div>
+
+              {/* Searchable Service Stream Selector Dropdown */}
+              <div ref={serviceDropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setServiceDropdownOpen((open) => !open)}
+                  className="inline-flex h-7 items-center gap-2 rounded-lg border border-slate-700/90 bg-slate-900/95 px-2.5 text-[11px] font-medium text-slate-200 transition hover:border-sky-500/50 hover:bg-slate-800/90"
+                >
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                      activeChildTab
+                        ? activeChildTab.status === "failed"
+                          ? "bg-rose-400"
+                          : activeChildTab.status === "success"
+                            ? "bg-emerald-400"
+                            : "animate-pulse bg-amber-400"
+                        : effectivePhase === "error"
+                          ? "bg-rose-400"
+                          : isBusy
+                            ? "animate-pulse bg-sky-400"
+                            : "bg-emerald-400"
+                    }`}
+                  />
+                  <span className="max-w-[180px] truncate">
+                    {activeChildTab
+                      ? activeChildTab.serviceName || activeChildTab.job
+                      : "Orchestrator"}
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    #
+                    {activeChildTab
+                      ? activeChildTab.buildNumber
+                      : currentBuildNumber ?? "—"}
+                  </span>
+                  {childBuildTabs.length > 0 ? (
+                    <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                      <Layers size={10} />
+                      {childBuildTabs.length}
+                    </span>
+                  ) : null}
+                  <ChevronDown
+                    size={12}
+                    className={`text-slate-400 transition-transform ${
+                      serviceDropdownOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {serviceDropdownOpen ? (
+                  <div
+                    className="absolute left-0 top-full z-40 mt-1.5 w-72 overflow-hidden rounded-xl border border-slate-700/90 bg-slate-950/98 shadow-2xl backdrop-blur-md"
+                  >
+                    <div className="border-b border-slate-800 p-2">
+                      <div className="relative">
+                        <Search
+                          size={12}
+                          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500"
+                        />
+                        <input
+                          type="text"
+                          value={serviceSearch}
+                          onChange={(event) => setServiceSearch(event.target.value)}
+                          placeholder="Search service or #build..."
+                          autoFocus
+                          className="h-7 w-full rounded-md border border-slate-800 bg-slate-900 pl-7 pr-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
+                        />
+                      </div>
+                      {childBuildTabs.length > 0 ? (
+                        <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] text-slate-400">
+                          <span>{childBuildTabs.length} parallel services</span>
+                          <span className="flex items-center gap-2 font-mono">
+                            {childStatusSummary.running > 0 ? (
+                              <span className="text-amber-300">{childStatusSummary.running} run</span>
+                            ) : null}
+                            {childStatusSummary.success > 0 ? (
+                              <span className="text-emerald-300">{childStatusSummary.success} ok</span>
+                            ) : null}
+                            {childStatusSummary.failed > 0 ? (
+                              <span className="text-rose-300">{childStatusSummary.failed} fail</span>
+                            ) : null}
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="max-h-64 overflow-y-auto p-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveLogTab("orchestrator");
+                          setServiceDropdownOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] transition ${
+                          activeLogTab === "orchestrator"
+                            ? "bg-sky-500/15 text-sky-200"
+                            : "text-slate-300 hover:bg-slate-800/80"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${
+                              effectivePhase === "error"
+                                ? "bg-rose-400"
+                                : isBusy
+                                  ? "animate-pulse bg-sky-400"
+                                  : "bg-emerald-400"
+                            }`}
+                          />
+                          <span className="truncate font-medium">Orchestrator (Parent)</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {currentBuildNumber !== null ? (
+                            <span className="font-mono text-[10px] text-slate-400">
+                              #{currentBuildNumber}
+                            </span>
+                          ) : null}
+                          {activeLogTab === "orchestrator" ? (
+                            <Check size={12} className="text-sky-400" />
+                          ) : null}
+                        </div>
+                      </button>
+
+                      {childBuildTabs.length > 0 ? (
+                        <div className="my-1 border-t border-slate-800/90" />
+                      ) : null}
+
+                      {filteredChildBuildTabs.length > 0 ? (
+                        filteredChildBuildTabs.map((child) => {
+                          const isSelected = activeLogTab === child.key;
+                          return (
+                            <button
+                              key={child.key}
+                              type="button"
+                              onClick={() => {
+                                setActiveLogTab(child.key);
+                                setServiceDropdownOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] transition ${
+                                isSelected
+                                  ? "bg-sky-500/15 text-sky-200"
+                                  : "text-slate-300 hover:bg-slate-800/80"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`h-2 w-2 shrink-0 rounded-full ${
+                                    child.status === "failed"
+                                      ? "bg-rose-400"
+                                      : child.status === "success"
+                                        ? "bg-emerald-400"
+                                        : "animate-pulse bg-amber-400"
+                                  }`}
+                                />
+                                <span className="truncate font-medium">
+                                  {child.serviceName || child.job}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase ${
+                                    child.status === "failed"
+                                      ? "bg-rose-500/15 text-rose-300"
+                                      : child.status === "success"
+                                        ? "bg-emerald-500/15 text-emerald-300"
+                                        : "bg-amber-500/15 text-amber-300"
+                                  }`}
+                                >
+                                  {child.status === "failed"
+                                    ? "Failed"
+                                    : child.status === "success"
+                                      ? "OK"
+                                      : "Run"}
+                                </span>
+                                <span className="font-mono text-[10px] text-slate-400">
+                                  #{child.buildNumber}
+                                </span>
+                                {isSelected ? (
+                                  <Check size={12} className="text-sky-400" />
+                                ) : null}
+                              </div>
+                            </button>
+                          );
+                        })
+                      ) : childBuildTabs.length > 0 ? (
+                        <div className="px-2.5 py-3 text-center text-[11px] text-slate-500">
+                          No services match &ldquo;{serviceSearch.trim()}&rdquo;
+                        </div>
+                      ) : (
+                        <div className="px-2.5 py-2 text-[11px] text-slate-500">
+                          Parallel service builds will appear here as soon as they start.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="relative">
+                <Search
+                  size={12}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500"
+                />
+                <input
+                  type="text"
+                  value={logSearch}
+                  onChange={(event) => setLogSearch(event.target.value)}
+                  placeholder="Filter logs..."
+                  className="h-7 w-40 rounded-md border border-slate-800 bg-slate-900/90 pl-7 pr-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none sm:w-48"
+                />
+              </div>
+
+              <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
+                {(
+                  [
+                    { key: "all", label: "All", count: logLevelCounts.all, activeClass: "bg-slate-700 text-white" },
+                    { key: "error", label: "Error", count: logLevelCounts.error, activeClass: "bg-rose-500/25 text-rose-300 border border-rose-500/40" },
+                    { key: "warn", label: "Warning", count: logLevelCounts.warn, activeClass: "bg-amber-500/25 text-amber-300 border border-amber-500/40" },
+                    { key: "success", label: "Success", count: logLevelCounts.success, activeClass: "bg-emerald-500/25 text-emerald-300 border border-emerald-500/40" },
+                  ] as const
+                ).map((item) => {
+                  const isActiveFilter = logFilter === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setLogFilter(item.key)}
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                        isActiveFilter
+                          ? item.activeClass
+                          : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      <span className="rounded bg-black/25 px-1 font-mono text-[10px] opacity-85">
+                        {item.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeDisplayedOutput ? (
+                <button
+                  type="button"
+                  onClick={handleCopyLogs}
+                  className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-700 bg-slate-800/80 px-2.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
+                >
+                  {copiedLogs ? (
+                    <>
+                      <Check size={12} className="text-emerald-400" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={12} />
+                      Copy
+                    </>
+                  )}
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-b-xl" style={{ height: 460 }}>
+            {activeDisplayedOutput ? (
+              filteredLogEntries.length > 0 ? (
+                <EnterpriseLogViewer
+                  entries={filteredLogEntries}
+                  height={460}
+                  showSource={false}
+                  showTimestamps
+                  wrapText
+                />
+              ) : (
+                <div
+                  className="grid h-full place-items-center px-6 text-center text-xs text-slate-400"
+                  style={{
+                    background: "#0b1120",
+                    fontFamily:
+                      "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
+                  }}
+                >
+                  No {logFilter === "warn" ? "warning" : logFilter} log lines matched
+                  {logSearch.trim() ? ` "${logSearch.trim()}"` : ""}.
+                </div>
+              )
+            ) : (
+              <div
+                className="grid h-full place-items-center px-6 text-center"
+                style={{
+                  background:
+                    "radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.08), transparent 65%), #0b1120",
+                  color: "#94a3b8",
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
+                }}
+              >
+                <div className="grid justify-items-center gap-2">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/90 px-3.5 py-1.5 text-xs text-slate-300">
+                    <LoaderCircle size={13} className="animate-spin text-sky-400" />
+                    <span>
+                      {activeChildTab
+                        ? `Streaming ${activeChildTab.serviceName || activeChildTab.job} #${activeChildTab.buildNumber}...`
+                        : "Waiting for the first deployment log line..."}
+                    </span>
+                  </div>
+                  <span className="text-xs text-slate-500">
+                    {activeChildTab
+                      ? childLogsByKey[activeChildTab.key]?.error ||
+                        "Loading parallel service build logs from Jenkins..."
+                      : "Jenkins logs will stream here automatically as soon as the build starts."}
+                  </span>
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <Link
-            href="/project"
-            className="inline-flex min-h-10 items-center justify-center gap-2 no-underline"
+        {/* Compact Status Footer */}
+        <footer className="flex items-center justify-between gap-3 flex-wrap text-xs">
+          <span style={{ color: "var(--dashboard-muted)" }}>
+            Streaming via Jenkins SSE · Auto-redirects when services are ready
+          </span>
+          <span
+            className="inline-flex items-center gap-2 rounded-full border border-(--dashboard-border) px-3 py-1"
             style={{
-              padding: "0 14px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
               background: "var(--dashboard-panel)",
-              // color: "var(--dashboard-text)",
-              ...typography.bodySm,
+              color: "var(--dashboard-muted)",
             }}
           >
-            <ArrowLeft size={16} />
-            Back to dahboard
-          </Link>
-
-          <span
-            style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-          >
+            {isBusy ? (
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500" />
+            ) : null}
             {message}
           </span>
-        </div>
+        </footer>
       </article>
     </section>
   );

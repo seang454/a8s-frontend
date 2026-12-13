@@ -166,67 +166,70 @@ function severityTone(severity: ImageScannerSeverity) {
 
 function actionButtonStyle(primary: boolean) {
   return {
-    minHeight: 40,
+    minHeight: 38,
     padding: "0 16px",
-    borderRadius: borderRadius.lg,
-    border: primary ? "none" : "1px solid var(--dashboard-border)",
+    borderRadius: 9999,
+    border: primary
+      ? "1px solid rgb(255 255 255 / 0.14)"
+      : "1px solid var(--glass-tray-border)",
     background: primary
-      ? "linear-gradient(90deg, #ff6a18, #ff2055)"
-      : "var(--dashboard-panel)",
-    color: primary ? "#fff7ed" : "var(--dashboard-muted-strong)",
+      ? "var(--brand-gradient)"
+      : "var(--glass-elevated-bg)",
+    color: primary ? "#ffffff" : "var(--app-text)",
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: fontWeights.semibold,
     textDecoration: "none",
     cursor: "pointer",
     boxShadow: primary
-      ? "0 6px 14px color-mix(in srgb, #ff6a18 20%, transparent)"
-      : "none",
+      ? "0 8px 20px rgb(var(--primary-rgb) / 0.26)"
+      : "0 2px 8px rgb(var(--app-shadow-rgb) / 0.05)",
   } as const;
 }
 
 function cardStyle() {
   return {
-    borderRadius: "18px",
-    border: "1px solid var(--dashboard-border)",
-    background:
-      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, white 8%) 100%)",
-    boxShadow:
-      "0 8px 22px color-mix(in srgb, var(--dashboard-shadow) 14%, transparent)",
+    borderRadius: 22,
+    border: "1px solid var(--glass-card-border)",
+    background: "var(--glass-card-bg)",
+    boxShadow: "var(--glass-card-shadow)",
+    backdropFilter: "blur(14px) saturate(150%)",
+    WebkitBackdropFilter: "blur(14px) saturate(150%)",
   } as const;
 }
 
 function inputStyle() {
   return {
     width: "100%",
-    minHeight: 46,
-    borderRadius: borderRadius.lg,
-    border: "1px solid var(--dashboard-border)",
-    background:
-      "color-mix(in srgb, var(--dashboard-panel-soft) 72%, #ffffff 28%)",
-    color: "var(--dashboard-text)",
+    minHeight: 40,
+    borderRadius: 12,
+    border: "1px solid var(--form-input-border)",
+    background: "var(--form-input-bg)",
+    color: "var(--app-text)",
     padding: "0 14px",
-    fontSize: 16,
+    fontSize: 13,
     outline: "none",
   } as const;
 }
 
 function pageHeadingStyle() {
   return {
-    color: "var(--dashboard-text)",
-    fontSize: "clamp(22px, 3vw, 30px)",
-    lineHeight: 1.08,
-    letterSpacing: "-0.03em",
+    color: "var(--app-text)",
+    fontSize: "clamp(20px, 2.2vw, 24px)",
+    fontWeight: fontWeights.bold,
+    lineHeight: 1.2,
+    letterSpacing: "-0.025em",
   } as const;
 }
 
 function sectionTitleStyle() {
   return {
-    color: "var(--dashboard-text)",
-    fontSize: 22,
+    color: "var(--app-text)",
+    fontSize: 18,
+    fontWeight: fontWeights.bold,
   } as const;
 }
 
@@ -240,16 +243,10 @@ function Stepper({ stage }: { stage: ImageScannerStage }) {
   ];
 
   return (
-    <div
-      className="flex items-center gap-2.5 flex-wrap"
-      style={{
-        color: "var(--dashboard-text)",
-      }}
-    >
+    <div className="a8s-glass-subcard rounded-[18px] px-4 py-3 flex items-center gap-3 flex-wrap">
       {steps.map((step, index) => {
         const completed = activeIndex > step.number;
         const active = activeIndex === step.number;
-        const muted = !completed && !active;
         return (
           <div
             key={step.number}
@@ -257,55 +254,44 @@ function Stepper({ stage }: { stage: ImageScannerStage }) {
             style={{ minWidth: 0 }}
           >
             <span
-              className="inline-flex items-center justify-center"
+              className="inline-flex items-center justify-center rounded-full text-xs font-bold shrink-0 transition"
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: borderRadius.circle,
-                border: `1px solid ${
-                  completed || active
-                    ? "color-mix(in srgb, var(--dashboard-accent) 48%, transparent)"
-                    : "color-mix(in srgb, var(--dashboard-text) 25%, transparent)"
-                }`,
+                width: 26,
+                height: 26,
+                border: completed
+                  ? "1px solid transparent"
+                  : active
+                    ? "1px solid rgb(var(--primary-rgb) / 0.45)"
+                    : "1px solid var(--app-border-strong)",
                 background: completed
-                  ? "var(--dashboard-accent)"
+                  ? "var(--brand-gradient)"
                   : active
-                    ? "color-mix(in srgb, var(--dashboard-accent-soft) 78%, white 22%)"
-                    : "var(--dashboard-panel)",
+                    ? "rgb(var(--primary-rgb) / 0.14)"
+                    : "var(--glass-tray-bg)",
                 color: completed
-                  ? "#fff7ed"
+                  ? "#ffffff"
                   : active
-                    ? "var(--dashboard-accent)"
-                    : "var(--dashboard-muted)",
-                fontSize: 16,
-                fontWeight: fontWeights.bold,
-                flexShrink: 0,
+                    ? "var(--primary)"
+                    : "var(--app-text-muted)",
               }}
             >
               {completed ? <Check size={13} /> : step.number}
             </span>
             <span
-              className="type-body-sm"
-              style={{
-                color: muted
-                  ? "var(--dashboard-muted-strong)"
-                  : "var(--dashboard-text)",
-                whiteSpace: "nowrap",
-                fontSize: 16,
-              }}
+              className={`text-xs font-semibold whitespace-nowrap ${
+                completed || active ? "text-content" : "text-muted"
+              }`}
             >
               {step.label}
             </span>
             {index < steps.length - 1 ? (
               <span
+                className="h-px w-6 shrink-0"
                 style={{
-                  width: 24,
-                  height: 1,
                   background:
                     activeIndex > step.number
-                      ? "var(--dashboard-accent)"
-                      : "color-mix(in srgb, var(--dashboard-text) 25%, transparent)",
-                  flexShrink: 0,
+                      ? "var(--primary)"
+                      : "var(--app-border-strong)",
                 }}
               />
             ) : null}
@@ -330,39 +316,24 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="grid gap-2">
-      <div className="grid gap-1">
-        <span
-          className="type-caption uppercase"
-          style={{
-            color: "var(--dashboard-muted-strong)",
-            letterSpacing: "0.08em",
-          }}
-        >
+    <label className="grid gap-1.5">
+      <div className="grid gap-0.5">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
           {label}
           {required ? " *" : ""}
         </span>
         {hint ? (
-          <span
-            className="type-caption"
-            style={{
-              color: "var(--dashboard-muted)",
-              letterSpacing: 0,
-              textTransform: "none",
-            }}
-          >
+          <span className="text-xs text-muted">
             {hint}
           </span>
         ) : null}
       </div>
       {children}
       <span
-        className="type-caption"
+        className="text-[11px] font-medium"
         style={{
-          minHeight: 18,
-          color: error ? "#dc4b24" : "transparent",
-          letterSpacing: 0,
-          textTransform: "none",
+          minHeight: 16,
+          color: error ? "#f43f5e" : "transparent",
         }}
       >
         {error || "placeholder"}
@@ -373,18 +344,7 @@ function Field({
 
 function MetaChip({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      className="inline-flex items-center gap-1.5"
-      style={{
-        minHeight: 22,
-        padding: "0 8px",
-        borderRadius: borderRadius.md,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-        color: "var(--dashboard-muted-strong)",
-        fontSize: 16.5,
-      }}
-    >
+    <span className="a8s-glass-tray inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium text-muted">
       {children}
     </span>
   );
@@ -405,70 +365,38 @@ function HarborImageCard({
     <button
       type="button"
       onClick={onSelect}
-      className="grid gap-4 text-left cursor-pointer"
-      style={{
-        ...cardStyle(),
-        padding: "14px",
-        borderColor: selected
-          ? "color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)"
-          : "var(--dashboard-border)",
-        background: selected
-          ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 72%, white 28%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, white 10%) 100%)"
-          : cardStyle().background,
-      }}
+      className={`a8s-glass-card rounded-[20px] p-4 grid gap-3.5 text-left cursor-pointer transition ${
+        selected ? "ring-2 ring-[var(--primary)]" : "hover:border-[var(--app-border-strong)]"
+      }`}
+      style={
+        selected
+          ? {
+              borderColor: "var(--primary)",
+              background: "rgb(var(--primary-rgb) / 0.08)",
+            }
+          : undefined
+      }
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <span
-            className="inline-flex items-center justify-center"
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              color: "var(--dashboard-accent)",
-              flexShrink: 0,
-            }}
-          >
-            <Box size={18} />
+          <span className="a8s-glass-elevated inline-flex items-center justify-center w-9 h-9 rounded-xl text-primary shrink-0">
+            <Box size={17} />
           </span>
-          <div className="grid gap-1 min-w-0">
-            <div
-              className="type-body-strong"
-              style={{
-                color: "var(--dashboard-text)",
-                fontSize: 18,
-                lineHeight: 1.15,
-              }}
-            >
+          <div className="grid gap-0.5 min-w-0">
+            <div className="text-sm font-bold text-content truncate">
               {image.name}
             </div>
-            <div
-              className="type-body-sm"
-              style={{
-                color: "var(--dashboard-muted)",
-                fontSize: 16,
-                overflowWrap: "anywhere",
-              }}
-            >
+            <div className="text-xs font-mono text-muted truncate">
               {image.repository}:{image.tag}
             </div>
           </div>
         </div>
         {selected ? (
           <span
-            className="inline-flex items-center justify-center"
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: borderRadius.circle,
-              background: "linear-gradient(90deg, #ff6a18, #ff2055)",
-              color: "#fff7ed",
-              flexShrink: 0,
-            }}
+            className="inline-flex items-center justify-center w-6 h-6 rounded-full text-white shrink-0"
+            style={{ background: "var(--brand-gradient)" }}
           >
-            <Check size={14} />
+            <Check size={13} />
           </span>
         ) : null}
       </div>
@@ -482,14 +410,7 @@ function HarborImageCard({
         </MetaChip>
       </div>
 
-      <div
-        className="flex items-center justify-between gap-3 type-body-sm"
-        style={{
-          color: "var(--dashboard-muted-strong)",
-          borderTop: "1px solid var(--dashboard-border-soft)",
-          paddingTop: 10,
-        }}
-      >
+      <div className="flex items-center justify-between gap-3 text-xs text-muted border-t border-[var(--app-border)] pt-2.5">
         <span>{image.sizeLabel}</span>
         <span>
           {image.lastScannedAtIso
@@ -509,31 +430,11 @@ function SummaryMetric({
   value: React.ReactNode;
 }) {
   return (
-    <div
-      className="grid gap-2"
-      style={{
-        padding: "14px 16px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-      }}
-    >
-      <span
-        className="type-caption uppercase"
-        style={{
-          color: "var(--dashboard-muted)",
-          letterSpacing: "0.08em",
-        }}
-      >
+    <div className="a8s-glass-subcard rounded-[18px] px-4 py-3.5 grid gap-1.5">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
         {label}
       </span>
-      <span
-        className="type-body-strong"
-        style={{
-          color: "var(--dashboard-text)",
-          fontSize: 16,
-        }}
-      >
+      <span className="text-2xl font-bold text-content tabular-nums">
         {value}
       </span>
     </div>
@@ -1354,29 +1255,16 @@ export function ImageScannerPageContent() {
           : "Deployment Config";
 
   return (
-    <section
-      className="grid gap-6 w-full max-w-280 mx-auto"
-      style={{
-        marginTop: 20,
-        paddingBottom: 18,
-      }}
-    >
+    <section className="grid gap-6 w-full max-w-[1200px] mx-auto pt-4 pb-8">
       <div className="grid gap-4">
-        <div
-          className="type-body-strong"
-          style={{
-            color: "var(--dashboard-text)",
-            fontSize: 16,
-          }}
-        >
-          Security <span style={{ color: "var(--dashboard-muted)" }}>/</span>{" "}
-          Image Scanner{" "}
+        <div className="flex items-center gap-2 text-xs font-semibold text-muted">
+          <span>Security</span>
+          <span>/</span>
+          <span className="text-content">Image Scanner</span>
           {state.stage !== "source" ? (
             <>
-              <span style={{ color: "var(--dashboard-muted)" }}>/</span>{" "}
-              <span style={{ color: "var(--dashboard-accent)" }}>
-                {pageStepLabel}
-              </span>
+              <span>/</span>
+              <span className="text-primary">{pageStepLabel}</span>
             </>
           ) : null}
         </div>
@@ -1385,71 +1273,44 @@ export function ImageScannerPageContent() {
       </div>
 
       {state.stage === "source" ? (
-        <div className="grid gap-7">
-          <div className="grid gap-1.5">
-            <h2 className="type-title m-0" style={pageHeadingStyle()}>
-              Select source to scan
-            </h2>
-            <p
-              className="type-body m-0"
-              style={{
-                color: "var(--dashboard-muted)",
-              }}
-            >
-              Choose from Harbor registry, build from Git, or pull from external
-              registry.
-            </p>
-          </div>
+        <div className="grid gap-6">
+          <div className="flex items-end justify-between gap-4 flex-wrap">
+            <div className="grid gap-1">
+              <h2 className="m-0" style={pageHeadingStyle()}>
+                Select source to scan
+              </h2>
+              <p className="text-sm text-muted m-0">
+                Choose from Harbor registry, build from Git, or pull from external
+                registry.
+              </p>
+            </div>
 
-          <div
-            className="inline-flex items-center gap-2 flex-wrap"
-            style={{
-              padding: 4,
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-              width: "fit-content",
-            }}
-          >
-            {primaryTabOptions.map((option) => {
-              const Icon = option.icon;
-              const active = activePrimaryTab === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setActivePrimaryTab(option.id)}
-                  className="inline-flex items-center gap-2 cursor-pointer"
-                  style={{
-                    minHeight: 36,
-                    padding: "0 12px",
-                    borderRadius: borderRadius.md,
-                    border: "none",
-                    background: active
-                      ? "var(--dashboard-accent-soft)"
-                      : "transparent",
-                    color: active
-                      ? "var(--dashboard-accent)"
-                      : "var(--dashboard-muted-strong)",
-                    fontSize: 16,
-                    fontWeight: fontWeights.semibold,
-                  }}
-                >
-                  <Icon size={16} />
-                  {option.label}
-                </button>
-              );
-            })}
+            <div className="a8s-pill-tray inline-flex items-center gap-1 p-1">
+              {primaryTabOptions.map((option) => {
+                const Icon = option.icon;
+                const active = activePrimaryTab === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setActivePrimaryTab(option.id)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-full transition cursor-pointer ${
+                      active
+                        ? "a8s-pill-active"
+                        : "text-muted hover:text-content"
+                    }`}
+                  >
+                    <Icon size={14} />
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {activePrimaryTab === "scan" ? (
             <div className="grid gap-5">
-              <div
-                className="flex items-end gap-7 flex-wrap"
-                style={{
-                  borderBottom: "1px solid var(--dashboard-border)",
-                }}
-              >
+              <div className="flex items-center gap-2 flex-wrap border-b border-[var(--app-border)] pb-3">
                 {sourceOptions.map((option) => {
                   const Icon = option.icon;
                   const active = state.activeSource === option.id;
@@ -1462,23 +1323,13 @@ export function ImageScannerPageContent() {
                         setValidationErrors({});
                         setScanError(null);
                       }}
-                      className="inline-flex items-center gap-2 cursor-pointer"
-                      style={{
-                        minHeight: 44,
-                        padding: "0 6px 12px",
-                        border: "none",
-                        borderBottom: active
-                          ? "2px solid var(--dashboard-accent)"
-                          : "2px solid transparent",
-                        background: "transparent",
-                        color: active
-                          ? "var(--dashboard-accent)"
-                          : "var(--dashboard-text)",
-                        fontSize: 16,
-                        fontWeight: fontWeights.medium,
-                      }}
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? "a8s-pill-active"
+                          : "a8s-btn-glass text-muted hover:text-content"
+                      }`}
                     >
-                      <Icon size={18} />
+                      <Icon size={14} />
                       {option.label}
                     </button>
                   );
@@ -1486,12 +1337,7 @@ export function ImageScannerPageContent() {
               </div>
 
               {scanError ? (
-                <div
-                  className="type-body-sm"
-                  style={{
-                    color: "#dc4b24",
-                  }}
-                >
+                <div className="rounded-[14px] border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-600 dark:text-rose-400">
                   {scanError}
                 </div>
               ) : null}
@@ -1519,42 +1365,37 @@ export function ImageScannerPageContent() {
                     />
                   </div>
 
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <div className="relative min-w-70 flex-1">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <div className="relative min-w-64 flex-1">
+                      <Search
+                        size={15}
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
+                      />
                       <input
                         value={harborQuery}
                         onChange={(event) => setHarborQuery(event.target.value)}
                         placeholder="Search images, tags, digests..."
-                        style={inputStyle()}
+                        className="a8s-form-input w-full pl-9 pr-3.5 py-2 text-xs"
                       />
                     </div>
-                    <button type="button" style={actionButtonStyle(true)}>
-                      <Search size={16} />
+                    <button
+                      type="button"
+                      className="a8s-btn-primary px-4 py-2 text-xs"
+                    >
+                      <Search size={14} />
                       Search
                     </button>
                     <div className="relative" ref={harborFilterMenuRef}>
                       <button
                         type="button"
                         onClick={() => setShowHarborFilterMenu((open) => !open)}
-                        style={actionButtonStyle(true)}
+                        className="a8s-btn-glass px-4 py-2 text-xs"
                       >
-                        <Filter size={16} />
+                        <Filter size={14} />
                         Filter
                       </button>
                       {showHarborFilterMenu ? (
-                        <div
-                          className="absolute right-0 z-30 grid gap-2"
-                          style={{
-                            top: "calc(100% + 8px)",
-                            width: 220,
-                            padding: 12,
-                            borderRadius: borderRadius.lg,
-                            border: "1px solid var(--dashboard-border)",
-                            background: "var(--dashboard-panel)",
-                            boxShadow:
-                              "0 18px 28px color-mix(in srgb, var(--dashboard-shadow) 28%, transparent)",
-                          }}
-                        >
+                        <div className="a8s-glass-panel absolute right-0 top-[calc(100%+8px)] z-30 w-52 rounded-[18px] p-2 grid gap-1">
                           {(
                             Object.keys(
                               harborFilterLabels,
@@ -1567,21 +1408,11 @@ export function ImageScannerPageContent() {
                                 setHarborFilter(filterKey);
                                 setShowHarborFilterMenu(false);
                               }}
-                              className="text-left cursor-pointer"
-                              style={{
-                                minHeight: 40,
-                                padding: "0 12px",
-                                borderRadius: borderRadius.lg,
-                                border: "1px solid var(--dashboard-border)",
-                                background:
-                                  harborFilter === filterKey
-                                    ? "var(--dashboard-accent-soft)"
-                                    : "var(--dashboard-panel)",
-                                color:
-                                  harborFilter === filterKey
-                                    ? "var(--dashboard-accent)"
-                                    : "var(--dashboard-text)",
-                              }}
+                              className={`text-left px-3 py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
+                                harborFilter === filterKey
+                                  ? "a8s-pill-active"
+                                  : "text-content hover:bg-black/5 dark:hover:bg-white/5"
+                              }`}
                             >
                               {harborFilterLabels[filterKey]}
                             </button>
@@ -1591,7 +1422,7 @@ export function ImageScannerPageContent() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {(
                       Object.keys(
                         harborFilterLabels,
@@ -1601,26 +1432,11 @@ export function ImageScannerPageContent() {
                         key={filterKey}
                         type="button"
                         onClick={() => setHarborFilter(filterKey)}
-                        style={{
-                          minHeight: 32,
-                          padding: "0 12px",
-                          borderRadius: borderRadius.md,
-                          border: `1px solid ${
-                            harborFilter === filterKey
-                              ? "color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)"
-                              : "var(--dashboard-border)"
-                          }`,
-                          background:
-                            harborFilter === filterKey
-                              ? "var(--dashboard-accent-soft)"
-                              : "var(--dashboard-panel)",
-                          color:
-                            harborFilter === filterKey
-                              ? "var(--dashboard-accent)"
-                              : "var(--dashboard-muted-strong)",
-                          cursor: "pointer",
-                          fontSize: 16,
-                        }}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+                          harborFilter === filterKey
+                            ? "a8s-pill-active"
+                            : "a8s-btn-glass text-muted hover:text-content"
+                        }`}
                       >
                         {harborFilterLabels[filterKey]}
                       </button>
@@ -1628,44 +1444,27 @@ export function ImageScannerPageContent() {
                   </div>
 
                   {validationErrors.selectedHarborImageId ? (
-                    <div
-                      className="type-body-sm"
-                      style={{
-                        color: "#dc4b24",
-                      }}
-                    >
+                    <div className="text-xs font-medium text-rose-500">
                       {validationErrors.selectedHarborImageId}
                     </div>
                   ) : null}
 
                   {harborImagesError ? (
-                    <div
-                      className="type-body-sm"
-                      style={{
-                        ...cardStyle(),
-                        padding: "12px 14px",
-                        color: "#dc4b24",
-                      }}
-                    >
-                      {harborImagesError}
+                    <div className="rounded-[16px] border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-600 dark:text-rose-400 flex items-center gap-2">
+                      <AlertTriangle size={15} className="shrink-0" />
+                      <span>{harborImagesError}</span>
                     </div>
                   ) : null}
 
                   {harborImagesLoading ? (
-                    <div
-                      className="type-body-sm"
-                      style={{
-                        ...cardStyle(),
-                        padding: "14px 16px",
-                        color: "var(--dashboard-muted-strong)",
-                      }}
-                    >
-                      Loading deployed images...
+                    <div className="a8s-glass-subcard rounded-[18px] px-4 py-3.5 text-xs text-muted flex items-center gap-2">
+                      <LoaderCircle size={14} className="animate-spin text-primary" />
+                      <span>Loading deployed images...</span>
                     </div>
                   ) : null}
 
                   <div
-                    className="grid gap-5"
+                    className="grid gap-4"
                     style={{
                       gridTemplateColumns:
                         "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
@@ -1685,42 +1484,17 @@ export function ImageScannerPageContent() {
                   </div>
 
                   {!harborImagesLoading && harborImages.length === 0 ? (
-                    <div
-                      className="type-body-sm"
-                      style={{
-                        ...cardStyle(),
-                        padding: "16px 18px",
-                        color: "var(--dashboard-muted-strong)",
-                      }}
-                    >
+                    <div className="a8s-glass-subcard rounded-[18px] px-4 py-6 text-center text-xs text-muted">
                       No deployed images are available for this account yet.
                     </div>
                   ) : null}
 
-                  <div
-                    className="flex items-center justify-between gap-4 flex-wrap"
-                    style={{
-                      ...cardStyle(),
-                      padding: "12px 14px",
-                    }}
-                  >
-                    <div className="grid gap-1">
-                      <span
-                        className="type-caption uppercase"
-                        style={{
-                          color: "var(--dashboard-muted)",
-                          letterSpacing: "0.08em",
-                        }}
-                      >
+                  <div className="a8s-glass-card rounded-[20px] px-5 py-3.5 flex items-center justify-between gap-4 flex-wrap">
+                    <div className="grid gap-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
                         Selected image
                       </span>
-                      <span
-                        className="type-body-strong"
-                        style={{
-                          color: "var(--dashboard-accent)",
-                          fontSize: 20,
-                        }}
-                      >
+                      <span className="text-sm font-bold text-primary font-mono">
                         {selectedHarborImage
                           ? `${selectedHarborImage.name}:${selectedHarborImage.tag}`
                           : "No image selected"}

@@ -19,6 +19,7 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
+import { TargetClusterSelector } from "@/components/projects/TargetClusterSelector";
 import { suggestProjectName } from "@/lib/monolith-deployment";
 import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-import-selectors";
 import {
@@ -47,11 +48,10 @@ const inputStyle = {
   minHeight: 48,
   width: "100%",
   padding: "0 14px",
-  borderRadius: borderRadius.lg,
-  border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 86%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)",
-  color: "var(--dashboard-text)",
+  borderRadius: 14,
+  border: "1px solid var(--form-input-border)",
+  background: "var(--form-input-bg)",
+  color: "var(--app-text)",
   outline: "none",
   boxSizing: "border-box" as const,
   ...typography.bodySm,
@@ -202,13 +202,9 @@ export function MonolithProjectConfigPageContent() {
           />
 
           <div
-            className="grid gap-3 justify-items-center text-center"
+            className="a8s-glass-card grid gap-3 justify-items-center text-center rounded-[24px]"
             style={{
               padding: "28px 22px",
-              borderRadius: borderRadius.xl,
-              border: "1px solid var(--dashboard-border)",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
             }}
           >
             <span
@@ -233,15 +229,8 @@ export function MonolithProjectConfigPageContent() {
             </div>
             <Link
               href="/project/new/import?architecture=monolith"
-              className="min-h-10.5 inline-flex items-center justify-center gap-2 no-underline"
+              className="a8s-btn-primary min-h-10.5 px-4 no-underline"
               style={{
-                padding: "0 16px",
-                borderRadius: borderRadius.lg,
-                border: "none",
-                color: "#fff7ed",
-                backgroundImage:
-                  "linear-gradient(135deg, var(--primary), var(--secondary))",
-                boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
                 ...typography.bodyStrong,
               }}
             >
@@ -264,14 +253,20 @@ export function MonolithProjectConfigPageContent() {
           steps={monolithFlowSteps}
         />
 
+        <div className="a8s-glass-card flex items-center justify-between gap-3 flex-wrap rounded-[20px] px-5 py-3.5">
+          <div>
+            <div className="text-xs font-bold text-content">Deployment Target Cluster</div>
+            <div className="text-[11px] text-muted">
+              Choose A8S Shared Quota or any of your Bought / Imported clusters before deploying.
+            </div>
+          </div>
+          <TargetClusterSelector variant="compact" workloadKind="monolith" />
+        </div>
+
         <div
-          className="grid gap-5"
+          className="a8s-glass-card grid gap-5 rounded-[24px]"
           style={{
             padding: "22px",
-            borderRadius: borderRadius.xl,
-            border: "1px solid var(--dashboard-border)",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 98%, white 2%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 100%, transparent) 100%)",
           }}
         >
           <div className="grid gap-2">
@@ -292,24 +287,17 @@ export function MonolithProjectConfigPageContent() {
               }}
             >
               <div
-                className="flex items-center gap-3"
+                className="a8s-glass-subcard flex items-center gap-3 rounded-[16px]"
                 style={{
                   minHeight: 56,
                   padding: "0 16px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background:
-                    "color-mix(in srgb, var(--dashboard-panel-soft) 72%, transparent)",
                 }}
               >
                 <span
-                  className="inline-flex items-center justify-center"
+                  className="a8s-glass-elevated inline-flex items-center justify-center rounded-full"
                   style={{
                     width: 34,
                     height: 34,
-                    borderRadius: borderRadius.circle,
-                    background:
-                      "color-mix(in srgb, var(--dashboard-panel) 88%, white 12%)",
                     color: "var(--dashboard-text)",
                     flexShrink: 0,
                   }}
@@ -378,6 +366,7 @@ export function MonolithProjectConfigPageContent() {
                   <GitBranch size={16} style={{ color: "var(--dashboard-muted)" }} />
                   <input
                     type="text"
+                    className="a8s-bare-input"
                     value={branchValue}
                     placeholder={defaultBranch}
                     onChange={(event) => {
@@ -461,12 +450,9 @@ export function MonolithProjectConfigPageContent() {
 
                 {hasEnvFileContent || manualEnvVarCount > 0 ? (
                   <span
+                    className="a8s-glass-tray rounded-full px-2.5 py-1"
                     style={{
                       ...typography.caption,
-                      padding: "4px 8px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel)",
                       color: "var(--dashboard-muted-strong)",
                     }}
                   >
@@ -500,15 +486,9 @@ export function MonolithProjectConfigPageContent() {
                   }}
                 />
                 <label
-                  className="min-h-10 inline-flex items-center justify-center gap-2"
+                  className="a8s-btn-glass min-h-10 px-3"
                   htmlFor="monolith-config-env-file"
                   style={{
-                    padding: "0 12px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
-                    color: "var(--dashboard-text)",
-                    cursor: "pointer",
                     ...typography.bodyStrong,
                   }}
                 >
@@ -517,16 +497,10 @@ export function MonolithProjectConfigPageContent() {
                 </label>
 
                 <button
-                  className="min-h-10 inline-flex items-center justify-center gap-2"
+                  className="a8s-btn-glass min-h-10 px-3"
                   type="button"
                   onClick={addEnvVar}
                   style={{
-                    padding: "0 12px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
-                    color: "var(--dashboard-text)",
-                    cursor: "pointer",
                     ...typography.bodyStrong,
                   }}
                 >
@@ -536,20 +510,13 @@ export function MonolithProjectConfigPageContent() {
 
                 {hasEnvFileContent ? (
                   <button
-                    className="min-h-10 inline-flex items-center justify-center gap-2"
+                    className="a8s-btn-glass min-h-10 px-3 text-red-500 ring-1 ring-red-500/25"
                     type="button"
                     onClick={() => {
                       dispatch(clearProjectSetupMonolithEnvFile());
                       setEnvFileError(null);
                     }}
                     style={{
-                      padding: "0 12px",
-                      borderRadius: borderRadius.lg,
-                      border:
-                        "1px solid color-mix(in srgb, #ff6b6b 24%, var(--dashboard-border) 76%)",
-                      background: "color-mix(in srgb, #ff6b6b 8%, transparent)",
-                      color: "var(--dashboard-text)",
-                      cursor: "pointer",
                       ...typography.bodyStrong,
                     }}
                   >
@@ -562,13 +529,10 @@ export function MonolithProjectConfigPageContent() {
               {hasEnvFileContent ? (
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
-                    className="inline-flex items-center justify-center"
+                    className="a8s-glass-tray inline-flex items-center justify-center rounded-[10px]"
                     style={{
                       width: 30,
                       height: 30,
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel)",
                       color: "var(--dashboard-accent)",
                     }}
                   >
@@ -669,22 +633,13 @@ export function MonolithProjectConfigPageContent() {
                               : `Store ${envVar.name || `environment variable ${index + 1}`} as secret`
                           }
                           title={envVar.secret ? "Stored as secret" : "Store as secret"}
-                          className="min-h-11 min-w-11 inline-flex items-center justify-center"
+                          className={`min-h-11 min-w-11 inline-flex items-center justify-center rounded-[12px] cursor-pointer transition-colors ${
+                            envVar.secret
+                              ? "a8s-glass-elevated ring-1 ring-(--primary)/40 text-(--dashboard-accent)"
+                              : "a8s-glass-tray text-(--dashboard-muted)"
+                          }`}
                           type="button"
                           onClick={() => updateEnvVar(envVar.id, "secret", !envVar.secret)}
-                          style={{
-                            borderRadius: borderRadius.lg,
-                            border: envVar.secret
-                              ? "1px solid color-mix(in srgb, var(--dashboard-accent) 42%, var(--dashboard-border) 58%)"
-                              : "1px solid var(--dashboard-border)",
-                            background: envVar.secret
-                              ? "var(--dashboard-accent-soft)"
-                              : "var(--dashboard-panel)",
-                            color: envVar.secret
-                              ? "var(--dashboard-accent)"
-                              : "var(--dashboard-muted)",
-                            cursor: "pointer",
-                          }}
                         >
                           <LockKeyhole size={15} />
                         </button>
@@ -692,18 +647,9 @@ export function MonolithProjectConfigPageContent() {
                         <button
                           aria-label={`Remove environment variable ${index + 1}`}
                           title="Remove variable"
-                          className="min-h-11 min-w-11 inline-flex items-center justify-center"
+                          className="a8s-glass-tray min-h-11 min-w-11 inline-flex items-center justify-center rounded-[12px] text-red-500 ring-1 ring-red-500/20 cursor-pointer transition-colors"
                           type="button"
                           onClick={() => removeEnvVar(envVar.id)}
-                          style={{
-                            borderRadius: borderRadius.lg,
-                            border:
-                              "1px solid color-mix(in srgb, #ff6b6b 24%, var(--dashboard-border) 76%)",
-                            background:
-                              "color-mix(in srgb, #ff6b6b 8%, transparent)",
-                            color: "#ff8a8a",
-                            cursor: "pointer",
-                          }}
                         >
                           <Trash2 size={15} />
                         </button>
@@ -740,18 +686,8 @@ export function MonolithProjectConfigPageContent() {
                   router.push("/project/new/deploy?architecture=monolith");
                 });
               }}
-              className="min-h-10.5 inline-flex items-center justify-center gap-2"
+              className="a8s-btn-primary min-h-10.5 px-4 disabled:cursor-not-allowed disabled:opacity-65"
               style={{
-                padding: "0 16px",
-                borderRadius: borderRadius.lg,
-                border: "none",
-                color: "#fff7ed",
-                backgroundImage:
-                  "linear-gradient(135deg, var(--primary), var(--secondary))",
-                boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
-                cursor:
-                  envValidationMessage || isPending ? "not-allowed" : "pointer",
-                opacity: envValidationMessage ? 0.72 : isPending ? 0.8 : 1,
                 ...typography.bodyStrong,
               }}
             >

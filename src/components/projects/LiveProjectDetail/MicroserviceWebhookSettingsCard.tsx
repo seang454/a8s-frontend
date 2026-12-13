@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { configureLiveMicroserviceWebhook } from "@/lib/live-project-client";
-import { borderRadius } from "@/styles/border";
 import type {
   LiveMonolithWebhookRecord,
   MicroserviceReleaseTriggerMode,
@@ -129,21 +128,12 @@ export function MicroserviceWebhookSettingsCard({
 
   return (
     <div className="grid gap-6" style={{ minWidth: 0 }}>
-      <div
-        className="grid gap-0 overflow-hidden rounded-2xl border"
-        style={{
-          borderColor: "var(--dashboard-border)",
-          background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-          boxShadow:
-            "0 1px 3px var(--dashboard-shadow), 0 8px 24px color-mix(in srgb, var(--dashboard-shadow) 60%, transparent)",
-        }}
-      >
+      <div className="a8s-glass-card rounded-[24px] grid gap-0 overflow-hidden">
         <div
           className="flex flex-wrap items-center justify-between gap-4"
           style={{
             padding: "20px 24px 16px",
-            borderBottom: "1px solid var(--dashboard-border-soft)",
+            borderBottom: "1px solid var(--app-border)",
           }}
         >
           <div className="flex items-center gap-3">
@@ -207,11 +197,11 @@ export function MicroserviceWebhookSettingsCard({
           className="grid gap-4"
           style={{
             padding: "18px 24px",
-            borderBottom: "1px solid var(--dashboard-border-soft)",
+            borderBottom: "1px solid var(--app-border)",
           }}
         >
           <div
-            className="grid gap-2"
+            className="a8s-glass-tray rounded-[14px] p-1 grid gap-1.5"
             style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
           >
             <WebhookModeButton
@@ -238,13 +228,7 @@ export function MicroserviceWebhookSettingsCard({
             <input
               value={branchValue}
               onChange={(event) => setBranchValue(event.target.value)}
-              className="w-full rounded-lg border px-3 text-base outline-none"
-              style={{
-                height: 40,
-                borderColor: "var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-text)",
-              }}
+              className="a8s-form-input text-base"
             />
           </label>
 
@@ -258,12 +242,9 @@ export function MicroserviceWebhookSettingsCard({
                   Release Source
                 </span>
                 <div
-                  className="grid gap-3 rounded-2xl border p-3"
+                  className="a8s-glass-tray grid gap-3 rounded-[18px] p-3"
                   style={{
                     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                    borderColor: "var(--dashboard-border-soft)",
-                    background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 100%)",
                   }}
                 >
                   <ReleaseSourceOptionCard
@@ -319,13 +300,7 @@ export function MicroserviceWebhookSettingsCard({
                   value={tagPatternValue}
                   onChange={(event) => setTagPatternValue(event.target.value)}
                   placeholder="v* or v1.*"
-                  className="w-full rounded-lg border px-3 text-base outline-none"
-                  style={{
-                    height: 40,
-                    borderColor: "var(--dashboard-border)",
-                    background: "var(--dashboard-panel-soft)",
-                    color: "var(--dashboard-text)",
-                  }}
+                  className="a8s-form-input text-base"
                 />
                 <span
                   className="text-base"
@@ -337,13 +312,7 @@ export function MicroserviceWebhookSettingsCard({
             </>
           ) : null}
 
-          <label
-            className="flex items-start justify-between gap-3 rounded-xl border px-4 py-3"
-            style={{
-              borderColor: "var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-            }}
-          >
+          <label className="a8s-glass-subcard flex items-start justify-between gap-3 rounded-[16px] px-4 py-3">
             <div className="grid gap-1">
               <span
                 className="text-base font-semibold"
@@ -399,10 +368,9 @@ export function MicroserviceWebhookSettingsCard({
         </div>
 
         <div
-          className="grid gap-px"
+          className="grid divide-y divide-[var(--app-border)]"
           style={{
             gridTemplateColumns: "1fr",
-            background: "var(--dashboard-border-soft)",
           }}
         >
           <WebhookMetricRow
@@ -436,19 +404,9 @@ export function MicroserviceWebhookSettingsCard({
           <button
             onClick={handleConfigure}
             disabled={configuring}
-            className="flex w-full items-center justify-center gap-2.5 font-semibold disabled:opacity-50"
+            className="a8s-btn-primary w-full h-12 rounded-[14px] text-base disabled:opacity-50"
             style={{
-              height: 48,
-              borderRadius: borderRadius.lg,
-              border: "none",
-              background:
-                "linear-gradient(135deg, var(--dashboard-accent) 0%, color-mix(in srgb, var(--dashboard-accent) 85%, #000 15%) 100%)",
-              color: "#ffffff",
-              fontSize: 16,
-              letterSpacing: "0.01em",
               cursor: configuring ? "wait" : "pointer",
-              boxShadow:
-                "0 2px 8px color-mix(in srgb, var(--dashboard-accent) 20%, transparent), 0 1px 2px color-mix(in srgb, var(--dashboard-accent) 10%, transparent)",
             }}
           >
             {configuring ? (
@@ -534,20 +492,11 @@ function WebhookModeButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center justify-center gap-2 rounded-lg border px-3 text-base font-semibold"
-      style={{
-        height: 40,
-        borderColor: active
-          ? "color-mix(in srgb, var(--dashboard-accent) 52%, var(--dashboard-border) 48%)"
-          : "var(--dashboard-border)",
-        background: active
-          ? "color-mix(in srgb, var(--dashboard-accent) 14%, var(--dashboard-panel) 86%)"
-          : "var(--dashboard-panel-soft)",
-        color: active ? "var(--dashboard-accent)" : "var(--dashboard-text)",
-        cursor: "pointer",
-        transition:
-          "background 180ms ease, border-color 180ms ease, color 180ms ease",
-      }}
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-3 text-base font-semibold transition-all cursor-pointer ${
+        active
+          ? "a8s-glass-elevated text-[var(--primary)]"
+          : "border border-transparent bg-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
+      }`}
     >
       {icon}
       {label}
@@ -574,22 +523,14 @@ function ReleaseSourceOptionCard({
     <button
       type="button"
       onClick={onClick}
-      className="grid gap-2 rounded-xl border p-4 text-left"
+      className={`grid gap-2 rounded-[16px] p-4 text-left transition-all cursor-pointer ${
+        active
+          ? "a8s-glass-elevated ring-1 ring-[var(--primary)]/35"
+          : "a8s-glass-subcard hover:border-[var(--app-border-strong)]"
+      }`}
       style={{
         minHeight: 124,
-        borderColor: active
-          ? "color-mix(in srgb, var(--dashboard-accent) 52%, var(--dashboard-border) 48%)"
-          : "var(--dashboard-border)",
-        background: active
-          ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent) 12%, var(--dashboard-panel) 88%) 0%, color-mix(in srgb, var(--dashboard-accent) 6%, var(--dashboard-panel-soft) 94%) 100%)"
-          : "var(--dashboard-panel)",
-        boxShadow: active
-          ? "0 0 0 1px color-mix(in srgb, var(--dashboard-accent) 16%, transparent)"
-          : "none",
         color: "var(--dashboard-text)",
-        cursor: "pointer",
-        transition:
-          "background 180ms ease, border-color 180ms ease, box-shadow 180ms ease",
       }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -678,7 +619,6 @@ function WebhookMetricRow({
       className="grid gap-2"
       style={{
         padding: "16px 24px",
-        background: "var(--dashboard-panel)",
         minWidth: 0,
       }}
     >
@@ -705,10 +645,8 @@ function WebhookMetricRow({
 
       <div className="flex items-center gap-2">
         <code
-          className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-lg border px-3 py-2 text-base"
+          className="a8s-glass-tray min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-[12px] px-3 py-2 text-base"
           style={{
-            borderColor: "var(--dashboard-border)",
-            background: "var(--dashboard-panel-soft)",
             color: "var(--dashboard-text)",
           }}
         >
@@ -719,10 +657,8 @@ function WebhookMetricRow({
           <button
             type="button"
             onClick={onToggleSecret}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border"
+            className="a8s-btn-glass h-10 w-10 rounded-[12px]"
             style={{
-              borderColor: "var(--dashboard-border)",
-              background: "var(--dashboard-panel-soft)",
               color: "var(--dashboard-muted-strong)",
             }}
           >
@@ -734,10 +670,8 @@ function WebhookMetricRow({
           <button
             type="button"
             onClick={onCopy}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border"
+            className="a8s-btn-glass h-10 w-10 rounded-[12px]"
             style={{
-              borderColor: "var(--dashboard-border)",
-              background: "var(--dashboard-panel-soft)",
               color: copied
                 ? "var(--dashboard-accent)"
                 : "var(--dashboard-muted-strong)",

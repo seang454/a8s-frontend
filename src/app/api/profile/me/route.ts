@@ -284,6 +284,14 @@ export async function GET(request: Request) {
   }
 
   if (!backendResult.response.ok || !backendResult.payload) {
+    if (backendResult.response.status === 404 && session?.user) {
+      return NextResponse.json(
+        mapSessionUserToSnapshot(
+          session.user as SessionUserShape,
+          betterAuthLinkedProviders,
+        ),
+      );
+    }
     return NextResponse.json(
       {
         message: backendResult.message,

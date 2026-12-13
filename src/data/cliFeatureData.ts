@@ -53,7 +53,7 @@ const cliFeatureSetupMeta: CliFeatureSetupMeta[] = [
   { key: "npm", accent: "#ff6a22" },
   { key: "homebrew", accent: "#60a5fa" },
   { key: "go", accent: "#f59e0b" },
-  { key: "pnpm", accent: "#8b5cf6" },
+  { key: "pnpm", accent: "#5f7f98" },
   { key: "yarn", accent: "#ec4899" },
   { key: "bun", accent: "#22c55e" },
 ];

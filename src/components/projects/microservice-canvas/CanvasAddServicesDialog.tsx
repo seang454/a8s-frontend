@@ -10,6 +10,7 @@ import {
 import { LoaderCircle, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
+import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { RepositoryBrowser } from "@/components/projects/repository-selection/RepositoryBrowser";
 import { MicroserviceRepositoryToolbar } from "@/components/projects/microservice-repository-selection/MicroserviceRepositoryToolbar";
 import {
@@ -127,6 +128,7 @@ export function CanvasAddServicesDialog({
     CanvasSelectedRepository[]
   >([]);
   const [branch, setBranch] = useState("main");
+  const [rootPath, setRootPath] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<ImportRouteErrorCode | null>(null);
@@ -444,6 +446,7 @@ export function CanvasAddServicesDialog({
           body: JSON.stringify({
             branch,
             repoUrl: selectedRepository.htmlUrl,
+            ...(rootPath.trim() ? { rootPath: rootPath.trim() } : {}),
           }),
         });
         const payload = (await response.json().catch(() => null)) as
@@ -505,6 +508,7 @@ export function CanvasAddServicesDialog({
       // All repos scanned successfully
       setSelectedRepositories([]);
       setBranch("main");
+      setRootPath("");
       setStatus("idle");
       setMessage(null);
       setErrorCode(null);
@@ -519,39 +523,41 @@ export function CanvasAddServicesDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/30 px-4 py-6 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div className="grid w-full max-w-3xl overflow-hidden rounded-4xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel)_98%,white_2%)_0%,var(--dashboard-panel-soft)_100%)] shadow-[0_28px_54px_var(--dashboard-shadow)] max-h-[calc(100vh-3rem)] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
-        <div className="flex items-start justify-between gap-4">
-          <div className="grid gap-2 px-6 pt-6">
-            <span className="text-base font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
-              Add Services
-            </span>
-            <h2 className="text-[28px] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
-              Import Another Repository
-            </h2>
-            <p className="text-[16px] leading-7 text-(--dashboard-muted)">
-              Scan another repository through the backend detection flow and
-              merge its detected services into this canvas.
-            </p>
+    <ViewportPortal>
+      <div
+        className="fixed inset-0 z-[1000] grid place-items-center bg-slate-900/20 px-4 py-6 backdrop-blur-[6px] dark:bg-black/55"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            onClose();
+          }
+        }}
+      >
+        <div className="a8s-glass-card grid w-full max-w-3xl overflow-hidden rounded-[24px] shadow-2xl max-h-[calc(100vh-3rem)] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
+          <div className="flex items-start justify-between gap-4 border-b border-border/60 px-6 pb-4 pt-5">
+            <div className="grid gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                Add Services
+              </span>
+              <h2 className="m-0 text-xl font-extrabold tracking-[-0.03em] text-content">
+                Import Another Repository
+              </h2>
+              <p className="m-0 text-xs leading-relaxed text-muted">
+                Scan another repository through the backend detection flow and
+                merge its detected services into this canvas.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="a8s-btn-glass h-9 w-9 shrink-0"
+              aria-label="Close dialog"
+            >
+              <X size={16} />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-10 w-10 mr-6 mt-6 shrink-0 items-center justify-center rounded-[14px] border border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-muted-strong) transition-colors hover:border-[color-mix(in_srgb,var(--dashboard-accent)_22%,var(--dashboard-border)_78%)] hover:text-(--dashboard-text)"
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        <div className="grid min-h-0 gap-4 overflow-y-auto px-6 py-4">
+          <div className="grid auto-rows-max min-h-0 gap-4 overflow-y-auto px-6 py-4">
           <MicroserviceRepositoryToolbar
             importMode={dialogImportMode}
             provider={provider}
@@ -580,7 +586,7 @@ export function CanvasAddServicesDialog({
             deferredSearchValue={deferredSearchValue}
             isLoadingMoreRepositories={isLoadingMoreRepositories}
             isSearching={deferredSearchValue.length > 0 && activeState.status === "loading"}
-            listClassName="max-h-[min(30vh,240px)]"
+            listClassName="max-h-[min(34vh,260px)] overflow-y-auto pr-1.5"
             loadMoreSummary={loadMoreSummary}
             provider={provider}
             selectedRepositoryKeys={selectedRepositoryKeys}
@@ -596,12 +602,20 @@ export function CanvasAddServicesDialog({
             importModeLabel={{ added: "Cancel", add: "Select" }}
           />
 
-          <div className="grid gap-4">
+          <div className="grid gap-3.5 sm:grid-cols-2">
             <Field label="Branch">
               <input
                 value={branch}
                 onChange={(event) => setBranch(event.target.value)}
                 placeholder="main"
+                className={inputClassName}
+              />
+            </Field>
+            <Field label="Root Directory (Optional)">
+              <input
+                value={rootPath}
+                onChange={(event) => setRootPath(event.target.value)}
+                placeholder=". (entire repository)"
                 className={inputClassName}
               />
             </Field>
@@ -626,11 +640,11 @@ export function CanvasAddServicesDialog({
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-(--dashboard-border-soft) bg-[color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)] px-6 py-4">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border/60 px-6 py-4">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 text-[16px] font-bold text-(--dashboard-text)"
+            className="a8s-btn-glass h-9.5 px-4 text-xs font-semibold"
           >
             Cancel
           </button>
@@ -639,21 +653,18 @@ export function CanvasAddServicesDialog({
             type="button"
             onClick={handleImport}
             disabled={status === "loading" || selectedRepositories.length === 0}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-4 text-[16px] font-bold ${
-              status === "loading" || !selectedRepositories
-                ? "cursor-not-allowed bg-[linear-gradient(135deg,color-mix(in_srgb,var(--dashboard-accent)_38%,white_62%),#f1c3ab)] text-white/80"
-                : "bg-[linear-gradient(135deg,var(--dashboard-accent),#ff8b45)] text-[#fff7ed]"
-            }`}
+            className="a8s-btn-primary h-9.5 px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status === "loading" ? (
-              <LoaderCircle size={16} className="animate-spin" />
+              <LoaderCircle size={15} className="animate-spin" />
             ) : (
-              <Plus size={16} />
+              <Plus size={15} />
             )}
             Add Services
           </button>
         </div>
       </div>
     </div>
+    </ViewportPortal>
   );
 }

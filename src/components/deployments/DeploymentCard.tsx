@@ -20,16 +20,11 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
 
   return (
     <Link
-      className="flex items-center gap-4 flex-wrap no-underline"
+      className="a8s-glass-card flex items-center gap-4 flex-wrap no-underline transition-transform duration-200 hover:-translate-y-0.5"
       href={`/deployments/${row.id}`}
       style={{
-        borderRadius: borderRadius.lg,
-        padding: "14px 18px",
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow:
-          "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+        borderRadius: 20,
+        padding: "16px 20px",
         color: "inherit",
       }}
     >
@@ -127,7 +122,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           >
             <Image
               className="object-contain"
-              src={getPublicAssetUrl("/logo/a8s-logo.png")}
+              src={getPublicAssetUrl("/logo/a8s-cloud-logo.png")}
               alt="A8S"
               width={22}
               height={22}

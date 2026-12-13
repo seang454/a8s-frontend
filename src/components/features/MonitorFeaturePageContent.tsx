@@ -110,11 +110,11 @@ export function MonitorFeaturePageContent() {
   const sectionSubtitleTypography = getSectionSubtitleTypography(viewportWidth);
   
   const pageBackground = isDarkTheme
-    ? "linear-gradient(180deg, #130d0a 0%, #140f0c 34%, #110d0b 100%)"
-    : "linear-gradient(180deg, #fbf3e7 0%, #fff9ef 38%, #fff6ea 100%)";
+    ? "linear-gradient(180deg, transparent 0%, rgb(var(--primary-rgb) / 0.04) 38%, transparent 100%)"
+    : "linear-gradient(180deg, transparent 0%, rgb(var(--primary-rgb) / 0.05) 38%, transparent 100%)";
   const gridColor = isDarkTheme
-    ? "rgba(255,255,255,0.05)"
-    : "rgba(255,106,34,0.06)";
+    ? "rgba(186,230,253,0.06)"
+    : "rgb(var(--primary-rgb) / 0.06)";
 
   useEffect(() => {
     if (!logsInView) {

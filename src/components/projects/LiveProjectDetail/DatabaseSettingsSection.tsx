@@ -11,7 +11,6 @@ import { loadDatabaseDeployment } from "@/store/slices/database-deployments-slic
 import {
   WorkspaceSectionHeader,
   WorkspaceSurface,
-  actionButtonStyle,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
@@ -32,25 +31,6 @@ const defaultSettings: ProjectSettingsState = {
   protectFromDelete: false,
 };
 
-const fieldContainerStyle = {
-  padding: "16px",
-  borderRadius: borderRadius.xl,
-  border: "1px solid var(--dashboard-border)",
-  background:
-    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
-} as const;
-
-const inputStyle = {
-  minHeight: 44,
-  padding: "0 14px",
-  borderRadius: borderRadius.lg,
-  border: "1px solid var(--dashboard-border)",
-  background: "var(--dashboard-panel)",
-  color: "var(--dashboard-text)",
-  outline: "none",
-  ...typography.bodySm,
-} as const;
-
 function ToggleRow({
   title,
   description,
@@ -64,13 +44,9 @@ function ToggleRow({
 }) {
   return (
     <label
-      className="flex items-start justify-between gap-4 cursor-pointer"
+      className="a8s-glass-subcard rounded-[16px] flex items-start justify-between gap-4 cursor-pointer"
       style={{
         padding: "15px 16px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
       }}
     >
       <div className="grid gap-1">
@@ -204,7 +180,7 @@ export function DatabaseSettingsSection({
         />
 
         <div className="grid gap-6">
-          <div style={fieldContainerStyle} className="flex flex-col gap-3">
+          <div className="a8s-glass-subcard rounded-[16px] p-4 flex flex-col gap-3">
             <label style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
               Display Alias
             </label>
@@ -216,11 +192,11 @@ export function DatabaseSettingsSection({
               placeholder="e.g. Production Primary DB"
               value={settings.alias}
               onChange={(e) => setSettings((s) => ({ ...s, alias: e.target.value }))}
-              style={inputStyle}
+              className="a8s-form-input"
             />
           </div>
 
-          <div style={fieldContainerStyle} className="flex flex-col gap-3">
+          <div className="a8s-glass-subcard rounded-[16px] p-4 flex flex-col gap-3">
             <label style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
               Operator Note
             </label>
@@ -231,8 +207,8 @@ export function DatabaseSettingsSection({
               placeholder="Add rollout notes, escalation context, or runtime warnings..."
               value={settings.note}
               onChange={(e) => setSettings((s) => ({ ...s, note: e.target.value }))}
+              className="a8s-form-input"
               style={{
-                ...inputStyle,
                 minHeight: 100,
                 padding: "12px 14px",
                 resize: "vertical",
@@ -270,12 +246,11 @@ export function DatabaseSettingsSection({
         </div>
       </WorkspaceSurface>
 
-      <div className="flex items-center gap-3 justify-end pt-4 border-t border-(--dashboard-border)">
+      <div className="flex items-center gap-3 justify-end pt-4 border-t border-[var(--app-border)]">
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-lg transition-all active:scale-[0.98] disabled:opacity-50"
-          style={actionButtonStyle("accent")}
+          className="a8s-btn-primary px-5 py-2.5 disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           <span style={{ ...typography.bodyStrong, fontSize: 16 }}>{saving ? "Saving..." : "Save Settings"}</span>

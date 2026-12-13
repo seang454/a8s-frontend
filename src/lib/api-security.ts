@@ -10,6 +10,7 @@ type RequireBackendApiSessionOptions = {
 
 export type BackendApiSession = {
   keycloakAccessToken: string;
+  iamAccessToken?: string;
   backendUserId: string;
 };
 
@@ -50,8 +51,9 @@ export function backendAuthorizationHeaders(
   session: BackendApiSession,
   headers?: HeadersInit,
 ) {
+  const token = session.iamAccessToken || session.keycloakAccessToken;
   return {
     ...Object.fromEntries(new Headers(headers).entries()),
-    Authorization: `Bearer ${session.keycloakAccessToken}`,
+    Authorization: `Bearer ${token}`,
   };
 }

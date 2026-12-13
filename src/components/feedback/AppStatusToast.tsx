@@ -33,9 +33,9 @@ export function AppStatusToast({
           accent: "#ff8d66",
           badgeBackground: "rgb(255 122 47 / 0.12)",
           border:
-            "color-mix(in srgb, #ff7a2f 24%, var(--app-border) 76%)",
+            "color-mix(in srgb, var(--primary) 24%, var(--app-border) 76%)",
           background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--app-surface-strong) 94%, #ff7a2f 6%) 0%, color-mix(in srgb, var(--app-surface) 96%, #ff7a2f 4%) 100%)",
+            "linear-gradient(180deg, color-mix(in srgb, var(--app-surface-strong) 94%, var(--primary) 6%) 0%, color-mix(in srgb, var(--app-surface) 96%, var(--primary) 4%) 100%)",
         }
       : {
           accent: "#6bcf8c",
@@ -152,7 +152,7 @@ export function AppStatusToast({
             width: 28,
             height: 28,
             minWidth: 28,
-            borderRadius: borderRadius.md,
+            borderRadius: 9999,
             border: `1px solid ${palette.border}`,
             background: "rgb(var(--app-surface-rgb) / 0.68)",
             color: "var(--app-text-muted)",

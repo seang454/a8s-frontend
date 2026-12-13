@@ -184,8 +184,8 @@ console.log("setupItems:", setupItems);
         : "132px 32px 108px";
   const sectionGap = isPhone ? 76 : isMobile ? 90 : isTablet ? 108 : 124;
   const pageBackground = isLightTheme
-    ? `linear-gradient(180deg, ${themeColors.background} 0%, ${withBrandOpacity("primary", 0.018)} 16%, ${withThemeOpacity("surface", 0.42)} 42%, ${withBrandOpacity("secondary", 0.012)} 72%, ${themeColors.background} 100%)`
-    : `linear-gradient(180deg, ${themeColors.background} 0%, ${withThemeOpacity("surfaceStrong", 0.26)} 20%, ${themeColors.background} 56%, ${withBrandOpacity("secondary", 0.06)} 100%)`;
+    ? `linear-gradient(180deg, transparent 0%, ${withBrandOpacity("primary", 0.025)} 18%, ${withThemeOpacity("surface", 0.24)} 44%, ${withBrandOpacity("secondary", 0.02)} 74%, transparent 100%)`
+    : `linear-gradient(180deg, transparent 0%, ${withThemeOpacity("surfaceStrong", 0.16)} 22%, transparent 56%, ${withBrandOpacity("secondary", 0.05)} 100%)`;
   
   const panelSurface = createGlassSurface({
     angle: 154,

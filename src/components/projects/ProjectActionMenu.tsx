@@ -133,7 +133,7 @@ export function ProjectActionMenu({
                   onOpenChange?.(false);
                   void item.onSelect();
                 }}
-                className="inline-flex items-center gap-2 transition-colors hover:bg-white/6 focus-visible:bg-white/6 focus-visible:outline-none"
+                className="inline-flex items-center gap-2 transition-colors hover:bg-[var(--glass-elevated-bg)] focus-visible:bg-[var(--glass-elevated-bg)] focus-visible:outline-none"
                 style={{
                   minHeight: 32,
                   padding: "0 10px",
