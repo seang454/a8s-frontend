@@ -7,7 +7,15 @@ import type { DashboardTranslate } from "@/lib/i18n/dashboardCopy";
 import { cn } from "@/lib/utils";
 
 type MetricsStatus = {
-  state: "RECEIVING" | "NOT_RECEIVING" | "NO_ADDRESS" | "WAITING" | "UNKNOWN";
+  state:
+    | "RECEIVING"
+    | "NOT_RECEIVING"
+    | "NO_ADDRESS"
+    | "WAITING_APPROVAL"
+    | "REFUSED"
+    | "WAITING"
+    | "WRONG_CLUSTER"
+    | "UNKNOWN";
   mode: "remote_write" | "thanos_sidecar" | string;
   lastSeenSecondsAgo: number | null;
   address?: string | null;
@@ -21,7 +29,10 @@ const LABELS: Record<MetricsStatus["state"], string> = {
   RECEIVING: "Receiving",
   NOT_RECEIVING: "Not receiving",
   NO_ADDRESS: "Address missing",
-  WAITING: "Waiting for A8S",
+  WAITING_APPROVAL: "Waiting for approval",
+  REFUSED: "Refused",
+  WAITING: "Connecting",
+  WRONG_CLUSTER: "Wrong cluster",
   UNKNOWN: "Can't tell",
 };
 
@@ -76,7 +87,13 @@ export function LiveMetricsStatus({ clusterId, onEdit }: { clusterId: string; on
       : state === "UNKNOWN"
         ? t("Central monitoring did not answer.")
         : state === "WAITING"
-          ? t("A8S still has to add this cluster. Nothing to do for you.")
+          ? t("Approved. Metrics usually arrive within a few minutes.")
+          : state === "WAITING_APPROVAL"
+          ? t("An A8S admin has to approve this address first.")
+          : state === "REFUSED"
+          ? t("A8S did not approve this address. Enter another one, or use Remote Write.")
+          : state === "WRONG_CLUSTER"
+          ? t("Another cluster answers at this address. Check the IP and port.")
           : state === "NO_ADDRESS"
             ? t("Enter your VM's address, or use Remote Write.")
             : [
@@ -93,8 +110,8 @@ export function LiveMetricsStatus({ clusterId, onEdit }: { clusterId: string; on
       <span
         className={cn(
           state === "RECEIVING" && "text-emerald-700 dark:text-emerald-300",
-          state === "NOT_RECEIVING" && "text-rose-700 dark:text-rose-300",
-          (state === "WAITING" || state === "NO_ADDRESS") && "text-amber-800 dark:text-amber-300",
+          (state === "NOT_RECEIVING" || state === "REFUSED" || state === "WRONG_CLUSTER") && "text-rose-700 dark:text-rose-300",
+          (state === "WAITING" || state === "WAITING_APPROVAL" || state === "NO_ADDRESS") && "text-amber-800 dark:text-amber-300",
           state === "UNKNOWN" && "text-muted",
         )}
       >
@@ -107,7 +124,7 @@ export function LiveMetricsStatus({ clusterId, onEdit }: { clusterId: string; on
           <span>{openPortWarning(t, open.address, open.allowedIp)}</span>
         </span>
       ) : null}
-      {onEdit && (open || state === "NOT_RECEIVING" || state === "NO_ADDRESS") ? (
+      {onEdit && (open || state === "NOT_RECEIVING" || state === "NO_ADDRESS" || state === "REFUSED" || state === "WRONG_CLUSTER") ? (
         <button
           type="button"
           onClick={onEdit}
