@@ -36,6 +36,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClusterRow, PortForwardLine } from "@/components/clusters/ClusterRow";
+import { LiveMetricsStatus } from "@/components/clusters/LiveMetricsStatus";
 import { RemoveClusterDialog } from "@/components/clusters/RemoveClusterDialog";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { translateNow } from "@/lib/i18n/dashboardCopy";
@@ -628,6 +629,7 @@ export default function ClustersPage() {
               </span>
             ),
           },
+          ...(isActive ? [{ label: t("Live metrics"), value: <LiveMetricsStatus clusterId={c.id} /> }] : []),
           {
             label: "API endpoint",
             mono: true,

@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import net from "node:net";
+import { requireBackendApiSession } from "@/lib/api-security";
+
+/** The one port this test is for. Letting the caller choose would turn it into a port scanner. */
+const THANOS_GRPC_PORT = 30901;
 
 export async function POST(req: NextRequest) {
+  const sessionResult = await requireBackendApiSession(req);
+  if (!sessionResult.ok) {
+    return sessionResult.response;
+  }
+
   try {
     const body = await req.json().catch(() => ({}));
     const rawHost = String(body.host || "").trim();
-    const port = Number(body.port || 30901);
+    const port = THANOS_GRPC_PORT;
 
     if (!rawHost) {
       return NextResponse.json(
@@ -21,9 +30,9 @@ export async function POST(req: NextRequest) {
       .split(":")[0]
       .trim();
 
-    if (!host || !Number.isInteger(port) || port <= 0 || port > 65535) {
+    if (!host) {
       return NextResponse.json(
-        { reachable: false, error: "Invalid host or port." },
+        { reachable: false, error: "Invalid host." },
         { status: 400 }
       );
     }

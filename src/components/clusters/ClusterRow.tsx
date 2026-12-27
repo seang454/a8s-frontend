@@ -90,7 +90,14 @@ export function ClusterRow({
         </div>
       </div>
 
-      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3.5 border-t border-(--app-border) px-5 py-4 lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1.6fr)]">
+      <dl
+        className={cn(
+          "m-0 grid grid-cols-2 gap-x-6 gap-y-3.5 border-t border-(--app-border) px-5 py-4",
+          facts.length > 5
+            ? "lg:grid-cols-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1.5fr)_minmax(0,1.1fr)]"
+            : "lg:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.6fr)_minmax(0,1.6fr)]",
+        )}
+      >
         {facts.map((fact) => (
           <div key={fact.label} className="min-w-0">
             <dt className="text-xs text-(--app-text-muted)">{fact.label}</dt>

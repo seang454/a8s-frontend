@@ -1193,7 +1193,19 @@
     "Setup log and install command": "Log នៃការរៀបចំ និងពាក្យបញ្ជាដំឡើង",
     "Install command": "ពាក្យបញ្ជាដំឡើង",
     "A8S has installed its tools on this cluster.": "A8S បានដំឡើងឧបករណ៍របស់វាលើ Cluster នេះហើយ។",
-    "A8S could not read this cluster, so nothing was deleted. Reason: {0}": "A8S មិនអាចអាន Cluster នេះបានទេ ដូច្នេះមិនមានអ្វីត្រូវបានលុបទេ។ មូលហេតុ៖ {0}"
+    "A8S could not read this cluster, so nothing was deleted. Reason: {0}": "A8S មិនអាចអាន Cluster នេះបានទេ ដូច្នេះមិនមានអ្វីត្រូវបានលុបទេ។ មូលហេតុ៖ {0}",
+    "Live metrics": "Metrics ផ្ទាល់",
+    "Receiving": "កំពុងទទួល",
+    "Not receiving": "មិនទទួលបាន",
+    "Can't tell": "មិនអាចដឹង",
+    "Checking...": "កំពុងពិនិត្យ...",
+    "Last seen {0} seconds ago": "ឃើញចុងក្រោយ {0} វិនាទីមុន",
+    "Last seen {0} minutes ago": "ឃើញចុងក្រោយ {0} នាទីមុន",
+    "Last seen {0} hours ago": "ឃើញចុងក្រោយ {0} ម៉ោងមុន",
+    "Central monitoring did not answer.": "ការតាមដានកណ្ដាលមិនបានឆ្លើយតបទេ។",
+    "Check that port 30901 is open and listed in central monitoring.": "សូមពិនិត្យថា Port 30901 បានបើក ហើយមានក្នុងបញ្ជីរបស់ការតាមដានកណ្ដាល។",
+    "Check that the cluster can reach the internet over HTTPS.": "សូមពិនិត្យថា Cluster អាចភ្ជាប់អ៊ីនធឺណិតតាម HTTPS។",
+    "Nothing in the last 6 hours": "គ្មានអ្វីក្នុងរយៈពេល 6 ម៉ោងចុងក្រោយ"
   },
   "projectTabs": {
     "Medium": "មធ្យម",
