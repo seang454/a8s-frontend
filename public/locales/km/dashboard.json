@@ -1215,7 +1215,6 @@
     "Enter a public IP or hostname only, such as 203.0.113.10, without https:// or a path.": "សូមបញ្ចូលតែ Public IP ឬ Hostname ដូចជា 203.0.113.10 ដោយគ្មាន https:// ឬ path។",
     "The port must be a number from 1 to 65535.": "Port ត្រូវតែជាលេខពី 1 ដល់ 65535។",
     "In its firewall, allow TCP {0} only from A8S central monitoring.": "ក្នុង Firewall របស់វា សូមអនុញ្ញាត TCP {0} តែពីការតាមដានកណ្ដាលរបស់ A8S ប៉ុណ្ណោះ។",
-    "Ask A8S support which IP to allow. Never open it to everyone.": "សូមសួរផ្នែកជំនួយ A8S ថាត្រូវអនុញ្ញាត IP ណា។ កុំបើកវាឱ្យគ្រប់គ្នា។",
     "In its firewall, allow TCP {0} only from this IP. Never open it to everyone.": "ក្នុង Firewall របស់វា សូមអនុញ្ញាត TCP {0} តែពី IP នេះប៉ុណ្ណោះ។ កុំបើកវាឱ្យគ្រប់គ្នា។",
     "Choose one VM of this cluster with a public IP that does not change.": "ជ្រើសរើស VM មួយនៃ Cluster នេះ ដែលមាន Public IP មិនប្ដូរ។",
     "Enter that VM here.": "បញ្ចូល VM នោះនៅទីនេះ។",
@@ -1238,7 +1237,12 @@
     "Enter your VM's address, or use Remote Write.": "សូមបញ្ចូលអាសយដ្ឋាន VM របស់អ្នក ឬប្រើ Remote Write។",
     "Check the address and that its port is open to central monitoring.": "សូមពិនិត្យអាសយដ្ឋាន ហើយថា Port របស់វាបានបើកសម្រាប់ការតាមដានកណ្ដាល។",
     "Change monitoring": "ប្ដូរការតាមដាន",
-    "The A8S agent on this cluster is offline, so monitoring cannot be switched now.": "A8S agent លើ Cluster នេះមិនបានភ្ជាប់ទេ ដូច្នេះមិនអាចប្ដូរការតាមដានឥឡូវនេះបានទេ។"
+    "The A8S agent on this cluster is offline, so monitoring cannot be switched now.": "A8S agent លើ Cluster នេះមិនបានភ្ជាប់ទេ ដូច្នេះមិនអាចប្ដូរការតាមដានឥឡូវនេះបានទេ។",
+    "Port {0} looks open to everyone. In the VM's firewall, allow only {1}.": "Port {0} ហាក់ដូចជាបើកឱ្យគ្រប់គ្នា។ ក្នុង Firewall របស់ VM សូមអនុញ្ញាតតែ {1} ប៉ុណ្ណោះ។",
+    "Port {0} looks open to everyone. In the VM's firewall, allow only A8S central monitoring.": "Port {0} ហាក់ដូចជាបើកឱ្យគ្រប់គ្នា។ ក្នុង Firewall របស់ VM សូមអនុញ្ញាតតែការតាមដានកណ្ដាលរបស់ A8S ប៉ុណ្ណោះ។",
+    "Until then, strangers can read this cluster's metrics.": "រហូតដល់ពេលនោះ អ្នកដទៃអាចអាន metrics របស់ Cluster នេះបាន។",
+    "Ask A8S support for the IP": "សូមសួរផ្នែកជំនួយ A8S អំពី IP",
+    "Never open it to everyone.": "កុំបើកវាឱ្យគ្រប់គ្នា។"
   },
   "projectTabs": {
     "Medium": "មធ្យម",

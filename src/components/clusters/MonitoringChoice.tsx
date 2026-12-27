@@ -89,7 +89,19 @@ function CentralIp({ port }: { port: string }) {
     return (
       <>
         {t("In its firewall, allow TCP {0} only from A8S central monitoring.", [port || "30901"])}{" "}
-        {ip === "" ? t("Ask A8S support which IP to allow. Never open it to everyone.") : null}
+        {ip === "" ? (
+          <>
+            <a
+              href="/contact"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
+              {t("Ask A8S support for the IP")}
+            </a>
+            . {t("Never open it to everyone.")}
+          </>
+        ) : null}
       </>
     );
   }
@@ -184,7 +196,7 @@ export function MonitoringChoice({
             </li>
             <li>{t("Enter that VM here.")}</li>
           </ol>
-          <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-end gap-3">
             <label className="min-w-0">
               <span className="mb-1.5 block text-[13px] font-semibold text-content">{t("VM public IP or hostname")}</span>
               <input

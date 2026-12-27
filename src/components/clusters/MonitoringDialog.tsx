@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Loader2, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   DEFAULT_MONITORING,
@@ -10,6 +10,7 @@ import {
   monitoringPayload,
   type MonitoringValue,
 } from "@/components/clusters/MonitoringChoice";
+import { openPortWarning } from "@/components/clusters/LiveMetricsStatus";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
@@ -29,6 +30,7 @@ export function MonitoringDialog({
   const [value, setValue] = useState<MonitoringValue>(DEFAULT_MONITORING);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
+  const [openPort, setOpenPort] = useState<{ address: string; allowedIp?: string | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const api = `/api/clusters/${encodeURIComponent(cluster.id)}`;
 
@@ -49,6 +51,7 @@ export function MonitoringDialog({
           port,
         };
         setSaved(now);
+        if (data.openToOthers) setOpenPort({ address: data.address, allowedIp: data.allowedIp });
         setValue(now);
       })
       .catch(() => {
@@ -130,6 +133,18 @@ export function MonitoringDialog({
               </div>
             ) : (
               <>
+                {openPort && value.mode === "thanos_sidecar" ? (
+                  <p
+                    role="alert"
+                    className="m-0 mb-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-[13px] leading-relaxed text-rose-800 dark:text-rose-200"
+                  >
+                    <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {openPortWarning(t, openPort.address, openPort.allowedIp)}{" "}
+                      {t("Until then, strangers can read this cluster's metrics.")}
+                    </span>
+                  </p>
+                ) : null}
                 <MonitoringChoice value={value} onChange={setValue} showErrors={tried} />
                 {switches ? (
                   <p className="m-0 mt-4 text-[13px] leading-relaxed text-(--app-text-soft)">

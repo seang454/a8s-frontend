@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import type { DashboardTranslate } from "@/lib/i18n/dashboardCopy";
 import { cn } from "@/lib/utils";
 
 type MetricsStatus = {
@@ -9,6 +11,8 @@ type MetricsStatus = {
   mode: "remote_write" | "thanos_sidecar" | string;
   lastSeenSecondsAgo: number | null;
   address?: string | null;
+  openToOthers?: boolean;
+  allowedIp?: string | null;
 };
 
 const REFRESH_MS = 30_000;
@@ -20,6 +24,14 @@ const LABELS: Record<MetricsStatus["state"], string> = {
   WAITING: "Waiting for A8S",
   UNKNOWN: "Can't tell",
 };
+
+/** A8S got in through a port that only central monitoring should be able to use. */
+export function openPortWarning(t: DashboardTranslate, address?: string | null, allowedIp?: string | null) {
+  const port = address?.split(":").pop() || "30901";
+  return allowedIp
+    ? t("Port {0} looks open to everyone. In the VM's firewall, allow only {1}.", [port, allowedIp])
+    : t("Port {0} looks open to everyone. In the VM's firewall, allow only A8S central monitoring.", [port]);
+}
 
 /** Whether central monitoring really receives this cluster's metrics, not just whether a port is open. */
 export function LiveMetricsStatus({ clusterId, onEdit }: { clusterId: string; onEdit?: () => void }) {
@@ -74,6 +86,8 @@ export function LiveMetricsStatus({ clusterId, onEdit }: { clusterId: string; on
               : t("Check that the cluster can reach the internet over HTTPS."),
           ].join(" · ");
 
+  const open = status !== "failed" && status.openToOthers ? status : null;
+
   return (
     <span className="block" aria-live="polite">
       <span
@@ -87,7 +101,13 @@ export function LiveMetricsStatus({ clusterId, onEdit }: { clusterId: string; on
         {t(LABELS[state])}
       </span>
       <span className="mt-0.5 block whitespace-normal text-xs font-normal leading-snug text-muted">{detail}</span>
-      {onEdit && (state === "NOT_RECEIVING" || state === "NO_ADDRESS") ? (
+      {open ? (
+        <span className="mt-1.5 flex items-start gap-1.5 whitespace-normal text-xs font-medium leading-snug text-rose-700 dark:text-rose-300">
+          <TriangleAlert size={14} className="mt-px shrink-0" aria-hidden="true" />
+          <span>{openPortWarning(t, open.address, open.allowedIp)}</span>
+        </span>
+      ) : null}
+      {onEdit && (open || state === "NOT_RECEIVING" || state === "NO_ADDRESS") ? (
         <button
           type="button"
           onClick={onEdit}
