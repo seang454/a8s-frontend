@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export interface SearchableSelectOption {
   value: string;
@@ -43,6 +44,7 @@ export function SearchableSelect({
   id,
   "aria-label": ariaLabel,
 }: SearchableSelectProps) {
+  const { t } = useDashboardI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -191,22 +193,22 @@ export function SearchableSelect({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={ariaLabel}
+        aria-label={t(ariaLabel)}
         onClick={() => !disabled && setOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
         className={`w-full flex items-center justify-between gap-2 text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-          isCompact ? "min-h-[36px] px-3 py-1.5 text-xs" : "min-h-[42px] px-3.5 py-2 text-[13.5px]"
+          isCompact ? "min-h-8 px-3 py-1 text-[13px]" : "min-h-9 px-4 py-1.5 text-[13px]"
         } ${mono ? "font-mono" : ""}`}
         style={{
           borderRadius: 9999,
           backgroundColor: "var(--form-input-bg)",
           color: selectedOption ? "var(--app-text)" : "var(--app-text-muted)",
-          border: `1.5px solid ${open ? "var(--form-input-focus-border)" : "var(--form-input-border)"}`,
+          border: `1px solid ${open ? "var(--form-input-focus-border)" : "var(--form-input-border)"}`,
           boxShadow: open ? "var(--form-input-focus-ring)" : "none",
         }}
       >
         <span className="truncate font-medium">
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption ? t(selectedOption.label) : t(placeholder)}
         </span>
         <ChevronDown
           size={isCompact ? 14 : 16}
@@ -224,7 +226,7 @@ export function SearchableSelect({
               ref={popoverRef}
               role="listbox"
               onKeyDown={handleListKeyDown}
-              className="fixed z-[1200] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+              className="fixed z-[1200] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200"
               style={{
                 left: coords.left,
                 top: coords.placement === "bottom" ? coords.top : undefined,
@@ -233,14 +235,13 @@ export function SearchableSelect({
                     ? window.innerHeight - coords.top
                     : undefined,
                 width: coords.width,
-                borderRadius: 18,
-                background: "var(--form-popover-bg)",
-                backdropFilter: "blur(24px) saturate(185%)",
-                WebkitBackdropFilter: "blur(24px) saturate(185%)",
-                border: "1px solid var(--form-input-border)",
-                boxShadow:
-                  "0 20px 52px rgb(var(--app-shadow-rgb) / 0.18), 0 4px 14px rgb(var(--app-shadow-rgb) / 0.08)",
-                padding: 10,
+                borderRadius: 16,
+                background: "var(--frost-panel-bg)",
+                backdropFilter: "var(--frost-panel-blur)",
+                WebkitBackdropFilter: "var(--frost-panel-blur)",
+                border: "1px solid var(--frost-border)",
+                boxShadow: "var(--glass-panel-shadow)",
+                padding: 6,
               }}
             >
               {searchable && (
@@ -258,13 +259,13 @@ export function SearchableSelect({
                       setQuery(e.target.value);
                       setActiveIndex(0);
                     }}
-                    placeholder={searchPlaceholder}
+                    placeholder={t(searchPlaceholder)}
                     className="a8s-bare-input w-full pl-9 pr-3 py-2 text-[13px] outline-none transition-all"
                     style={{
                       borderRadius: 9999,
                       backgroundColor: "var(--form-input-bg)",
                       color: "var(--app-text)",
-                      border: "1.5px solid var(--form-input-focus-border)",
+                      border: "1px solid var(--form-input-focus-border)",
                       boxShadow: "var(--form-input-focus-ring)",
                     }}
                   />
@@ -277,7 +278,7 @@ export function SearchableSelect({
                     className="px-3 py-6 text-center text-xs"
                     style={{ color: "var(--app-text-muted)" }}
                   >
-                    {emptyMessage}
+                    {t(emptyMessage)}
                   </div>
                 ) : (
                   filteredOptions.map((opt, idx) => {
@@ -315,17 +316,17 @@ export function SearchableSelect({
                                 isSelected ? "font-semibold" : "font-medium"
                               }`}
                             >
-                              {opt.label}
+                              {t(opt.label)}
                             </span>
                             {opt.badge ? (
                               <span
-                                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                                className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                                 style={{
                                   background: "rgb(var(--primary-rgb) / 0.12)",
                                   color: "var(--primary)",
                                 }}
                               >
-                                {opt.badge}
+                                {t(opt.badge)}
                               </span>
                             ) : null}
                           </div>
@@ -334,7 +335,7 @@ export function SearchableSelect({
                               className="truncate text-[11px] mt-0.5"
                               style={{ color: "var(--app-text-muted)" }}
                             >
-                              {opt.description}
+                              {t(opt.description)}
                             </div>
                           ) : null}
                         </div>

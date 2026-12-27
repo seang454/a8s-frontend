@@ -40,6 +40,7 @@ import type {
   JenkinsWsTokenResponse,
 } from "@/types/monolith-deployment";
 import { MicroserviceDeploymentReadinessWatcher } from "./MicroserviceDeploymentReadinessWatcher";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function extractErrorMessage(payload: unknown, fallback: string) {
   if (
@@ -332,6 +333,7 @@ export function MicroserviceDeploymentLoadingPageContent({
   queueItemId: number | null;
   repositoryLabel: string | null;
 }) {
+  const { t } = useDashboardI18n();
   const router = useRouter();
   const wsStreamRef = useRef<WebSocket | null>(null);
   const sseStreamRef = useRef<EventSource | null>(null);
@@ -1381,13 +1383,13 @@ export function MicroserviceDeploymentLoadingPageContent({
         onReadinessTimeout={handleReadinessTimeout}
       />
       <article
-        className="grid w-full gap-4 rounded-2xl border border-(--dashboard-border) shadow-xl backdrop-blur-md"
+        className="grid w-full gap-4 rounded-2xl border border-(--dashboard-border)"
         style={{
           width: "min(100%, 80vw)",
           margin: "0 auto",
           padding: "20px 24px",
           background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 98%, transparent) 100%)",
+            "var(--dashboard-panel)",
         }}
       >
         {/* Top Standard Header Bar */}
@@ -1400,15 +1402,15 @@ export function MicroserviceDeploymentLoadingPageContent({
                 height: 42,
                 borderColor:
                   effectivePhase === "error"
-                    ? "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)"
+                    ? "color-mix(in srgb, #e11d48 35%, var(--dashboard-border) 65%)"
                     : "var(--dashboard-border)",
                 background:
                   effectivePhase === "error"
-                    ? "color-mix(in srgb, #ef4444 12%, var(--dashboard-panel) 88%)"
+                    ? "color-mix(in srgb, #e11d48 12%, var(--dashboard-panel) 88%)"
                     : "var(--dashboard-accent-soft)",
                 color:
                   effectivePhase === "error"
-                    ? "#ef4444"
+                    ? "#e11d48"
                     : "var(--dashboard-accent)",
               }}
             >
@@ -1433,7 +1435,7 @@ export function MicroserviceDeploymentLoadingPageContent({
                     letterSpacing: "-0.02em",
                   }}
                 >
-                  {cleanProjectName ? cleanProjectName : statusTitle}
+                  {cleanProjectName ? cleanProjectName : t(statusTitle)}
                 </h1>
 
                 <span
@@ -1441,15 +1443,15 @@ export function MicroserviceDeploymentLoadingPageContent({
                   style={{
                     borderColor:
                       effectivePhase === "error"
-                        ? "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)"
+                        ? "color-mix(in srgb, #e11d48 35%, var(--dashboard-border) 65%)"
                         : "var(--dashboard-border)",
                     background:
                       effectivePhase === "error"
-                        ? "color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%)"
+                        ? "color-mix(in srgb, #e11d48 10%, var(--dashboard-panel) 90%)"
                         : "color-mix(in srgb, var(--dashboard-accent) 10%, var(--dashboard-panel) 90%)",
                     color:
                       effectivePhase === "error"
-                        ? "#ef4444"
+                        ? "#e11d48"
                         : "var(--dashboard-accent)",
                   }}
                 >
@@ -1458,7 +1460,7 @@ export function MicroserviceDeploymentLoadingPageContent({
                   ) : (
                     <Sparkles size={11} />
                   )}
-                  {statusTitle}
+                  {t(statusTitle)}
                 </span>
 
                 {currentBuildNumber !== null ? (
@@ -1479,7 +1481,7 @@ export function MicroserviceDeploymentLoadingPageContent({
                       color: "var(--dashboard-muted)",
                     }}
                   >
-                    Queue #{resolvedQueueItemId}
+                    {t("Queue #")}{resolvedQueueItemId}
                   </span>
                 ) : null}
 
@@ -1492,7 +1494,7 @@ export function MicroserviceDeploymentLoadingPageContent({
                     }}
                   >
                     <GitBranch size={11} />
-                    {repositoryLabel}
+                    {t(repositoryLabel)}
                   </span>
                 ) : null}
               </div>
@@ -1504,21 +1506,21 @@ export function MicroserviceDeploymentLoadingPageContent({
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {effectiveStreamStatus}
+                {t(effectiveStreamStatus)}
               </p>
             </div>
           </div>
 
           <Link
             href={historyMode && projectId ? `/project/${encodeURIComponent(projectId)}/deployments` : "/project"}
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-(--dashboard-border) px-3 text-xs font-medium no-underline transition hover:opacity-85"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-(--dashboard-border) px-3 text-xs font-medium no-underline transition hover:opacity-85"
             style={{
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
             }}
           >
             <ArrowLeft size={14} />
-            {historyMode && projectId ? "Back to deployments" : "Back to dashboard"}
+            {historyMode && projectId ? t("Back to deployments") : t("Back to dashboard")}
           </Link>
         </header>
 
@@ -1568,10 +1570,10 @@ export function MicroserviceDeploymentLoadingPageContent({
                       idx + 1
                     )}
                   </span>
-                  <span className="truncate">{stepLabel}</span>
+                  <span className="truncate">{t(stepLabel)}</span>
                 </div>
-                <span className="text-[10px] uppercase tracking-wider opacity-75">
-                  {isDone ? "Done" : isActive ? "Running" : "Pending"}
+                <span className="text-[11px] opacity-75">
+                  {isDone ? t("Done") : isActive ? t("Running") : t("Pending")}
                 </span>
               </div>
             );
@@ -1583,23 +1585,23 @@ export function MicroserviceDeploymentLoadingPageContent({
             className="flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs"
             style={{
               borderColor:
-                "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)",
+                "color-mix(in srgb, #e11d48 35%, var(--dashboard-border) 65%)",
               background:
-                "color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%)",
-              color: "#ef4444",
+                "color-mix(in srgb, #e11d48 10%, var(--dashboard-panel) 90%)",
+              color: "#e11d48",
             }}
           >
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />
             <div className="grid gap-0.5">
-              <strong className="font-semibold">Deployment update</strong>
-              <span>{effectiveStreamError}</span>
+              <strong className="font-semibold">{t("Deployment update")}</strong>
+              <span>{t(effectiveStreamError)}</span>
             </div>
           </div>
         ) : null}
 
         {/* Standard Terminal Log Console */}
         <div
-          className="rounded-xl border shadow-lg"
+          className="rounded-xl border"
           style={{
             borderColor: "#1e293b",
             background: "#0b1120",
@@ -1620,12 +1622,12 @@ export function MicroserviceDeploymentLoadingPageContent({
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
               </div>
               <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
-                <Terminal size={13} className="text-sky-400" />
-                <span>Build Logs</span>
+                <Terminal size={13} className="text-sky-700 dark:text-sky-300" />
+                <span>{t("Build Logs")}</span>
                 {isBusy ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                    Live
+                    {t("Live")}
                   </span>
                 ) : null}
               </div>
@@ -1635,7 +1637,7 @@ export function MicroserviceDeploymentLoadingPageContent({
                 <button
                   type="button"
                   onClick={() => setServiceDropdownOpen((open) => !open)}
-                  className="inline-flex h-7 items-center gap-2 rounded-lg border border-slate-700/90 bg-slate-900/95 px-2.5 text-[11px] font-medium text-slate-200 transition hover:border-sky-500/50 hover:bg-slate-800/90"
+                  className="inline-flex h-7 items-center gap-2 rounded-full border border-slate-700/90 bg-slate-900/95 px-2.5 text-[11px] font-medium text-slate-200 transition hover:border-sky-500/50 hover:bg-slate-800/90"
                 >
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -1657,14 +1659,14 @@ export function MicroserviceDeploymentLoadingPageContent({
                       ? activeChildTab.serviceName || activeChildTab.job
                       : "Orchestrator"}
                   </span>
-                  <span className="font-mono text-[10px] text-slate-400">
+                  <span className="font-mono text-[11px] text-slate-400">
                     #
                     {activeChildTab
                       ? activeChildTab.buildNumber
                       : currentBuildNumber ?? "—"}
                   </span>
                   {childBuildTabs.length > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-400">
                       <Layers size={10} />
                       {childBuildTabs.length}
                     </span>
@@ -1679,26 +1681,26 @@ export function MicroserviceDeploymentLoadingPageContent({
 
                 {serviceDropdownOpen ? (
                   <div
-                    className="absolute left-0 top-full z-40 mt-1.5 w-72 overflow-hidden rounded-xl border border-slate-700/90 bg-slate-950/98 shadow-2xl backdrop-blur-md"
+                    className="a8s-pop absolute left-0 top-full z-40 mt-1.5 w-72 overflow-hidden rounded-xl border border-slate-700/90 bg-slate-950/98 shadow-[var(--glass-panel-shadow)]"
                   >
                     <div className="border-b border-slate-800 p-2">
                       <div className="relative">
                         <Search
                           size={12}
-                          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500"
+                          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-soft"
                         />
                         <input
                           type="text"
                           value={serviceSearch}
                           onChange={(event) => setServiceSearch(event.target.value)}
-                          placeholder="Search service or #build..."
+                          placeholder={t("Search service or #build...")}
                           autoFocus
-                          className="h-7 w-full rounded-md border border-slate-800 bg-slate-900 pl-7 pr-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
+                          className="h-7 w-full rounded-full border border-slate-800 bg-slate-900 pl-7 pr-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none"
                         />
                       </div>
                       {childBuildTabs.length > 0 ? (
-                        <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] text-slate-400">
-                          <span>{childBuildTabs.length} parallel services</span>
+                        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-400">
+                          <span>{childBuildTabs.length}{" "}{t("parallel services")}</span>
                           <span className="flex items-center gap-2 font-mono">
                             {childStatusSummary.running > 0 ? (
                               <span className="text-amber-300">{childStatusSummary.running} run</span>
@@ -1721,9 +1723,9 @@ export function MicroserviceDeploymentLoadingPageContent({
                           setActiveLogTab("orchestrator");
                           setServiceDropdownOpen(false);
                         }}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] transition ${
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-[11px] transition ${
                           activeLogTab === "orchestrator"
-                            ? "bg-sky-500/15 text-sky-200"
+                            ? "bg-sky-500/10 text-sky-200"
                             : "text-slate-300 hover:bg-slate-800/80"
                         }`}
                       >
@@ -1741,12 +1743,12 @@ export function MicroserviceDeploymentLoadingPageContent({
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {currentBuildNumber !== null ? (
-                            <span className="font-mono text-[10px] text-slate-400">
+                            <span className="font-mono text-[11px] text-slate-400">
                               #{currentBuildNumber}
                             </span>
                           ) : null}
                           {activeLogTab === "orchestrator" ? (
-                            <Check size={12} className="text-sky-400" />
+                            <Check size={12} className="text-sky-700 dark:text-sky-300" />
                           ) : null}
                         </div>
                       </button>
@@ -1766,9 +1768,9 @@ export function MicroserviceDeploymentLoadingPageContent({
                                 setActiveLogTab(child.key);
                                 setServiceDropdownOpen(false);
                               }}
-                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] transition ${
+                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-[11px] transition ${
                                 isSelected
-                                  ? "bg-sky-500/15 text-sky-200"
+                                  ? "bg-sky-500/10 text-sky-200"
                                   : "text-slate-300 hover:bg-slate-800/80"
                               }`}
                             >
@@ -1788,37 +1790,37 @@ export function MicroserviceDeploymentLoadingPageContent({
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase ${
+                                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
                                     child.status === "failed"
-                                      ? "bg-rose-500/15 text-rose-300"
+                                      ? "bg-rose-500/10 text-rose-300"
                                       : child.status === "success"
-                                        ? "bg-emerald-500/15 text-emerald-300"
-                                        : "bg-amber-500/15 text-amber-300"
+                                        ? "bg-emerald-500/10 text-emerald-300"
+                                        : "bg-amber-500/10 text-amber-300"
                                   }`}
                                 >
                                   {child.status === "failed"
-                                    ? "Failed"
+                                    ? t("Failed")
                                     : child.status === "success"
-                                      ? "OK"
-                                      : "Run"}
+                                      ? t("OK")
+                                      : t("Run")}
                                 </span>
-                                <span className="font-mono text-[10px] text-slate-400">
+                                <span className="font-mono text-[11px] text-slate-400">
                                   #{child.buildNumber}
                                 </span>
                                 {isSelected ? (
-                                  <Check size={12} className="text-sky-400" />
+                                  <Check size={12} className="text-sky-700 dark:text-sky-300" />
                                 ) : null}
                               </div>
                             </button>
                           );
                         })
                       ) : childBuildTabs.length > 0 ? (
-                        <div className="px-2.5 py-3 text-center text-[11px] text-slate-500">
-                          No services match &ldquo;{serviceSearch.trim()}&rdquo;
+                        <div className="px-2.5 py-3 text-center text-[11px] text-soft">
+                          {t("No services match “")}{serviceSearch.trim()}&rdquo;
                         </div>
                       ) : (
-                        <div className="px-2.5 py-2 text-[11px] text-slate-500">
-                          Parallel service builds will appear here as soon as they start.
+                        <div className="px-2.5 py-2 text-[11px] text-soft">
+                          {t("Parallel service builds will appear here as soon as they start.")}
                         </div>
                       )}
                     </div>
@@ -1831,18 +1833,18 @@ export function MicroserviceDeploymentLoadingPageContent({
               <div className="relative">
                 <Search
                   size={12}
-                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-soft"
                 />
                 <input
                   type="text"
                   value={logSearch}
                   onChange={(event) => setLogSearch(event.target.value)}
-                  placeholder="Filter logs..."
-                  className="h-7 w-40 rounded-md border border-slate-800 bg-slate-900/90 pl-7 pr-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none sm:w-48"
+                  placeholder={t("Filter logs...")}
+                  className="h-7 w-40 rounded-full border border-slate-800 bg-slate-900/90 pl-7 pr-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none sm:w-48"
                 />
               </div>
 
-              <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/90 p-0.5">
+              <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-0.5">
                 {(
                   [
                     { key: "all", label: "All", count: logLevelCounts.all, activeClass: "bg-slate-700 text-white" },
@@ -1857,14 +1859,14 @@ export function MicroserviceDeploymentLoadingPageContent({
                       key={item.key}
                       type="button"
                       onClick={() => setLogFilter(item.key)}
-                      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-medium transition ${
                         isActiveFilter
                           ? item.activeClass
                           : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
                       }`}
                     >
-                      <span>{item.label}</span>
-                      <span className="rounded bg-black/25 px-1 font-mono text-[10px] opacity-85">
+                      <span>{t(item.label)}</span>
+                      <span className="rounded-full bg-black/25 px-1 font-mono text-[11px] opacity-85">
                         {item.count}
                       </span>
                     </button>
@@ -1876,17 +1878,17 @@ export function MicroserviceDeploymentLoadingPageContent({
                 <button
                   type="button"
                   onClick={handleCopyLogs}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-700 bg-slate-800/80 px-2.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
+                  className="inline-flex h-7 items-center gap-1 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
                 >
                   {copiedLogs ? (
                     <>
-                      <Check size={12} className="text-emerald-400" />
-                      Copied
+                      <Check size={12} className="text-emerald-700 dark:text-emerald-300" />
+                      {t("Copied")}
                     </>
                   ) : (
                     <>
                       <Copy size={12} />
-                      Copy
+                      {t("Copy")}
                     </>
                   )}
                 </button>
@@ -1913,7 +1915,7 @@ export function MicroserviceDeploymentLoadingPageContent({
                       "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
                   }}
                 >
-                  No {logFilter === "warn" ? "warning" : logFilter} log lines matched
+                  {t("No {0} log lines matched", [logFilter === "warn" ? "warning" : logFilter])}
                   {logSearch.trim() ? ` "${logSearch.trim()}"` : ""}.
                 </div>
               )
@@ -1922,7 +1924,7 @@ export function MicroserviceDeploymentLoadingPageContent({
                 className="grid h-full place-items-center px-6 text-center"
                 style={{
                   background:
-                    "radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.08), transparent 65%), #0b1120",
+                    "#0f1315",
                   color: "#94a3b8",
                   fontFamily:
                     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
@@ -1930,18 +1932,18 @@ export function MicroserviceDeploymentLoadingPageContent({
               >
                 <div className="grid justify-items-center gap-2">
                   <div className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/90 px-3.5 py-1.5 text-xs text-slate-300">
-                    <LoaderCircle size={13} className="animate-spin text-sky-400" />
+                    <LoaderCircle size={13} className="animate-spin text-sky-700 dark:text-sky-300" />
                     <span>
                       {activeChildTab
-                        ? `Streaming ${activeChildTab.serviceName || activeChildTab.job} #${activeChildTab.buildNumber}...`
-                        : "Waiting for the first deployment log line..."}
+                        ? t("Streaming {0} #{1}...", [activeChildTab.serviceName || activeChildTab.job, activeChildTab.buildNumber])
+                        : t("Waiting for the first deployment log line...")}
                     </span>
                   </div>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-soft">
                     {activeChildTab
-                      ? childLogsByKey[activeChildTab.key]?.error ||
-                        "Loading parallel service build logs from Jenkins..."
-                      : "Jenkins logs will stream here automatically as soon as the build starts."}
+                      ? t(childLogsByKey[activeChildTab.key]?.error) ||
+                        t("Loading parallel service build logs from Jenkins...")
+                      : t("Jenkins logs will stream here automatically as soon as the build starts.")}
                   </span>
                 </div>
               </div>
@@ -1952,7 +1954,7 @@ export function MicroserviceDeploymentLoadingPageContent({
         {/* Compact Status Footer */}
         <footer className="flex items-center justify-between gap-3 flex-wrap text-xs">
           <span style={{ color: "var(--dashboard-muted)" }}>
-            Streaming via Jenkins SSE · Auto-redirects when services are ready
+            {t("Streaming via Jenkins SSE · Auto-redirects when services are ready")}
           </span>
           <span
             className="inline-flex items-center gap-2 rounded-full border border-(--dashboard-border) px-3 py-1"
@@ -1964,7 +1966,7 @@ export function MicroserviceDeploymentLoadingPageContent({
             {isBusy ? (
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500" />
             ) : null}
-            {message}
+            {t(message)}
           </span>
         </footer>
       </article>

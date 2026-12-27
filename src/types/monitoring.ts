@@ -53,6 +53,15 @@ type MonitoringProjectMetrics = {
   restartsLastHour: number;
 };
 
+type MonitoringTelemetrySummary = {
+  p50LatencyMs: number;
+  p95LatencyMs: number;
+  p99LatencyMs: number;
+  errorRatePercent: number;
+  uptimePercent: number;
+  errorRateSeries: MonitoringMetricPoint[];
+};
+
 type MonitoringOverviewRecord = {
   namespace: string;
   generatedAt: string;
@@ -60,6 +69,7 @@ type MonitoringOverviewRecord = {
   namespaceMetrics: MonitoringNamespaceMetrics;
   namespaceSeries: MonitoringMetricSeries[];
   projects: MonitoringProjectMetrics[];
+  telemetry?: MonitoringTelemetrySummary;
 };
 
 export type {
@@ -68,5 +78,6 @@ export type {
   MonitoringMetricSeries,
   MonitoringNamespaceMetrics,
   MonitoringProjectMetrics,
+  MonitoringTelemetrySummary,
   MonitoringOverviewRecord,
 };

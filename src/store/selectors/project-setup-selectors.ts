@@ -23,6 +23,14 @@ export const selectProjectSetupDraftState = (state: RootState) =>
   state.projectSetup.draftState;
 export const selectProjectSetupMonolithBranch = (state: RootState) =>
   state.projectSetup.monolithBranch;
+export const selectProjectSetupMonolithRootDirectory = (state: RootState) =>
+  state.projectSetup.monolithRootDirectory;
+export const selectProjectSetupMonolithEnableCodeQuality = (state: RootState) =>
+  state.projectSetup.monolithEnableCodeQuality;
+export const selectProjectSetupMonolithEnableVulnerabilityScan = (state: RootState) =>
+  state.projectSetup.monolithEnableVulnerabilityScan;
+export const selectProjectSetupMonolithEnableSecurityReport = (state: RootState) =>
+  state.projectSetup.monolithEnableSecurityReport;
 export const selectProjectSetupMonolithSourceType = (state: RootState) =>
   state.projectSetup.monolithSourceType;
 export const selectProjectSetupMonolithZipUrl = (state: RootState) =>

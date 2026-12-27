@@ -149,19 +149,11 @@ export function useProjectWorkspaceData(
     [groupedDatabaseProjects, databaseDeployments, projectId, isUuid],
   );
 
-  const deploymentLookupPending =
-    isUuid &&
-    !currentClusterProject &&
-    !currentDatabaseProject &&
-    ((!clusterLoaded && clusterDeployments.length === 0) ||
-      (!databaseLoaded && databaseDeployments.length === 0));
-
   const shouldLoadApplicationDetail =
     isApplicationProjectId &&
     !prefersClusterProject &&
     !currentClusterProject &&
-    !currentDatabaseProject &&
-    !deploymentLookupPending;
+    !currentDatabaseProject;
 
   // Use SWR for project details and global sync
   const { 
@@ -275,8 +267,16 @@ export function useProjectWorkspaceData(
   const isLoading = prefersClusterProject
     ? !clusterNamespace || (clusterLoading && !currentClusterProject)
     : isApplicationProjectId
-    ? (applicationLoading && !applicationDetail) || (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0)
-    : (!databaseLoaded && databaseDeployments.length === 0) || (!clusterLoaded && clusterDeployments.length === 0) || (databaseLoading && databaseDeployments.length === 0) || (clusterLoading && clusterDeployments.length === 0);
+    ? !effectiveApplicationDetail &&
+      !currentClusterProject &&
+      !databaseProject &&
+      ((applicationLoading && !applicationError) ||
+        (!databaseLoaded && !databaseError && databaseDeployments.length === 0) ||
+        (!clusterLoaded && clusterLoading && clusterDeployments.length === 0))
+    : (!databaseLoaded && !databaseError && databaseDeployments.length === 0) ||
+      (!clusterLoaded && clusterLoading && clusterDeployments.length === 0) ||
+      (databaseLoading && databaseDeployments.length === 0) ||
+      (clusterLoading && clusterDeployments.length === 0);
 
   const error =
     (!prefersClusterProject &&

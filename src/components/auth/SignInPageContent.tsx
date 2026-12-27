@@ -154,18 +154,18 @@ export function SignInPageContent({
 
   return (
     <main className="grid min-h-screen w-full place-items-center px-5 py-8">
-      <section className="a8s-glass-card grid w-full max-w-[460px] justify-items-center gap-5 rounded-[24px] p-8 text-center">
+      <section className="a8s-glass-card grid w-full max-w-[460px] justify-items-center gap-5 rounded-2xl p-8 text-center">
         <div className="grid justify-items-center gap-3">
-          <div className="grid h-13 w-13 place-items-center rounded-2xl bg-primary text-white shadow-md">
+          <div className="grid h-13 w-13 place-items-center rounded-xl bg-primary text-white">
             <LockKeyhole size={22} />
           </div>
-          <span className="inline-flex h-6 items-center rounded-full border border-primary/20 bg-primary/10 px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+          <span className="inline-flex h-6 items-center rounded-full border border-primary/20 bg-primary/10 px-3 text-[11px] font-semibold text-primary">
             A8S Identity
           </span>
         </div>
 
         <div className="grid gap-2">
-          <h1 className="m-0 text-[24px] font-extrabold leading-snug tracking-[-0.02em] text-content">
+          <h1 className="m-0 text-xl font-semibold leading-snug tracking-[-0.02em] text-content">
             <LocalizedText
               text={error ? "Sign in needs another try" : messages.auth.title}
             />
@@ -183,9 +183,9 @@ export function SignInPageContent({
 
         {bannerText ? (
           <div
-            className={`flex w-full items-start gap-2.5 rounded-[14px] px-4 py-3 text-left text-xs leading-relaxed ${
+            className={`flex w-full items-start gap-2.5 rounded-xl px-4 py-3 text-left text-xs leading-relaxed ${
               error
-                ? "border border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400"
+                ? "border border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300"
                 : "a8s-glass-subcard text-muted"
             }`}
           >
@@ -202,7 +202,7 @@ export function SignInPageContent({
               type="button"
               onClick={handleSignIn}
               disabled={isBusy}
-              className="a8s-btn-primary h-10 px-5 text-sm font-semibold disabled:cursor-wait disabled:opacity-75"
+              className="a8s-btn-primary h-9 px-4 text-[13px] font-semibold disabled:cursor-wait disabled:opacity-75"
             >
               {isBusy ? (
                 <LoaderCircle size={15} className="animate-spin" />
@@ -212,7 +212,7 @@ export function SignInPageContent({
               <LocalizedText text={messages.auth.continueWithKeycloak} />
             </button>
           ) : (
-            <div className="a8s-btn-primary pointer-events-none h-10 px-5 text-sm font-semibold opacity-95">
+            <div className="a8s-btn-primary pointer-events-none h-9 px-4 text-[13px] font-semibold opacity-95">
               <LoaderCircle size={15} className="animate-spin" />
               <LocalizedText text="Opening IAM Service..." />
             </div>
@@ -220,7 +220,7 @@ export function SignInPageContent({
 
           <Link
             href="/home"
-            className="a8s-btn-glass h-10 px-5 text-sm font-semibold no-underline"
+            className="a8s-btn-glass h-9 px-4 text-[13px] font-semibold no-underline"
           >
             <ArrowLeft size={14} />
             <LocalizedText text={messages.auth.returnHome} />

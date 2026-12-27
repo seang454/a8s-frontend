@@ -3,7 +3,7 @@
 import { ViewportPortal } from "@/components/ui/viewport-portal";
 
 import { useState } from "react";
-import { AlertTriangle, Check, GraduationCap, ArrowLeft, CheckCircle2, XCircle, X } from "lucide-react";
+import { AlertTriangle, Check, Minus, ArrowLeft, CheckCircle2, Search, XCircle, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import useSWR from "swr";
@@ -17,6 +17,12 @@ import type {
   PlatformFeature,
   WorkspaceEntitlements,
 } from "@/lib/workspace-entitlements-client";
+import { PageHeader } from "@/components/ui/page-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { LanguageToggle } from "@/components/dashboard/LanguageToggle";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
+import { cn } from "@/lib/utils";
 
 const planRank: Record<PlanTier, number> = {
   FREE: 0,
@@ -98,7 +104,28 @@ function formatPeriodEnd(value: string | null | undefined) {
   });
 }
 
+function Included() {
+  const { t } = useDashboardI18n();
+  return (
+    <>
+      <Check size={16} aria-hidden="true" className="mx-auto text-emerald-700 dark:text-emerald-300" />
+      <span className="sr-only">{t("Included")}</span>
+    </>
+  );
+}
+
+function NotIncluded() {
+  const { t } = useDashboardI18n();
+  return (
+    <>
+      <Minus size={14} aria-hidden="true" className="mx-auto text-muted opacity-60" />
+      <span className="sr-only">{t("Not included")}</span>
+    </>
+  );
+}
+
 export function UpgradePageContent() {
+  const { t } = useDashboardI18n();
   const { data: profile, mutate: mutateProfile } = useSWR("workspaceProfile", fetchWorkspaceProfile);
   const { data: entitlements, refresh: refreshEntitlements } = useWorkspaceEntitlements();
   const { data: pricingData } = useSWR("/api/workspaces/quota-pricing", (url) => fetch(url).then(res => res.json()));
@@ -114,6 +141,10 @@ export function UpgradePageContent() {
   const [qrData, setQrData] = useState<{ qrString: string; md5: string } | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [pendingPlanData, setPendingPlanData] = useState<{name: string, price: string, cpu: string, ram: string, storage: string} | null>(null);
+  const [featureSearch, setFeatureSearch] = useState("");
+  const [featureCategory, setFeatureCategory] = useState<
+    "all" | "quotas" | "deployments" | "ops"
+  >("all");
 
   const currentPlan =
     normalizePlanName(entitlements?.planTier) ??
@@ -246,7 +277,7 @@ export function UpgradePageContent() {
       }
     } catch {
       setPlanPaymentStep("confirm");
-      toast.error("Error upgrading plan");
+      toast.error(translateNow("Error upgrading plan"));
     }
   };
 
@@ -260,13 +291,6 @@ export function UpgradePageContent() {
     }, 180);
   };
 
-  const selectButtonClass =
-    "a8s-btn-primary w-full py-2.5 rounded-full text-sm";
-  const currentPlanNoticeClass =
-    "a8s-glass-elevated w-full py-2.5 rounded-full text-primary font-bold inline-flex items-center justify-center gap-2";
-  const priceBlockClass = "mb-6 flex h-[72px] flex-col justify-start";
-  const priceLineClass = "flex h-12 items-center";
-  const priceAmountClass = "text-4xl font-bold leading-none";
   const isPricingTestMode =
     Boolean(pricingData?.testMode) && Number(pricingData?.testPrice) > 0;
   const testModePrice = Number(pricingData?.testPrice || 0.01);
@@ -278,276 +302,387 @@ export function UpgradePageContent() {
         (pricingData?.storagePricePerGi || pricingData?.premiumExtraStoragePerGb || 0.2)
   ).toFixed(0);
 
+  const plans: Array<{
+    tier: PlanTier;
+    name: string;
+    price: string;
+    from?: boolean;
+    specs: string;
+    features: string[];
+    onSelect: () => void;
+  }> = [
+    {
+      tier: "FREE",
+      name: t("Free"),
+      price: "0",
+      specs: t("4 CPU, 4 RAM, 15GB Storage"),
+      features: [
+        t("Monolithic deployments only"),
+        t("Up to 3 projects · 1 BYOC cluster"),
+        t("1 member (Owner) · Subdomain only"),
+        t("24h logs · 1 alert · 10 AI prompts/day"),
+      ],
+      onSelect: () => handleSelectPlan("Free", "4", "4Gi", "15Gi"),
+    },
+    {
+      tier: "PLUS",
+      name: "Plus",
+      price: plusMonthlyPrice,
+      specs: t("6 CPU, 6 RAM, 30GB Storage"),
+      features: [
+        t("Monolithic + Single Database"),
+        t("Up to 15 projects · 3 BYOC clusters"),
+        t("5 team members · 3 custom domains"),
+        t("7d backups & logs · Auto-scan · 50 AI/day"),
+      ],
+      onSelect: () => handleSelectPlan("Plus", "6", "6Gi", "30Gi"),
+    },
+    {
+      tier: "PRO",
+      name: "Pro",
+      price: proMonthlyPrice,
+      specs: `8 CPU, 8 RAM, ${proStorageGi}${t("GB Storage")}`,
+      features: [
+        t("Monolithic + Database + Microservice"),
+        t("Unlimited projects · 10 BYOC clusters"),
+        t("20 team members · 10 custom domains"),
+        t("30d backups & logs · 25 alerts · 200 AI/day"),
+      ],
+      onSelect: () => handleSelectPlan("Pro", "8", "8Gi", `${proStorageGi}Gi`),
+    },
+    {
+      tier: "PREMIUM",
+      name: "Premium",
+      price: premiumMonthlyPrice,
+      from: currentPlan !== "PREMIUM",
+      specs: `8 CPU, 8 RAM, ${currentPlan === "PREMIUM" ? `${customStorage}GB` : `${premiumIncludedStorageGi}GB+`} ${t("Storage")}`,
+      features: [
+        t("Monolithic + DB + Microservice + HA DB Cluster"),
+        t("Unlimited projects, clusters & team members"),
+        t("Unlimited custom domains & alerts"),
+        t("90d backups & logs · Unlimited AI Copilot"),
+      ],
+      onSelect: () => setIsPremiumModalOpen(true),
+    },
+  ];
+
   return (
-    <div className="w-full px-6 py-8">
-      <div className="mb-6">
-        <Link 
-          href="/dashboard" 
-          className="inline-flex items-center gap-2 text-base font-medium text-(--dashboard-muted) hover:text-(--dashboard-text) transition-colors"
+    <div className="mx-auto grid w-full max-w-[1240px] gap-8 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 text-[13.5px] font-medium text-muted no-underline transition-colors hover:text-content"
         >
           <ArrowLeft size={16} />
-          Back to Dashboard
+          {t("Back to Dashboard")}
         </Link>
-      </div>
-      
-      <div className="mb-12 text-center">
-        <h1 className="text-4xl font-bold text-(--dashboard-text) mb-4">Upgrade now</h1>
-        <p className="text-lg text-(--dashboard-muted) mb-8">Choose your resource level and select a plan</p>
-        
-        <button 
-          onClick={() => setIsEduModalOpen(true)}
-          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-(--dashboard-accent) text-(--dashboard-accent) hover:bg-(--dashboard-accent)/10 transition-colors font-semibold cursor-pointer"
-        >
-          <GraduationCap size={18} />
-          Are you a student? Apply for a free Education Plan
-        </button>
+        <LanguageToggle id="upgrade" className="w-[116px]" />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 lg:gap-8 mb-16">
-        {/* Free Plan */}
-        <div className="a8s-glass-card rounded-[24px] p-6 flex flex-col relative transition-transform duration-250 hover:-translate-y-1 group">
-          <h3 className="text-xl font-bold mb-1">Free</h3>
-          <p className="text-base text-(--dashboard-muted) mb-6">4 CPU, 4 RAM, 15GB Storage</p>
-          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>$0</span><span className="ml-1 text-base text-(--dashboard-muted)">/mo</span></div></div>
-          {currentPlan === "FREE" ? (
-            <div className={currentPlanNoticeClass} aria-label="Current plan">
-              <CheckCircle2 size={18} />
-              Current Plan
-            </div>
-          ) : (
-            <button 
-              onClick={() => handleSelectPlan("Free", "4", "4Gi", "15Gi")}
-              className={selectButtonClass}
-            >
-              Select
-            </button>
-          )}
-          <ul className="mt-8 space-y-3 text-sm text-(--dashboard-muted)">
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Monolithic deployments only</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Up to 3 projects · 1 BYOC cluster</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> 1 member (Owner) · Subdomain only</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> 24h logs · 1 alert · 10 AI prompts/day</li>
-          </ul>
-        </div>
+      <PageHeader
+        title={t("Choose your plan")}
+        description={
+          currentPeriodEndLabel && currentPlan !== "FREE"
+            ? t("You are on {0}, paid until {1}.", [currentPlan, currentPeriodEndLabel])
+            : t("Choose your resource level and select a plan")
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => setIsEduModalOpen(true)}
+            className="a8s-btn-glass h-9 px-4 text-[13px]"
+          >
+            {t("Apply for the free student plan")}
+          </button>
+        }
+      />
 
-        {/* Plus Plan */}
-        <div className="a8s-glass-card rounded-[24px] p-6 flex flex-col relative transition-transform duration-250 hover:-translate-y-1 group">
-          <h3 className="text-xl font-bold mb-1">Plus</h3>
-          <p className="text-base text-(--dashboard-muted) mb-6">6 CPU, 6 RAM, 30GB Storage</p>
-          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${plusMonthlyPrice}</span><span className="ml-1 text-base text-(--dashboard-muted)">/mo</span></div></div>
-          {currentPlan === "PLUS" ? (
-            <div className={currentPlanNoticeClass} aria-label="Current plan">
-              <CheckCircle2 size={18} />
-              Current Plan
-            </div>
-          ) : (
-            <button 
-              onClick={() => handleSelectPlan("Plus", "6", "6Gi", "30Gi")}
-              className={selectButtonClass}
+      <div className="a8s-glass-card grid overflow-hidden rounded-2xl sm:grid-cols-2 xl:grid-cols-4">
+        {plans.map((plan) => {
+          const isCurrent = plan.tier === currentPlan;
+          const isUpgrade = planRank[plan.tier] > planRank[currentPlan];
+          return (
+            <section
+              key={plan.tier}
+              aria-label={plan.name}
+              className={cn(
+                "-ml-px -mt-px flex flex-col border-l border-t border-(--app-border) p-6",
+                isCurrent && "bg-(--app-surface-strong)",
+              )}
             >
-              Select
-            </button>
-          )}
-          <ul className="mt-8 space-y-3 text-sm text-(--dashboard-muted)">
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Monolithic + Single Database</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Up to 15 projects · 3 BYOC clusters</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> 5 team members · 3 custom domains</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> 7d backups &amp; logs · Auto-scan · 50 AI/day</li>
-          </ul>
-        </div>
-
-        {/* Pro Plan */}
-        <div className="a8s-glass-card rounded-[24px] p-6 flex flex-col relative transform scale-[1.03] transition-transform duration-250 hover:scale-[1.05] z-10 group" style={{ borderColor: "rgb(var(--primary-rgb) / 0.45)" }}>
-          <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-xs font-bold text-white px-3.5 py-1 rounded-full uppercase tracking-wider shadow-md" style={{ backgroundImage: "var(--brand-gradient)" }}>Popular</div>
-          <h3 className="text-xl font-bold mb-1">Pro</h3>
-          <p className="text-base text-(--dashboard-muted) mb-6">8 CPU, 8 RAM, {proStorageGi}GB Storage</p>
-          <div className={priceBlockClass}><div className={priceLineClass}><span className={priceAmountClass}>${proMonthlyPrice}</span><span className="ml-1 text-base text-(--dashboard-muted)">/mo</span></div></div>
-          {currentPlan === "PRO" ? (
-            <div className={currentPlanNoticeClass} aria-label="Current plan">
-              <CheckCircle2 size={18} />
-              Current Plan
-            </div>
-          ) : (
-            <button 
-              onClick={() => handleSelectPlan("Pro", "8", "8Gi", `${proStorageGi}Gi`)}
-              className={selectButtonClass}
-            >
-              Select
-            </button>
-          )}
-          <ul className="mt-8 space-y-3 text-sm text-(--dashboard-muted)">
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Monolithic + Database + Microservice</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Unlimited projects · 10 BYOC clusters</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> 20 team members · 10 custom domains</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> 30d backups &amp; logs · 25 alerts · 200 AI/day</li>
-          </ul>
-        </div>
-
-        {/* Premium Plan */}
-        <div className="a8s-glass-card rounded-[24px] p-6 flex flex-col relative transition-transform duration-250 hover:-translate-y-1 group">
-          <h3 className="text-xl font-bold mb-1">Premium</h3>
-          <p className="text-base text-(--dashboard-muted) mb-6">
-            8 CPU, 8 RAM, {currentPlan === "PREMIUM" ? `${customStorage}GB` : `${premiumIncludedStorageGi}GB+`} Storage
-          </p>
-          <div className={priceBlockClass}>
-            {currentPlan === "PREMIUM" ? (
-              <div className={priceLineClass}>
-                <span className={priceAmountClass}>${premiumMonthlyPrice}</span>
-                <span className="ml-1 text-base text-(--dashboard-muted)">/mo</span>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="m-0 text-base font-semibold text-content">{plan.name}</h3>
+                {isCurrent || plan.tier === "PRO" ? (
+                  <span className="text-xs font-medium text-primary">
+                    {isCurrent ? t("Current Plan") : t("Popular")}
+                  </span>
+                ) : null}
               </div>
-            ) : (
-              <div className={priceLineClass}>
-                <span className="text-2xl font-bold text-(--dashboard-muted)">...</span>
-              </div>
-            )}
+              <p className="m-0 mt-4 flex items-baseline gap-1.5">
+                {plan.from ? <span className="text-[13px] text-muted">{t("from")}</span> : null}
+                <span className="text-[32px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-content">
+                  ${plan.price}
+                </span>
+                <span className="text-[13px] text-muted">{t("/mo")}</span>
+              </p>
+              <p className="m-0 mt-2.5 text-[13px] text-soft">{plan.specs}</p>
+              <button
+                type="button"
+                onClick={plan.onSelect}
+                disabled={isCurrent}
+                className={cn(
+                  "mt-6 h-9 w-full px-4 text-[13px]",
+                  isUpgrade ? "a8s-btn-primary" : "a8s-btn-glass",
+                )}
+              >
+                {isCurrent
+                  ? t("Current Plan")
+                  : isUpgrade
+                    ? t("Upgrade to {0}", [plan.name])
+                    : t("Switch to {0}", [plan.name])}
+              </button>
+              <ul className="m-0 mt-6 grid list-none gap-2.5 p-0 text-[13px] leading-relaxed text-soft">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2.5">
+                    <Check size={15} className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+
+      {(() => {
+        const comparisonRows: Array<{
+          label: string;
+          category: "quotas" | "deployments" | "ops";
+          cells: React.ReactNode[];
+        }> = [
+          {
+            label: "Managed Cluster Quota",
+            category: "quotas",
+            cells: [
+              <span key="f" className="tabular-nums">4 vCPU / 4 Gi / 15 Gi</span>,
+              <span key="e" className="tabular-nums">6 vCPU / 6 Gi / 30 Gi</span>,
+              <span key="pl" className="tabular-nums">6 vCPU / 6 Gi / 30 Gi</span>,
+              <span key="pr" className="tabular-nums">8 vCPU / 8 Gi / {proStorageGi} Gi</span>,
+              <span key="pm" className="tabular-nums">8 vCPU / 8 Gi / {premiumIncludedStorageGi} Gi+</span>,
+            ],
+          },
+          {
+            label: "Max BYOC Clusters",
+            category: "quotas",
+            cells: [
+              <span key="f" className="tabular-nums">1</span>,
+              <span key="e" className="tabular-nums">2</span>,
+              <span key="pl" className="tabular-nums">3</span>,
+              <span key="pr" className="tabular-nums">10</span>,
+              <span key="pm">{t("Unlimited")}</span>,
+            ],
+          },
+          {
+            label: "Max Projects",
+            category: "quotas",
+            cells: [
+              <span key="f" className="tabular-nums">3</span>,
+              <span key="e" className="tabular-nums">5</span>,
+              <span key="pl" className="tabular-nums">15</span>,
+              <span key="pr">{t("Unlimited")}</span>,
+              <span key="pm">{t("Unlimited")}</span>,
+            ],
+          },
+          {
+            label: "Team Members",
+            category: "quotas",
+            cells: [
+              <span key="f" className="tabular-nums">1</span>,
+              <span key="e" className="tabular-nums">3</span>,
+              <span key="pl" className="tabular-nums">5</span>,
+              <span key="pr" className="tabular-nums">20</span>,
+              <span key="pm">{t("Unlimited")}</span>,
+            ],
+          },
+          {
+            label: "Monolithic Deployments",
+            category: "deployments",
+            cells: [
+              <Included key="f" />,
+              <Included key="e" />,
+              <Included key="pl" />,
+              <Included key="pr" />,
+              <Included key="pm" />,
+            ],
+          },
+          {
+            label: "Single Database Deployments",
+            category: "deployments",
+            cells: [
+              <NotIncluded key="f" />,
+              <Included key="e" />,
+              <Included key="pl" />,
+              <Included key="pr" />,
+              <Included key="pm" />,
+            ],
+          },
+          {
+            label: "Microservice Deployments",
+            category: "deployments",
+            cells: [
+              <NotIncluded key="f" />,
+              <NotIncluded key="e" />,
+              <NotIncluded key="pl" />,
+              <Included key="pr" />,
+              <Included key="pm" />,
+            ],
+          },
+          {
+            label: "HA Database Clusters",
+            category: "deployments",
+            cells: [
+              <NotIncluded key="f" />,
+              <NotIncluded key="e" />,
+              <NotIncluded key="pl" />,
+              <NotIncluded key="pr" />,
+              <Included key="pm" />,
+            ],
+          },
+          {
+            label: "Custom Domains",
+            category: "ops",
+            cells: [
+              <span key="f">{t("Subdomain only (0)")}</span>,
+              <span key="e" className="tabular-nums">1</span>,
+              <span key="pl" className="tabular-nums">3</span>,
+              <span key="pr" className="tabular-nums">10</span>,
+              <span key="pm">{t("Unlimited")}</span>,
+            ],
+          },
+          {
+            label: "Database Backups",
+            category: "ops",
+            cells: [
+              <span key="f">{t("Manual only")}</span>,
+              <span key="e">{t("7-day retention")}</span>,
+              <span key="pl">{t("7-day retention")}</span>,
+              <span key="pr">{t("30-day retention")}</span>,
+              <span key="pm">{t("90-day retention + HA")}</span>,
+            ],
+          },
+          {
+            label: "Security Scans",
+            category: "ops",
+            cells: [
+              <span key="f">{t("5 scans / mo")}</span>,
+              <span key="e">{t("Auto-scan on deploy")}</span>,
+              <span key="pl">{t("Auto-scan on deploy")}</span>,
+              <span key="pr">{t("Unlimited + CVE")}</span>,
+              <span key="pm">{t("Unlimited + CVE")}</span>,
+            ],
+          },
+          {
+            label: "Metrics & Alert Rules",
+            category: "ops",
+            cells: [
+              <span key="f">{t("24h logs · 1 alert")}</span>,
+              <span key="e">{t("7d logs · 5 alerts")}</span>,
+              <span key="pl">{t("7d logs · 5 alerts")}</span>,
+              <span key="pr">{t("30d logs · 25 alerts")}</span>,
+              <span key="pm">{t("90d logs · Unlimited")}</span>,
+            ],
+          },
+          {
+            label: "AI Copilot",
+            category: "ops",
+            cells: [
+              <span key="f">{t("10 / day")}</span>,
+              <span key="e">{t("50 / day")}</span>,
+              <span key="pl">{t("50 / day")}</span>,
+              <span key="pr">{t("200 / day")}</span>,
+              <span key="pm">{t("Unlimited")}</span>,
+            ],
+          },
+        ];
+
+        const q = featureSearch.trim().toLowerCase();
+        const visibleRows = comparisonRows.filter((row) => {
+          if (featureCategory !== "all" && row.category !== featureCategory) return false;
+          if (!q) return true;
+          return row.label.toLowerCase().includes(q);
+        });
+
+        return (
+          <div className="a8s-table-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--app-border) px-5 py-3.5">
+              <SegmentedControl
+                label={t("Compare features")}
+                value={featureCategory}
+                onChange={setFeatureCategory}
+                options={[
+                  { value: "all", label: t("All Features") },
+                  { value: "quotas", label: t("Quotas & Limits") },
+                  { value: "deployments", label: t("Deployments") },
+                  { value: "ops", label: t("Security & Ops") },
+                ]}
+              />
+              <label className="relative w-full sm:w-64">
+                <span className="sr-only">{t("Search plan features...")}</span>
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+                />
+                <input
+                  type="search"
+                  value={featureSearch}
+                  onChange={(e) => setFeatureSearch(e.target.value)}
+                  placeholder={t("Search plan features...")}
+                  className="a8s-form-input pl-9"
+                />
+              </label>
+            </div>
+            <div className="relative overflow-x-auto">
+              <table className="a8s-table min-w-[760px]">
+                <thead>
+                  <tr>
+                    <th>{t("Compare features")}</th>
+                    <th className="!text-center">{t("Free ($0)")}</th>
+                    <th className="!text-center">{t("Education ($0)")}</th>
+                    <th className="!text-center">Plus (${plusMonthlyPrice})</th>
+                    <th className="!text-center">Pro (${proMonthlyPrice})</th>
+                    <th className="!text-center">Premium ($49+)</th>
+                  </tr>
+                </thead>
+                <tbody className="text-sm text-(--dashboard-muted)">
+                  {visibleRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-xs text-muted">
+                        {t("No features match your filter.")}
+                      </td>
+                    </tr>
+                  ) : (
+                    visibleRows.map((row) => (
+                      <tr key={row.label}>
+                        <td className="font-medium text-(--dashboard-text)">{t(row.label)}</td>
+                        {row.cells.map((cell, idx) => (
+                          <td key={idx} className="text-center">
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-          {currentPlan === "PREMIUM" ? (
-            <div className={currentPlanNoticeClass} aria-label="Current plan">
-              <CheckCircle2 size={18} />
-              Current Plan
-            </div>
-          ) : (
-            <button 
-              onClick={() => setIsPremiumModalOpen(true)}
-              className={selectButtonClass}
-            >
-              Select
-            </button>
-          )}
-          <ul className="mt-8 space-y-3 text-sm text-(--dashboard-muted)">
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Monolithic + DB + Microservice + HA DB Cluster</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Unlimited projects, clusters &amp; team members</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> Unlimited custom domains &amp; alerts</li>
-            <li className="flex items-center gap-3"><Check size={16} className="text-green-500 shrink-0" /> 90d backups &amp; logs · Unlimited AI Copilot</li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="mt-16 a8s-glass-card rounded-[24px] overflow-x-auto">
-        <table className="w-full text-left border-collapse min-w-[760px]">
-          <thead>
-            <tr className="text-white" style={{ backgroundImage: "var(--brand-gradient)" }}>
-              <th className="p-4 font-bold">Compare features</th>
-              <th className="p-4 font-bold text-center">Free ($0)</th>
-              <th className="p-4 font-bold text-center">Education ($0)</th>
-              <th className="p-4 font-bold text-center">Plus (${plusMonthlyPrice})</th>
-              <th className="p-4 font-bold text-center">Pro (${proMonthlyPrice})</th>
-              <th className="p-4 font-bold text-center">Premium ($49+)</th>
-            </tr>
-          </thead>
-          <tbody className="text-sm text-(--dashboard-muted)">
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Managed Cluster Quota</td>
-              <td className="p-4 text-center">4 vCPU / 4 Gi / 15 Gi</td>
-              <td className="p-4 text-center">6 vCPU / 6 Gi / 30 Gi</td>
-              <td className="p-4 text-center">6 vCPU / 6 Gi / 30 Gi</td>
-              <td className="p-4 text-center">8 vCPU / 8 Gi / {proStorageGi} Gi</td>
-              <td className="p-4 text-center">8 vCPU / 8 Gi / {premiumIncludedStorageGi} Gi+</td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Max BYOC Clusters</td>
-              <td className="p-4 text-center">1</td>
-              <td className="p-4 text-center">2</td>
-              <td className="p-4 text-center">3</td>
-              <td className="p-4 text-center">10</td>
-              <td className="p-4 text-center">Unlimited</td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Max Projects</td>
-              <td className="p-4 text-center">3</td>
-              <td className="p-4 text-center">5</td>
-              <td className="p-4 text-center">15</td>
-              <td className="p-4 text-center">Unlimited</td>
-              <td className="p-4 text-center">Unlimited</td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Team Members</td>
-              <td className="p-4 text-center">1</td>
-              <td className="p-4 text-center">3</td>
-              <td className="p-4 text-center">5</td>
-              <td className="p-4 text-center">20</td>
-              <td className="p-4 text-center">Unlimited</td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Monolithic Deployments</td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Single Database Deployments</td>
-              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Microservice Deployments</td>
-              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
-              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
-              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">HA Database Clusters</td>
-              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
-              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
-              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
-              <td className="p-4 text-center"><X size={16} className="mx-auto text-red-500" /></td>
-              <td className="p-4 text-center"><Check size={16} className="mx-auto text-green-500" /></td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Custom Domains</td>
-              <td className="p-4 text-center">Subdomain only (0)</td>
-              <td className="p-4 text-center">1</td>
-              <td className="p-4 text-center">3</td>
-              <td className="p-4 text-center">10</td>
-              <td className="p-4 text-center">Unlimited</td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Database Backups</td>
-              <td className="p-4 text-center">Manual only</td>
-              <td className="p-4 text-center">7-day retention</td>
-              <td className="p-4 text-center">7-day retention</td>
-              <td className="p-4 text-center">30-day retention</td>
-              <td className="p-4 text-center">90-day retention + HA</td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Security Scans</td>
-              <td className="p-4 text-center">5 scans / mo</td>
-              <td className="p-4 text-center">Auto-scan on deploy</td>
-              <td className="p-4 text-center">Auto-scan on deploy</td>
-              <td className="p-4 text-center">Unlimited + CVE</td>
-              <td className="p-4 text-center">Unlimited + CVE</td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">Metrics &amp; Alert Rules</td>
-              <td className="p-4 text-center">24h logs · 1 alert</td>
-              <td className="p-4 text-center">7d logs · 5 alerts</td>
-              <td className="p-4 text-center">7d logs · 5 alerts</td>
-              <td className="p-4 text-center">30d logs · 25 alerts</td>
-              <td className="p-4 text-center">90d logs · Unlimited</td>
-            </tr>
-            <tr className="border-t border-(--dashboard-border-soft)">
-              <td className="p-4 font-medium text-(--dashboard-text)">AI Copilot</td>
-              <td className="p-4 text-center">10 / day</td>
-              <td className="p-4 text-center">50 / day</td>
-              <td className="p-4 text-center">50 / day</td>
-              <td className="p-4 text-center">200 / day</td>
-              <td className="p-4 text-center">Unlimited</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+        );
+      })()}
 
       {planPaymentStep && (
         <ViewportPortal>
         <div
-          className={`fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4 ${
+          className={`fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 p-4 ${
             isPlanPaymentClosing
               ? "animate-out fade-out duration-200"
               : "animate-in fade-in duration-200"
@@ -566,14 +701,14 @@ export function UpgradePageContent() {
               }`}
             >
               <div
-                className={`min-h-[444px] rounded-[26px] a8s-glass-panel p-8 [backface-visibility:hidden] [transform:translateZ(1px)] ${
+                className={`min-h-[444px] rounded-2xl a8s-glass-panel p-8 [backface-visibility:hidden] [transform:translateZ(1px)] ${
                   planPaymentStep === "confirm" ? "relative" : "absolute inset-0 pointer-events-none"
                 }`}
               >
                 <button
                   onClick={closePlanPaymentModal}
                   className="a8s-form-close-btn absolute right-5 top-5"
-                  aria-label="Close payment modal"
+                  aria-label={t("Close payment modal")}
                 >
                   <X size={18} />
                 </button>
@@ -581,9 +716,9 @@ export function UpgradePageContent() {
                 {pendingPlanData && (
                   <>
                   <div className="mb-6 pr-8">
-                    <h2 className="text-xl font-bold text-(--dashboard-text)">Confirm plan changes</h2>
+                    <h2 className="text-xl font-semibold text-(--dashboard-text)">{t("Confirm plan changes")}</h2>
                     <p className="mt-1 text-base text-(--dashboard-muted)">
-                      Review the workspace resources before payment.
+                      {t("Review the workspace resources before payment.")}
                     </p>
                   </div>
 
@@ -591,9 +726,9 @@ export function UpgradePageContent() {
                     <div className="flex justify-between items-start">
                       <div>
                         <div className="font-semibold text-(--dashboard-text)">
-                          {pendingPlanData.name} subscription
+                          {pendingPlanData.name}{" "}{t("subscription")}
                         </div>
-                        <div className="text-base text-(--dashboard-muted)">Billed monthly, starting today</div>
+                        <div className="text-base text-(--dashboard-muted)">{t("Billed monthly, starting today")}</div>
                       </div>
                       <div className="font-semibold text-(--dashboard-text)">
                         ${parseFloat(pendingPlanData.price || "0").toFixed(2)}
@@ -601,10 +736,10 @@ export function UpgradePageContent() {
                     </div>
 
                     <div className="border-t border-(--dashboard-border-soft) pt-4">
-                      <div className="font-medium text-(--dashboard-text) mb-3">Plan specifications</div>
+                      <div className="font-medium text-(--dashboard-text) mb-3">{t("Plan specifications")}</div>
                       <ul className="space-y-2 text-base text-(--dashboard-muted)">
                         <li className="flex justify-between">
-                          <span>CPU Allocation</span>
+                          <span>{t("CPU Allocation")}</span>
                           <span className="font-medium text-(--dashboard-text)">{pendingPlanData.cpu} Cores</span>
                         </li>
                         <li className="flex justify-between">
@@ -612,15 +747,15 @@ export function UpgradePageContent() {
                           <span className="font-medium text-(--dashboard-text)">{pendingPlanData.ram}</span>
                         </li>
                         <li className="flex justify-between">
-                          <span>Dedicated Storage</span>
-                          <span className="font-medium text-(--dashboard-text)">{pendingPlanData.storage}</span>
+                          <span>{t("Dedicated Storage")}</span>
+                          <span className="font-medium text-(--dashboard-text)">{t(pendingPlanData.storage)}</span>
                         </li>
                       </ul>
                     </div>
 
                     <div className="border-t border-(--dashboard-border-soft) pt-4 flex justify-between items-center">
-                      <div className="font-medium text-(--dashboard-text)">Payment method</div>
-                      <div className="text-base font-semibold tracking-wide text-(--dashboard-muted-strong)">BAKONG KHQR</div>
+                      <div className="font-medium text-(--dashboard-text)">{t("Payment method")}</div>
+                      <div className="text-base font-semibold text-(--dashboard-muted-strong)">BAKONG KHQR</div>
                     </div>
 
                     <div className="flex justify-end gap-3 mt-8">
@@ -628,13 +763,13 @@ export function UpgradePageContent() {
                         onClick={closePlanPaymentModal}
                         className="a8s-form-cancel-btn"
                       >
-                        Cancel
+                        {t("Cancel")}
                       </button>
                       <button
                         onClick={executePlanUpgrade}
                         className="a8s-form-submit-btn"
                       >
-                        Pay now
+                        {t("Pay now")}
                       </button>
                     </div>
                   </div>
@@ -643,25 +778,25 @@ export function UpgradePageContent() {
               </div>
 
               <div
-                className={`min-h-[444px] rounded-[26px] a8s-glass-panel p-8 [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] ${
+                className={`min-h-[444px] rounded-2xl a8s-glass-panel p-8 [backface-visibility:hidden] [transform:rotateY(180deg)_translateZ(1px)] ${
                   planPaymentStep === "confirm" ? "absolute inset-0 pointer-events-none" : "relative"
                 }`}
               >
                 <button
                   onClick={closePlanPaymentModal}
                   className="a8s-form-close-btn absolute right-5 top-5"
-                  aria-label="Close payment modal"
+                  aria-label={t("Close payment modal")}
                 >
                   <X size={18} />
                 </button>
 
-                <div key={planPaymentStep} className="animate-in fade-in zoom-in-95 duration-300">
+                <div key={planPaymentStep} className="animate-in fade-in zoom-in-95 duration-200">
                   {planPaymentStep === "processing" && (
                     <div className="flex min-h-[380px] flex-col items-center justify-center text-center">
                       <div className="mb-6 h-14 w-14 animate-spin rounded-full border-4 border-(--dashboard-accent)/20 border-t-(--dashboard-accent)" />
-                      <h2 className="text-2xl font-bold text-(--dashboard-text)">Preparing payment</h2>
+                      <h2 className="text-2xl font-semibold text-(--dashboard-text)">{t("Preparing payment")}</h2>
                       <p className="mt-2 max-w-sm text-base text-(--dashboard-muted)">
-                        Creating your KHQR payment code. This should only take a moment.
+                        {t("Creating your KHQR payment code. This should only take a moment.")}
                       </p>
                     </div>
                   )}
@@ -670,22 +805,22 @@ export function UpgradePageContent() {
                     <div className="flex min-h-[380px] flex-col items-center justify-center text-center">
                       <div className="mb-6 flex w-full items-start justify-between gap-4 pr-9 text-left">
                         <div>
-                          <h2 className="text-2xl font-bold text-(--dashboard-text)">Scan to Upgrade</h2>
-                          <p className="mt-1 text-base text-(--dashboard-muted)">Scan with your Bakong or ABA app</p>
+                          <h2 className="text-2xl font-semibold text-(--dashboard-text)">{t("Scan to Upgrade")}</h2>
+                          <p className="mt-1 text-base text-(--dashboard-muted)">{t("Scan with your Bakong or ABA app")}</p>
                         </div>
                         {pendingPlanData && (
                           <div className="shrink-0 text-right">
-                            <div className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
-                              Total
+                            <div className="text-base font-semibold text-(--dashboard-muted)">
+                              {t("Total")}
                             </div>
-                            <div className="text-xl font-bold leading-tight text-(--dashboard-text)">
+                            <div className="text-xl font-semibold leading-tight text-(--dashboard-text)">
                               ${parseFloat(pendingPlanData.price || "0").toFixed(2)}
                             </div>
                           </div>
                         )}
                       </div>
                       {qrData && (
-                        <div className="mb-6 flex h-[240px] w-[240px] items-center justify-center rounded-3xl bg-white p-3 shadow-[0_18px_44px_rgba(0,0,0,0.24)]">
+                        <div className="mb-6 flex h-[240px] w-[240px] items-center justify-center rounded-xl bg-white p-3">
                           <QRCode 
                             value={qrData.qrString} 
                             size={210} 
@@ -707,9 +842,9 @@ export function UpgradePageContent() {
                           />
                         </div>
                       )}
-                      <div className="flex items-center gap-3 rounded-full bg-(--dashboard-accent)/10 px-5 py-2.5 text-(--dashboard-accent)">
+                      <div className="flex items-center gap-3 rounded-xl bg-(--dashboard-accent)/10 px-5 py-2.5 text-(--dashboard-accent)">
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"></div>
-                        <span className="text-base font-bold tracking-wide">Waiting for payment...</span>
+                        <span className="text-base font-semibold">{t("Waiting for payment...")}</span>
                       </div>
                     </div>
                   )}
@@ -741,30 +876,30 @@ export function UpgradePageContent() {
 
       {isDowngradeWarningOpen && (
         <ViewportPortal>
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4">
-          <div className="w-full max-w-md rounded-[26px] a8s-glass-panel p-6 sm:p-7">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[16px] bg-(--dashboard-accent)/15 text-(--dashboard-accent)">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 p-4">
+          <div className="w-full max-w-md rounded-2xl a8s-glass-panel p-6 sm:p-7">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-(--dashboard-accent)/15 text-(--dashboard-accent)">
               <AlertTriangle size={24} />
             </div>
-            <h2 className="text-xl font-bold text-content mb-2">
-              Downgrade current plan?
+            <h2 className="text-xl font-semibold text-content mb-2">
+              {t("Downgrade current plan?")}
             </h2>
             <p className="text-sm leading-6 text-muted mb-5">
-              You are currently on the <strong className="text-content">{currentPlan}</strong> plan
+              {t("You are currently on the")}{" "}<strong className="text-content">{currentPlan}</strong>{" "}{t("plan")}
               {currentPeriodEndLabel ? (
-                <> until <strong className="text-content">{currentPeriodEndLabel}</strong></>
+                <>{" "}{t("until")}{" "}<strong className="text-content">{t(currentPeriodEndLabel)}</strong></>
               ) : null}
-              . Downgrading now will switch your workspace to <strong className="text-content">{pendingPlanData?.name}</strong> immediately and remove features from the higher plan.
+              {t(". Downgrading now will switch your workspace to")}{" "}<strong className="text-content">{pendingPlanData?.name}</strong>{" "}{t("immediately and remove features from the higher plan.")}
             </p>
-            <div className="a8s-glass-subcard rounded-[14px] px-4 py-3 text-sm text-content mb-6">
-              Paid features such as DB clusters, microservices, analytics, domains, or alerting may become unavailable depending on the lower plan.
+            <div className="a8s-glass-subcard rounded-xl px-4 py-3 text-sm text-content mb-6">
+              {t("Paid features such as DB clusters, microservices, analytics, domains, or alerting may become unavailable depending on the lower plan.")}
             </div>
             <div className="flex gap-3">
               <button
                 onClick={() => setIsDowngradeWarningOpen(false)}
                 className="a8s-form-cancel-btn flex-1"
               >
-                Keep current plan
+                {t("Keep current plan")}
               </button>
               <button
                 onClick={() => {
@@ -774,7 +909,7 @@ export function UpgradePageContent() {
                 }}
                 className="a8s-form-submit-btn flex-1"
               >
-                Continue downgrade
+                {t("Continue downgrade")}
               </button>
             </div>
           </div>
@@ -784,20 +919,20 @@ export function UpgradePageContent() {
 
       {isSuccessModalOpen && (
         <ViewportPortal>
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4">
-          <div className="w-full max-w-sm rounded-[26px] a8s-glass-panel p-8 text-center flex flex-col items-center relative">
-            <div className="mb-4 h-16 w-16 rounded-full bg-green-500/20 flex items-center justify-center">
-              <CheckCircle2 className="h-10 w-10 text-green-600 dark:text-green-400" />
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 p-4">
+          <div className="w-full max-w-sm rounded-2xl a8s-glass-panel p-8 text-center flex flex-col items-center relative">
+            <div className="mb-4 h-16 w-16 rounded-full bg-emerald-500/10 flex items-center justify-center">
+              <CheckCircle2 className="h-10 w-10 text-emerald-700 dark:text-emerald-300" />
             </div>
-            <h2 className="text-2xl font-bold mb-2 text-content">Payment Successful!</h2>
+            <h2 className="text-2xl font-semibold mb-2 text-content">{t("Payment Successful!")}</h2>
             <p className="text-sm text-muted mb-8">
-              Your workspace has been successfully upgraded to the <strong className="text-content">{selectedPlan}</strong> plan.
+              {t("Your workspace has been successfully upgraded to the")}{" "}<strong className="text-content">{selectedPlan}</strong>{" "}{t("plan.")}
             </p>
             <button
               onClick={() => setIsSuccessModalOpen(false)}
               className="a8s-form-submit-btn w-full"
             >
-              Back to Dashboard
+              {t("Back to Dashboard")}
             </button>
           </div>
         </div>
@@ -806,20 +941,20 @@ export function UpgradePageContent() {
 
       {isFailModalOpen && (
         <ViewportPortal>
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4">
-          <div className="w-full max-w-sm rounded-[26px] a8s-glass-panel p-8 text-center flex flex-col items-center relative">
-            <div className="mb-4 h-16 w-16 rounded-full bg-red-500/20 flex items-center justify-center">
-              <XCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 p-4">
+          <div className="w-full max-w-sm rounded-2xl a8s-glass-panel p-8 text-center flex flex-col items-center relative">
+            <div className="mb-4 h-16 w-16 rounded-full bg-rose-500/10 flex items-center justify-center">
+              <XCircle className="h-10 w-10 text-rose-700 dark:text-rose-300" />
             </div>
-            <h2 className="text-2xl font-bold mb-2 text-content">Payment Failed</h2>
+            <h2 className="text-2xl font-semibold mb-2 text-content">{t("Payment Failed")}</h2>
             <p className="text-sm text-muted mb-8">
-              Your payment was rejected or failed. Your workspace plan has not been changed.
+              {t("Your payment was rejected or failed. Your workspace plan has not been changed.")}
             </p>
             <button
               onClick={() => setIsFailModalOpen(false)}
               className="a8s-form-cancel-btn w-full"
             >
-              Close
+              {t("Close")}
             </button>
           </div>
         </div>

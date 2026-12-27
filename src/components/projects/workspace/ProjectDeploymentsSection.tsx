@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import {
   Activity,
   CheckCircle2,
@@ -36,6 +37,7 @@ import {
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function DeploymentCard({
   title,
@@ -50,9 +52,10 @@ function DeploymentCard({
   status: { label: string; text: string; border: string; background: string };
   detail: string;
 }) {
+  const { t: translate } = useDashboardI18n();
   return (
     <div
-      className="grid gap-2"
+      className="grid grid-cols-1 gap-2"
       style={{
         padding: "14px 16px",
         borderRadius: borderRadius.lg,
@@ -61,16 +64,16 @@ function DeploymentCard({
       }}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="grid gap-1">
-          <strong style={{ color: "var(--dashboard-text)", fontSize: 16 }}>{title}</strong>
+        <div className="grid grid-cols-1 gap-1">
+          <strong style={{ color: "var(--dashboard-text)", fontSize: 14 }}>{translate(title)}</strong>
           <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-            {subtitle}
+            {translate(subtitle)}
           </span>
         </div>
         <StatusPill label={status.label} tone={status} />
       </div>
       <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-        {detail}
+        {translate(detail)}
       </span>
       <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
         {meta}
@@ -88,6 +91,7 @@ export function ProjectDeploymentsSection({
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
+  const { t: translate } = useDashboardI18n();
   if (databaseDeployments.length > 0) {
     const readyCount = databaseDeployments.filter(
       (deployment) => deployment.status.toUpperCase() === "DEPLOYED",
@@ -95,32 +99,27 @@ export function ProjectDeploymentsSection({
     const latestDeployment = databaseDeployments[0];
 
     return (
-      <div className="grid gap-4">
-        <div
-          className="grid gap-4"
-          style={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
-          }}
-        >
-          <WorkspaceStat label="Versions" value={databaseDeployments.length} description="Recorded deployment revisions" />
-          <WorkspaceStat label="Ready" value={readyCount} description="Healthy instances right now" />
+      <div className="grid grid-cols-1 gap-4">
+        <div className="a8s-glass-card grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl p-5 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+          <WorkspaceStat label={translate("Versions")} value={databaseDeployments.length} description={translate("Recorded deployment revisions")} />
+          <WorkspaceStat label={translate("Ready")} value={readyCount} description={translate("Healthy instances right now")} />
           <WorkspaceStat label="Engine" value={normalizeDatabaseEngineLabel(latestDeployment.engine)} description={`Namespace ${latestDeployment.namespace}`} />
-          <WorkspaceStat label="Current service" value={latestDeployment.connectionServiceName || latestDeployment.serviceName || "Pending"} description={latestDeployment.databaseName} />
+          <WorkspaceStat label={translate("Current service")} value={latestDeployment.connectionServiceName || latestDeployment.serviceName || "Pending"} description={latestDeployment.databaseName} />
         </div>
 
-        <WorkspaceSurface className="grid gap-4" padding="16px">
+        <WorkspaceSurface className="grid grid-cols-1 gap-4" padding="16px">
           <WorkspaceSectionHeader
-            title="Deployment history"
-            description="All database deployment versions recorded for this project."
+            title={translate("Deployment history")}
+            description={translate("All database deployment versions recorded for this project.")}
           />
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {databaseDeployments.map((deployment) => (
               <DeploymentCard
                 key={deployment.id}
                 title={deployment.releaseName}
                 subtitle={`${deployment.version} · ${deployment.storageSize} · ${deployment.deploymentMode}`}
                 detail={deployment.statusMessage || `Database ${deployment.databaseName} · User ${deployment.username}`}
-                meta={`${formatDeploymentTimestamp(deployment.updatedAt)} · ${formatDeploymentAge(deployment.updatedAt)} · ${deployment.id}`}
+                meta={`${formatDeploymentTimestamp(deployment.updatedAt)} · ${translate(formatDeploymentAge(deployment.updatedAt))} · ${deployment.id}`}
                 status={getDatabaseDeploymentStatusPalette(deployment.status)}
               />
             ))}
@@ -138,25 +137,20 @@ export function ProjectDeploymentsSection({
     const latestRelease = releases[0] || null;
 
     return (
-      <div className="grid gap-4">
-        <div
-          className="grid gap-4"
-          style={{
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
-          }}
-        >
-          <WorkspaceStat label="Releases" value={releases.length} description="Version history for this app" />
-          <WorkspaceStat label="Deployed" value={deployedCount} description="Successful rollouts" />
+      <div className="grid grid-cols-1 gap-4">
+        <div className="a8s-glass-card grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl p-5 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+          <WorkspaceStat label={translate("Releases")} value={releases.length} description={translate("Version history for this app")} />
+          <WorkspaceStat label={translate("Deployed")} value={deployedCount} description={translate("Successful rollouts")} />
           <WorkspaceStat label="Framework" value={monolithDetail.project.framework || "Pending"} description={`Branch ${monolithDetail.project.branch || "main"}`} />
-          <WorkspaceStat label="Current" value={latestRelease?.versionTag || latestRelease?.versionName || latestRelease?.appName || "Pending"} description={monolithDetail.project.deployUrl || "Deploy URL pending"} />
+          <WorkspaceStat label={translate("Current")} value={latestRelease?.versionTag || latestRelease?.versionName || latestRelease?.appName || "Pending"} description={monolithDetail.project.deployUrl || translate("Deploy URL pending")} />
         </div>
 
-        <WorkspaceSurface className="grid gap-4" padding="16px">
+        <WorkspaceSurface className="grid grid-cols-1 gap-4" padding="16px">
           <WorkspaceSectionHeader
-            title="Release history"
-            description="Every deployment version and rollout state for this monolith project."
+            title={translate("Release history")}
+            description={translate("Every deployment version and rollout state for this monolith project.")}
           />
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {releases.length > 0 ? (
               releases.map((release) => (
                 <DeploymentCard
@@ -164,13 +158,13 @@ export function ProjectDeploymentsSection({
                   title={release.versionTag || release.versionName || release.appName}
                   subtitle={`${release.branch || "No branch"} · ${release.framework || "Framework pending"}${release.buildNumber ? ` · Build #${release.buildNumber}` : ""}`}
                   detail={release.statusMessage || `Port ${release.appPort || "Pending"} · Trigger ${release.triggerType || "manual"}`}
-                  meta={`${formatDeploymentTimestamp(release.deployedAt || release.createdAt)} · ${formatDeploymentAge(release.deployedAt || release.createdAt)} · ${release.id}`}
+                  meta={`${formatDeploymentTimestamp(release.deployedAt || release.createdAt)} · ${translate(formatDeploymentAge(release.deployedAt || release.createdAt))} · ${release.id}`}
                   status={getLiveMonolithProjectStatusPalette(release.status)}
                 />
               ))
             ) : (
               <EmptySection
-                title="No release history yet"
+                title={translate("No release history yet")}
                 body="The first deployment run will appear here automatically."
               />
             )}
@@ -186,7 +180,7 @@ export function ProjectDeploymentsSection({
 
   return (
     <EmptySection
-      title="No deployments available"
+      title={translate("No deployments available")}
       body="This project does not have deployment history yet."
     />
   );
@@ -229,9 +223,9 @@ function getPipelineStatusPalette(status: string) {
   if (normalized === "FAILED" || normalized === "FAILURE" || normalized === "CANCELED") {
     return {
       label: normalized === "CANCELED" ? "Canceled" : "Failed",
-      text: "#ef4444",
-      border: "rgba(239, 68, 68, 0.28)",
-      background: "rgba(239, 68, 68, 0.10)",
+      text: "#e11d48",
+      border: "rgba(225, 29, 72, 0.28)",
+      background: "rgba(225, 29, 72, 0.10)",
     };
   }
   return {
@@ -275,6 +269,7 @@ function MicroserviceProjectDeploymentsView({
 }: {
   microserviceProject: LiveMicroserviceProjectRecord;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [history, setHistory] = useState<PipelineRunsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -391,89 +386,89 @@ function MicroserviceProjectDeploymentsView({
   }, [runs, statusFilter]);
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       {/* KPI Stat Cards */}
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <div className="a8s-glass-card flex items-start justify-between gap-3 rounded-[20px] p-4">
-          <div className="grid gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-              Total Triggers
+      <div className="a8s-stagger grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <div className="a8s-glass-card flex items-start justify-between gap-3 rounded-2xl p-4">
+          <div className="grid grid-cols-1 gap-1">
+            <span className="text-[11px] font-semibold text-muted">
+              {translate("Total Triggers")}
             </span>
-            <strong className="text-2xl font-extrabold tracking-tight text-content">
+            <strong className="text-2xl font-semibold tracking-tight text-content">
               {summary.total}
             </strong>
-            <span className="text-[11px] text-muted">All deployment runs</span>
+            <span className="text-[11px] text-muted">{translate("All deployment runs")}</span>
           </div>
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
             <Activity size={17} />
           </span>
         </div>
 
-        <div className="a8s-glass-card flex items-start justify-between gap-3 rounded-[20px] p-4">
-          <div className="grid gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-              Succeeded
+        <div className="a8s-glass-card flex items-start justify-between gap-3 rounded-2xl p-4">
+          <div className="grid grid-cols-1 gap-1">
+            <span className="text-[11px] font-semibold text-muted">
+              {translate("Succeeded")}
             </span>
-            <strong className="text-2xl font-extrabold tracking-tight text-emerald-500">
+            <strong className="text-2xl font-semibold tracking-tight text-emerald-700 dark:text-emerald-300">
               {summary.success}
             </strong>
-            <span className="text-[11px] text-muted">Completed rollouts</span>
+            <span className="text-[11px] text-muted">{translate("Completed rollouts")}</span>
           </div>
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 size={17} />
           </span>
         </div>
 
-        <div className="a8s-glass-card flex items-start justify-between gap-3 rounded-[20px] p-4">
-          <div className="grid gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-              Failed
+        <div className="a8s-glass-card flex items-start justify-between gap-3 rounded-2xl p-4">
+          <div className="grid grid-cols-1 gap-1">
+            <span className="text-[11px] font-semibold text-muted">
+              {translate("Failed")}
             </span>
-            <strong className="text-2xl font-extrabold tracking-tight text-rose-500">
+            <strong className="text-2xl font-semibold tracking-tight text-rose-700 dark:text-rose-300">
               {summary.failed}
             </strong>
-            <span className="text-[11px] text-muted">Failed or canceled</span>
+            <span className="text-[11px] text-muted">{translate("Failed or canceled")}</span>
           </div>
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-500">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-700 dark:text-rose-300">
             <XCircle size={17} />
           </span>
         </div>
 
-        <div className="a8s-glass-card flex items-start justify-between gap-3 rounded-[20px] p-4">
-          <div className="grid gap-1">
-            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-              In Progress
+        <div className="a8s-glass-card flex items-start justify-between gap-3 rounded-2xl p-4">
+          <div className="grid grid-cols-1 gap-1">
+            <span className="text-[11px] font-semibold text-muted">
+              {translate("In Progress")}
             </span>
-            <strong className="text-2xl font-extrabold tracking-tight text-sky-500">
+            <strong className="text-2xl font-semibold tracking-tight text-sky-700 dark:text-sky-300">
               {summary.running}
             </strong>
-            <span className="text-[11px] text-muted">Running / queued now</span>
+            <span className="text-[11px] text-muted">{translate("Running / queued now")}</span>
           </div>
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-500">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-300">
             <LoaderCircle size={17} className={summary.running > 0 ? "animate-spin" : ""} />
           </span>
         </div>
       </div>
 
       {/* Deployment Run History */}
-      <div className="a8s-glass-card overflow-hidden rounded-[24px]">
+      <div className="a8s-glass-card overflow-hidden rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--app-border)] px-5 py-4">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
               <History size={15} />
             </span>
             <div>
-              <h3 className="m-0 text-sm font-bold text-content">
-                Deployment Run History
+              <h3 className="m-0 text-sm font-semibold text-content">
+                {translate("Deployment Run History")}
               </h3>
               <p className="m-0 text-xs text-muted">
-                Inspect every triggered run and reopen live or historical build logs anytime.
+                {translate("Inspect every triggered run and reopen live or historical build logs anytime.")}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5">
+            <div className="flex items-center gap-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5">
               {(
                 [
                   { key: "all", label: "All", count: summary.total },
@@ -488,12 +483,12 @@ function MicroserviceProjectDeploymentsView({
                   onClick={() => setStatusFilter(tab.key)}
                   className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition ${
                     statusFilter === tab.key
-                      ? "bg-primary text-white shadow-sm"
+                      ? "bg-primary text-white "
                       : "text-muted hover:text-content"
                   }`}
                 >
-                  <span>{tab.label}</span>
-                  <span className="font-mono text-[10px] opacity-80">{tab.count}</span>
+                  <span>{translate(tab.label)}</span>
+                  <span className="font-mono text-[11px] opacity-80">{tab.count}</span>
                 </button>
               ))}
             </div>
@@ -503,10 +498,10 @@ function MicroserviceProjectDeploymentsView({
                 type="button"
                 onClick={() => void handleClearFailed()}
                 disabled={clearingFailed}
-                className="a8s-btn-glass h-8 px-3 text-xs font-semibold text-rose-500 hover:bg-rose-500/10 hover:border-rose-500/25 cursor-pointer disabled:opacity-50"
+                className="a8s-btn-glass h-8 px-3 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/10 hover:border-rose-500/25 cursor-pointer disabled:opacity-50"
               >
                 <Trash2 size={12} />
-                {clearingFailed ? "Clearing..." : `Clear Failed (${summary.failed})`}
+                {clearingFailed ? translate("Clearing...") : translate("Clear Failed ({0})", [summary.failed])}
               </button>
             ) : null}
 
@@ -519,17 +514,30 @@ function MicroserviceProjectDeploymentsView({
               className="a8s-btn-glass h-8 px-3 text-xs font-semibold cursor-pointer"
             >
               <RefreshCw size={12} className={isRefreshing ? "animate-spin" : ""} />
-              Refresh
+              {translate("Refresh")}
             </button>
           </div>
         </div>
 
-        <div className="p-5">
-          <div className="grid max-h-[420px] gap-3 overflow-y-auto pr-1.5">
+        <div className="p-4 sm:p-5">
+          <div className="grid max-h-[440px] gap-2.5 overflow-y-auto pr-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400/35 hover:[&::-webkit-scrollbar-thumb]:bg-slate-400/55">
           {loading && runs.length === 0 ? (
-            <div className="a8s-glass-subcard flex items-center justify-center gap-2.5 rounded-2xl px-5 py-8 text-xs text-muted">
-              <LoaderCircle size={15} className="animate-spin text-primary" />
-              <span>Loading deployment history...</span>
+            <div className="grid grid-cols-1 gap-2.5">
+              {[0, 1, 2].map((s) => (
+                <div
+                  key={s}
+                  className="a8s-glass-subcard flex items-center justify-between rounded-xl px-4 py-3.5"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 a8s-skeleton rounded-xl" />
+                    <div className="grid grid-cols-1 gap-1.5">
+                      <div className="h-3.5 w-36 a8s-skeleton rounded-full" />
+                      <div className="h-2.5 w-52 a8s-skeleton rounded-full" />
+                    </div>
+                  </div>
+                  <div className="h-8 w-28 a8s-skeleton rounded-full" />
+                </div>
+              ))}
             </div>
           ) : filteredRuns.length > 0 ? (
             filteredRuns.map((run, index) => {
@@ -547,14 +555,35 @@ function MicroserviceProjectDeploymentsView({
                     ? `Deployment Run #${filteredRuns.length - index} · Queue #${run.queueItemId}`
                     : `Deployment Run #${filteredRuns.length - index}`;
 
+              const accentBorder = isRunning
+                ? "border-sky-500/40 ring-1 ring-sky-500/20 bg-sky-500/[0.03]"
+                : isFailed
+                  ? "border-rose-500/40"
+                  : "border-emerald-500/40";
+
+              const badgeClasses = isRunning
+                ? "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                : isFailed
+                  ? "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+
+              const dotColor = isRunning
+                ? "bg-sky-500"
+                : isFailed
+                  ? "bg-rose-500"
+                  : "bg-emerald-500";
+
               return (
-                <div
+                <motion.div
                   key={run.pipelineId}
-                  className="a8s-glass-subcard flex flex-wrap items-center justify-between gap-4 rounded-2xl px-4 py-3.5 transition hover:border-primary/35"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18, delay: Math.min(index * 0.03, 0.18) }}
+                  className={`a8s-glass-subcard group flex flex-wrap items-center justify-between gap-4 rounded-xl px-4 py-3 transition-all hover:border-primary/40 ${accentBorder}`}
                 >
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
                     <span
-                      className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
                       style={{
                         color: palette.text,
                         borderColor: palette.border,
@@ -562,55 +591,80 @@ function MicroserviceProjectDeploymentsView({
                       }}
                     >
                       {isRunning ? (
-                        <LoaderCircle size={15} className="animate-spin" />
+                        <LoaderCircle size={16} className="animate-spin" />
                       ) : isFailed ? (
-                        <XCircle size={15} />
+                        <XCircle size={16} />
                       ) : (
-                        <CheckCircle2 size={15} />
+                        <CheckCircle2 size={16} />
                       )}
                     </span>
 
-                    <div className="grid min-w-0 gap-1">
+                    <div className="grid min-w-0 flex-1 gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <strong className="text-sm font-bold text-content">
-                          {title}
+                        <strong className="text-[13px] font-semibold tracking-tight text-content">
+                          {translate(title)}
                         </strong>
-                        <StatusPill label={palette.label} tone={palette} />
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] px-2 py-0.5 text-[11px] text-muted">
+
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badgeClasses}`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${dotColor} ${
+                              isRunning ? "animate-pulse" : ""
+                            }`}
+                          />
+                          {translate(palette.label)}
+                        </span>
+
+                        {index === 0 && statusFilter === "all" ? (
+                          <span className="rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                            {translate("Latest")}
+                          </span>
+                        ) : null}
+
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-0.5 font-mono text-[11px] text-muted">
                           <GitBranch size={10} />
                           {run.branch || microserviceProject.branch || "master"}
                         </span>
                       </div>
 
                       {run.errorMessage ? (
-                        <p className="m-0 line-clamp-1 text-xs text-rose-500">
-                          {run.errorMessage}
+                        <p className="m-0 line-clamp-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                          {translate(run.errorMessage)}
                         </p>
                       ) : null}
 
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                      <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted">
                         <span className="inline-flex items-center gap-1">
-                          <Clock size={11} />
+                          <Clock size={11} className="opacity-75" />
                           {run.createdAt
-                            ? `${formatDeploymentTimestamp(run.createdAt)} (${formatDeploymentAge(run.createdAt)})`
-                            : "Timestamp pending"}
+                            ? `${formatDeploymentTimestamp(run.createdAt)} · ${translate(formatDeploymentAge(run.createdAt))}`
+                            : translate("Timestamp pending")}
                         </span>
-                        <span>·</span>
-                        <span>{microserviceProject.services.length} services</span>
+                        <span className="opacity-40">•</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Layers size={11} className="opacity-75" />
+                          {microserviceProject.services.length}{" "}{translate("services")}
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex shrink-0 items-center gap-2">
                     {canOpenLogs ? (
                       <Link
                         href={buildRunConsoleHref(microserviceProject, run)}
-                        className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold no-underline transition ${
-                          isRunning ? "a8s-btn-primary" : "a8s-btn-glass"
+                        className={`inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold no-underline transition ${
+                          isRunning
+                            ? "a8s-btn-primary "
+                            : "a8s-btn-glass hover:border-primary/40 hover:text-content"
                         }`}
                       >
+                        {isRunning ? (
+                          <span className="h-1.5 w-1.5 animate-ping rounded-full bg-emerald-300" />
+                        ) : null}
                         <Terminal size={13} />
-                        {isRunning ? "View Live Logs" : "View Build Logs"}
+                        {isRunning ? translate("Live Logs") : translate("Build Logs")}
                       </Link>
                     ) : null}
 
@@ -618,9 +672,9 @@ function MicroserviceProjectDeploymentsView({
                       type="button"
                       onClick={() => void handleDeleteRun(run.pipelineId)}
                       disabled={deletingRunId === run.pipelineId}
-                      title="Delete this deployment run"
-                      aria-label={`Delete ${title}`}
-                      className="a8s-btn-glass inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-500 cursor-pointer disabled:opacity-40"
+                      title={translate("Delete this deployment run")}
+                      aria-label={translate("Delete {0}", [title])}
+                      className="a8s-btn-glass inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full text-muted opacity-75 transition hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-500 hover:opacity-100 cursor-pointer disabled:opacity-40"
                     >
                       {deletingRunId === run.pipelineId ? (
                         <LoaderCircle size={13} className="animate-spin" />
@@ -629,20 +683,20 @@ function MicroserviceProjectDeploymentsView({
                       )}
                     </button>
                   </div>
-                </div>
+                </motion.div>
               );
             })
           ) : (
-            <div className="a8s-glass-subcard rounded-2xl px-5 py-8 text-center">
+            <div className="a8s-glass-subcard rounded-xl px-5 py-8 text-center">
               <p className="m-0 text-sm font-semibold text-content">
                 {runs.length === 0
-                  ? "No deployment runs recorded yet"
-                  : `No ${statusFilter} runs found`}
+                  ? translate("No deployment runs recorded yet")
+                  : translate("No {0} runs found", [statusFilter])}
               </p>
               <p className="mt-1 mb-0 text-xs text-muted">
                 {runs.length === 0
-                  ? "Trigger a deploy or redeploy to start recording build history and reopenable logs."
-                  : "Switch the filter above to view other deployment runs."}
+                  ? translate("Trigger a deploy or redeploy to start recording build history and reopenable logs.")
+                  : translate("Switch the filter above to view other deployment runs.")}
               </p>
             </div>
           )}
@@ -651,23 +705,23 @@ function MicroserviceProjectDeploymentsView({
       </div>
 
       {/* Service Rollout List */}
-      <div className="a8s-glass-card overflow-hidden rounded-[24px]">
+      <div className="a8s-glass-card overflow-hidden rounded-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--app-border)] px-5 py-4">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
               <Layers size={15} />
             </span>
             <div>
-              <h3 className="m-0 text-sm font-bold text-content">
-                Service Rollout Status
+              <h3 className="m-0 text-sm font-semibold text-content">
+                {translate("Service Rollout Status")}
               </h3>
               <p className="m-0 text-xs text-muted">
-                Live runtime state for each microservice in {microserviceProject.name}.
+                {translate("Live runtime state for each microservice in")}{" "}{microserviceProject.name}.
               </p>
             </div>
           </div>
           <span className="rounded-full border border-[var(--app-border)] px-2.5 py-1 text-[11px] font-semibold text-muted">
-            {microserviceProject.services.length} services
+            {microserviceProject.services.length}{" "}{translate("services")}
           </span>
         </div>
 
@@ -695,10 +749,10 @@ function MicroserviceProjectDeploymentsView({
               return (
                 <div
                   key={service.id}
-                  className="a8s-glass-subcard grid gap-2 rounded-2xl p-4"
+                  className="a8s-glass-subcard grid gap-2 rounded-xl p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <strong className="truncate text-sm font-bold text-content">
+                    <strong className="truncate text-sm font-semibold text-content">
                       {service.name}
                     </strong>
                     <StatusPill label={status.label} tone={status} />
@@ -717,14 +771,14 @@ function MicroserviceProjectDeploymentsView({
                   <span className="text-[11px] text-muted">
                     {serviceReadiness
                       ? `${serviceReadiness.availableReplicas}/${serviceReadiness.desiredReplicas} replicas ready`
-                      : "Waiting for cluster rollout"}
+                      : translate("Waiting for cluster rollout")}
                   </span>
                 </div>
               );
             })
           ) : (
-            <div className="a8s-glass-subcard col-span-full rounded-2xl px-5 py-6 text-center text-xs text-muted">
-              No saved services yet. Trigger a deploy from the Canvas to populate your service list.
+            <div className="a8s-glass-subcard col-span-full rounded-xl px-5 py-6 text-center text-xs text-muted">
+              {translate("No saved services yet. Trigger a deploy from the Canvas to populate your service list.")}
             </div>
           )}
         </div>

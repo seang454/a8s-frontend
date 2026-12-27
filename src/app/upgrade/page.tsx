@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function UpgradePage() {
   return (
-    <div className="flex h-full w-full flex-col overflow-y-auto bg-(--dashboard-bg)">
+    <div className="flex h-full w-full flex-col overflow-y-auto">
       <UpgradePageContent />
     </div>
   );

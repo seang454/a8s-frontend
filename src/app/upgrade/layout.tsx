@@ -10,7 +10,7 @@ export default async function UpgradeLayout({
   await requireSession("/upgrade");
 
   return (
-    <div className="dashboard-theme min-h-screen bg-(--dashboard-page) text-(--dashboard-text)">
+    <div className="dashboard-theme min-h-screen bg-transparent text-(--dashboard-text)">
       {children}
     </div>
   );

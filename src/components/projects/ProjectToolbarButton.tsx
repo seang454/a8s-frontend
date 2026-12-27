@@ -1,7 +1,9 @@
+"use client";
+
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectToolbarButton({
   icon: Icon,
@@ -16,6 +18,7 @@ export function ProjectToolbarButton({
   tone?: "secondary" | "ghost";
   external?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const palette =
     tone === "ghost"
       ? {
@@ -32,14 +35,14 @@ export function ProjectToolbarButton({
   const content = (
     <>
       <Icon size={16} />
-      {label}
+      {t(label)}
     </>
   );
 
   const style = {
     minHeight: 40,
     padding: "0 15px",
-    borderRadius: borderRadius.sm,
+    borderRadius: 9999,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",

@@ -19,6 +19,7 @@ import { DeploymentCard } from "@/components/deployments/DeploymentCard";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
 import { borderRadius } from "@/styles/border";
 import { fontWeights } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type DateRangeFilter = "all" | "24h" | "3d" | "7d" | "30d";
 type OpenFilter =
@@ -84,6 +85,7 @@ function FilterDropdown({
   onToggle: (id: Exclude<OpenFilter, null>) => void;
   children: React.ReactNode;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div className="relative">
       <button
@@ -131,7 +133,7 @@ function FilterDropdown({
                 lineHeight: 1,
               }}
             >
-              {badge}
+              {t(badge)}
             </span>
           ) : null}
           <ChevronDown size={16} color="var(--dashboard-muted)" />
@@ -143,7 +145,7 @@ function FilterDropdown({
           className="absolute left-0 z-30 w-[min(320px,100%)] min-w-full p-2.5 a8s-glass-panel"
           style={{
             top: "calc(100% + 8px)",
-            borderRadius: 18,
+            borderRadius: 16,
           }}
         >
           {children}
@@ -154,6 +156,7 @@ function FilterDropdown({
 }
 
 function SummaryPill({ label, value }: { label: string; value: string }) {
+  const { t } = useDashboardI18n();
   return (
     <span
       className="a8s-glass-elevated inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
@@ -171,7 +174,7 @@ function SummaryPill({ label, value }: { label: string; value: string }) {
       >
         {value}
       </strong>
-      {label}
+      {t(label)}
     </span>
   );
 }
@@ -183,6 +186,7 @@ export function DeploymentsPageContent({
   rows: FlattenedDeployment[];
   projectCount: number;
 }) {
+  const { t } = useDashboardI18n();
   const filtersRef = useRef<HTMLDivElement | null>(null);
   const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
   const [dateRange, setDateRange] = useState<DateRangeFilter>("all");
@@ -379,7 +383,7 @@ export function DeploymentsPageContent({
                       : fontWeights.medium,
                 }}
               >
-                {option.label}
+                {t(option.label)}
                 {dateRange === option.value ? <Check size={15} /> : null}
               </button>
             ))}
@@ -400,7 +404,7 @@ export function DeploymentsPageContent({
               className="min-h-10 w-full rounded-full type-body-sm"
               value={projectQuery}
               onChange={(event) => setProjectQuery(event.target.value)}
-              placeholder="Search project"
+              placeholder={t("Search project")}
               style={{
                 padding: "0 12px",
                 border: "1px solid var(--dashboard-border)",
@@ -433,7 +437,7 @@ export function DeploymentsPageContent({
                     : fontWeights.medium,
               }}
             >
-              All projects
+              {t("All projects")}
               {selectedProjectId === "all" ? <Check size={15} /> : null}
             </button>
             <div className="grid gap-1.5 max-h-55 overflow-y-auto">
@@ -480,7 +484,7 @@ export function DeploymentsPageContent({
                     color: "var(--dashboard-muted)",
                   }}
                 >
-                  No projects found.
+                  {t("No projects found.")}
                 </div>
               )}
             </div>
@@ -522,7 +526,7 @@ export function DeploymentsPageContent({
                       : fontWeights.medium,
                   }}
                 >
-                  {environment === "all" ? "All environments" : environment}
+                  {environment === "all" ? t("All environments") : environment}
                   {isActive ? <Check size={15} /> : null}
                 </button>
               );
@@ -564,7 +568,7 @@ export function DeploymentsPageContent({
                     : fontWeights.medium,
               }}
             >
-              All branches
+              {t("All branches")}
               {effectiveSelectedBranch === "all" ? <Check size={15} /> : null}
             </button>
             {branchOptions.map((branch) => (
@@ -625,7 +629,7 @@ export function DeploymentsPageContent({
                   color: "var(--dashboard-text)",
                 }}
               >
-                Reset
+                {t("Reset")}
               </button>
               <span
                 className="type-body-sm"
@@ -634,8 +638,8 @@ export function DeploymentsPageContent({
                 }}
               >
                 {selectedStatuses.length === 0
-                  ? "All statuses visible"
-                  : "Multi-select"}
+                  ? t("All statuses visible")
+                  : t("Multi-select")}
               </span>
             </div>
             {STATUS_OPTIONS.map((status) => {
@@ -670,7 +674,7 @@ export function DeploymentsPageContent({
                         background: palette.dot,
                       }}
                     />
-                    {palette.label}
+                    {t(palette.label)}
                   </span>
                   <span className="inline-flex items-center gap-2">
                     <span
@@ -692,13 +696,13 @@ export function DeploymentsPageContent({
       </div>
 
       <div className="flex items-center gap-2.5 flex-wrap">
-        <SummaryPill label="projects" value={String(projectCount)} />
-        <SummaryPill label="visible" value={String(filteredRows.length)} />
+        <SummaryPill label={t("projects")} value={String(projectCount)} />
+        <SummaryPill label={t("visible")} value={String(filteredRows.length)} />
         <SummaryPill
           label="production"
           value={String(filteredProductionCount)}
         />
-        <SummaryPill label="ready" value={String(filteredReadyCount)} />
+        <SummaryPill label={t("ready")} value={String(filteredReadyCount)} />
       </div>
 
       <div className="grid gap-3">
@@ -708,7 +712,7 @@ export function DeploymentsPageContent({
           ))
         ) : (
           <div
-            className="a8s-glass-card grid gap-1.5 rounded-[24px]"
+            className="a8s-glass-card grid gap-1.5 rounded-2xl"
             style={{
               padding: "28px 22px",
             }}
@@ -719,7 +723,7 @@ export function DeploymentsPageContent({
                 color: "var(--dashboard-text)",
               }}
             >
-              No deployments match the current filters.
+              {t("No deployments match the current filters.")}
             </strong>
             <p
               className="type-body-sm m-0"
@@ -727,8 +731,7 @@ export function DeploymentsPageContent({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Try widening the date range or clearing one of the project,
-              branch, or status filters.
+              {t("Try widening the date range or clearing one of the project, branch, or status filters.")}
             </p>
           </div>
         )}
@@ -740,8 +743,7 @@ export function DeploymentsPageContent({
           color: "var(--dashboard-muted)",
         }}
       >
-        Every filter is live now. Project, environment, branch, status, and date
-        range all update the deployment feed immediately.
+        {t("Every filter is live now. Project, environment, branch, status, and date range all update the deployment feed immediately.")}
       </p>
     </section>
   );

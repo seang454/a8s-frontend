@@ -3,6 +3,7 @@ import type {
   SecurityFinding,
   SecurityFindingsResponse,
   SecurityOverviewResponse,
+  SecurityPostureResponse,
   SecurityRiskAcceptancesResponse,
   SecurityScansResponse,
 } from "./types";
@@ -43,6 +44,41 @@ export function fetchSecurityOverview(
   );
 }
 
+export function fetchSecurityPosture(
+  projectId: string,
+  productName: string,
+  fallbackProjectName: string,
+) {
+  return requestJson<SecurityPostureResponse>(
+    buildQuery(projectId, "posture", { productName, fallbackProjectName }),
+  );
+}
+
+export function requestClusterSecurityAddon(
+  projectId: string,
+  payload: {
+    productName: string;
+    clusterId?: string;
+    clusterName?: string;
+    clusterType?: string;
+  },
+) {
+  return requestJson<Record<string, unknown>>(
+    `/api/projects/live/${encodeURIComponent(projectId)}/security-report`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "request-addon",
+        productName: payload.productName,
+        clusterId: payload.clusterId ?? "",
+        clusterName: payload.clusterName ?? "",
+        clusterType: payload.clusterType ?? "IMPORTED",
+      }),
+    },
+  );
+}
+
 export function fetchSecurityFindings(
   projectId: string,
   params: {
@@ -51,6 +87,7 @@ export function fetchSecurityFindings(
     severity?: string;
     status?: string;
     service?: string;
+    version?: string;
     slaBreached?: boolean;
     hasFix?: boolean;
     query?: string;

@@ -5,6 +5,8 @@ import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { DashboardText } from "@/components/DashboardText";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type ProjectRemovalConfirmModalProps = {
   open: boolean;
@@ -29,6 +31,7 @@ export function ProjectRemovalConfirmModal({
   onConfirm,
   protectFromDelete = false,
 }: ProjectRemovalConfirmModalProps) {
+  const { t } = useDashboardI18n();
   const [confirmationName, setConfirmationName] = useState("");
   const [bypassProtection, setBypassProtection] = useState(false);
 
@@ -97,7 +100,7 @@ export function ProjectRemovalConfirmModal({
   return (
     <ViewportPortal>
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 p-4 animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-removal-title"
@@ -108,7 +111,7 @@ export function ProjectRemovalConfirmModal({
       }}
     >
       <div
-        className="grid gap-4 w-full a8s-glass-panel rounded-[26px] animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-300"
+        className="grid gap-4 w-full a8s-glass-panel rounded-2xl animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200"
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 460px)",
@@ -123,8 +126,8 @@ export function ProjectRemovalConfirmModal({
               height: 42,
               borderRadius: borderRadius.lg,
               background:
-                "color-mix(in srgb, #ef4444 14%, var(--dashboard-panel) 86%)",
-              color: "#f87171",
+                "color-mix(in srgb, #e11d48 14%, var(--dashboard-panel) 86%)",
+              color: "#fb7185",
             }}
           >
             <AlertTriangle size={20} />
@@ -137,10 +140,10 @@ export function ProjectRemovalConfirmModal({
                 ...typography.bodyStrong,
                 margin: 0,
                 color: "var(--dashboard-text)",
-                fontSize: 18,
+                fontSize: 16,
               }}
             >
-              {actionLabel}
+              {t(actionLabel)}
             </h2>
 
             {description ? (
@@ -151,7 +154,7 @@ export function ProjectRemovalConfirmModal({
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {description}
+                {t(description)}
               </p>
             ) : null}
 
@@ -162,18 +165,22 @@ export function ProjectRemovalConfirmModal({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Type{" "}
-              <strong style={{ color: "var(--dashboard-text)" }}>
-                {projectName}
-              </strong>{" "}
-              to confirm {subjectLabel} removal.
+              <DashboardText
+                text={t("Type {0} to confirm {1} removal.")}
+                values={[
+                  <strong key="name" style={{ color: "var(--dashboard-text)" }}>
+                    {projectName}
+                  </strong>,
+                  t(subjectLabel),
+                ]}
+              />
             </p>
           </div>
         </div>
 
         {protectFromDelete && (
           <div
-            className="flex flex-col gap-3 p-3.5 rounded-lg border text-base"
+            className="flex flex-col gap-3 p-3.5 rounded-xl border text-sm"
             style={{
               borderColor:
                 "color-mix(in srgb, #f59e0b 24%, var(--dashboard-border) 76%)",
@@ -184,17 +191,15 @@ export function ProjectRemovalConfirmModal({
           >
             <div className="flex items-start gap-2.5">
               <span
-                className="text-amber-500 font-semibold"
-                style={{ fontSize: 16, letterSpacing: "0.05em" }}
+                className="text-amber-700 dark:text-amber-300 font-semibold"
+                style={{ fontSize: 14, letterSpacing: 0 }}
               >
-                ⚠️ DELETION PROTECTION ENABLED
+                {t("⚠️ DELETION PROTECTION ENABLED")}
               </span>
             </div>
 
-            <p className="m-0 text-base text-(--dashboard-muted) leading-relaxed">
-              This {subjectLabel} has deletion protection enabled in its
-              settings to prevent accidental removal. You must confirm that you
-              wish to override this setting before continuing.
+            <p className="m-0 text-sm text-(--dashboard-muted) leading-relaxed">
+              {t("This {0} has deletion protection enabled in its settings to prevent accidental removal. You must confirm that you wish to override this setting before continuing.", [subjectLabel])}
             </p>
 
             <label className="flex items-center gap-2.5 mt-1 cursor-pointer select-none">
@@ -203,11 +208,11 @@ export function ProjectRemovalConfirmModal({
                 checked={bypassProtection}
                 onChange={(event) => setBypassProtection(event.target.checked)}
                 disabled={loading}
-                className="w-4 h-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                className="w-4 h-4 rounded border-gray-300 text-amber-700 dark:text-amber-300 focus:ring-amber-500 cursor-pointer"
               />
 
-              <span className="text-base font-semibold text-foreground">
-                I want to override deletion protection
+              <span className="text-sm font-semibold text-foreground">
+                {t("I want to override deletion protection")}
               </span>
             </label>
           </div>
@@ -221,7 +226,7 @@ export function ProjectRemovalConfirmModal({
               fontWeight: 600,
             }}
           >
-            {subjectLabel === "project" ? "Project name" : "Confirmation name"}
+            {subjectLabel === "project" ? t("Project name") : t("Confirmation name")}
           </span>
 
           <input
@@ -234,7 +239,7 @@ export function ProjectRemovalConfirmModal({
             autoCapitalize="off"
             autoCorrect="off"
             placeholder={projectName}
-            aria-label={`Type the ${subjectLabel} name to confirm removal`}
+            aria-label={t("Type the {0} name to confirm removal", [subjectLabel])}
             style={{
               minHeight: 46,
               padding: "0 14px",
@@ -244,18 +249,18 @@ export function ProjectRemovalConfirmModal({
                   ? "var(--dashboard-border)"
                   : confirmationMatches
                     ? "color-mix(in srgb, #22c55e 35%, var(--dashboard-border) 65%)"
-                    : "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)"
+                    : "color-mix(in srgb, #e11d48 35%, var(--dashboard-border) 65%)"
               }`,
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
               outline: "none",
               transition:
-                "border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease",
+                "border-color 180ms ease-out, box-shadow 180ms ease-out, background-color 180ms ease-out",
               boxShadow:
                 confirmationName.length > 0 && confirmationMatches
                   ? "0 0 0 3px color-mix(in srgb, #22c55e 12%, transparent)"
                   : confirmationName.length > 0
-                    ? "0 0 0 3px color-mix(in srgb, #ef4444 10%, transparent)"
+                    ? "0 0 0 3px color-mix(in srgb, #e11d48 10%, transparent)"
                     : "none",
               ...typography.bodySm,
             }}
@@ -266,15 +271,15 @@ export function ProjectRemovalConfirmModal({
             style={{
               ...typography.bodySm,
               minHeight: 18,
-              color: "#f87171",
+              color: "#fb7185",
               opacity: showNameMismatch ? 1 : 0,
-              transform: showNameMismatch ? "translateY(0)" : "translateY(-4px)",
+              transform: showNameMismatch ? "translateY(0)" : "translateY(0)",
               transition:
-                "opacity 180ms ease, transform 180ms ease, color 180ms ease",
+                "opacity 180ms ease-out, transform 180ms ease-out, color 180ms ease-out",
             }}
           >
             {showNameMismatch
-              ? "The typed name must match exactly before removal is enabled."
+              ? t("The typed name must match exactly before removal is enabled.")
               : " "}
           </span>
         </label>
@@ -297,7 +302,7 @@ export function ProjectRemovalConfirmModal({
               ...typography.bodySm,
             }}
           >
-            Cancel
+            {t("Cancel")}
           </button>
 
           <button
@@ -309,8 +314,8 @@ export function ProjectRemovalConfirmModal({
               minHeight: 42,
               padding: "0 16px",
               borderRadius: borderRadius.lg,
-              border: "1px solid color-mix(in srgb, #ef4444 26%, transparent)",
-              background: "linear-gradient(180deg, #ef4444 0%, #dc2626 100%)",
+              border: "1px solid color-mix(in srgb, #e11d48 26%, transparent)",
+              background: "#c7362e",
               color: "#fff",
               cursor: confirmDisabled ? "not-allowed" : "pointer",
               opacity: confirmDisabled ? 0.8 : 1,
@@ -321,7 +326,7 @@ export function ProjectRemovalConfirmModal({
               <LoaderCircle size={16} className="animate-spin" />
             ) : null}
 
-            {loading ? "Working..." : actionLabel}
+            {loading ? t("Working...") : t(actionLabel)}
           </button>
         </div>
       </div>

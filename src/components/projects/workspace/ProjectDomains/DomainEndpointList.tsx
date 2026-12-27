@@ -1,12 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
-import { Check, Copy, ExternalLink, Globe, Trash2 } from "lucide-react";
-import { actionButtonStyle } from "@/components/projects/workspace/ProjectWorkspaceShared";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
+import { Check, Copy, ExternalLink, Trash2 } from "lucide-react";
 import type { DomainEndpointRecord } from "@/components/projects/workspace/ProjectDomains/DomainTypes";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function normalizeWebTarget(value: string) {
   const trimmedValue = value.trim();
@@ -28,54 +25,8 @@ function normalizeWebTarget(value: string) {
   return null;
 }
 
-function Pill({
-  children,
-  accent = false,
-}: {
-  children: ReactNode;
-  accent?: boolean;
-}) {
-  return (
-    <span
-      className="inline-flex items-center"
-      style={{
-        minHeight: 24,
-        padding: "0 10px",
-        borderRadius: 999,
-        border: accent
-          ? "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)"
-          : "1px solid var(--dashboard-border)",
-        background: accent
-          ? "color-mix(in srgb, var(--dashboard-accent) 10%, var(--dashboard-panel) 90%)"
-          : "var(--dashboard-panel-soft)",
-        color: accent ? "var(--dashboard-accent)" : "var(--dashboard-muted-strong)",
-        ...typography.caption,
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
-function brandIconButtonStyle(copied = false) {
-  return {
-    ...actionButtonStyle(),
-    width: 30,
-    height: 30,
-    minHeight: 30,
-    padding: 0,
-    borderRadius: 999,
-    transition: "transform 160ms ease, border-color 160ms ease, background-color 160ms ease, color 160ms ease",
-    transform: copied ? "translateY(-1px) scale(1.05)" : "translateY(0) scale(1)",
-    border: copied
-      ? "1px solid color-mix(in srgb, var(--primary) 38%, var(--dashboard-border) 62%)"
-      : "1px solid var(--dashboard-border)",
-    background: copied
-      ? "color-mix(in srgb, var(--primary) 10%, var(--dashboard-panel) 90%)"
-      : "var(--dashboard-panel)",
-    color: copied ? "var(--primary)" : "var(--dashboard-text)",
-  } as const;
-}
+const iconButton =
+  "a8s-btn-glass size-9 p-0 no-underline";
 
 export function DomainEndpointList({
   domains,
@@ -92,88 +43,77 @@ export function DomainEndpointList({
   onCopy: (value: string, key: string) => void;
   onRemoveDomain?: (domainId: string) => void;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <div className="grid gap-3">
+    <ul className="m-0 list-none p-0">
       {domains.map((domain) => {
         const openTarget = normalizeWebTarget(domain.target) || normalizeWebTarget(domain.host);
-        const canOpenInBrowser = Boolean(openTarget);
         const canOpenInConsole = isDatabaseProject && domain.source === "database";
-        const copyKey = `endpoint:${domain.id}`;
+        const copied = copiedField === `endpoint:${domain.id}`;
 
         return (
-          <div
+          <li
             key={domain.id}
-            className="flex items-center justify-between gap-3 flex-wrap"
-            style={{
-              padding: "14px 16px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-            }}
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-(--app-border) py-4 first:pt-0 last:border-b-0 last:pb-0"
           >
-            <div className="grid gap-1.5 min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className="inline-flex items-center gap-2"
-                  style={{ color: "var(--dashboard-text)", ...typography.bodyStrong }}
-                >
-                  <Globe size={15} />
-                  {domain.host}
-                </span>
-                {domain.primary ? <Pill accent>Primary</Pill> : null}
-                {domain.source === "custom" ? <Pill>Custom</Pill> : null}
-              </div>
-              <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
+            <div className="grid min-w-0 flex-[1_1_260px] gap-0.5">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 text-[13.5px] font-medium text-content">
+                <span className="[overflow-wrap:anywhere]">{domain.host}</span>
+                {domain.primary || domain.source === "custom" ? (
+                  <span className="text-xs font-normal text-muted">
+                    {domain.primary ? t("Primary") : t("Custom")}
+                  </span>
+                ) : null}
+              </span>
+              <span className="font-mono text-xs text-muted [overflow-wrap:anywhere]">
                 {domain.target}
               </span>
             </div>
-            <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto sm:justify-end">
+            <div className="flex items-center gap-2">
               {canOpenInConsole ? (
                 <Link
                   href={`/project/${projectId}/console`}
-                  className="inline-flex items-center gap-2 no-underline"
-                  style={actionButtonStyle()}
+                  className="a8s-btn-glass h-9 px-4 text-[13px] no-underline"
                 >
-                  <ExternalLink size={14} />
-                  Open Console
+                  {t("Open Console")}
                 </Link>
               ) : null}
-              {canOpenInBrowser && openTarget ? (
+              {openTarget ? (
                 <a
                   href={openTarget}
                   target="_blank"
                   rel="noreferrer"
-                  className="no-underline"
-                  style={brandIconButtonStyle()}
-                  aria-label={`Open ${domain.host}`}
-                  title={`Open ${domain.host}`}
+                  className={iconButton}
+                  aria-label={t("Open {0}", [domain.host])}
+                  title={t("Open {0}", [domain.host])}
                 >
                   <ExternalLink size={14} />
                 </a>
               ) : null}
               <button
                 type="button"
-                onClick={() => onCopy(domain.target, copyKey)}
-                style={brandIconButtonStyle(copiedField === copyKey)}
-                aria-label={copiedField === copyKey ? "Copied" : `Copy ${domain.host}`}
-                title={copiedField === copyKey ? "Copied" : `Copy ${domain.host}`}
+                onClick={() => onCopy(domain.target, `endpoint:${domain.id}`)}
+                className={iconButton}
+                aria-label={copied ? t("Copied") : t("Copy {0}", [domain.host])}
+                title={copied ? t("Copied") : t("Copy {0}", [domain.host])}
               >
-                {copiedField === copyKey ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? <Check size={14} /> : <Copy size={14} />}
               </button>
               {domain.source === "custom" && onRemoveDomain ? (
                 <button
                   type="button"
                   onClick={() => onRemoveDomain(domain.id)}
-                  style={actionButtonStyle()}
+                  className={iconButton}
+                  aria-label={t("Remove")}
+                  title={t("Remove")}
                 >
                   <Trash2 size={14} />
-                  Remove
                 </button>
               ) : null}
             </div>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

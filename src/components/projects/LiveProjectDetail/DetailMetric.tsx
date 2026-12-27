@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function DetailMetric({
   label,
@@ -16,9 +17,10 @@ export function DetailMetric({
   fullWidth?: boolean;
   monospace?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div
-      className="a8s-glass-subcard rounded-[16px] grid gap-1.5"
+      className="a8s-glass-subcard rounded-xl grid gap-1.5"
       style={{
         gridColumn: fullWidth ? "1 / -1" : undefined,
         padding: "13px 14px",
@@ -29,7 +31,7 @@ export function DetailMetric({
         style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
       >
         {icon}
-        {label}
+        {t(label)}
       </span>
       <span
         style={{

@@ -1,3 +1,7 @@
+"use client";
+
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+
 export function DashboardMetricChip({
   label,
   value,
@@ -5,14 +9,13 @@ export function DashboardMetricChip({
   label: string;
   value: string;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <span className="inline-flex items-center justify-center gap-1.75 min-h-7.5 rounded-full type-body-sm"
+    <span className="inline-flex items-baseline gap-1 pr-2 type-body-sm"
       style={{
-        padding: "0 12px",
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-        color: "var(--dashboard-muted-strong)",
-        lineHeight: 1,
+        color: "var(--dashboard-muted)",
+        lineHeight: 1.4,
+        fontVariantNumeric: "tabular-nums",
       }}
     >
       <strong className="weight-bold"
@@ -22,7 +25,7 @@ export function DashboardMetricChip({
       >
         {value}
       </strong>
-      {label}
+      {t(label)}
     </span>
   );
 }

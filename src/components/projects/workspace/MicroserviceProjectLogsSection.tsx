@@ -1,39 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { toast } from "sonner";
 import {
-  Filter,
-  FileText,
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  ArrowDown,
+  Box,
+  Check,
+  Clock,
+  Copy,
+  Download,
+  Layers,
   Pause,
   Play,
-  RotateCcw,
+  RefreshCw,
   Search,
-  Settings2,
-  Check,
-  MoreHorizontal,
+  Server,
+  Terminal,
+  Trash2,
+  WrapText,
+  X,
 } from "lucide-react";
 import { fetchLiveMicroserviceProjectRuntimePods } from "@/lib/live-project-client";
 import type { LiveMicroserviceProjectRecord } from "@/types/live-project";
-import {
-  EmptySection,
-  WorkspaceStat,
-  WorkspaceSectionHeader,
-  WorkspaceSurface,
-  actionButtonStyle,
-} from "@/components/projects/workspace/ProjectWorkspaceShared";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
-import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
-import { MultiStepLoader } from "@/components/ui/multi-step-loader";
-import {
-  KubernetesEntryState,
-  KubernetesPodRecord,
-  KubernetesPodSummaryRecord,
-  LogEntry,
-  PodDiscoveryState,
-  ProjectPodTarget,
-  RuntimeServiceRecord,
-} from "@/types/microserviceLog";
+import { EmptySection } from "@/components/projects/workspace/ProjectWorkspaceShared";
+import type { LogEntry } from "@/types/microserviceLog";
 import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
 import {
   buildJenkinsQueueSseUrl,
@@ -50,8 +44,17 @@ import {
   readPendingMicroserviceJenkinsContext,
   storeMicroserviceDeploymentFailure,
 } from "@/lib/microservice-jenkins-context";
+import { ActivePill } from "@/components/ui/active-pill";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
-const APPLICATION_CLUSTER_TARGET = "primary";
 const PENDING_MICROSERVICE_LOG_STATUSES = new Set([
   "BUILDING",
   "DEPLOYING",
@@ -60,6 +63,22 @@ const PENDING_MICROSERVICE_LOG_STATUSES = new Set([
   "PENDING",
   "WAITING",
 ]);
+
+// A select option cannot be empty, and no container can have this name.
+const DEFAULT_CONTAINER = "__default__";
+
+const TAIL_OPTIONS = [100, 200, 500, 1000] as const;
+
+type LevelFilter = "all" | "error" | "warn" | "info" | "success";
+
+type RuntimePodInfo = {
+  name: string;
+  phase: string | null;
+  podIP: string | null;
+  nodeName: string | null;
+  restarts?: number;
+  containers?: string[];
+};
 
 type JenkinsLogTarget = {
   jobName: string;
@@ -78,19 +97,6 @@ type JenkinsEntryState = {
   status: string;
 };
 
-function isKubernetesPodSummaryRecord(
-  value: KubernetesPodSummaryRecord | { message?: string } | null,
-): value is KubernetesPodSummaryRecord {
-  return Boolean(
-    value &&
-    typeof value === "object" &&
-    "namespace" in value &&
-    "total" in value &&
-    "pods" in value &&
-    Array.isArray(value.pods),
-  );
-}
-
 function slugifyLogToken(value: string | null | undefined) {
   return (value || "")
     .trim()
@@ -101,163 +107,63 @@ function slugifyLogToken(value: string | null | undefined) {
     .replace(/-{2,}/g, "-");
 }
 
-function truncateHostLabel(value: string, maxLength: number) {
-  if (value.length <= maxLength) {
-    return value;
-  }
-
-  return value.slice(0, maxLength).replace(/-+$/g, "");
-}
-
-function buildRuntimeServiceNameCandidates(
-  projectName: string,
-  serviceName: string,
-) {
-  const serviceSlug = slugifyLogToken(serviceName);
-  const projectSlug = slugifyLogToken(projectName);
-  const candidates = new Set<string>();
-
-  if (projectSlug && serviceSlug) {
-    candidates.add(truncateHostLabel(`${projectSlug}-${serviceSlug}`, 63));
-  }
-  if (serviceSlug) {
-    candidates.add(truncateHostLabel(`workspace-stack-${serviceSlug}`, 63));
-    candidates.add(serviceSlug);
-  }
-
-  return Array.from(candidates).filter(Boolean);
-}
-
-async function fetchNamespacePods(
-  namespace: string,
-  targetClusterName?: string,
-): Promise<
-  | { ok: true; data: KubernetesPodSummaryRecord }
-  | { ok: false; message: string }
-> {
-  try {
-    const response = await fetch(
-      `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/pods${targetClusterName ? `?targetClusterName=${encodeURIComponent(targetClusterName)}` : ""}`,
-      {
-        method: "GET",
-        cache: "no-store",
-      },
-    );
-    const payload = (await response.json().catch(() => null)) as
-      | KubernetesPodSummaryRecord
-      | { message?: string }
-      | null;
-
-    if (!response.ok || !isKubernetesPodSummaryRecord(payload)) {
-      return {
-        ok: false,
-        message:
-          (payload &&
-          "message" in payload &&
-          typeof payload.message === "string"
-            ? payload.message
-            : null) || "Could not load Kubernetes pods for this namespace.",
-      };
-    }
-
-    return {
-      ok: true,
-      data: payload,
-    };
-  } catch {
-    return {
-      ok: false,
-      message: "Could not reach the Kubernetes pod list route.",
-    };
-  }
-}
-
-function matchServicePodsByName(
-  microserviceProject: LiveMicroserviceProjectRecord,
-  serviceName: string,
-  pods: KubernetesPodRecord[],
-) {
-  const candidates = buildRuntimeServiceNameCandidates(
-    microserviceProject.name,
-    serviceName,
-  );
-
-  return pods
-    .filter((pod) =>
-      candidates.some(
-        (candidate) =>
-          pod.name === candidate || pod.name.startsWith(`${candidate}-`),
-      ),
-    )
-    .sort((left, right) => left.name.localeCompare(right.name))
-    .map((pod) => ({
-      podName: pod.name,
-      sourceLabel: serviceName,
-    }));
-}
-
-function levelTone(level: LogEntry["level"]) {
-  switch (level) {
-    case "warn":
-      return "#f3b23c";
-    case "error":
-      return "#ff6b6b";
-    case "success":
-      return "#45d0bd";
-    default:
-      return "var(--dashboard-muted-strong)";
-  }
-}
-
-function levelLabel(level: LogEntry["level"]) {
-  switch (level) {
-    case "warn":
-      return "Warning";
-    case "error":
-      return "Error";
-    case "success":
-      return "Success";
-    default:
-      return "Info";
-  }
-}
-
 function inferLogLevel(message: string): LogEntry["level"] {
-  const normalizedMessage = message.trim().toLowerCase();
+  const normalized = message.trim().toLowerCase();
 
   if (
-    normalizedMessage.includes(" error") ||
-    normalizedMessage.startsWith("error") ||
-    normalizedMessage.includes(" exception") ||
-    normalizedMessage.includes(" failed") ||
-    normalizedMessage.includes(" failure") ||
-    normalizedMessage.includes("refused") ||
-    normalizedMessage.includes("unhealthy")
+    normalized.includes(" error") ||
+    normalized.startsWith("error") ||
+    normalized.includes("[error]") ||
+    normalized.includes("exception") ||
+    normalized.includes(" failed") ||
+    normalized.includes(" failure") ||
+    normalized.includes("refused") ||
+    normalized.includes("unhealthy") ||
+    normalized.includes("crashloop") ||
+    normalized.includes("oomkilled") ||
+    normalized.includes(" 500 ")
   ) {
     return "error";
   }
 
   if (
-    normalizedMessage.includes(" warn") ||
-    normalizedMessage.startsWith("warn") ||
-    normalizedMessage.includes(" waiting") ||
-    normalizedMessage.includes("retry")
+    normalized.includes(" warn") ||
+    normalized.startsWith("warn") ||
+    normalized.includes("[warn]") ||
+    normalized.includes("deprecated") ||
+    normalized.includes("retrying") ||
+    normalized.includes("timeout")
   ) {
     return "warn";
   }
 
   if (
-    normalizedMessage.includes(" started") ||
-    normalizedMessage.includes(" ready") ||
-    normalizedMessage.includes("registered") ||
-    normalizedMessage.includes("success") ||
-    normalizedMessage.includes(" 200 ") ||
-    normalizedMessage.includes(" up")
+    normalized.includes(" started ") ||
+    normalized.includes("tomcat started") ||
+    normalized.includes("netty started") ||
+    normalized.includes("ready") ||
+    normalized.includes("registered") ||
+    normalized.includes("success") ||
+    normalized.includes(" 200 ") ||
+    normalized.includes("status=up")
   ) {
     return "success";
   }
 
   return "info";
+}
+
+function extractInlineTimestamp(line: string): { timestamp: string; message: string } {
+  const isoMatch = line.match(/^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?)\s+(.*)$/);
+  if (isoMatch) {
+    const rawTs = isoMatch[1];
+    const timePart = rawTs.includes("T") ? rawTs.split("T")[1] : rawTs.split(" ")[1] || rawTs;
+    return {
+      timestamp: timePart.replace("Z", "").slice(0, 12),
+      message: isoMatch[2],
+    };
+  }
+  return { timestamp: "", message: line };
 }
 
 function resolveMicroserviceJenkinsLogTarget(
@@ -314,7 +220,7 @@ function createJenkinsLogEntries(
       return {
         id: `jenkins-${projectId}-${sequence}`,
         timestamp: new Date().toLocaleTimeString(),
-        source: "jenkins",
+        source: "pipeline",
         level: inferLogLevel(line),
         message: sanitizeLogText(line),
       } satisfies LogEntry;
@@ -328,38 +234,33 @@ function normalizeJenkinsBuildResult(result: string | null | undefined) {
 
 function extractJenkinsFailureMessage(detail: string | null | undefined) {
   const content = detail?.trim();
-  if (!content) {
-    return null;
-  }
-
+  if (!content) return null;
   const finishedMatch = content.match(
     /finished with result\s+(FAILURE|ABORTED|UNSTABLE|NOT_BUILT)/i,
   );
-  if (finishedMatch) {
-    return `Jenkins finished with ${finishedMatch[1].toUpperCase()}.`;
-  }
-
-  if (/script returned exit code\s+\d+/i.test(content)) {
-    return "Jenkins pipeline exited with a non-zero status.";
-  }
-
-  if (/NoSuchMethodError/i.test(content)) {
-    return "Jenkins pipeline failed with a NoSuchMethodError.";
-  }
-
-  if (/Pipeline error/i.test(content)) {
-    return "Jenkins reported a pipeline error.";
-  }
-
-  if (/BUILD FAILURE/i.test(content)) {
-    return "Jenkins reported a build failure.";
-  }
-
-  if (/jenkins build failed|failure|failed|aborted|unstable|not_built/i.test(content)) {
-    return content;
-  }
-
+  if (finishedMatch) return `Pipeline finished with ${finishedMatch[1].toUpperCase()}.`;
+  if (/script returned exit code\s+\d+/i.test(content)) return "Pipeline exited with a non-zero status.";
+  if (/BUILD FAILURE/i.test(content)) return "Build pipeline reported a failure.";
+  if (/failed|failure|aborted|unstable/i.test(content)) return content;
   return null;
+}
+
+function highlightSearchMatch(text: string, query: string) {
+  if (!query.trim()) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp(`(${escaped})`, "gi"));
+  return parts.map((part, idx) =>
+    part.toLowerCase() === query.toLowerCase() ? (
+      <mark
+        key={idx}
+        className="rounded-xl bg-amber-400/30 px-0.5 text-amber-200 ring-1 ring-amber-400/50"
+      >
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
 }
 
 export function MicroserviceProjectLogsSection({
@@ -367,6 +268,7 @@ export function MicroserviceProjectLogsSection({
 }: {
   microserviceProject: LiveMicroserviceProjectRecord;
 }) {
+  const { t } = useDashboardI18n();
   const namespace = microserviceProject.workspaceNamespace?.trim() || "";
   const serviceLogKey = useMemo(
     () =>
@@ -374,7 +276,7 @@ export function MicroserviceProjectLogsSection({
         microserviceProject.id,
         namespace,
         microserviceProject.updatedAt,
-        microserviceProject.services.map((service) => service.id).join(","),
+        microserviceProject.services.map((s) => s.id).join(","),
       ].join("|"),
     [
       microserviceProject.id,
@@ -384,78 +286,46 @@ export function MicroserviceProjectLogsSection({
     ],
   );
 
+  // Selection & toolbar state
   const [selectedServiceId, setSelectedServiceId] = useState("");
-  const [streaming, setStreaming] = useState(true);
-  const [followLogs, setFollowLogs] = useState(true);
-  const [filter, setFilter] = useState("");
-  const [selectedLevels, setSelectedLevels] = useState<Set<LogEntry["level"]>>(
-    new Set(["info", "warn", "error", "success"]),
-  );
-  const [wrapText, setWrapText] = useState(true);
+  const [selectedPodName, setSelectedPodName] = useState("");
+  const [selectedContainer, setSelectedContainer] = useState("");
+  const [availableContainers, setAvailableContainers] = useState<string[]>([]);
+  const [tailLines, setTailLines] = useState<number>(200);
+  const [livePolling, setLivePolling] = useState(true);
+  const [autoScroll, setAutoScroll] = useState(true);
+  const [wrapLines, setWrapLines] = useState(true);
   const [showTimestamps, setShowTimestamps] = useState(true);
-  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
-  const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
-  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
-  const filterMenuRef = useRef<HTMLDivElement>(null);
-  const optionsMenuRef = useRef<HTMLDivElement>(null);
-  const actionsMenuRef = useRef<HTMLDivElement>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [levelFilter, setLevelFilter] = useState<LevelFilter>("all");
+  const [copied, setCopied] = useState(false);
+  const [isRefreshingLogs, setIsRefreshingLogs] = useState(false);
+  const [lastUpdatedLabel, setLastUpdatedLabel] = useState<string>("");
+  const [clearedAtSeq, setClearedAtSeq] = useState<Record<string, number>>({});
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        filterMenuRef.current &&
-        !filterMenuRef.current.contains(event.target as Node)
-      ) {
-        setFilterMenuOpen(false);
-      }
-      if (
-        optionsMenuRef.current &&
-        !optionsMenuRef.current.contains(event.target as Node)
-      ) {
-        setOptionsMenuOpen(false);
-      }
-      if (
-        actionsMenuRef.current &&
-        !actionsMenuRef.current.contains(event.target as Node)
-      ) {
-        setActionsMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const [kubernetesStreamResetKey, setKubernetesStreamResetKey] = useState(0);
-  const [jenkinsStreamResetKey, setJenkinsStreamResetKey] = useState(0);
+  // Discovery & log entries state
+  const [podsByServiceId, setPodsByServiceId] = useState<Record<string, RuntimePodInfo[]>>({});
+  const [podsLoadedKey, setPodsLoadedKey] = useState("");
+  const [podsError, setPodsError] = useState<string | null>(null);
+  const [podLogsError, setPodLogsError] = useState<string | null>(null);
+  const [podLogEntries, setPodLogEntries] = useState<LogEntry[]>([]);
   const [statusChangeVersion, setStatusChangeVersion] = useState(0);
-  const [podDiscoveryState, setPodDiscoveryState] = useState<PodDiscoveryState>(
-    {
-      key: "",
-      targetsByServiceId: {},
-      error: null,
-    },
-  );
-  const [kubernetesEntryState, setKubernetesEntryState] =
-    useState<KubernetesEntryState>({
-      key: "",
-      entriesByServiceId: {},
-    });
-  const [jenkinsEntryState, setJenkinsEntryState] = useState<JenkinsEntryState>(
-    {
-      buildNumber: null,
-      done: false,
-      entries: [],
-      error: null,
-      jobName: null,
-      key: "",
-      queueItemId: null,
-      status: "",
-    },
-  );
-  const kubernetesEventSourcesRef = useRef<EventSource[]>([]);
+
+  // Jenkins build log state
+  const [jenkinsEntryState, setJenkinsEntryState] = useState<JenkinsEntryState>({
+    buildNumber: null,
+    done: false,
+    entries: [],
+    error: null,
+    jobName: null,
+    key: "",
+    queueItemId: null,
+    status: "",
+  });
+
   const jenkinsEventSourceRef = useRef<EventSource | null>(null);
-  const logSequenceRef = useRef(0);
   const jenkinsSequenceRef = useRef(0);
+  const terminalRef = useRef<HTMLDivElement | null>(null);
 
   const microserviceJenkinsLogTarget = useMemo(
     () => resolveMicroserviceJenkinsLogTarget(microserviceProject),
@@ -466,263 +336,212 @@ export function MicroserviceProjectLogsSection({
   const jenkinsLogKey = microserviceJenkinsLogTarget?.key || "";
   const liveJenkinsEntryState =
     jenkinsEntryState.key === jenkinsLogKey ? jenkinsEntryState : null;
-  const jenkinsStatus = liveJenkinsEntryState
-    ? liveJenkinsEntryState.status
-    : microserviceJenkinsLogTarget
-      ? microserviceJenkinsLogTarget.queueItemId
-        ? `Waiting for Jenkins`
-        : "Waiting for Jenkins queue assignment"
-      : "";
-  const jenkinsError = liveJenkinsEntryState
-    ? liveJenkinsEntryState.error
-    : null;
 
   useEffect(() => {
     return subscribeMicroserviceStatusChanges(microserviceProject.id, () => {
-      setStatusChangeVersion((current) => current + 1);
+      setStatusChangeVersion((c) => c + 1);
     });
   }, [microserviceProject.id]);
 
   useEffect(() => {
-    if (shouldUseJenkinsLogs) {
-      return;
+    if (!shouldUseJenkinsLogs) {
+      clearMicroserviceJenkinsContext(microserviceProject.id);
     }
-
-    clearMicroserviceJenkinsContext(microserviceProject.id);
   }, [microserviceProject.id, shouldUseJenkinsLogs]);
 
-  useEffect(() => {
-    if (
-      shouldUseJenkinsLogs ||
-      !namespace ||
-      microserviceProject.services.length === 0
-    ) {
+  // 1. Discover runtime pods grouped by service
+  const loadRuntimePods = useCallback(async () => {
+    if (shouldUseJenkinsLogs || !namespace || microserviceProject.services.length === 0) {
       return;
     }
 
-    let cancelled = false;
-
-    async function loadPods() {
-      const runtimePodsResult = await fetchLiveMicroserviceProjectRuntimePods(
-        microserviceProject.id,
-      );
-      if (cancelled) {
-        return;
-      }
-
-      if (!runtimePodsResult.ok) {
-        setPodDiscoveryState({
-          key: serviceLogKey,
-          targetsByServiceId: {},
-          error: runtimePodsResult.message,
-        });
-        return;
-      }
-
-      const targetsByServiceId: Record<string, ProjectPodTarget[]> = {};
-      const runtimeServices = runtimePodsResult.data?.services || [];
-      const runtimeServiceById = new Map<string, RuntimeServiceRecord>(
-        runtimeServices.map((service: RuntimeServiceRecord) => [
-          service.serviceId,
-          service,
-        ]),
-      );
-      const runtimeServiceByName = new Map<string, RuntimeServiceRecord>(
-        runtimeServices.map((service: RuntimeServiceRecord) => [
-          slugifyLogToken(service.serviceName),
-          service,
-        ]),
-      );
-
-      for (const service of microserviceProject.services) {
-        const runtimeService =
-          runtimeServiceById.get(service.id) ||
-          runtimeServiceByName.get(slugifyLogToken(service.name)) ||
-          null;
-
-        if (runtimeService) {
-          targetsByServiceId[service.id] = runtimeService.pods.map((pod) => ({
-            podName: pod.name,
-            sourceLabel: service.name,
-          }));
-        }
-      }
-
-      const missingServiceIds = microserviceProject.services
-        .filter(
-          (service) => (targetsByServiceId[service.id] || []).length === 0,
-        )
-        .map((service) => service.id);
-
-      if (missingServiceIds.length > 0) {
-        const namespacePodsResult = await fetchNamespacePods(
-          namespace,
-          APPLICATION_CLUSTER_TARGET,
-        );
-        if (!cancelled && namespacePodsResult.ok) {
-          for (const service of microserviceProject.services) {
-            if ((targetsByServiceId[service.id] || []).length > 0) {
-              continue;
-            }
-
-            const matchedPods = matchServicePodsByName(
-              microserviceProject,
-              service.name,
-              namespacePodsResult.data.pods,
-            );
-            if (matchedPods.length > 0) {
-              targetsByServiceId[service.id] = matchedPods;
-            }
-          }
-        }
-      }
-
-      setPodDiscoveryState({
-        key: serviceLogKey,
-        targetsByServiceId,
-        error: null,
-      });
+    const result = await fetchLiveMicroserviceProjectRuntimePods(microserviceProject.id);
+    if (!result.ok) {
+      setPodsError(result.message || "Could not load runtime pods.");
+      setPodsLoadedKey(serviceLogKey);
+      return;
     }
 
-    void loadPods();
-    const timer = window.setInterval(loadPods, 10000);
+    const nextByService: Record<string, RuntimePodInfo[]> = {};
+    const runtimeServices = result.data?.services || [];
+    const byId = new Map(runtimeServices.map((s) => [s.serviceId, s]));
+    const byName = new Map(runtimeServices.map((s) => [slugifyLogToken(s.serviceName), s]));
 
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [microserviceProject, namespace, serviceLogKey, shouldUseJenkinsLogs]);
+    for (const svc of microserviceProject.services) {
+      const matched = byId.get(svc.id) || byName.get(slugifyLogToken(svc.name)) || null;
+      nextByService[svc.id] = matched
+        ? matched.pods.map((p) => ({
+            name: p.name,
+            phase: p.phase,
+            podIP: p.podIP,
+            nodeName: p.nodeName,
+          }))
+        : [];
+    }
 
-  const targetsByServiceId = useMemo(
+    setPodsByServiceId(nextByService);
+    setPodsError(null);
+    setPodsLoadedKey(serviceLogKey);
+  }, [microserviceProject.id, microserviceProject.services, namespace, serviceLogKey, shouldUseJenkinsLogs]);
+
+  useEffect(() => {
+    if (shouldUseJenkinsLogs || !namespace) return;
+    void loadRuntimePods();
+    const interval = window.setInterval(() => {
+      void loadRuntimePods();
+    }, 10000);
+    return () => window.clearInterval(interval);
+  }, [loadRuntimePods, namespace, shouldUseJenkinsLogs]);
+
+  // Resolve active service & active pod
+  const firstServiceWithPods = useMemo(
     () =>
-      podDiscoveryState.key === serviceLogKey
-        ? podDiscoveryState.targetsByServiceId
-        : {},
-    [
-      podDiscoveryState.key,
-      podDiscoveryState.targetsByServiceId,
-      serviceLogKey,
-    ],
+      microserviceProject.services.find(
+        (s) => (podsByServiceId[s.id] || []).length > 0,
+      ) || null,
+    [microserviceProject.services, podsByServiceId],
   );
-  const firstServiceWithPods =
-    microserviceProject.services.find(
-      (service) => (targetsByServiceId[service.id] || []).length > 0,
-    ) || null;
-  const resolvedSelectedServiceId = microserviceProject.services.some(
-    (service) => service.id === selectedServiceId,
-  )
+
+  const resolvedServiceId = microserviceProject.services.some((s) => s.id === selectedServiceId)
     ? selectedServiceId
     : firstServiceWithPods?.id || microserviceProject.services[0]?.id || "";
-  const selectedService =
-    microserviceProject.services.find(
-      (service) => service.id === resolvedSelectedServiceId,
-    ) ||
-    microserviceProject.services[0] ||
-    null;
-  const podTargets = useMemo(
-    () => (selectedService ? targetsByServiceId[selectedService.id] || [] : []),
-    [selectedService, targetsByServiceId],
+
+  const selectedService = useMemo(
+    () =>
+      microserviceProject.services.find((s) => s.id === resolvedServiceId) ||
+      microserviceProject.services[0] ||
+      null,
+    [microserviceProject.services, resolvedServiceId],
   );
-  const kubernetesError =
-    podDiscoveryState.key === serviceLogKey ? podDiscoveryState.error : null;
-  const kubernetesLoading = podDiscoveryState.key !== serviceLogKey;
 
-  useEffect(() => {
-    kubernetesEventSourcesRef.current.forEach((eventSource) =>
-      eventSource.close(),
+  const activeServicePods = useMemo(
+    () => (selectedService ? podsByServiceId[selectedService.id] || [] : []),
+    [podsByServiceId, selectedService],
+  );
+
+  const resolvedPod = useMemo(() => {
+    if (activeServicePods.length === 0) return null;
+    return (
+      activeServicePods.find((p) => p.name === selectedPodName) ||
+      activeServicePods[0]
     );
-    kubernetesEventSourcesRef.current = [];
+  }, [activeServicePods, selectedPodName]);
 
-    if (
-      shouldUseJenkinsLogs ||
-      !streaming ||
-      !namespace ||
-      !selectedService ||
-      podTargets.length === 0
-    ) {
-      return;
-    }
+  const totalPodsCount = useMemo(
+    () =>
+      Object.values(podsByServiceId).reduce((acc, list) => acc + list.length, 0),
+    [podsByServiceId],
+  );
 
-    const nextSources = podTargets.map((target) => {
-      const streamUrl = new URL(
-        `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/pods/${encodeURIComponent(target.podName)}/logs/stream`,
-        window.location.origin,
-      );
-      streamUrl.searchParams.set("tailLines", "40");
-      streamUrl.searchParams.set(
-        "targetClusterName",
-        APPLICATION_CLUSTER_TARGET,
-      );
+  // 2. Fetch live Kubernetes pod logs over A8S Agent tunnel
+  const fetchSelectedPodLogs = useCallback(
+    async (showSpinner = false) => {
+      if (shouldUseJenkinsLogs || !resolvedPod || !selectedService) {
+        return;
+      }
+      if (showSpinner) setIsRefreshingLogs(true);
+      try {
+        const params = new URLSearchParams({
+          podName: resolvedPod.name,
+          tailLines: String(tailLines),
+        });
+        if (selectedContainer) {
+          params.set("container", selectedContainer);
+        }
+        const res = await fetch(
+          `/api/projects/live/${encodeURIComponent(microserviceProject.id)}/runtime-logs?${params.toString()}`,
+          { method: "GET", cache: "no-store" },
+        );
+        const payload = (await res.json().catch(() => null)) as {
+          connected?: boolean;
+          logs?: string;
+          containers?: string[];
+          container?: string | null;
+          error?: string | null;
+          message?: string | null;
+        } | null;
 
-      const eventSource = new EventSource(streamUrl.toString());
-      eventSource.addEventListener("log", (event) => {
-        const rawMessage =
-          typeof event.data === "string" ? event.data.trimEnd() : "";
-        const message = sanitizeLogText(rawMessage, [
-          namespace,
-          target.podName,
-        ]);
-        if (!message) {
+        if (!res.ok) {
+          setPodLogsError(payload?.message || "Failed to load pod logs.");
           return;
         }
 
-        setKubernetesEntryState((currentState) => {
-          const currentEntries =
-            currentState.key === serviceLogKey
-              ? currentState.entriesByServiceId[selectedService.id] || []
-              : [];
-          logSequenceRef.current += 1;
-          const nextEntry: LogEntry = {
-            id: `pod-${selectedService.id}-${logSequenceRef.current}`,
-            timestamp: new Date().toLocaleTimeString(),
-            source: sanitizeLogText(target.sourceLabel, [target.podName]),
+        if (Array.isArray(payload?.containers)) {
+          setAvailableContainers(payload.containers);
+        }
+
+        if (payload?.error) {
+          setPodLogsError(payload.error);
+        } else {
+          setPodLogsError(null);
+        }
+
+        const rawLogs = typeof payload?.logs === "string" ? payload.logs : "";
+        const lines = rawLogs
+          .split(/\r?\n/)
+          .filter((line) => line.trim().length > 0);
+
+        const parsedEntries: LogEntry[] = lines.map((line, index) => {
+          const cleaned = sanitizeLogText(line, [namespace, resolvedPod.name]);
+          const { timestamp, message } = extractInlineTimestamp(cleaned);
+          return {
+            id: `${resolvedPod.name}-${index}`,
+            timestamp: timestamp || "",
+            source: selectedService.name,
             level: inferLogLevel(message),
             message,
           };
-
-          return {
-            key: serviceLogKey,
-            entriesByServiceId: {
-              ...(currentState.key === serviceLogKey
-                ? currentState.entriesByServiceId
-                : {}),
-              [selectedService.id]: [...currentEntries.slice(-199), nextEntry],
-            },
-          };
         });
-      });
-      return eventSource;
-    });
 
-    kubernetesEventSourcesRef.current = nextSources;
+        setPodLogEntries(parsedEntries);
+        setLastUpdatedLabel(new Date().toLocaleTimeString());
+      } catch {
+        setPodLogsError("Could not reach runtime logs endpoint.");
+      } finally {
+        if (showSpinner) setIsRefreshingLogs(false);
+      }
+    },
+    [
+      microserviceProject.id,
+      namespace,
+      resolvedPod,
+      selectedContainer,
+      selectedService,
+      shouldUseJenkinsLogs,
+      tailLines,
+    ],
+  );
 
-    return () => {
-      nextSources.forEach((eventSource) => eventSource.close());
-      kubernetesEventSourcesRef.current = [];
-    };
-  }, [
-    kubernetesStreamResetKey,
-    namespace,
-    podTargets,
-    selectedService,
-    serviceLogKey,
-    streaming,
-    shouldUseJenkinsLogs,
-  ]);
+  // Reset container when pod changes
+  useEffect(() => {
+    setSelectedContainer("");
+    setAvailableContainers([]);
+    setPodLogEntries([]);
+    setPodLogsError(null);
+  }, [resolvedPod?.name]);
 
+  // Poll live pod logs every 3s when Live is enabled
+  useEffect(() => {
+    if (shouldUseJenkinsLogs || !resolvedPod) return;
+    void fetchSelectedPodLogs(true);
+    if (!livePolling) return;
+    const timer = window.setInterval(() => {
+      void fetchSelectedPodLogs(false);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [fetchSelectedPodLogs, livePolling, resolvedPod, shouldUseJenkinsLogs]);
+
+  // 3. Jenkins SSE build logs when project is BUILDING / DEPLOYING
   useEffect(() => {
     if (jenkinsEventSourceRef.current) {
       jenkinsEventSourceRef.current.close();
       jenkinsEventSourceRef.current = null;
     }
 
-    if (!shouldUseJenkinsLogs || !microserviceJenkinsLogTarget || !streaming) {
+    if (!shouldUseJenkinsLogs || !microserviceJenkinsLogTarget || !livePolling) {
       return;
     }
-
-    if (!microserviceJenkinsLogTarget.queueItemId) {
-      return;
-    }
+    if (!microserviceJenkinsLogTarget.queueItemId) return;
 
     const currentKey = jenkinsLogKey;
     const streamUrl = buildJenkinsQueueSseUrl(
@@ -734,118 +553,52 @@ export function MicroserviceProjectLogsSection({
     const eventSource = new EventSource(streamUrl);
     jenkinsEventSourceRef.current = eventSource;
     let streamDone = false;
-    let receivedFirstLogChunk = false;
+    let receivedFirstChunk = false;
 
     eventSource.addEventListener("queued", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        buildNumber: currentState.buildNumber,
+      const msg = parseStreamMessage((event as MessageEvent<string>).data || "");
+      setJenkinsEntryState((curr) => ({
+        ...curr,
         done: false,
         error: null,
         jobName: microserviceJenkinsLogTarget.jobName,
         key: currentKey,
         queueItemId:
-          typeof message?.queueItemId === "number"
-            ? message.queueItemId
+          typeof msg?.queueItemId === "number"
+            ? msg.queueItemId
             : microserviceJenkinsLogTarget.queueItemId,
-        status: message?.message || `Waiting for Jenkins`,
-      }));
-    });
-
-    eventSource.addEventListener("open", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        buildNumber:
-          typeof message?.build === "number"
-            ? message.build
-            : currentState.buildNumber,
-        done: false,
-        error: null,
-        jobName:
-          typeof message?.job === "string" && message.job.trim()
-            ? message.job.trim()
-            : microserviceJenkinsLogTarget.jobName,
-        key: currentKey,
-        queueItemId: microserviceJenkinsLogTarget.queueItemId,
-        status:
-          typeof message?.build === "number"
-            ? `Streaming Jenkins`
-            : "Streaming Jenkins logs",
+        status: msg?.message || "Waiting for build pipeline",
       }));
     });
 
     eventSource.addEventListener("log", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      const chunk = message?.chunk || "";
-      if (!chunk) {
-        return;
-      }
+      const msg = parseStreamMessage((event as MessageEvent<string>).data || "");
+      const chunk = msg?.chunk || "";
+      if (!chunk) return;
+      const nextEntries = createJenkinsLogEntries(chunk, microserviceProject.id, () => {
+        jenkinsSequenceRef.current += 1;
+        return jenkinsSequenceRef.current;
+      });
+      if (nextEntries.length === 0) return;
 
-      const nextEntries = createJenkinsLogEntries(
-        chunk,
-        microserviceProject.id,
-        () => {
-          jenkinsSequenceRef.current += 1;
-          return jenkinsSequenceRef.current;
-        },
-      );
-
-      if (nextEntries.length === 0) {
-        return;
-      }
-
-      setJenkinsEntryState((currentState) => {
-        const currentEntries =
-          currentState.key === currentKey && receivedFirstLogChunk
-            ? currentState.entries
-            : [];
-        receivedFirstLogChunk = true;
+      setJenkinsEntryState((curr) => {
+        const base = curr.key === currentKey && receivedFirstChunk ? curr.entries : [];
+        receivedFirstChunk = true;
         return {
-          ...currentState,
-          buildNumber:
-            typeof message?.build === "number"
-              ? message.build
-              : currentState.buildNumber,
+          ...curr,
+          buildNumber: typeof msg?.build === "number" ? msg.build : curr.buildNumber,
           done: false,
-          entries: [...currentEntries, ...nextEntries].slice(-500),
+          entries: [...base, ...nextEntries].slice(-500),
           error: null,
-          jobName:
-            typeof message?.job === "string" && message.job.trim()
-              ? message.job.trim()
-              : currentState.jobName,
           key: currentKey,
-          queueItemId: microserviceJenkinsLogTarget.queueItemId,
-          status:
-            typeof message?.build === "number"
-              ? `Streaming Jenkins`
-              : currentState.status || "Streaming Jenkins logs",
+          status: "Streaming build logs",
         };
       });
     });
 
-    eventSource.addEventListener("heartbeat", () => {
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        key: currentKey,
-        status: currentState.buildNumber
-          ? `Streaming Jenkins`
-          : currentState.status || "Streaming Jenkins logs",
-      }));
-    });
-
     eventSource.addEventListener("done", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      const buildResult = normalizeJenkinsBuildResult(message?.result);
+      const msg = parseStreamMessage((event as MessageEvent<string>).data || "");
+      const buildResult = normalizeJenkinsBuildResult(msg?.result);
       streamDone = true;
       markMicroserviceDeploymentCompleted(
         microserviceProject.id,
@@ -858,44 +611,26 @@ export function MicroserviceProjectLogsSection({
           projectId: microserviceProject.id,
           jenkinsJobName: microserviceJenkinsLogTarget.jobName,
           queueItemId: microserviceJenkinsLogTarget.queueItemId,
-          message: `Jenkins finished with ${buildResult}.`,
+          message: `Build finished with ${buildResult}.`,
         });
       }
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        buildNumber:
-          typeof message?.build === "number"
-            ? message.build
-            : currentState.buildNumber,
+      setJenkinsEntryState((curr) => ({
+        ...curr,
         done: true,
-        error: buildResult === "SUCCESS" ? null : `Jenkins finished with ${buildResult}.`,
+        error: buildResult === "SUCCESS" ? null : `Build finished with ${buildResult}.`,
         key: currentKey,
-        status:
-          buildResult === "SUCCESS"
-            ? "Jenkins build completed"
-            : "Jenkins build failed",
+        status: buildResult === "SUCCESS" ? "Build completed" : "Build failed",
       }));
-      if (jenkinsEventSourceRef.current === eventSource) {
-        eventSource.close();
-        jenkinsEventSourceRef.current = null;
-      }
+      eventSource.close();
+      jenkinsEventSourceRef.current = null;
     });
 
     eventSource.addEventListener("error", (event: Event) => {
-      if (streamDone) {
-        return;
-      }
-
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      const detail =
-        message?.detail ||
-        message?.message ||
-        "The Jenkins log stream closed before completion.";
-      const failureMessage = extractJenkinsFailureMessage(detail);
-
-      if (failureMessage) {
+      if (streamDone) return;
+      const msg = parseStreamMessage((event as MessageEvent<string>).data || "");
+      const detail = msg?.detail || msg?.message || "Build log stream closed.";
+      const failureMsg = extractJenkinsFailureMessage(detail);
+      if (failureMsg) {
         markMicroserviceDeploymentCompleted(
           microserviceProject.id,
           microserviceJenkinsLogTarget.queueItemId,
@@ -904,716 +639,846 @@ export function MicroserviceProjectLogsSection({
           projectId: microserviceProject.id,
           jenkinsJobName: microserviceJenkinsLogTarget.jobName,
           queueItemId: microserviceJenkinsLogTarget.queueItemId,
-          message: failureMessage,
+          message: failureMsg,
         });
       }
-
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
+      setJenkinsEntryState((curr) => ({
+        ...curr,
         done: true,
         error: detail,
         key: currentKey,
-        status: failureMessage ? "Jenkins build failed" : "Jenkins stream failed",
+        status: "Build stream disconnected",
       }));
-      if (jenkinsEventSourceRef.current === eventSource) {
-        eventSource.close();
-        jenkinsEventSourceRef.current = null;
-      }
+      eventSource.close();
+      jenkinsEventSourceRef.current = null;
     });
 
     return () => {
       streamDone = true;
+      eventSource.close();
       if (jenkinsEventSourceRef.current === eventSource) {
         jenkinsEventSourceRef.current = null;
       }
-      eventSource.close();
     };
   }, [
     jenkinsLogKey,
-    jenkinsStreamResetKey,
+    livePolling,
     microserviceJenkinsLogTarget,
     microserviceProject.id,
     shouldUseJenkinsLogs,
-    streaming,
   ]);
+
+  // Active entries (respecting Clear offset)
+  const activeKey = shouldUseJenkinsLogs
+    ? jenkinsLogKey
+    : resolvedPod?.name || selectedService?.id || "";
+
+  const rawActiveEntries = useMemo(
+    () => (shouldUseJenkinsLogs ? liveJenkinsEntryState?.entries || [] : podLogEntries),
+    [liveJenkinsEntryState?.entries, podLogEntries, shouldUseJenkinsLogs],
+  );
 
   const activeEntries = useMemo(() => {
-    if (shouldUseJenkinsLogs) {
-      return liveJenkinsEntryState?.entries || [];
+    const clearOffset = clearedAtSeq[activeKey] || 0;
+    if (clearOffset > 0 && rawActiveEntries.length >= clearOffset) {
+      return rawActiveEntries.slice(clearOffset);
     }
+    return rawActiveEntries;
+  }, [activeKey, clearedAtSeq, rawActiveEntries]);
 
-    return kubernetesEntryState.key === serviceLogKey && selectedService
-      ? kubernetesEntryState.entriesByServiceId[selectedService.id] || []
-      : [];
-  }, [
-    kubernetesEntryState.entriesByServiceId,
-    kubernetesEntryState.key,
-    liveJenkinsEntryState?.entries,
-    selectedService,
-    serviceLogKey,
-    shouldUseJenkinsLogs,
-  ]);
+  // Level counts
+  const levelCounts = useMemo(() => {
+    let error = 0;
+    let warn = 0;
+    let success = 0;
+    let info = 0;
+    for (const e of activeEntries) {
+      if (e.level === "error") error++;
+      else if (e.level === "warn") warn++;
+      else if (e.level === "success") success++;
+      else info++;
+    }
+    return { all: activeEntries.length, error, warn, success, info };
+  }, [activeEntries]);
 
+  // Filtered entries
   const filteredEntries = useMemo(() => {
-    const normalizedFilter = filter.trim().toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return activeEntries.filter((entry) => {
-      const matchesFilter =
-        !normalizedFilter ||
-        `${entry.source} ${entry.message} ${entry.level}`
-          .toLowerCase()
-          .includes(normalizedFilter);
-      const matchesLevel = selectedLevels.has(entry.level);
-      return matchesFilter && matchesLevel;
+      if (levelFilter !== "all" && entry.level !== levelFilter) return false;
+      if (!q) return true;
+      return `${entry.timestamp} ${entry.source} ${entry.message}`
+        .toLowerCase()
+        .includes(q);
     });
-  }, [activeEntries, filter, selectedLevels]);
+  }, [activeEntries, levelFilter, searchQuery]);
 
-  const hasFilter = filter.trim().length > 0;
+  // Auto-scroll terminal to bottom
+  useEffect(() => {
+    if (!autoScroll || !terminalRef.current) return;
+    terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+  }, [filteredEntries.length, autoScroll]);
+
+  // Actions
+  const handleCopyLogs = async () => {
+    if (filteredEntries.length === 0) {
+      toast.info(translateNow("No log lines to copy."));
+      return;
+    }
+    const text = filteredEntries
+      .map((e) => (e.timestamp ? `[${e.timestamp}] ${e.message}` : e.message))
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      toast.success(translateNow("Copied {0} log lines", [filteredEntries.length]));
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.error(translateNow("Failed to copy logs."));
+    }
+  };
+
+  const handleDownloadLogs = () => {
+    if (filteredEntries.length === 0) {
+      toast.info(translateNow("No log lines to download."));
+      return;
+    }
+    const text = filteredEntries
+      .map((e) => (e.timestamp ? `[${e.timestamp}] ${e.message}` : e.message))
+      .join("\n");
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const filePrefix = resolvedPod?.name || selectedService?.name || microserviceProject.name;
+    a.href = url;
+    a.download = `${filePrefix}-logs.log`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(translateNow("Downloaded {0}-logs.log", [filePrefix]));
+  };
+
+  const handleClearView = () => {
+    setClearedAtSeq((prev) => ({ ...prev, [activeKey]: rawActiveEntries.length }));
+    toast.info(translateNow("Cleared log viewport"));
+  };
+
+  const handleRefreshAll = () => {
+    setClearedAtSeq((prev) => ({ ...prev, [activeKey]: 0 }));
+    void loadRuntimePods();
+    void fetchSelectedPodLogs(true);
+  };
+
+  const scrollToBottom = () => {
+    if (terminalRef.current) {
+      terminalRef.current.scrollTo({
+        top: terminalRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  };
+
   if (microserviceProject.services.length === 0) {
     return (
       <EmptySection
-        title="No live logs available"
+        title={t("No live logs available")}
         body="This microservice project does not have any services to stream logs from yet."
       />
     );
   }
+
   if (!shouldUseJenkinsLogs && !namespace) {
     return (
       <EmptySection
-        title="No live logs available"
+        title={t("No live logs available")}
         body="This microservice project does not have a runtime namespace yet."
       />
     );
   }
 
-  const showRuntimePlaceholder =
-    !shouldUseJenkinsLogs &&
-    (kubernetesLoading || Boolean(kubernetesError) || podTargets.length === 0);
-  const showEmptyBufferedState =
-    !showRuntimePlaceholder && activeEntries.length === 0;
-  const showEmptyFilteredState =
-    !showRuntimePlaceholder &&
-    activeEntries.length > 0 &&
-    filteredEntries.length === 0;
-  const streamSummaryLabel = shouldUseJenkinsLogs
-    ? streaming
-      ? jenkinsStatus || "Streaming Jenkins logs"
-      : "Jenkins stream paused"
-    : streaming
-      ? podTargets.length > 0
-        ? `Streaming ${podTargets.length} pod${podTargets.length === 1 ? "" : "s"}`
-        : "Watching for pods"
-      : "Pod stream paused";
-  const sourceLabel = shouldUseJenkinsLogs
-    ? microserviceJenkinsLogTarget?.jobName || "Jenkins"
-    : selectedService?.name || "Pending";
+  const isLoadingPods = !shouldUseJenkinsLogs && podsLoadedKey !== serviceLogKey;
+  const activeError = shouldUseJenkinsLogs
+    ? liveJenkinsEntryState?.error
+    : podsError || podLogsError;
 
   return (
-    <div className="grid gap-4">
-      <div
-        className="grid gap-4"
-        style={{
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
-        }}
-      >
-        <WorkspaceStat
-          label={shouldUseJenkinsLogs ? "Source" : "Service"}
-          value={sourceLabel}
-          description={
-            shouldUseJenkinsLogs
-              ? "Current build pipeline source"
-              : "Current runtime source"
-          }
-        />
-        <WorkspaceStat
-          label={shouldUseJenkinsLogs ? "Queue" : "Pods"}
-          value={
-            shouldUseJenkinsLogs
-              ? microserviceJenkinsLogTarget?.queueItemId || "Pending"
-              : podTargets.length
-          }
-          description={
-            shouldUseJenkinsLogs
-              ? "Active Jenkins queue item"
-              : "Matched Kubernetes workloads"
-          }
-        />
-        <WorkspaceStat
-          label="Buffered"
-          value={activeEntries.length}
-          description="Log lines in memory"
-        />
+    <div className="space-y-5">
+      {/* KPI Header Strip */}
+      <div className="a8s-stagger grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24 }}
+          className="a8s-glass-card rounded-2xl p-4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-muted">
+              {shouldUseJenkinsLogs ? t("Build Source") : t("Active Service")}
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300">
+              <Server className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <p className="mt-2 truncate text-lg font-semibold tracking-tight text-content">
+            {shouldUseJenkinsLogs
+              ? microserviceJenkinsLogTarget?.jobName || "Pipeline"
+              : selectedService?.name || "—"}
+          </p>
+          <p className="mt-0.5 truncate text-xs text-muted">
+            {shouldUseJenkinsLogs
+              ? t(liveJenkinsEntryState?.status) || t("Streaming pipeline output")
+              : selectedService?.framework || namespace}
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.04 }}
+          className="a8s-glass-card rounded-2xl p-4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-muted">
+              {t("Running Pods")}
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+              <Box className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <p className="text-lg font-semibold tracking-tight text-content">
+              {activeServicePods.length}
+            </p>
+            <span className="text-xs font-medium text-muted">
+              / {totalPodsCount}{" "}{t("project total")}
+            </span>
+          </div>
+          <p className="mt-0.5 truncate text-xs text-muted">
+            {resolvedPod?.nodeName
+              ? `Node: ${resolvedPod.nodeName} · ${resolvedPod.phase || "Running"}`
+              : `Namespace: ${namespace}`}
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.08 }}
+          className="a8s-glass-card rounded-2xl p-4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-muted">
+              {t("Buffered Lines")}
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-500/12 text-slate-600 dark:text-slate-300">
+              <Terminal className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <p className="text-lg font-semibold tracking-tight text-content">
+              {filteredEntries.length}
+            </p>
+            {filteredEntries.length !== activeEntries.length && (
+              <span className="text-xs font-medium text-muted">
+                {t("of")}{" "}{activeEntries.length}
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-muted">
+            {lastUpdatedLabel ? t("Synced at {0}", [lastUpdatedLabel]) : t("Tail limit: {0} lines", [tailLines])}
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.12 }}
+          className="a8s-glass-card rounded-2xl p-4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-muted">
+              {t("Health Signals")}
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300">
+              <Activity className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2 flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setLevelFilter(levelFilter === "error" ? "all" : "error")}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition cursor-pointer ${
+                levelFilter === "error"
+                  ? "bg-rose-700 text-white "
+                  : "bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20"
+              }`}
+            >
+              <AlertCircle className="h-3 w-3" />
+              {levelCounts.error}{" "}{t("Errors")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setLevelFilter(levelFilter === "warn" ? "all" : "warn")}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition cursor-pointer ${
+                levelFilter === "warn"
+                  ? "bg-amber-700 text-white "
+                  : "bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20"
+              }`}
+            >
+              <AlertTriangle className="h-3 w-3" />
+              {levelCounts.warn}{" "}{t("Warns")}
+            </button>
+          </div>
+          <p className="mt-1.5 text-xs text-muted">
+            {t("Click a badge to filter anomalies")}
+          </p>
+        </motion.div>
       </div>
 
-      <WorkspaceSurface className="grid gap-4" padding="16px">
-        <WorkspaceSectionHeader
-          title={shouldUseJenkinsLogs ? "Build logs" : "Service runtime logs"}
-          description={
-            shouldUseJenkinsLogs
-              ? "While a Jenkins deployment is active, this tab follows the live Jenkins output. Once the deployment is complete, it switches back to per-service runtime logs."
-              : "Live Kubernetes logs grouped by service. Pick a service to inspect its current runtime output."
-          }
-          actions={
-            <div className="relative" ref={actionsMenuRef}>
-              <button
-                type="button"
-                onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
-                style={{
-                  ...actionButtonStyle(actionsMenuOpen ? "accent" : "default"),
-                  width: 38,
-                  height: 38,
-                  padding: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+      {/* Main Runtime Logs Studio Surface */}
+      <div className="a8s-glass-card rounded-2xl p-5">
+        {/* Studio Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dashboard-border-soft)] pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <Terminal className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold tracking-tight text-content">
+                {shouldUseJenkinsLogs ? t("Build Pipeline Logs") : t("Service Runtime Logs")}
+              </h2>
+              <p className="text-xs text-muted">
+                {t("Live Kubernetes container logs streamed securely over your cluster agent.")}
+              </p>
+            </div>
+          </div>
+
+          {/* Primary Action Controls */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                livePolling
+                  ? resolvedPod || shouldUseJenkinsLogs
+                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/25"
+                    : "bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500/25"
+                  : "a8s-glass-subcard text-muted"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  livePolling
+                    ? resolvedPod || shouldUseJenkinsLogs
+                      ? "animate-pulse bg-emerald-500"
+                      : "animate-pulse bg-sky-500"
+                    : "bg-content-muted/50"
+                }`}
+              />
+              {livePolling
+                ? resolvedPod
+                  ? t("Live (3s)")
+                  : shouldUseJenkinsLogs
+                    ? t("Streaming")
+                    : t("Watching pods")
+                : t("Paused")}
+            </span>
+
+            {!shouldUseJenkinsLogs && (
+              <Select
+                value={String(tailLines)}
+                onValueChange={(value) => setTailLines(Number(value))}
               >
-                <MoreHorizontal size={18} />
-              </button>
-              {actionsMenuOpen && (
-                <div
-                  className="absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-2xl"
-                  style={{ background: "var(--dashboard-panel)" }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFollowLogs((current) => !current);
-                      setActionsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-text)"
-                  >
-                    {followLogs ? <Pause size={14} /> : <Play size={14} />}
-                    {followLogs ? "Unfollow logs" : "Follow logs"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStreaming((current) => !current);
-                      setActionsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-text)"
-                  >
-                    {streaming ? <Pause size={14} /> : <Play size={14} />}
-                    {streaming ? "Pause stream" : "Resume stream"}
-                  </button>
-                  <div className="my-1 border-t border-(--dashboard-border)" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (shouldUseJenkinsLogs) {
-                        setJenkinsEntryState({
-                          buildNumber: null,
-                          done: false,
-                          entries: [],
-                          error: null,
-                          jobName:
-                            microserviceJenkinsLogTarget?.jobName || null,
-                          key: jenkinsLogKey,
-                          queueItemId:
-                            microserviceJenkinsLogTarget?.queueItemId || null,
-                          status: microserviceJenkinsLogTarget?.queueItemId
-                            ? `Waiting for Jenkins`
-                            : "Waiting for Jenkins queue assignment",
-                        });
-                        if (jenkinsEventSourceRef.current) {
-                          jenkinsEventSourceRef.current.close();
-                          jenkinsEventSourceRef.current = null;
-                        }
-                        setJenkinsStreamResetKey((current) => current + 1);
-                      } else if (selectedService) {
-                        setKubernetesEntryState((currentState) => ({
-                          key: serviceLogKey,
-                          entriesByServiceId: {
-                            ...(currentState.key === serviceLogKey
-                              ? currentState.entriesByServiceId
-                              : {}),
-                            [selectedService.id]: [],
-                          },
-                        }));
-                        setKubernetesStreamResetKey((current) => current + 1);
-                      }
-                      setActionsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-red-400"
-                  >
-                    <RotateCcw size={14} />
-                    Clear logs
-                  </button>
-                </div>
+                <SelectTrigger size="sm" aria-label={t("Tail lines")} className="text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {TAIL_OPTIONS.map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      {t("Last")}{" "}{n}{" "}{t("lines")}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setLivePolling((v) => !v)}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition cursor-pointer ${
+                livePolling
+                  ? "a8s-btn-glass"
+                  : "bg-primary text-primary-foreground hover:opacity-90"
+              }`}
+            >
+              {livePolling ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              {livePolling ? t("Pause") : t("Resume")}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRefreshAll}
+              disabled={isRefreshingLogs}
+              className="a8s-btn-glass inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium disabled:opacity-50 cursor-pointer"
+              title={t("Refresh pods & logs")}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshingLogs ? "animate-spin" : ""}`} />
+              {t("Refresh")}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyLogs}
+              className="a8s-btn-glass inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium cursor-pointer"
+              title={t("Copy visible logs")}
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
               )}
-            </div>
-          }
-        />
+              {copied ? t("Copied") : t("Copy")}
+            </button>
 
-        <div
-          className={`flex flex-col gap-4 ${shouldUseJenkinsLogs ? "" : "lg:flex-row"}`}
-          style={{ minHeight: 0 }}
-        >
-          {!shouldUseJenkinsLogs ? (
-            <div
-              className="w-full lg:w-70 shrink-0 grid gap-3"
-              style={{ alignContent: "start" }}
+            <button
+              type="button"
+              onClick={handleDownloadLogs}
+              className="a8s-btn-glass inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium cursor-pointer"
+              title={t("Download .log file")}
             >
-              {microserviceProject.services.map((service) => {
-                const matchedPods = targetsByServiceId[service.id] || [];
-                const isActive = service.id === selectedService?.id;
-                return (
-                  <button
-                    key={service.id}
-                    type="button"
-                    onClick={() => setSelectedServiceId(service.id)}
-                    className="grid gap-2 text-left"
-                    style={{
-                      padding: "14px",
-                      borderRadius: borderRadius.lg,
-                      border: `1px solid ${
-                        isActive
-                          ? "color-mix(in srgb, var(--dashboard-accent) 45%, var(--dashboard-border) 55%)"
-                          : "var(--dashboard-border)"
-                      }`,
-                      background: isActive
-                        ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent) 12%, var(--dashboard-panel) 88%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 96%, transparent) 100%)"
-                        : "var(--dashboard-panel)",
-                      color: "var(--dashboard-text)",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <strong style={{ ...typography.bodySm }}>
-                        {service.name}
-                      </strong>
-                      <span
-                        style={{
-                          ...typography.caption,
-                          color:
-                            matchedPods.length > 0
-                              ? "#45d0bd"
-                              : "var(--dashboard-muted)",
-                        }}
-                      >
-                        {matchedPods.length} pod
-                        {matchedPods.length === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      {service.framework || service.serviceType || "service"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
+              <Download className="h-3.5 w-3.5" />
+              {t("Export")}
+            </button>
 
-          {/* Log Main View */}
-          <div className="flex-1 min-w-0 grid gap-3">
-            <div
-              className="grid gap-2.5"
-              style={{
-                padding: "10px 12px",
-                borderRadius: borderRadius.md,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)",
-              }}
+            <button
+              type="button"
+              onClick={handleClearView}
+              className="a8s-btn-glass inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium hover:border-rose-400/50 hover:text-rose-500 cursor-pointer"
+              title={t("Clear log viewport")}
             >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className="inline-flex items-center gap-2"
-                    style={{
-                      minHeight: 30,
-                      padding: "0 11px",
-                      borderRadius: borderRadius.pill,
-                      border: "1px solid var(--dashboard-border)",
-                      background: streaming
-                        ? "color-mix(in srgb, #45d0bd 10%, transparent)"
-                        : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-                      color: streaming ? "#45d0bd" : "var(--dashboard-muted)",
-                      ...typography.caption,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: "999px",
-                        background: streaming
-                          ? "#45d0bd"
-                          : "var(--dashboard-muted)",
-                        boxShadow: streaming
-                          ? "0 0 0 4px color-mix(in srgb, #45d0bd 16%, transparent)"
-                          : "none",
-                        flexShrink: 0,
-                      }}
-                    />
-                    {streaming
-                      ? streamSummaryLabel
-                      : shouldUseJenkinsLogs
-                        ? "Jenkins stream paused"
-                        : "Pod stream paused"}
-                  </span>
-                  <span
-                    className="inline-flex items-center"
-                    style={{
-                      minHeight: 30,
-                      padding: "0 11px",
-                      borderRadius: borderRadius.pill,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel)",
-                      color: "var(--dashboard-muted-strong)",
-                      ...typography.caption,
-                    }}
-                  >
-                    {shouldUseJenkinsLogs
-                      ? microserviceJenkinsLogTarget?.jobName || "Jenkins"
-                      : selectedService?.name || "Service"}
-                  </span>
-                </div>
-                <span
-                  style={{
-                    ...typography.caption,
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  {filter.trim()
-                    ? `${filteredEntries.length} matching lines`
-                    : `${activeEntries.length} buffered lines`}
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Workspace Grid: Service Sidebar + Terminal */}
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[248px_minmax(0,1fr)]">
+          {/* Left Service Selector Sidebar */}
+          {!shouldUseJenkinsLogs && (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-semibold text-slate-400">
+                  {t("Services (")}{microserviceProject.services.length})
+                </span>
+                <span className="text-[11px] font-medium text-slate-400">
+                  {totalPodsCount} pods
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Search
-                    size={16}
-                    style={{
-                      position: "absolute",
-                      left: 12,
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                      color: "var(--dashboard-muted)",
-                    }}
-                  />
-                  <input
-                    value={filter}
-                    onChange={(event) => setFilter(event.target.value)}
-                    placeholder="Search logs..."
-                    style={{
-                      width: "100%",
-                      minHeight: 42,
-                      padding: "0 14px 0 38px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel)",
-                      color: "var(--dashboard-text)",
-                      outline: "none",
-                      fontSize: 16,
-                      boxShadow:
-                        "inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent)",
-                    }}
-                  />
-                </div>
+              <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+                {microserviceProject.services.map((service) => {
+                  const pods = podsByServiceId[service.id] || [];
+                  const isSelected = service.id === selectedService?.id;
+                  const runningCount = pods.filter(
+                    (p) => (p.phase || "").toLowerCase() === "running",
+                  ).length;
 
-                {/* Filters Dropdown */}
-                <div className="relative" ref={filterMenuRef}>
-                  <button
-                    type="button"
-                    onClick={() => setFilterMenuOpen(!filterMenuOpen)}
-                    style={{
-                      ...actionButtonStyle(
-                        selectedLevels.size < 4 ? "accent" : "default",
-                      ),
-                      minHeight: 42,
-                      padding: "0 14px",
-                      flex: 1,
-                    }}
-                  >
-                    <Filter size={16} />
-                    Filters
-                    {selectedLevels.size < 4 && (
-                      <span className="flex items-center justify-center bg-white/20 rounded-full w-5 h-5 text-base">
-                        {selectedLevels.size}
-                      </span>
-                    )}
-                  </button>
-                  {filterMenuOpen && (
-                    <div
-                      className="absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-2xl"
-                      style={{ background: "var(--dashboard-panel)" }}
+                  return (
+                    <button
+                      key={service.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedServiceId(service.id);
+                        setSelectedPodName("");
+                      }}
+                      className={`group flex min-w-[190px] flex-col gap-1 rounded-xl border p-3 text-left transition-all lg:min-w-0 cursor-pointer ${
+                        isSelected
+                          ? "border-primary bg-primary text-primary-foreground "
+                          : "a8s-glass-subcard text-content hover:opacity-95"
+                      }`}
                     >
-                      {(["info", "warn", "error", "success"] as const).map(
-                        (level) => (
-                          <button
-                            key={level}
-                            type="button"
-                            onClick={() => {
-                              const next = new Set(selectedLevels);
-                              if (next.has(level)) next.delete(level);
-                              else next.add(level);
-                              setSelectedLevels(next);
-                            }}
-                            className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
-                          >
-                            <div className="flex items-center gap-2">
-                              <div
-                                style={{
-                                  width: 8,
-                                  height: 8,
-                                  borderRadius: "50%",
-                                  background: levelTone(level),
-                                }}
-                              />
-                              <span className="capitalize text-base text-(--dashboard-text)">
-                                {levelLabel(level)}
-                              </span>
-                            </div>
-                            {selectedLevels.has(level) && (
-                              <Check
-                                size={14}
-                                className="text-(--dashboard-accent)"
-                              />
-                            )}
-                          </button>
-                        ),
-                      )}
-                      {selectedLevels.size < 4 && (
-                        <div className="mt-2 pt-2 border-t border-(--dashboard-border)">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSelectedLevels(
-                                new Set(["info", "warn", "error", "success"]),
-                              )
-                            }
-                            className="flex items-center justify-center w-full px-3 py-1.5 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-accent) font-medium"
-                          >
-                            <RotateCcw size={12} className="mr-2" />
-                            Reset filters
-                          </button>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${
+                              runningCount > 0
+                                ? "bg-emerald-400"
+                                : pods.length > 0
+                                  ? "bg-amber-400"
+                                  : isSelected
+                                    ? "bg-primary-foreground/60"
+                                    : "bg-content-muted/40"
+                            }`}
+                          />
+                          <span className="truncate text-xs font-semibold">
+                            {service.name}
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            isSelected
+                              ? "bg-white/15 text-primary-foreground"
+                              : pods.length > 0
+                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                : "a8s-glass-tray text-muted"
+                          }`}
+                        >
+                          {pods.length} {pods.length === 1 ? "pod" : "pods"}
+                        </span>
+                      </div>
+                      <span
+                        className={`truncate pl-4 text-[11px] ${
+                          isSelected ? "text-primary-foreground/80" : "text-muted"
+                        }`}
+                      >
+                        {service.framework || "Microservice"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-                {/* Options Dropdown */}
-                <div className="relative" ref={optionsMenuRef}>
+          {/* Right Log Studio */}
+          <div className="flex min-w-0 flex-col gap-3">
+            {/* Search + Level Filter Pills + View Toggles */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[200px] flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t("Filter logs by keyword, endpoint, or exception...")}
+                  className="h-9 w-full rounded-full border border-[var(--form-input-border)] bg-[var(--form-input-bg)] pl-9 pr-8 text-xs text-content placeholder:text-muted outline-none transition focus:border-[var(--form-input-focus-border)] focus:ring-2 focus:ring-primary/15"
+                />
+                {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setOptionsMenuOpen(!optionsMenuOpen)}
-                    style={{
-                      ...actionButtonStyle(),
-                      minHeight: 42,
-                      padding: "0 14px",
-                      flex: 1,
-                    }}
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-content cursor-pointer"
                   >
-                    <Settings2 size={16} />
-                    Options
+                    <X className="h-3.5 w-3.5" />
                   </button>
-                  {optionsMenuOpen && (
-                    <div
-                      className="absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-2xl"
-                      style={{ background: "var(--dashboard-panel)" }}
+                )}
+              </div>
+
+              {/* Level Filter Pills */}
+              <div className="a8s-glass-tray flex items-center gap-1 rounded-full p-1">
+                {(
+                  [
+                    { id: "all", label: "All", count: levelCounts.all },
+                    { id: "error", label: "Error", count: levelCounts.error },
+                    { id: "warn", label: "Warn", count: levelCounts.warn },
+                    { id: "info", label: "Info", count: levelCounts.info },
+                  ] as const
+                ).map((item) => {
+                  const active = levelFilter === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setLevelFilter(item.id)}
+                      className={`relative isolate inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-[color,scale] duration-200 active:scale-[0.98] cursor-pointer ${
+                        active ? "text-white" : "text-muted hover:text-content"
+                      }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => setWrapText(!wrapText)}
-                        className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
+                      {active ? (
+                        <ActivePill
+                          layoutId="microservice-log-level"
+                          className={
+                            item.id === "error"
+                              ? "bg-rose-600"
+                              : item.id === "warn"
+                                ? "bg-amber-700"
+                                : undefined
+                          }
+                        />
+                      ) : null}
+                      {t(item.label)}
+                      <span
+                        className={`text-[11px] ${
+                          active ? "opacity-80" : "text-muted"
+                        }`}
                       >
-                        <span className="text-base text-(--dashboard-text)">
-                          Wrap text
-                        </span>
-                        {wrapText && (
-                          <Check
-                            size={14}
-                            className="text-(--dashboard-accent)"
-                          />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowTimestamps(!showTimestamps)}
-                        className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
-                      >
-                        <span className="text-base text-(--dashboard-text)">
-                          Show timestamps
-                        </span>
-                        {showTimestamps && (
-                          <Check
-                            size={14}
-                            className="text-(--dashboard-accent)"
-                          />
-                        )}
-                      </button>
-                    </div>
-                  )}
-                </div>
+                        {item.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Compact Display Toggles */}
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setWrapLines((v) => !v)}
+                  title={t("Toggle line wrapping")}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer ${
+                    wrapLines
+                      ? "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                      : "a8s-btn-glass text-muted"
+                  }`}
+                >
+                  <WrapText className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowTimestamps((v) => !v)}
+                  title={t("Toggle timestamps")}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer ${
+                    showTimestamps
+                      ? "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                      : "a8s-btn-glass text-muted"
+                  }`}
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
 
-            <div
-              className="grid gap-2"
-              style={{
-                height: 420,
-                overflowY: "auto",
-                overscrollBehavior: "contain",
-                scrollbarGutter: "stable",
-                padding: "10px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background:
-                  filteredEntries.length > 0
-                    ? "transparent"
-                    : "#1F2937",
-                alignContent: "start",
-              }}
-            >
-              {shouldUseJenkinsLogs && jenkinsError ? (
-                <div
-                  className="grid gap-1 text-center"
-                  style={{
-                    padding: "12px 16px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid color-mix(in srgb, #ff6b6b 20%, var(--dashboard-border) 80%)",
-                    background:
-                      "linear-gradient(180deg, color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%) 0%, var(--dashboard-panel) 100%)",
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  <strong style={{ color: "var(--dashboard-text)" }}>
-                    Jenkins logs warning
-                  </strong>
-                  <span style={{ ...typography.bodySm }}>{jenkinsError}</span>
-                </div>
-              ) : null}
+            {/* Pod & Container Selector Strip (when pods exist) */}
+            {!shouldUseJenkinsLogs && activeServicePods.length > 0 && (
+              <div className="a8s-glass-subcard flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 font-semibold text-muted">
+                    <Layers className="h-3.5 w-3.5 text-muted" />
+                    Pod:
+                  </span>
+                  {activeServicePods.length > 1 ? (
+                    <Select
+                      value={resolvedPod?.name || ""}
+                      onValueChange={setSelectedPodName}
+                    >
+                      <SelectTrigger size="sm" aria-label="Pod" className="max-w-full min-w-0 font-mono text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {activeServicePods.map((p) => (
+                          <SelectItem key={p.name} value={p.name} className="font-mono text-xs">
+                            {p.name} ({p.phase || t("Running")})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-slate-800 ring-1 ring-slate-200">
+                      {resolvedPod?.name}
+                    </span>
+                  )}
 
-              {!shouldUseJenkinsLogs && kubernetesLoading ? (
-                <div style={{ minHeight: 400, height: 400 }}>
-                  <MultiStepLoader
-                    contained
-                    loading
-                    duration={1000}
-                    loadingStates={[
-                      { text: "Selecting microservice workload" },
-                      { text: "Discovering active service replicas" },
-                      { text: "Connecting to pod log stream" },
-                      { text: "Streaming live container output" },
-                    ]}
-                  />
+                  {availableContainers.length > 1 && (
+                    <Select
+                      value={selectedContainer || DEFAULT_CONTAINER}
+                      onValueChange={(value) =>
+                        setSelectedContainer(value === DEFAULT_CONTAINER ? "" : value)
+                      }
+                    >
+                      <SelectTrigger size="sm" aria-label="Container" className="max-w-full min-w-0 font-mono text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={DEFAULT_CONTAINER} className="text-xs">
+                          {t("Default container")}
+                        </SelectItem>
+                        {availableContainers.map((c) => (
+                          <SelectItem key={c} value={c} className="font-mono text-xs">
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
-              ) : null}
 
-              {!shouldUseJenkinsLogs &&
-              !kubernetesLoading &&
-              kubernetesError ? (
-                <div
-                  className="grid gap-1 text-center"
-                  style={{
-                    padding: "12px 16px",
-                    borderRadius: borderRadius.lg,
-                    border:
-                      "1px solid color-mix(in srgb, #ff6b6b 35%, var(--dashboard-border) 65%)",
-                    background:
-                      "linear-gradient(180deg, color-mix(in srgb, #ff6b6b 16%, var(--dashboard-panel) 84%) 0%, color-mix(in srgb, #ff6b6b 8%, var(--dashboard-panel) 92%) 100%)",
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  <strong style={{ color: "var(--dashboard-text)" }}>
-                    Runtime logs warning
-                  </strong>
-                  <span style={{ ...typography.bodySm }}>
-                    {kubernetesError}
+                <div className="flex items-center gap-2 text-[11px] text-soft">
+                  {resolvedPod?.phase && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      {resolvedPod.phase}
+                    </span>
+                  )}
+                  {resolvedPod?.nodeName && (
+                    <span className="font-mono text-soft">
+                      {resolvedPod.nodeName}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* macOS-style Dark Log Terminal */}
+            <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0d1117]">
+              {/* Terminal Chrome Bar */}
+              <div className="flex items-center justify-between border-b border-slate-800/90 bg-[#161b22] px-4 py-2.5">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
+                  </div>
+                  <span className="truncate font-mono text-[11px] text-slate-400">
+                    {namespace}
+                    {resolvedPod ? ` / ${resolvedPod.name}` : ""}
                   </span>
                 </div>
-              ) : null}
 
-              {!shouldUseJenkinsLogs &&
-              !kubernetesLoading &&
-              !kubernetesError &&
-              podTargets.length === 0 ? (
-                <div
-                  className="grid gap-2 place-items-center text-center"
-                  style={{
-                    minHeight: 320,
-                    alignContent: "center",
-                    padding: "18px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px dashed var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  <strong style={{ color: "var(--dashboard-text)" }}>
-                    Waiting for matching pods
-                  </strong>
-                  <span>
-                    This service does not have any matched runtime pods yet.
-                  </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAutoScroll((v) => !v)}
+                    className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium transition ${
+                      autoScroll
+                        ? "bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-500/30"
+                        : "bg-slate-800 text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {autoScroll ? t("Auto-scroll ON") : t("Auto-scroll OFF")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={scrollToBottom}
+                    className="inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300 transition hover:bg-slate-700"
+                    title={t("Jump to latest log line")}
+                  >
+                    <ArrowDown className="h-3 w-3" />
+                    {t("Bottom")}
+                  </button>
                 </div>
-              ) : null}
+              </div>
 
-              {filteredEntries.length > 0 ? (
-                <EnterpriseLogViewer
-                  entries={filteredEntries}
-                  follow={followLogs}
-                  height={shouldUseJenkinsLogs && jenkinsError ? 350 : 400}
-                  showTimestamps={showTimestamps}
-                  wrapText={wrapText}
-                />
-              ) : null}
+              {/* Inline Error Banner (if any) */}
+              {activeError && (
+                <div className="flex items-center justify-between gap-3 border-b border-rose-500/30 bg-rose-950/50 px-4 py-2.5 text-xs text-rose-200">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-700 dark:text-rose-300" />
+                    <span className="break-all">{t(activeError)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRefreshAll}
+                    className="shrink-0 rounded-full bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-100 transition hover:bg-rose-500/30"
+                  >
+                    {t("Retry")}
+                  </button>
+                </div>
+              )}
 
-              {filteredEntries.length === 0 &&
-              (showEmptyBufferedState || showEmptyFilteredState) ? (
-                <div
-                  className="grid gap-3 place-items-center text-center"
-                  style={{
-                    minHeight: 400,
-                    alignContent: "center",
-                    padding: "24px 18px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px dashed var(--dashboard-border)",
-                    background: "var(--dashboard-panel)",
-                    color: "var(--dashboard-muted)",
-                  }}
-                >
-                  <FileText size={20} />
-
-                  <strong style={{ color: "var(--dashboard-text)" }}>
-                    {showEmptyBufferedState
-                      ? "No log lines yet"
-                      : "No matching log lines"}
-                  </strong>
-
-                  <span style={{ ...typography.bodySm, maxWidth: 420 }}>
-                    {showEmptyBufferedState
-                      ? shouldUseJenkinsLogs
-                        ? "The Jenkins stream is connected, but no build lines have been buffered yet."
-                        : "The stream is connected, but no runtime lines have been buffered for this service yet."
-                      : "The current filter hides every buffered line. Clear the search or try a broader term."}
-                  </span>
-
-                  {hasFilter ? (
+              {/* Log Lines Viewport */}
+              <div
+                ref={terminalRef}
+                className="h-[480px] overflow-auto px-3 py-3 font-mono text-xs leading-[1.6] text-slate-200"
+              >
+                {isLoadingPods ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-400">
+                    <RefreshCw className="h-5 w-5 animate-spin text-sky-700 dark:text-sky-300" />
+                    <p className="text-xs">{t("Discovering running pods in")}{" "}{namespace}…</p>
+                  </div>
+                ) : !shouldUseJenkinsLogs && activeServicePods.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-slate-400">
+                    <Box className="h-7 w-7 text-soft" />
+                    <p className="text-sm font-semibold text-slate-300">
+                      {t("No running pods found for")}{" "}{selectedService?.name}
+                    </p>
+                    <p className="max-w-md text-xs text-soft">
+                      {t("Ensure your cluster agent is connected and the workload has started in")}{" "}
+                      <span className="text-slate-300">{namespace}</span>.
+                    </p>
                     <button
                       type="button"
-                      onClick={() => setFilter("")}
-                      style={actionButtonStyle()}
+                      onClick={handleRefreshAll}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
                     >
-                      <RotateCcw size={14} />
-                      Clear search
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {t("Re-scan Pods")}
                     </button>
-                  ) : null}
-                </div>
-              ) : null}
+                  </div>
+                ) : filteredEntries.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-400">
+                    <Terminal className="h-6 w-6 text-soft" />
+                    <p className="text-xs">
+                      {activeEntries.length > 0
+                        ? t("No log lines match your current search or level filter.")
+                        : t("Waiting for container output…")}
+                    </p>
+                    {activeEntries.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setLevelFilter("all");
+                        }}
+                        className="mt-1 rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-sky-300 hover:bg-slate-700"
+                      >
+                        {t("Reset filters")}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-0.5">
+                    {filteredEntries.map((entry, idx) => {
+                      const levelBadge =
+                        entry.level === "error"
+                          ? {
+                              label: "ERR",
+                              cls: "bg-rose-500/10 text-rose-300 border-rose-500/30",
+                              row: "bg-rose-500/[0.06] hover:bg-rose-500/[0.11]",
+                              text: "text-rose-200",
+                            }
+                          : entry.level === "warn"
+                            ? {
+                                label: "WRN",
+                                cls: "bg-amber-500/10 text-amber-300 border-amber-500/30",
+                                row: "bg-amber-500/[0.05] hover:bg-amber-500/[0.1]",
+                                text: "text-amber-100",
+                              }
+                            : entry.level === "success"
+                              ? {
+                                  label: "OK ",
+                                  cls: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
+                                  row: "hover:bg-white/[0.03]",
+                                  text: "text-emerald-200",
+                                }
+                              : {
+                                  label: "INF",
+                                  cls: "bg-slate-800 text-slate-400 border-slate-700/80",
+                                  row: "hover:bg-white/[0.03]",
+                                  text: "text-slate-200",
+                                };
+
+                      return (
+                        <div
+                          key={entry.id}
+                          className={`group flex items-start gap-2.5 rounded-xl px-2 py-0.5 ${levelBadge.row}`}
+                        >
+                          <span className="w-8 shrink-0 select-none text-right text-[11px] text-soft">
+                            {idx + 1}
+                          </span>
+                          <span
+                            className={`mt-0.5 shrink-0 select-none rounded-full border px-1 text-[11px] font-semibold ${levelBadge.cls}`}
+                          >
+                            {t(levelBadge.label)}
+                          </span>
+                          {showTimestamps && entry.timestamp && (
+                            <span className="shrink-0 select-none text-[11px] text-soft">
+                              {entry.timestamp}
+                            </span>
+                          )}
+                          <span
+                            className={`min-w-0 flex-1 ${levelBadge.text} ${
+                              wrapLines ? "whitespace-pre-wrap break-words" : "whitespace-pre"
+                            }`}
+                          >
+                            {highlightSearchMatch(entry.message, searchQuery)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
-      </WorkspaceSurface>
+      </div>
     </div>
   );
 }

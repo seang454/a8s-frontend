@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { LoaderCircle, RefreshCcw } from "lucide-react";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type KubernetesPodSummary = {
   name: string;
@@ -93,15 +93,15 @@ function getPodPhaseTone(phase: string | null | undefined) {
   const normalizedPhase = phase?.toLowerCase() || "unknown";
 
   if (normalizedPhase === "running") {
-    return "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300";
+    return "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
   }
 
   if (normalizedPhase === "pending" || normalizedPhase === "containercreating") {
-    return "border-amber-500/35 bg-amber-500/12 text-amber-700 dark:text-amber-300";
+    return "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300";
   }
 
   if (normalizedPhase === "failed" || normalizedPhase === "unknown") {
-    return "border-red-500/35 bg-red-500/12 text-red-700 dark:text-red-300";
+    return "border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300";
   }
 
   return "a8s-glass-tray text-[var(--app-text-muted)]";
@@ -152,7 +152,7 @@ function renderLogLine(line: string, index: number, isLatest: boolean) {
         alignItems: "flex-start",
         gap: 8,
         padding: "4px 2px",
-        borderRadius: borderRadius.sm,
+        borderRadius: 12,
       }}
     >
       {timestamp ? (
@@ -160,9 +160,9 @@ function renderLogLine(line: string, index: number, isLatest: boolean) {
           style={{
             flexShrink: 0,
             color: "#f8fafc",
-            fontSize: 16,
+            fontSize: 14,
             lineHeight: 1.5,
-            letterSpacing: "0.03em",
+            letterSpacing: 0,
             opacity: 0.9,
           }}
         >
@@ -184,6 +184,7 @@ export function ClusterPodTopologyPanel({
   description,
   maxWidth = 1040,
 }: ClusterPodTopologyPanelProps) {
+  const { t } = useDashboardI18n();
   const normalizedNamespace = namespace.trim();
   const normalizedReleaseName = releaseName.trim();
   const normalizedTargetClusterName = targetClusterName?.trim() || "";
@@ -397,21 +398,21 @@ export function ClusterPodTopologyPanel({
   if (!panelEnabled) {
     return (
       <div
-        className="a8s-glass-card rounded-[24px]"
+        className="a8s-glass-card rounded-2xl"
         style={{
           padding: 20,
           color: "var(--app-text-muted)",
           ...typography.bodySm,
         }}
       >
-        Namespace and release name are required before pod logs can be opened.
+        {t("Namespace and release name are required before pod logs can be opened.")}
       </div>
     );
   }
 
   return (
     <div
-      className="a8s-glass-card rounded-[24px] w-full"
+      className="a8s-glass-card rounded-2xl w-full"
       style={{
         maxWidth,
         padding: "20px",
@@ -432,7 +433,7 @@ export function ClusterPodTopologyPanel({
               color: "var(--dashboard-text)",
             }}
           >
-            {title}
+            {t(title)}
           </strong>
           <span
             style={{
@@ -440,7 +441,7 @@ export function ClusterPodTopologyPanel({
               color: "var(--dashboard-muted)",
             }}
           >
-            {panelDescription}
+            {t(panelDescription)}
           </span>
         </div>
 
@@ -454,20 +455,20 @@ export function ClusterPodTopologyPanel({
               padding: "0 12px",
               borderRadius: 9999,
               ...typography.caption,
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             <RefreshCcw size={13} />
-            Refresh
+            {t("Refresh")}
           </button>
           <span
-            className="a8s-glass-tray inline-flex items-center gap-2 rounded-full"
+            className="a8s-glass-tray inline-flex items-center gap-2 rounded-xl"
             style={{
               minHeight: 34,
               padding: "0 12px",
               color: "var(--app-text)",
               ...typography.caption,
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             {podsLoading ? (
@@ -496,13 +497,13 @@ export function ClusterPodTopologyPanel({
         >
           {podsError ? (
             <div
-              className="rounded-[14px] border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+              className="rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
               style={{
                 padding: "12px 14px",
                 ...typography.bodySm,
               }}
             >
-              {podsError}
+              {t(podsError)}
             </div>
           ) : null}
 
@@ -520,7 +521,7 @@ export function ClusterPodTopologyPanel({
                   onClick={() => setSelectedPodName(pod.name)}
                   className={`${
                     isSelected ? "a8s-glass-elevated" : "a8s-glass-subcard"
-                  } grid w-full gap-2 rounded-[16px] text-left transition-all hover:-translate-y-0.5`}
+                  } grid w-full gap-2 rounded-xl text-left transition-all`}
                   style={{
                     padding: "12px 14px",
                     borderColor: isSelected ? "var(--primary)" : undefined,
@@ -543,10 +544,10 @@ export function ClusterPodTopologyPanel({
                       style={{
                         padding: "3px 9px",
                         ...typography.caption,
-                        fontWeight: 700,
+                        fontWeight: 600,
                       }}
                     >
-                      {pod.phase || "Unknown"}
+                      {pod.phase || t("Unknown")}
                     </span>
                   </span>
 
@@ -559,7 +560,7 @@ export function ClusterPodTopologyPanel({
                   >
                     <span>{formatPodReadiness(pod)}</span>
                     <span>{restartCount} restarts</span>
-                    <span>{formatPodAge(pod.ageSeconds)} old</span>
+                    <span>{formatPodAge(pod.ageSeconds)}{" "}{t("old")}</span>
                   </span>
 
                   <span
@@ -569,14 +570,14 @@ export function ClusterPodTopologyPanel({
                       overflowWrap: "anywhere",
                     }}
                   >
-                    {pod.nodeName || pod.podIP || "Waiting for scheduler"}
+                    {pod.nodeName || pod.podIP || t("Waiting for scheduler")}
                   </span>
                 </button>
               );
             })
           ) : (
             <div
-              className="a8s-glass-tray rounded-[16px]"
+              className="a8s-glass-tray rounded-xl"
               style={{
                 padding: "18px",
                 borderStyle: "dashed",
@@ -584,7 +585,7 @@ export function ClusterPodTopologyPanel({
                 ...typography.bodySm,
               }}
             >
-              Waiting for Kubernetes to create pods for this release.
+              {t("Waiting for Kubernetes to create pods for this release.")}
             </div>
           )}
         </div>
@@ -598,7 +599,7 @@ export function ClusterPodTopologyPanel({
                 overflowWrap: "anywhere",
               }}
             >
-              {selectedPod?.name || "Select a pod"}
+              {selectedPod?.name || t("Select a pod")}
             </strong>
             <span
               style={{
@@ -608,24 +609,24 @@ export function ClusterPodTopologyPanel({
             >
               {selectedPod
                 ? `${formatPodReadiness(selectedPod)} - ${selectedPod.phase || "Unknown"}`
-                : "The first ready pod will be selected automatically."}
+                : t("The first ready pod will be selected automatically.")}
             </span>
           </div>
 
           {selectedPodLogError ? (
             <div
-              className="rounded-[14px] border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+              className="rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
               style={{
                 padding: "10px 12px",
                 ...typography.bodySm,
               }}
             >
-              {selectedPodLogError}
+              {t(selectedPodLogError)}
             </div>
           ) : null}
 
           <div
-            className="rounded-[16px] border"
+            className="rounded-xl border"
             style={{
               minHeight: 360,
               maxHeight: 520,
@@ -635,7 +636,7 @@ export function ClusterPodTopologyPanel({
               background: "#0f172a",
               fontFamily:
                 "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
-              fontSize: 16,
+              fontSize: 14,
               lineHeight: 1.6,
               color: "#e2e8f0",
               whiteSpace: "pre-wrap",
@@ -651,8 +652,8 @@ export function ClusterPodTopologyPanel({
                   ),
                 )
               : selectedPod
-                ? "Waiting for the first pod log line..."
-                : "Pod logs will appear here after Kubernetes creates the pods."}
+                ? t("Waiting for the first pod log line...")
+                : t("Pod logs will appear here after Kubernetes creates the pods.")}
           </div>
         </div>
       </div>

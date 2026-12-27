@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   ArrowLeft,
   ChevronDown,
@@ -36,6 +44,8 @@ import type {
   RuleDetailsResponse,
   SourceLine,
 } from "../types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 function getFacetValues(facets: IssueFacet[] | undefined, prop: string) {
   return facets?.find((f) => f.property === prop)?.values || [];
@@ -64,6 +74,7 @@ function CollapsibleFacet({
   defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="border-b border-[var(--app-border)] py-2.5 last:border-b-0">
@@ -71,14 +82,14 @@ function CollapsibleFacet({
         <button
           type="button"
           onClick={() => setOpen((p) => !p)}
-          className="flex flex-1 items-center gap-1.5 text-left text-xs font-bold text-content"
+          className="flex flex-1 items-center gap-1.5 text-left text-xs font-semibold text-content"
         >
           {open ? <ChevronDown size={13} className="text-muted" /> : <ChevronRight size={13} className="text-muted" />}
-          <span>{title}</span>
+          <span>{translate(title)}</span>
         </button>
         {activeCount > 0 ? (
           <div className="flex items-center gap-1">
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/15 px-1 text-[10px] font-bold text-primary">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/15 px-1 text-[11px] font-semibold text-primary">
               {activeCount}
             </span>
             {onClear ? (
@@ -86,7 +97,7 @@ function CollapsibleFacet({
                 type="button"
                 onClick={onClear}
                 className="text-muted hover:text-rose-500"
-                title="Clear"
+                title={translate("Clear")}
               >
                 <X size={12} />
               </button>
@@ -114,6 +125,7 @@ export function IssuesTab({
   refreshTick: number;
   onSelectIssueKey?: (issueKey: string | null) => void;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [filters, setFilters] = useState<Record<string, string>>(() => ({
     issueStatuses: "OPEN,CONFIRMED",
     ...(initialFilters || {}),
@@ -303,10 +315,10 @@ export function IssuesTab({
     });
     setMutating(false);
     if (res.ok) {
-      toast.success("Issue status updated.");
+      toast.success(translateNow("Issue status updated."));
       void loadIssues();
     } else {
-      toast.error(res.message || "Could not update issue status.");
+      toast.error(res.message || translateNow("Could not update issue status."));
     }
   };
 
@@ -321,10 +333,10 @@ export function IssuesTab({
     setMutating(false);
     if (res.ok) {
       setCommentText("");
-      toast.success("Comment added.");
+      toast.success(translateNow("Comment added."));
       void loadIssues();
     } else {
-      toast.error(res.message || "Could not post comment.");
+      toast.error(res.message || translateNow("Could not post comment."));
     }
   };
 
@@ -342,12 +354,12 @@ export function IssuesTab({
     });
     setMutating(false);
     if (res.ok) {
-      toast.success(`Updated ${selectedKeys.length} issue(s).`);
+      toast.success(translateNow("Updated {0} issue(s).", [selectedKeys.length]));
       setSelectedKeys([]);
       setBulkOpen(false);
       void loadIssues();
     } else {
-      toast.error(res.message || "Bulk update failed.");
+      toast.error(res.message || translateNow("Bulk update failed."));
     }
   };
 
@@ -398,16 +410,16 @@ export function IssuesTab({
     <div className="grid gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
       {/* Left Column: Either Full Facet Sidebar OR Compact Focused Issue List */}
       {focusedIssue ? (
-        <aside className="a8s-glass-card flex max-h-[calc(100vh-12rem)] flex-col rounded-2xl border border-[var(--app-border)] p-3 lg:sticky lg:top-[152px]">
+        <aside className="a8s-glass-card flex max-h-[calc(100vh-16rem)] flex-col rounded-2xl border border-[var(--app-border)] p-3 lg:sticky lg:top-[calc(var(--a8s-bar-h,0px)+160px)]">
           <div className="mb-2.5 flex items-center justify-between border-b border-[var(--app-border)] pb-2">
             <button
               type="button"
               onClick={() => setFocusedIssueKey(null)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
             >
-              <ArrowLeft size={13} /> Back to Filters
+              <ArrowLeft size={13} />{" "}{translate("Back to Filters")}
             </button>
-            <span className="text-xs font-bold text-muted">{issues.length} issues</span>
+            <span className="text-xs font-semibold text-muted">{issues.length}{" "}{translate("issues")}</span>
           </div>
 
           <div className="flex-1 space-y-2 overflow-y-auto pr-1">
@@ -428,23 +440,23 @@ export function IssuesTab({
                     onClick={() => setFocusedIssueKey(iss.key)}
                     className="w-full text-left"
                   >
-                    <p className="truncate font-mono text-[10px] text-muted" title={filePath}>
+                    <p className="truncate font-mono text-[11px] text-muted" title={filePath}>
                       {filePath}
                     </p>
                     <p className="mt-1 line-clamp-2 text-xs font-semibold text-content">
-                      {iss.message}
+                      {translate(iss.message)}
                     </p>
                   </button>
 
                   {isCurrent && focusedLocations.length > 0 ? (
                     <div className="mt-2.5 space-y-1 border-t border-[var(--app-border)] pt-2">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-muted">
-                        <span>{focusedLocations.length} locations</span>
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-muted">
+                        <span>{focusedLocations.length}{" "}{translate("locations")}</span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => void jumpToLocation(Math.max(0, activeLocationIdx - 1))}
-                            className="rounded border border-[var(--app-border)] p-0.5 hover:text-content"
+                            className="rounded-full border border-[var(--app-border)] p-0.5 hover:text-content"
                           >
                             <ChevronUp size={12} />
                           </button>
@@ -455,7 +467,7 @@ export function IssuesTab({
                                 Math.min(focusedLocations.length - 1, activeLocationIdx + 1),
                               )
                             }
-                            className="rounded border border-[var(--app-border)] p-0.5 hover:text-content"
+                            className="rounded-full border border-[var(--app-border)] p-0.5 hover:text-content"
                           >
                             <ChevronDown size={12} />
                           </button>
@@ -466,15 +478,15 @@ export function IssuesTab({
                           key={idx}
                           type="button"
                           onClick={() => void jumpToLocation(idx)}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[11px] transition ${
+                          className={`flex w-full items-center gap-2 rounded-xl px-2 py-1 text-left text-[11px] transition ${
                             idx === activeLocationIdx
-                              ? "bg-rose-500/15 font-semibold text-rose-600 dark:text-rose-400"
+                              ? "bg-rose-500/10 font-semibold text-rose-700 dark:text-rose-300"
                               : "text-muted hover:bg-[var(--app-surface-subtle)]"
                           }`}
                         >
                           <span className="h-2 w-2 shrink-0 rounded-full bg-rose-500" />
                           <span className="truncate">{loc.msg}</span>
-                          <span className="ml-auto font-mono text-[10px]">L{loc.startLine}</span>
+                          <span className="ml-auto font-mono text-[11px]">L{loc.startLine}</span>
                         </button>
                       ))}
                     </div>
@@ -485,27 +497,27 @@ export function IssuesTab({
           </div>
         </aside>
       ) : (
-        <aside className="a8s-glass-card h-fit max-h-[calc(100vh-12rem)] overflow-y-auto rounded-2xl border border-[var(--app-border)] p-3.5 lg:sticky lg:top-[152px]">
+        <aside className="a8s-glass-card h-fit max-h-[calc(100vh-16rem)] overflow-y-auto rounded-2xl border border-[var(--app-border)] p-3.5 lg:sticky lg:top-[calc(var(--a8s-bar-h,0px)+160px)] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400/35 hover:[&::-webkit-scrollbar-thumb]:bg-slate-400/55">
           {/* My Issues / All + Clear All */}
           <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--app-border)] pb-3">
-            <div className="inline-flex rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5 text-[11px]">
+            <div className="inline-flex rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setMyIssuesOnly(true)}
-                className={`rounded-md px-2 py-1 font-semibold ${
+                className={`rounded-full px-2 py-1 font-semibold ${
                   myIssuesOnly ? "bg-primary text-white" : "text-muted"
                 }`}
               >
-                My Issues
+                {translate("My Issues")}
               </button>
               <button
                 type="button"
                 onClick={() => setMyIssuesOnly(false)}
-                className={`rounded-md px-2 py-1 font-semibold ${
+                className={`rounded-full px-2 py-1 font-semibold ${
                   !myIssuesOnly ? "bg-primary text-white" : "text-muted"
                 }`}
               >
-                All
+                {translate("All")}
               </button>
             </div>
             <button
@@ -515,14 +527,14 @@ export function IssuesTab({
                 setMyIssuesOnly(false);
                 setDatePreset("all");
               }}
-              className="rounded-lg border border-rose-500/30 px-2 py-1 text-[11px] font-bold text-rose-500 hover:bg-rose-500/10"
+              className="rounded-full border border-rose-500/30 px-2 py-1 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/10"
             >
-              Clear All
+              {translate("Clear All")}
             </button>
           </div>
 
-          <label className="mb-2 flex cursor-pointer items-center justify-between rounded-lg px-1 py-1.5 text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]">
-            <span>Issues in new code</span>
+          <label className="mb-2 flex cursor-pointer items-center justify-between rounded-xl px-1 py-1.5 text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]">
+            <span>{translate("Issues in new code")}</span>
             <input
               type="checkbox"
               checked={filters.inNewCodePeriod === "true"}
@@ -535,7 +547,7 @@ export function IssuesTab({
           </label>
 
           <CollapsibleFacet
-            title="Software Quality"
+            title={translate("Software Quality")}
             activeCount={(filters.impactSoftwareQualities || "").split(",").filter(Boolean).length}
             onClear={() => clearFilterKey("impactSoftwareQualities")}
           >
@@ -547,9 +559,9 @@ export function IssuesTab({
                   key={q}
                   type="button"
                   onClick={() => toggleMultiFilter("impactSoftwareQualities", q)}
-                  className={`flex w-full items-center justify-between rounded-lg px-2 py-1 text-xs ${
+                  className={`flex w-full items-center justify-between rounded-xl px-2 py-1 text-xs ${
                     isSelectedVal("impactSoftwareQualities", q)
-                      ? "bg-primary/12 font-bold text-primary"
+                      ? "bg-primary/12 font-semibold text-primary"
                       : "text-content hover:bg-[var(--app-surface-subtle)]"
                   }`}
                 >
@@ -561,7 +573,7 @@ export function IssuesTab({
           </CollapsibleFacet>
 
           <CollapsibleFacet
-            title="Severity"
+            title={translate("Severity")}
             activeCount={(filters.impactSeverities || "").split(",").filter(Boolean).length}
             onClear={() => clearFilterKey("impactSeverities")}
           >
@@ -573,9 +585,9 @@ export function IssuesTab({
                   key={sev}
                   type="button"
                   onClick={() => toggleMultiFilter("impactSeverities", sev)}
-                  className={`flex w-full items-center justify-between rounded-lg px-2 py-1 text-xs ${
+                  className={`flex w-full items-center justify-between rounded-xl px-2 py-1 text-xs ${
                     isSelectedVal("impactSeverities", sev)
-                      ? "bg-primary/12 font-bold text-primary"
+                      ? "bg-primary/12 font-semibold text-primary"
                       : "text-content hover:bg-[var(--app-surface-subtle)]"
                   }`}
                 >
@@ -587,7 +599,7 @@ export function IssuesTab({
           </CollapsibleFacet>
 
           <CollapsibleFacet
-            title="Code attribute"
+            title={translate("Code attribute")}
             activeCount={(filters.cleanCodeAttributeCategories || "").split(",").filter(Boolean).length}
             onClear={() => clearFilterKey("cleanCodeAttributeCategories")}
           >
@@ -600,9 +612,9 @@ export function IssuesTab({
                   key={attr}
                   type="button"
                   onClick={() => toggleMultiFilter("cleanCodeAttributeCategories", attr)}
-                  className={`flex w-full items-center justify-between rounded-lg px-2 py-1 text-xs ${
+                  className={`flex w-full items-center justify-between rounded-xl px-2 py-1 text-xs ${
                     isSelectedVal("cleanCodeAttributeCategories", attr)
-                      ? "bg-primary/12 font-bold text-primary"
+                      ? "bg-primary/12 font-semibold text-primary"
                       : "text-content hover:bg-[var(--app-surface-subtle)]"
                   }`}
                 >
@@ -614,7 +626,7 @@ export function IssuesTab({
           </CollapsibleFacet>
 
           <CollapsibleFacet
-            title="Scope"
+            title={translate("Scope")}
             activeCount={(filters.scopes || "").split(",").filter(Boolean).length}
             onClear={() => clearFilterKey("scopes")}
           >
@@ -628,13 +640,13 @@ export function IssuesTab({
                   key={sc.id}
                   type="button"
                   onClick={() => toggleMultiFilter("scopes", sc.id)}
-                  className={`flex w-full items-center justify-between rounded-lg px-2 py-1 text-xs ${
+                  className={`flex w-full items-center justify-between rounded-xl px-2 py-1 text-xs ${
                     isSelectedVal("scopes", sc.id)
-                      ? "bg-primary/12 font-bold text-primary"
+                      ? "bg-primary/12 font-semibold text-primary"
                       : "text-content hover:bg-[var(--app-surface-subtle)]"
                   }`}
                 >
-                  <span>{sc.label}</span>
+                  <span>{translate(sc.label)}</span>
                   <span className="tabular-nums text-muted">{count}</span>
                 </button>
               );
@@ -642,7 +654,7 @@ export function IssuesTab({
           </CollapsibleFacet>
 
           <CollapsibleFacet
-            title="Status"
+            title={translate("Status")}
             activeCount={(filters.issueStatuses || "").split(",").filter(Boolean).length}
             onClear={() => clearFilterKey("issueStatuses")}
           >
@@ -660,20 +672,20 @@ export function IssuesTab({
                   key={st.id}
                   type="button"
                   onClick={() => toggleMultiFilter("issueStatuses", st.id)}
-                  className={`flex w-full items-center justify-between rounded-lg px-2 py-1 text-xs ${
+                  className={`flex w-full items-center justify-between rounded-xl px-2 py-1 text-xs ${
                     isSelectedVal("issueStatuses", st.id)
-                      ? "bg-primary/12 font-bold text-primary"
+                      ? "bg-primary/12 font-semibold text-primary"
                       : "text-content hover:bg-[var(--app-surface-subtle)]"
                   }`}
                 >
-                  <span>{st.label}</span>
+                  <span>{translate(st.label)}</span>
                   <span className="tabular-nums text-muted">{count}</span>
                 </button>
               );
             })}
           </CollapsibleFacet>
 
-          <CollapsibleFacet title="Security Category" defaultOpen={false}>
+          <CollapsibleFacet title={translate("Security Category")} defaultOpen={false}>
             {[
               { id: "platformSecurity", param: "sonarsourceSecurity", label: "Platform Security" },
               { id: "owaspTop10-2021", param: "owaspTop10-2021", label: "OWASP Top 10 2021" },
@@ -690,20 +702,20 @@ export function IssuesTab({
                     className="flex w-full items-center gap-1.5 py-1 text-left text-xs font-semibold text-content"
                   >
                     {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-                    <span>{std.label}</span>
+                    <span>{translate(std.label)}</span>
                   </button>
                   {expanded ? (
                     vals.length === 0 ? (
-                      <p className="pl-5 text-[11px] text-muted">No results</p>
+                      <p className="pl-5 text-[11px] text-muted">{translate("No results")}</p>
                     ) : (
                       vals.map((v) => (
                         <button
                           key={v.val}
                           type="button"
                           onClick={() => toggleMultiFilter(std.param, v.val)}
-                          className={`flex w-full items-center justify-between rounded px-2 py-1 pl-5 text-[11px] ${
+                          className={`flex w-full items-center justify-between rounded-xl px-2 py-1 pl-5 text-[11px] ${
                             isSelectedVal(std.param, v.val)
-                              ? "bg-primary/12 font-bold text-primary"
+                              ? "bg-primary/12 font-semibold text-primary"
                               : "text-muted hover:text-content"
                           }`}
                         >
@@ -718,19 +730,19 @@ export function IssuesTab({
             })}
           </CollapsibleFacet>
 
-          <CollapsibleFacet title="Creation Date" defaultOpen={false}>
+          <CollapsibleFacet title={translate("Creation Date")} defaultOpen={false}>
             <div className="grid grid-cols-2 gap-1.5">
               <input
                 type="date"
                 value={filters.createdAfter || ""}
                 onChange={(e) => setFilters((p) => ({ ...p, createdAfter: e.target.value }))}
-                className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 text-[11px] text-content"
+                className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 text-[11px] text-content"
               />
               <input
                 type="date"
                 value={filters.createdBefore || ""}
                 onChange={(e) => setFilters((p) => ({ ...p, createdBefore: e.target.value }))}
-                className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 text-[11px] text-content"
+                className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-1 text-[11px] text-content"
               />
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1">
@@ -739,13 +751,13 @@ export function IssuesTab({
                   key={p}
                   type="button"
                   onClick={() => applyDatePreset(p)}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     datePreset === p
                       ? "bg-primary/15 text-primary"
                       : "text-muted hover:bg-[var(--app-surface-subtle)]"
                   }`}
                 >
-                  {p === "all" ? "All" : `Last ${p}`}
+                  {p === "all" ? translate("All") : translate("Last {0}", [p])}
                 </button>
               ))}
             </div>
@@ -789,12 +801,12 @@ export function IssuesTab({
                     onChange={(e) =>
                       setFacetSearch((prev) => ({ ...prev, [cfg.key]: e.target.value }))
                     }
-                    placeholder={cfg.placeholder}
-                    className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] py-1 pl-7 pr-2 text-[11px] text-content outline-none"
+                    placeholder={translate(cfg.placeholder)}
+                    className="w-full rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] py-1 pl-7 pr-2 text-[11px] text-content outline-none"
                   />
                 </div>
                 {shown.length === 0 ? (
-                  <p className="py-1 text-center text-[11px] text-muted">0 shown</p>
+                  <p className="py-1 text-center text-[11px] text-muted">{translate("0 shown")}</p>
                 ) : (
                   shown.slice(0, 15).map((v) => {
                     const display =
@@ -809,14 +821,14 @@ export function IssuesTab({
                         type="button"
                         title={display}
                         onClick={() => toggleMultiFilter(cfg.key, v.val)}
-                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[11px] ${
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1 text-left text-[11px] ${
                           isSelectedVal(cfg.key, v.val)
-                            ? "bg-primary/12 font-bold text-primary"
+                            ? "bg-primary/12 font-semibold text-primary"
                             : "text-content hover:bg-[var(--app-surface-subtle)]"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-1.5">
-                          {Icon ? <Icon size={12} className="shrink-0 text-amber-500" /> : null}
+                          {Icon ? <Icon size={12} className="shrink-0 text-amber-700 dark:text-amber-300" /> : null}
                           <span className="truncate">{display}</span>
                         </span>
                         <span className="shrink-0 tabular-nums text-muted">{v.count}</span>
@@ -837,17 +849,15 @@ export function IssuesTab({
             {/* Inspector Header */}
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--app-border)] pb-4">
               <div className="min-w-0 flex-1 space-y-1.5">
-                <h3 className="text-base font-bold text-content">{focusedIssue.message}</h3>
+                <h3 className="text-sm font-semibold text-content">{translate(focusedIssue.message)}</h3>
                 <p className="text-xs text-muted">
                   {rulesMap.get(focusedIssue.rule) || focusedIssue.rule}{" "}
-                  <span className="rounded bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-primary">
+                  <span className="rounded-full bg-[var(--app-surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-primary">
                     {focusedIssue.rule}
                   </span>
                 </p>
                 <p className="text-xs text-muted">
-                  Line affected: <strong className="text-content">L{activeLine || 1}</strong> ·
-                  Effort: <strong className="text-content">{focusedIssue.effort || "5min"}</strong> ·
-                  Introduced: <strong className="text-content">{formatRelativeTime(focusedIssue.creationDate)}</strong>
+                  {translate("Line affected:")}{" "}<strong className="text-content">L{activeLine || 1}</strong>{" "}{translate("· Effort:")}{" "}<strong className="text-content">{focusedIssue.effort || "5min"}</strong>{" "}{translate("· Introduced:")}{" "}<strong className="text-content">{translate(formatRelativeTime(focusedIssue.creationDate))}</strong>
                 </p>
               </div>
 
@@ -855,7 +865,7 @@ export function IssuesTab({
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(focusedIssue.impacts || []).map((imp, idx) => (
                     <span key={idx} className="inline-flex items-center gap-1.5">
-                      <span className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-content">
+                      <span className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-content">
                         {imp.softwareQuality.toLowerCase()}
                       </span>
                       <SeverityPill severity={imp.severity} />
@@ -863,7 +873,7 @@ export function IssuesTab({
                   ))}
                 </div>
                 {focusedIssue.cleanCodeAttributeCategory ? (
-                  <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold capitalize text-sky-600 dark:text-sky-400">
+                  <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold capitalize text-sky-700 dark:text-sky-300">
                     {focusedIssue.cleanCodeAttributeCategory.toLowerCase()}
                     {focusedIssue.cleanCodeAttribute
                       ? ` | ${focusedIssue.cleanCodeAttribute.replace(/_/g, " ").toLowerCase()}`
@@ -876,27 +886,30 @@ export function IssuesTab({
             {/* Triage Row */}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <Select
                   disabled={mutating}
                   value=""
-                  onChange={(e) => {
-                    if (e.target.value) void handleTransition(focusedIssue.key, e.target.value);
+                  onValueChange={(val) => {
+                    if (val) void handleTransition(focusedIssue.key, val);
                   }}
-                  className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 text-xs font-semibold text-content"
                 >
-                  <option value="">
-                    Status: {focusedIssue.issueStatus || focusedIssue.status || "OPEN"}
-                  </option>
-                  <option value="confirm">Confirm</option>
-                  <option value="accept">Accept</option>
-                  <option value="falsepositive">Mark as False Positive</option>
-                  <option value="reopen">Reopen</option>
-                </select>
+                  <SelectTrigger size="sm" className="font-semibold">
+                    <SelectValue
+                      placeholder={translate("Status: {0}", [focusedIssue.issueStatus || focusedIssue.status || "OPEN"])}
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="confirm">{translate("Confirm")}</SelectItem>
+                    <SelectItem value="accept">{translate("Accept")}</SelectItem>
+                    <SelectItem value="falsepositive">{translate("Mark as False Positive")}</SelectItem>
+                    <SelectItem value="reopen">{translate("Reopen")}</SelectItem>
+                  </SelectContent>
+                </Select>
 
                 {(focusedIssue.tags || []).map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-1 text-[11px] font-semibold text-muted"
+                    className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-1 text-[11px] font-semibold text-muted"
                   >
                     {tag}
                   </span>
@@ -908,7 +921,7 @@ export function IssuesTab({
                   type="button"
                   onClick={() => navigateIssue(-1)}
                   className="a8s-btn-glass h-7.5 w-7.5 justify-center p-0"
-                  title="Previous issue"
+                  title={translate("Previous issue")}
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -916,7 +929,7 @@ export function IssuesTab({
                   type="button"
                   onClick={() => navigateIssue(1)}
                   className="a8s-btn-glass h-7.5 w-7.5 justify-center p-0"
-                  title="Next issue"
+                  title={translate("Next issue")}
                 >
                   <ChevronRight size={14} />
                 </button>
@@ -935,13 +948,13 @@ export function IssuesTab({
                   key={t.id}
                   type="button"
                   onClick={() => setInspectorTab(t.id as "where" | "why" | "fix" | "activity")}
-                  className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                     inspectorTab === t.id
                       ? "bg-primary text-white"
                       : "text-muted hover:bg-[var(--app-surface-subtle)] hover:text-content"
                   }`}
                 >
-                  {t.label}
+                  {translate(t.label)}
                 </button>
               ))}
             </div>
@@ -951,7 +964,7 @@ export function IssuesTab({
               {inspectorTab === "where" ? (
                 loadingSource ? (
                   <div className="flex items-center justify-center gap-2 p-10 text-xs text-muted">
-                    <LoaderCircle size={15} className="animate-spin text-primary" /> Loading source code...
+                    <LoaderCircle size={15} className="animate-spin text-primary" />{" "}{translate("Loading source code...")}
                   </div>
                 ) : (
                   <div className="max-h-[460px] overflow-auto rounded-xl border border-[var(--app-border)] bg-slate-950 font-mono text-xs text-slate-200">
@@ -959,7 +972,7 @@ export function IssuesTab({
                       {componentPathMap.get(focusedIssue.component) || focusedIssue.component}
                     </div>
                     {sourceLines.length === 0 ? (
-                      <p className="p-6 text-slate-400">Source lines unavailable for this file.</p>
+                      <p className="p-6 text-slate-400">{translate("Source lines unavailable for this file.")}</p>
                     ) : (
                       sourceLines.map((line) => {
                         const isHit = line.line === activeLine;
@@ -967,10 +980,10 @@ export function IssuesTab({
                           <div key={line.line}>
                             <div
                               className={`flex items-stretch ${
-                                isHit ? "border-l-2 border-rose-500 bg-rose-500/15" : ""
+                                isHit ? "bg-rose-500/10" : ""
                               }`}
                             >
-                              <span className="w-12 shrink-0 select-none border-r border-slate-800 px-2 py-0.5 text-right text-slate-500">
+                              <span className="w-12 shrink-0 select-none border-r border-slate-800 px-2 py-0.5 text-right text-soft">
                                 {line.line}
                               </span>
                               <span
@@ -979,8 +992,8 @@ export function IssuesTab({
                               />
                             </div>
                             {isHit ? (
-                              <div className="mx-12 my-1 rounded-lg border border-rose-500/40 bg-rose-950/80 px-3 py-1.5 font-sans text-xs text-rose-100">
-                                {focusedLocations[activeLocationIdx]?.msg || focusedIssue.message}
+                              <div className="mx-12 my-1 rounded-xl border border-rose-500/40 bg-rose-950/80 px-3 py-1.5 font-sans text-xs text-rose-100">
+                                {focusedLocations[activeLocationIdx]?.msg || translate(focusedIssue.message)}
                               </div>
                             ) : null}
                           </div>
@@ -990,48 +1003,48 @@ export function IssuesTab({
                   </div>
                 )
               ) : inspectorTab === "why" ? (
-                <div className="space-y-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 text-xs leading-relaxed text-content">
+                <div className="space-y-4 rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 text-xs leading-relaxed text-content">
                   {whySections.length > 0 ? (
                     whySections.map((sec, idx) => (
                       <div
                         key={idx}
-                        className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11.5px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
+                        className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-semibold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
                         dangerouslySetInnerHTML={{ __html: sec.content }}
                       />
                     ))
                   ) : ruleDetail?.htmlDesc ? (
                     <div
-                      className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11.5px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
+                      className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-semibold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
                       dangerouslySetInnerHTML={{ __html: ruleDetail.htmlDesc }}
                     />
                   ) : (
-                    <p className="text-muted">No rule explanation available.</p>
+                    <p className="text-muted">{translate("No rule explanation available.")}</p>
                   )}
                 </div>
               ) : inspectorTab === "fix" ? (
-                <div className="space-y-4 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 text-xs leading-relaxed text-content">
+                <div className="space-y-4 rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)] p-5 text-xs leading-relaxed text-content">
                   {fixSections.length > 0 ? (
                     fixSections.map((sec, idx) => (
                       <div key={idx} className="space-y-2">
                         {sec.context?.displayName ? (
-                          <span className="inline-block rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-bold text-primary">
+                          <span className="inline-block rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-semibold text-primary">
                             {sec.context.displayName}
                           </span>
                         ) : null}
                         <div
-                          className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11.5px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
+                          className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-semibold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
                           dangerouslySetInnerHTML={{ __html: sec.content }}
                         />
                       </div>
                     ))
                   ) : ruleDetail?.htmlDesc ? (
                     <div
-                      className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-bold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11.5px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
+                      className="space-y-2.5 [&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-xs [&_h3]:font-semibold [&_p]:leading-6 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_pre]:my-2.5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-slate-800 [&_pre]:bg-slate-950 [&_pre]:p-3.5 [&_pre]:font-mono [&_pre]:text-[11px] [&_pre]:text-slate-100 [&_code]:rounded [&_code]:bg-[var(--app-surface-subtle)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_a]:text-primary [&_a]:underline"
                       dangerouslySetInnerHTML={{ __html: ruleDetail.htmlDesc }}
                     />
                   ) : (
                     <p className="text-muted">
-                      Refactor the highlighted code to follow the rule&apos;s recommended pattern.
+                      {translate("Refactor the highlighted code to follow the rule's recommended pattern.")}
                     </p>
                   )}
                 </div>
@@ -1042,16 +1055,16 @@ export function IssuesTab({
                       type="text"
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="Add a review comment..."
-                      className="flex-1 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs text-content outline-none focus:border-primary/50"
+                      placeholder={translate("Add a review comment...")}
+                      className="flex-1 rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2 text-xs text-content outline-none focus:border-primary/50"
                     />
                     <button
                       type="button"
                       disabled={mutating || !commentText.trim()}
                       onClick={() => void handleAddComment()}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
                     >
-                      <MessageSquarePlus size={14} /> Comment
+                      <MessageSquarePlus size={14} />{" "}{translate("Comment")}
                     </button>
                   </div>
 
@@ -1061,10 +1074,10 @@ export function IssuesTab({
                         key={c.key}
                         className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-subtle)] p-3 text-xs"
                       >
-                        <p className="font-bold text-content">
-                          {c.login || "Reviewer"}{" "}
+                        <p className="font-semibold text-content">
+                          {c.login || translate("Reviewer")}{" "}
                           <span className="font-normal text-muted">
-                            · {formatRelativeTime(c.createdAt)}
+                            · {translate(formatRelativeTime(c.createdAt))}
                           </span>
                         </p>
                         <div
@@ -1079,7 +1092,7 @@ export function IssuesTab({
                         className="rounded-xl border border-[var(--app-border)] p-2.5 text-xs text-muted"
                       >
                         <strong className="text-content">{String(entry.userName || entry.user || "System")}</strong>{" "}
-                        updated this issue · {formatRelativeTime(String(entry.creationDate || ""))}
+                        {translate("updated this issue ·")}{" "}{translate(formatRelativeTime(String(entry.creationDate || "")))}
                       </div>
                     ))}
                   </div>
@@ -1106,14 +1119,14 @@ export function IssuesTab({
                   onClick={() => setBulkOpen((p) => !p)}
                   className="a8s-btn-glass h-8 px-3 text-xs font-semibold disabled:opacity-45"
                 >
-                  Bulk Change {selectedKeys.length > 0 ? `(${selectedKeys.length})` : ""}
+                  {translate("Bulk Change")}{" "}{selectedKeys.length > 0 ? `(${selectedKeys.length})` : ""}
                 </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="font-bold text-content">{data?.total ?? issues.length} issues</span>
-                <span className="font-bold text-muted">
-                  {formatMinutesToEffort(data?.effortTotal)} effort
+                <span className="font-semibold text-content">{data?.total ?? issues.length}{" "}{translate("issues")}</span>
+                <span className="font-semibold text-muted">
+                  {formatMinutesToEffort(data?.effortTotal)}{" "}{translate("effort")}
                 </span>
 
                 <div className="relative">
@@ -1122,21 +1135,21 @@ export function IssuesTab({
                     onClick={() => setExportOpen((p) => !p)}
                     className="a8s-btn-glass h-8 px-2.5 text-xs font-semibold"
                   >
-                    <Download size={13} /> Export
+                    <Download size={13} />{" "}{translate("Export")}
                   </button>
                   {exportOpen ? (
-                    <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-36 rounded-xl border border-[var(--app-border)] bg-white p-1.5 shadow-xl dark:bg-[#0f172a]">
+                    <div className="a8s-pop absolute right-0 top-[calc(100%+6px)] z-40 w-36 rounded-xl border border-[var(--app-border)] bg-white p-1.5 shadow-[var(--glass-panel-shadow)] dark:bg-[#0f172a]">
                       <button
                         type="button"
                         onClick={() => handleExport("csv")}
-                        className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]"
+                        className="block w-full rounded-xl px-3 py-1.5 text-left text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]"
                       >
                         CSV
                       </button>
                       <button
                         type="button"
                         onClick={() => handleExport("json")}
-                        className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]"
+                        className="block w-full rounded-xl px-3 py-1.5 text-left text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]"
                       >
                         JSON
                       </button>
@@ -1149,49 +1162,62 @@ export function IssuesTab({
             {/* Bulk Change Panel */}
             {bulkOpen && selectedKeys.length > 0 ? (
               <div className="a8s-glass-card flex flex-wrap items-center gap-2.5 rounded-2xl border border-primary/40 p-3.5 text-xs">
-                <span className="font-bold text-content">
-                  Apply to {selectedKeys.length} issue(s):
+                <span className="font-semibold text-content">
+                  {translate("Apply to")}{" "}{selectedKeys.length}{" "}{translate("issue(s):")}
                 </span>
-                <select
-                  value={bulkTransition}
-                  onChange={(e) => setBulkTransition(e.target.value)}
-                  className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 text-xs font-semibold text-content"
-                >
-                  <option value="confirm">Confirm</option>
-                  <option value="accept">Accept</option>
-                  <option value="falsepositive">False Positive</option>
-                  <option value="reopen">Reopen</option>
-                </select>
+                <Select value={bulkTransition} onValueChange={setBulkTransition}>
+                  <SelectTrigger size="sm" className="font-semibold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="confirm">{translate("Confirm")}</SelectItem>
+                    <SelectItem value="accept">{translate("Accept")}</SelectItem>
+                    <SelectItem value="falsepositive">{translate("False Positive")}</SelectItem>
+                    <SelectItem value="reopen">{translate("Reopen")}</SelectItem>
+                  </SelectContent>
+                </Select>
                 <input
                   type="text"
                   value={bulkTags}
                   onChange={(e) => setBulkTags(e.target.value)}
-                  placeholder="Add tags (comma-separated)..."
-                  className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 text-xs text-content"
+                  placeholder={translate("Add tags (comma-separated)...")}
+                  className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5 text-xs text-content"
                 />
                 <button
                   type="button"
                   disabled={mutating}
                   onClick={() => void handleBulkApply()}
-                  className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-white"
+                  className="rounded-full bg-primary px-3 py-1.5 font-semibold text-white"
                 >
-                  Apply
+                  {translate("Apply")}
                 </button>
               </div>
             ) : null}
 
             {/* Issues List */}
             {loading ? (
-              <div className="a8s-glass-card flex items-center justify-center gap-2 rounded-2xl border border-[var(--app-border)] p-12 text-xs text-muted">
-                <LoaderCircle size={15} className="animate-spin text-primary" /> Loading issues...
+              <div className="space-y-2.5">
+                {[0, 1, 2, 3].map((s) => (
+                  <div
+                    key={s}
+                    className="a8s-glass-card grid gap-2.5 rounded-2xl border border-[var(--app-border)] p-4"
+                  >
+                    <div className="h-3 w-52 a8s-skeleton rounded-full" />
+                    <div className="h-4 w-3/4 a8s-skeleton rounded-full" />
+                    <div className="flex gap-2">
+                      <div className="h-5 w-20 a8s-skeleton rounded-full" />
+                      <div className="h-5 w-16 a8s-skeleton rounded-full" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : issues.length === 0 ? (
               <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-10 text-center">
-                <p className="text-sm font-bold text-content">No issues match the current filters.</p>
+                <p className="text-sm font-semibold text-content">{translate("No issues match the current filters.")}</p>
               </div>
             ) : (
               <div className="space-y-2.5">
-                {issues.map((iss) => {
+                {issues.map((iss, idx) => {
                   const filePath = componentPathMap.get(iss.component) || iss.component;
                   const locCount = (iss.flows || []).reduce(
                     (acc, fl) => acc + (fl.locations?.length || 0),
@@ -1201,18 +1227,24 @@ export function IssuesTab({
                   const topSev = (iss.impacts?.[0]?.severity || iss.severity || "").toUpperCase();
                   const sevBorder =
                     topSev === "BLOCKER" || topSev === "HIGH" || topSev === "CRITICAL"
-                      ? "border-l-[3px] border-l-rose-500"
+                      ? "border-rose-500/40"
                       : topSev === "MEDIUM" || topSev === "MAJOR"
-                        ? "border-l-[3px] border-l-amber-500"
-                        : "border-l-[3px] border-l-sky-500";
+                        ? "border-amber-500/40"
+                        : "border-sky-500/40";
                   return (
-                    <div
+                    <motion.div
                       key={iss.key}
-                      className={`a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4 transition hover:border-primary/40 hover:shadow-sm ${sevBorder}`}
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.15) }}
+                      className={`a8s-glass-card group rounded-2xl border border-[var(--app-border)] p-4 transition-all hover:border-primary/40 ${sevBorder}`}
                     >
-                      <p className="mb-1.5 truncate font-mono text-[11px] text-muted" title={filePath}>
-                        {filePath}
-                      </p>
+                      <div className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-0.5 font-mono text-[11px] text-muted">
+                        <FileCode2 size={11} className="shrink-0 text-primary/80" />
+                        <span className="truncate" title={filePath}>
+                          {filePath}
+                        </span>
+                      </div>
                       <div className="flex items-start gap-3">
                         <input
                           type="checkbox"
@@ -1224,19 +1256,19 @@ export function IssuesTab({
                                 : prev.filter((k) => k !== iss.key),
                             )
                           }
-                          className="mt-1 h-4 w-4 accent-primary"
+                          className="mt-1 h-4 w-4 cursor-pointer accent-primary"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <button
                               type="button"
                               onClick={() => setFocusedIssueKey(iss.key)}
-                              className="text-left text-sm font-bold text-primary hover:underline"
+                              className="text-left text-sm font-semibold text-content transition group-hover:text-primary hover:underline"
                             >
-                              {iss.message}
+                              {translate(iss.message)}
                             </button>
                             {iss.cleanCodeAttributeCategory ? (
-                              <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-semibold capitalize text-sky-600 dark:text-sky-400">
+                              <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-sky-700 dark:text-sky-300">
                                 {iss.cleanCodeAttributeCategory.toLowerCase()}
                               </span>
                             ) : null}
@@ -1245,7 +1277,7 @@ export function IssuesTab({
                           <div className="mt-2 flex flex-wrap items-center gap-2">
                             {(iss.impacts || []).map((imp, idx) => (
                               <span key={idx} className="inline-flex items-center gap-1.5">
-                                <span className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-content">
+                                <span className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-content">
                                   {imp.softwareQuality.toLowerCase()}
                                 </span>
                                 <SeverityPill severity={imp.severity} />
@@ -1254,33 +1286,33 @@ export function IssuesTab({
                             {(iss.tags || []).map((tag) => (
                               <span
                                 key={tag}
-                                className="rounded-md bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[10px] font-semibold text-muted"
+                                className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-0.5 text-[11px] font-semibold text-muted"
                               >
-                                {tag}
+                                #{tag}
                               </span>
                             ))}
                           </div>
 
                           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--app-border)] pt-2 text-[11px] text-muted">
-                            <div className="flex items-center gap-3">
-                              <span className="font-semibold text-content">
-                                {iss.issueStatus || iss.status || "Open"}
+                            <div className="flex items-center gap-2.5">
+                              <span className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-content">
+                                {translate(iss.issueStatus) || translate(iss.status) || "OPEN"}
                               </span>
-                              <span>{iss.assignee || "Not assigned"}</span>
+                              <span>{iss.assignee || translate("Not assigned")}</span>
                               {locCount > 0 ? (
                                 <span className="font-semibold text-primary">
-                                  {locCount} location{locCount === 1 ? "" : "s"}
+                                  {locCount}{" "}{translate("location")}{locCount === 1 ? "" : translate("s")}
                                 </span>
                               ) : null}
                             </div>
-                            <span>
-                              L{iss.line || iss.textRange?.startLine || 1} · {iss.effort || "5min"} effort ·{" "}
-                              {formatRelativeTime(iss.creationDate)}
+                            <span className="font-mono text-[11px]">
+                              L{iss.line || iss.textRange?.startLine || 1} · {iss.effort || "5min"}{" "}{translate("effort ·")}{" "}
+                              {translate(formatRelativeTime(iss.creationDate))}
                             </span>
                           </div>
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>

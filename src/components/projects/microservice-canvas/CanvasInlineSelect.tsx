@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type CanvasInlineSelectOption = {
   value: string;
@@ -24,6 +25,7 @@ export function CanvasInlineSelect({
   setOpen,
   value,
 }: CanvasInlineSelectProps) {
+  const { t } = useDashboardI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const selectedOption =
     options.find((option) => option.value === value) || options[0] || null;
@@ -50,9 +52,9 @@ export function CanvasInlineSelect({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="a8s-form-input flex h-9.5 w-full items-center justify-between gap-2 rounded-[12px] px-3 text-left text-sm font-medium text-content cursor-pointer"
+        className="a8s-form-input flex h-9.5 w-full items-center justify-between gap-2 rounded-full px-3 text-left text-sm font-medium text-content cursor-pointer"
       >
-        <span className="truncate">{selectedOption?.label || "Select"}</span>
+        <span className="truncate">{t(selectedOption?.label) || t("Select")}</span>
         <ChevronDown
           size={14}
           className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
@@ -60,7 +62,7 @@ export function CanvasInlineSelect({
       </button>
 
       {open ? (
-        <div className="a8s-glass-card absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-60 overflow-auto rounded-[14px] p-1.5 shadow-xl [scrollbar-width:thin]">
+        <div className="a8s-glass-card absolute left-0 right-0 top-[calc(100%+6px)] z-30 max-h-60 overflow-auto rounded-2xl p-1.5 shadow-[var(--glass-panel-shadow)] [scrollbar-width:thin]">
           <div className="grid gap-1">
             {options.map((option) => {
               const active = option.value === value;
@@ -73,14 +75,14 @@ export function CanvasInlineSelect({
                     onChange(option.value);
                     setOpen(false);
                   }}
-                  className={`rounded-[10px] px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                  className={`rounded-full px-2.5 py-2 text-left transition-colors cursor-pointer ${
                     active
                       ? "bg-primary/12 text-primary"
                       : "bg-transparent text-content hover:bg-[var(--app-surface-strong)]"
                   }`}
                 >
                   <span className="block text-xs font-semibold">
-                    {option.label}
+                    {t(option.label)}
                   </span>
                 </button>
               );

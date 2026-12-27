@@ -1,8 +1,11 @@
+"use client";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { ProjectLogOption } from "./LogsSections.types";
 import { projectKindLabel, formatProjectOptionLabel, isRunningPod } from "./LogsSections.helpers";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export default function ProjectPicker({
   options,
@@ -13,6 +16,7 @@ export default function ProjectPicker({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useDashboardI18n();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const selectedOption = useMemo(
@@ -35,7 +39,7 @@ export default function ProjectPicker({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full px-3.5 py-2 rounded-[14px] transition-all duration-200 group cursor-pointer"
+        className="flex items-center justify-between w-full px-3.5 py-2 rounded-xl transition-all duration-200 group cursor-pointer"
         style={{
           minHeight: 42,
           background: "var(--form-input-bg)",
@@ -45,12 +49,12 @@ export default function ProjectPicker({
       >
         <div className="flex items-center gap-3 min-w-0">
           <span className="truncate font-semibold text-sm text-content">
-            {selectedOption?.project.name || "Select project"}
+            {selectedOption?.project.name || t("Select project")}
           </span>
           <span
-            className="a8s-glass-tray px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider shrink-0 text-primary"
+            className="a8s-glass-tray px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 text-primary"
           >
-            {selectedOption ? projectKindLabel(selectedOption.project) : "N/A"}
+            {selectedOption ? t(projectKindLabel(selectedOption.project)) : "N/A"}
           </span>
           <span className="truncate text-xs text-muted hidden sm:inline">
             {selectedOption ? formatProjectOptionLabel(selectedOption).split(" · ").pop() : ""}
@@ -64,7 +68,7 @@ export default function ProjectPicker({
 
       {isOpen && (
         <div
-          className="absolute left-0 right-0 top-full mt-2 z-50 overflow-hidden rounded-[20px] a8s-glass-panel animate-in fade-in slide-in-from-top-2 duration-150"
+          className="absolute left-0 right-0 top-full mt-2 z-50 overflow-hidden rounded-xl a8s-glass-panel animate-in fade-in slide-in-from-top-2 duration-200"
         >
           <div className="max-h-72 overflow-y-auto p-1.5 a8s-dropdown-scroll">
             {options.map((option) => {
@@ -77,7 +81,7 @@ export default function ProjectPicker({
                     onSelect(option.project.id);
                     setIsOpen(false);
                   }}
-                  className={`flex flex-col w-full px-3 py-2.5 rounded-[12px] transition-colors text-left cursor-pointer ${
+                  className={`flex flex-col w-full px-3 py-2.5 rounded-xl transition-colors text-left cursor-pointer ${
                     isActive
                       ? "a8s-glass-elevated"
                       : "hover:bg-white/55 dark:hover:bg-white/[0.06]"
@@ -88,18 +92,18 @@ export default function ProjectPicker({
                       {option.project.name}
                     </span>
                     <span
-                      className={`text-xs font-semibold ${option.pods.some(isRunningPod) ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}
+                      className={`text-xs font-semibold ${option.pods.some(isRunningPod) ? "text-emerald-700 dark:text-emerald-300" : "text-muted"}`}
                     >
-                      {option.pods.filter(isRunningPod).length}/{option.pods.length} active
+                      {option.pods.filter(isRunningPod).length}/{option.pods.length}{" "}{t("active")}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="text-xs text-muted font-medium">
-                      {projectKindLabel(option.project)}
+                      {t(projectKindLabel(option.project))}
                     </span>
                     <div className="w-1 h-1 rounded-full bg-[var(--app-border-strong)]" />
                     <span className="text-xs text-muted">
-                      {option.project.namespace || "no namespace"}
+                      {option.project.namespace || t("no namespace")}
                     </span>
                   </div>
                 </button>

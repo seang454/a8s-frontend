@@ -15,7 +15,12 @@ type CreateMonolithicProjectPayload = {
   releaseTagPattern?: string;
   repoFullName?: string;
   repoUrl?: string;
+  rootDirectory?: string;
+  enableSonarQubeScan?: boolean;
+  enableTrivyScan?: boolean;
+  uploadDefectDojo?: boolean;
   sourceType?: string;
+  targetClusterId?: string;
   zipUrl?: string;
 };
 
@@ -225,9 +230,20 @@ export async function POST(request: Request) {
     repoUrl: isZipSource ? undefined : deploymentPayload.repoUrl?.trim(),
     repoFullName: normalizeOptionalText(deploymentPayload.repoFullName),
     branch: isZipSource ? undefined : normalizeOptionalText(deploymentPayload.branch),
+    rootDirectory: normalizeOptionalText(deploymentPayload.rootDirectory),
+    enableSonarQubeScan: typeof deploymentPayload.enableSonarQubeScan === "boolean"
+      ? deploymentPayload.enableSonarQubeScan
+      : true,
+    enableTrivyScan: typeof deploymentPayload.enableTrivyScan === "boolean"
+      ? deploymentPayload.enableTrivyScan
+      : true,
+    uploadDefectDojo: typeof deploymentPayload.uploadDefectDojo === "boolean"
+      ? deploymentPayload.uploadDefectDojo
+      : true,
     sourceType: isZipSource ? (isZipFileSource ? "ZIP_FILE" : "ZIP_URL") : undefined,
     zipUrl: isZipSource && !isZipFileSource ? deploymentPayload.zipUrl?.trim() : undefined,
     architectureType: normalizeOptionalText(deploymentPayload.architectureType) || "monolithic",
+    targetClusterId: normalizeOptionalText(deploymentPayload.targetClusterId),
     autoDeployEnabled: typeof deploymentPayload.autoDeployEnabled === "boolean"
       ? deploymentPayload.autoDeployEnabled
       : undefined,
@@ -259,7 +275,7 @@ export async function POST(request: Request) {
         cache: "no-store",
       });
     } else {
-      backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
+      backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects/monolithic/deploy`, {
         method: "POST",
         headers: backendAuthorizationHeaders(sessionResult.data, {
           Accept: "application/json",

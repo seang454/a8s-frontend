@@ -1,5 +1,8 @@
+"use client";
+
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectChecklistItem({
   label,
@@ -12,6 +15,7 @@ export function ProjectChecklistItem({
   href?: string;
   external?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const content = (
     <div className="flex items-center justify-between gap-3 min-h-13.5 rounded-3.5"
       style={{
@@ -30,7 +34,7 @@ export function ProjectChecklistItem({
           textDecoration: checked ? "line-through" : "none",
         }}
       >
-        {label}
+        {t(label)}
       </span>
       {checked ? <CheckCircle2 size={18} color="#7fb8ff" /> : null}
     </div>

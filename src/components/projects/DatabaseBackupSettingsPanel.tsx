@@ -27,6 +27,8 @@ import {
 import { toast } from "sonner";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type DatabaseBackupSettingsPanelProps = {
   deploymentId: string;
@@ -186,6 +188,7 @@ export function DatabaseBackupSettingsPanel({
   deploymentId,
   targetType = "SINGLE",
 }: DatabaseBackupSettingsPanelProps) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const settings = useAppSelector(state => state.databaseBackups.settingsByDeploymentId[deploymentId] || null);
   const loading = useAppSelector(state => state.databaseBackups.loadingById[deploymentId] || false);
@@ -421,7 +424,7 @@ export function DatabaseBackupSettingsPanel({
       return;
     }
 
-    toast.success("Backup settings saved.");
+    toast.success(translateNow("Backup settings saved."));
     
     // Update Redux store immediately with the result from the backend
     dispatch(backupSettingsLoadSucceeded({ 
@@ -470,7 +473,7 @@ export function DatabaseBackupSettingsPanel({
 
   return (
     <div
-      className="a8s-glass-card rounded-[24px] grid gap-4"
+      className="a8s-glass-card rounded-2xl grid gap-4"
       style={{
         padding: "20px",
       }}
@@ -478,10 +481,10 @@ export function DatabaseBackupSettingsPanel({
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="grid gap-1">
           <h3 className="m-0" style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-            Backup settings
+            {t("Backup settings")}
           </h3>
           <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-            Choose a backup interval and optionally set the first start time.
+            {t("Choose a backup interval and optionally set the first start time.")}
           </p>
         </div>
         <button
@@ -495,20 +498,20 @@ export function DatabaseBackupSettingsPanel({
           }}
         >
           {saving ? <LoaderCircle className="animate-spin" size={14} /> : <Save size={14} />}
-          Save
+          {t("Save")}
         </button>
       </div>
 
       {loading ? (
         <div className="flex items-center gap-2" style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
           <LoaderCircle className="animate-spin" size={16} />
-          Loading backup settings…
+          {t("Loading backup settings…")}
         </div>
       ) : null}
 
       {error ? (
-        <span className="text-red-600 dark:text-red-400" style={{ ...typography.bodySm }}>
-          {error}
+        <span className="text-rose-700 dark:text-rose-300" style={{ ...typography.bodySm }}>
+          {t(error)}
         </span>
       ) : null}
 
@@ -524,12 +527,12 @@ export function DatabaseBackupSettingsPanel({
             <label className="grid gap-1.5">
               <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
                 <ShieldCheck size={14} />
-                Backup enabled
+                {t("Backup enabled")}
               </span>
               <button
                 type="button"
                 onClick={() => setEnabled((current) => !current)}
-                className="a8s-glass-subcard rounded-[14px] flex items-center justify-between gap-3 transition-colors hover:border-[var(--app-border-strong)]"
+                className="a8s-glass-subcard rounded-full flex items-center justify-between gap-3 transition-colors hover:border-[var(--app-border-strong)]"
                 style={{
                   ...typography.bodySm,
                   minHeight: 42,
@@ -538,7 +541,7 @@ export function DatabaseBackupSettingsPanel({
                   cursor: "pointer",
                 }}
               >
-                <span>{enabled ? "Enabled" : "Disabled"}</span>
+                <span>{enabled ? t("Enabled") : t("Disabled")}</span>
                 <span
                   style={{
                     width: 34,
@@ -548,7 +551,7 @@ export function DatabaseBackupSettingsPanel({
                       ? "var(--dashboard-accent)"
                       : "color-mix(in srgb, var(--dashboard-muted) 35%, transparent)",
                     position: "relative",
-                    transition: "background 160ms ease",
+                    transition: "background 180ms ease-out",
                   }}
                 >
                   <span
@@ -560,7 +563,7 @@ export function DatabaseBackupSettingsPanel({
                       height: 16,
                       borderRadius: "999px",
                       background: "white",
-                      transition: "left 160ms ease",
+                      transition: "left 180ms ease-out",
                     }}
                   />
                 </span>
@@ -570,7 +573,7 @@ export function DatabaseBackupSettingsPanel({
             <label className="grid gap-1.5">
               <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
                 <CalendarClock size={14} />
-                Schedule mode
+                {t("Schedule mode")}
               </span>
               <SearchableSelect
                 value={scheduleMode}
@@ -588,7 +591,7 @@ export function DatabaseBackupSettingsPanel({
             {(scheduleMode === "minutely" || scheduleMode === "hourly" || scheduleMode === "daily") ? (
               <label className="grid gap-1.5">
                 <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Backup every N {scheduleUnitLabel(scheduleMode, "2")}
+                  {t("Backup every N")}{" "}{t(scheduleUnitLabel(scheduleMode, "2"))}
                 </span>
                 <input
                   type="number"
@@ -623,16 +626,16 @@ export function DatabaseBackupSettingsPanel({
                 }}
               >
                 {showAdvanced ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                Advanced Setting
+                {t("Advanced Setting")}
               </button>
 
               {showAdvanced ? (
                 <div
-                  className="a8s-glass-subcard rounded-[16px] grid gap-3 p-3.5"
+                  className="a8s-glass-subcard rounded-xl grid gap-3 p-3.5"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                      Custom scheduler start
+                      {t("Custom scheduler start")}
                     </span>
                     <button
                       type="button"
@@ -651,10 +654,10 @@ export function DatabaseBackupSettingsPanel({
                         cursor: "pointer",
                         padding: 0,
                         position: "relative",
-                        transition: "background 160ms ease",
+                        transition: "background 180ms ease-out",
                       }}
                       aria-pressed={customStartEnabled}
-                      aria-label="Toggle custom scheduler start"
+                      aria-label={t("Toggle custom scheduler start")}
                     >
                       <span
                         style={{
@@ -665,7 +668,7 @@ export function DatabaseBackupSettingsPanel({
                           height: 16,
                           borderRadius: "999px",
                           background: "white",
-                          transition: "left 160ms ease",
+                          transition: "left 180ms ease-out",
                         }}
                       />
                     </button>
@@ -680,7 +683,7 @@ export function DatabaseBackupSettingsPanel({
                     >
                       <label className="grid gap-1.5">
                         <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                          Start date
+                          {t("Start date")}
                         </span>
                         <input
                           type="date"
@@ -694,7 +697,7 @@ export function DatabaseBackupSettingsPanel({
 
                       <label className="grid gap-1.5">
                         <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                          Start time
+                          {t("Start time")}
                         </span>
                         <input
                           type="time"
@@ -708,8 +711,8 @@ export function DatabaseBackupSettingsPanel({
                   ) : null}
 
                   {customStartIsPast ? (
-                    <span className="text-red-600 dark:text-red-400" style={{ ...typography.bodySm }}>
-                      Choose a future start time.
+                    <span className="text-rose-700 dark:text-rose-300" style={{ ...typography.bodySm }}>
+                      {t("Choose a future start time.")}
                     </span>
                   ) : null}
                 </div>
@@ -719,23 +722,23 @@ export function DatabaseBackupSettingsPanel({
 
           {enabled && scheduleMode !== "manual" ? (
             <div
-              className="a8s-glass-subcard rounded-[16px] flex items-center justify-between p-3.5"
+              className="a8s-glass-subcard rounded-xl flex items-center justify-between p-3.5"
             >
               <div className="grid gap-0.5">
                 <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  {scheduledTimeLabel}
+                  {t(scheduledTimeLabel)}
                 </span>
                 <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                  {formatSchedulerStartTime(nextRun)}
+                  {t(formatSchedulerStartTime(nextRun))}
                 </span>
               </div>
               <div className="grid gap-0.5 text-right">
                 <span className="flex items-center justify-end gap-1.5" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
                   <Clock size={12} />
-                  {countdownLabel}
+                  {t(countdownLabel)}
                 </span>
                 <span style={{ ...typography.bodyStrong, color: "var(--dashboard-accent)" }}>
-                  {countdown || "--"}
+                  {t(countdown) || "--"}
                 </span>
               </div>
             </div>

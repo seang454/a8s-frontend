@@ -1,8 +1,11 @@
+"use client";
+
 import { ArrowUpRight, Clock3 } from "lucide-react";
 import Link from "next/link";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
 import type { ProjectDeployment } from "@/data/deployments/deployment-types";
 import { borderRadius } from "@/styles/border";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectVersionRow({
   deployment,
@@ -15,6 +18,7 @@ export function ProjectVersionRow({
   isCurrent: boolean;
   compact?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const deploymentStatus = getStatusPalette(deployment.status);
 
   return (
@@ -49,7 +53,7 @@ export function ProjectVersionRow({
               fontSize: compact ? 14 : 16,
             }}
           >
-            {versionLabel}
+            {t(versionLabel)}
           </strong>
           <span
             className="min-h-6 rounded-full flex items-center justify-center type-caption weight-bold text-center"
@@ -62,7 +66,7 @@ export function ProjectVersionRow({
               lineHeight: 1,
             }}
           >
-            {deploymentStatus.label}
+            {t(deploymentStatus.label)}
           </span>
           {isCurrent ? (
             <span
@@ -77,7 +81,7 @@ export function ProjectVersionRow({
                 lineHeight: 1,
               }}
             >
-              Current
+              {t("Current")}
             </span>
           ) : null}
         </div>
@@ -165,7 +169,7 @@ export function ProjectVersionRow({
               flexShrink: 0,
             }}
           >
-            Open
+            {t("Open")}
             <ArrowUpRight size={14} />
           </span>
         </>

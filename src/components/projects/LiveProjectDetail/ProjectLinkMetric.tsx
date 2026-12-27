@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function normalizeWebTarget(value: string | null | undefined) {
   const normalized = (value || "").trim();
@@ -34,11 +35,12 @@ export function ProjectLinkMetric({
   onCopy?: () => void;
   copied?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const href = normalizeWebTarget(value);
 
   return (
     <div
-      className="a8s-glass-subcard rounded-[16px] grid gap-1.5"
+      className="a8s-glass-subcard rounded-xl grid gap-1.5"
       style={{
         gridColumn: fullWidth ? "1 / -1" : undefined,
         padding: "13px 14px",
@@ -49,7 +51,7 @@ export function ProjectLinkMetric({
         style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
       >
         {icon}
-        {label}
+        {t(label)}
       </span>
       <div className="flex items-center justify-between gap-2">
         {href ? (
@@ -93,9 +95,9 @@ export function ProjectLinkMetric({
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
-              aria-label={`Open ${label}`}
-              title={`Open ${label}`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
+              aria-label={t("Open {0}", [label])}
+              title={t("Open {0}", [label])}
             >
               <ExternalLink size={16} />
             </a>
@@ -110,8 +112,8 @@ export function ProjectLinkMetric({
                   ? "var(--dashboard-accent)"
                   : "var(--dashboard-muted)",
               }}
-              aria-label={copied ? "Copied" : `Copy ${label}`}
-              title={copied ? "Copied" : `Copy ${label}`}
+              aria-label={copied ? t("Copied") : t("Copy {0}", [label])}
+              title={copied ? t("Copied") : t("Copy {0}", [label])}
             >
               {copied ? <Check size={16} /> : <Copy size={16} />}
             </button>

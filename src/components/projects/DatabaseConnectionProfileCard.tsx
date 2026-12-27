@@ -16,6 +16,7 @@ import type {
   DatabaseDeploymentCredentialsRecord,
   DatabaseDeploymentRecord,
 } from "@/types/database-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type DatabaseConnectionProfileCardProps = {
   deployment: DatabaseDeploymentRecord | null;
@@ -46,6 +47,7 @@ function ConnectionMetric({
   onCopy?: () => void;
   copied?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const displayedValue =
     secret && !revealSecret
       ? "•".repeat(Math.max(12, value.length || 12))
@@ -53,7 +55,7 @@ function ConnectionMetric({
 
   return (
     <div
-      className="a8s-glass-subcard rounded-[16px] grid gap-1"
+      className="a8s-glass-subcard rounded-xl grid gap-1"
       style={{
         gridColumn: fullWidth ? "1 / -1" : undefined,
         padding: "10px 12px",
@@ -65,7 +67,7 @@ function ConnectionMetric({
       >
 
         {icon}
-        {label}
+        {t(label)}
       </span>
       <div className="flex items-center justify-between gap-2">
         <span
@@ -88,13 +90,13 @@ function ConnectionMetric({
           <button
             type="button"
             onClick={onCopy}
-            className="a8s-glass-elevated rounded-[10px] inline-flex h-8 w-8 shrink-0 items-center justify-center transition-all hover:border-[var(--app-border-strong)]"
+            className="a8s-glass-elevated rounded-full inline-flex h-8 w-8 shrink-0 items-center justify-center transition-all hover:border-[var(--app-border-strong)]"
             style={{
               color: copied ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
               cursor: "pointer",
             }}
-            aria-label={copied ? "Copied" : `Copy ${label}`}
-            title={copied ? "Copied" : `Copy ${label}`}
+            aria-label={copied ? t("Copied") : t("Copy {0}", [label])}
+            title={copied ? t("Copied") : t("Copy {0}", [label])}
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
           </button>
@@ -125,6 +127,7 @@ export function DatabaseConnectionProfileCard({
   credentialsError = null,
   consoleHref,
 }: DatabaseConnectionProfileCardProps) {
+  const { t } = useDashboardI18n();
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const usernameValue =
     credentials?.username || deployment?.username || "Pending";
@@ -166,7 +169,7 @@ export function DatabaseConnectionProfileCard({
 
   return (
     <article
-      className="a8s-glass-card rounded-[24px] grid gap-5 p-5"
+      className="a8s-glass-card rounded-2xl grid gap-5 p-5"
       style={{
         height: "100%",
         alignContent: "start",
@@ -176,9 +179,9 @@ export function DatabaseConnectionProfileCard({
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h3
           className="m-0"
-          style={{ ...typography.bodyStrong, fontSize: 16, color: "var(--app-text)" }}
+          style={{ ...typography.bodyStrong, fontSize: 14, color: "var(--app-text)" }}
         >
-          Connection Profile
+          {t("Connection Profile")}
         </h3>
         {deployment?.id || consoleHref ? (
           <Link
@@ -192,7 +195,7 @@ export function DatabaseConnectionProfileCard({
           >
 
             <Server size={14} />
-            Open Console
+            {t("Open Console")}
           </Link>
         ) : null}
       </div>
@@ -230,12 +233,12 @@ export function DatabaseConnectionProfileCard({
           />
         ) : null}
         <ConnectionMetric
-          label="Username"
+          label={t("Username")}
           value={usernameValue}
           icon={<Database size={14} />}
         />
         <ConnectionMetric
-          label="Password"
+          label={t("Password")}
           value={passwordValue}
           icon={<ShieldCheck size={14} />}
         />
@@ -283,7 +286,7 @@ export function DatabaseConnectionProfileCard({
             color: "var(--dashboard-muted)",
           }}
         >
-          {credentialsError}
+          {t(credentialsError)}
         </p>
       ) : null}
     </article>

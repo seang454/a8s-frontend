@@ -31,6 +31,7 @@ import { loadClusterDeployment } from "@/store/slices/cluster-deployments-slice"
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentCredentialsRecord } from "@/types/database-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type CopyState = "idle" | "copied";
 
@@ -118,6 +119,7 @@ function ReadonlyField({
   onAction?: () => void;
   actionLabel?: string;
 }) {
+  const { t } = useDashboardI18n();
   const normalizedValue =
     typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
   const displayedValue = normalizedValue
@@ -138,7 +140,7 @@ function ReadonlyField({
       }}
     >
       <div
-        className="a8s-glass-subcard flex items-center gap-2 rounded-[16px]"
+        className="a8s-glass-subcard flex items-center gap-2 rounded-xl"
         style={{
           minHeight: 88,
           padding: "14px 14px 13px 15px",
@@ -156,11 +158,10 @@ function ReadonlyField({
             style={{
               ...typography.caption,
               color: "var(--dashboard-muted)",
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
+              letterSpacing: 0,
             }}
           >
-            {label}
+            {t(label)}
           </span>
           <div
             style={{
@@ -186,14 +187,14 @@ function ReadonlyField({
           <button
             type="button"
             onClick={onToggleSecret}
-            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-[12px] transition-colors"
+            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors"
             style={{
               color: "var(--dashboard-muted)",
               cursor: "pointer",
               flexShrink: 0,
             }}
-            aria-label={revealSecret ? "Hide password" : "Show password"}
-            title={revealSecret ? "Hide password" : "Show password"}
+            aria-label={revealSecret ? t("Hide password") : t("Show password")}
+            title={revealSecret ? t("Hide password") : t("Show password")}
           >
             {revealSecret ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -202,7 +203,7 @@ function ReadonlyField({
           <button
             type="button"
             onClick={onCopy}
-            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-[12px] transition-colors"
+            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors"
             style={{
               color:
                 copyState === "copied"
@@ -211,8 +212,8 @@ function ReadonlyField({
               cursor: "pointer",
               flexShrink: 0,
             }}
-            aria-label={copyState === "copied" ? "Copied" : `Copy ${label}`}
-            title={copyState === "copied" ? "Copied" : `Copy ${label}`}
+            aria-label={copyState === "copied" ? t("Copied") : t("Copy {0}", [label])}
+            title={copyState === "copied" ? t("Copied") : t("Copy {0}", [label])}
           >
             <Copy size={15} />
           </button>
@@ -221,14 +222,14 @@ function ReadonlyField({
           <button
             type="button"
             onClick={onAction}
-            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-[12px] transition-colors"
+            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors"
             style={{
               color: "#10b981",
               cursor: "pointer",
               flexShrink: 0,
             }}
-            aria-label={actionLabel || "Action"}
-            title={actionLabel || "Action"}
+            aria-label={t(actionLabel) || t("Action")}
+            title={t(actionLabel) || t("Action")}
           >
             {actionIcon}
           </button>
@@ -243,6 +244,7 @@ export function ClusterDeploymentSuccessPageContent({
 }: {
   clusterId: string | null;
 }) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const deployment = useAppSelector((state) =>
@@ -499,7 +501,7 @@ export function ClusterDeploymentSuccessPageContent({
       >
         <div className="grid w-full justify-items-center">
           <div
-            className="a8s-glass-card grid justify-items-center gap-4 rounded-[24px]"
+            className="a8s-glass-card grid justify-items-center gap-4 rounded-2xl"
             style={{
               width: "min(100%, 460px)",
               padding: "28px 24px",
@@ -528,7 +530,7 @@ export function ClusterDeploymentSuccessPageContent({
                   fontSize: "clamp(24px, 2.8vw, 30px)",
                 }}
               >
-                Opening success page
+                {t("Opening success page")}
               </h1>
               <p
                 style={{
@@ -537,7 +539,7 @@ export function ClusterDeploymentSuccessPageContent({
                   color: "var(--dashboard-muted)",
                 }}
               >
-                Loading your deployment summary and next-step actions.
+                {t("Loading your deployment summary and next-step actions.")}
               </p>
             </div>
           </div>
@@ -560,7 +562,7 @@ export function ClusterDeploymentSuccessPageContent({
       {error && !deployment && !quickAccess ? (
         <div className="grid w-full justify-items-center">
           <div
-            className="a8s-glass-card grid w-full gap-3 rounded-[24px] ring-1 ring-red-500/25"
+            className="a8s-glass-card grid w-full gap-3 rounded-2xl ring-1 ring-rose-500/25"
             style={{
               width: "min(100%, 560px)",
               padding: "22px 20px",
@@ -574,7 +576,7 @@ export function ClusterDeploymentSuccessPageContent({
                 color: "var(--dashboard-text)",
               }}
             >
-              Could not load success page
+              {t("Could not load success page")}
             </h2>
             <p
               style={{
@@ -583,13 +585,13 @@ export function ClusterDeploymentSuccessPageContent({
                 color: "var(--dashboard-muted)",
               }}
             >
-              {error}
+              {t(error)}
             </p>
           </div>
         </div>
       ) : (
         <article
-          className="a8s-glass-card grid w-full gap-6 rounded-[24px]"
+          className="a8s-glass-card grid w-full gap-6 rounded-2xl"
           style={{
             maxWidth: 760,
             margin: "0 auto",
@@ -609,7 +611,7 @@ export function ClusterDeploymentSuccessPageContent({
               style={{ textAlign: "center" }}
             >
               <span
-                className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-full"
+                className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-xl"
                 style={{
                   width: "fit-content",
                   minHeight: 34,
@@ -625,9 +627,9 @@ export function ClusterDeploymentSuccessPageContent({
                 )}
                 {deploymentPending
                   ? cloneRestorePending
-                    ? "Restore in progress"
-                    : "Deployment in progress"
-                  : "Deployment ready"}
+                    ? t("Restore in progress")
+                    : t("Deployment in progress")
+                  : t("Deployment ready")}
               </span>
 
               {databaseLogoSrc ? (
@@ -684,10 +686,10 @@ export function ClusterDeploymentSuccessPageContent({
                 >
                   {quickAccess?.projectName || deployment?.name || "Database cluster"}{" "}
                   {cloneRestorePending
-                    ? "is still restoring"
+                    ? t("is still restoring")
                     : deploymentStartupPending
-                      ? "is still starting"
-                      : "deployment successful"}
+                      ? t("is still starting")
+                      : t("deployment successful")}
                 </h1>
                 <p
                   style={{
@@ -698,10 +700,10 @@ export function ClusterDeploymentSuccessPageContent({
                   }}
                 >
                   {cloneRestorePending
-                    ? deployment?.statusMessage || "The new cluster is online, but the backup restore is still running. Wait until restore completes before opening the console."
+                    ? t(deployment?.statusMessage) || t("The new cluster is online, but the backup restore is still running. Wait until restore completes before opening the console.")
                     : deploymentStartupPending
-                      ? deployment?.statusMessage || "Database resource exists but is not ready yet."
-                    : "The cluster is ready. Use the quick login values below, or open the full details page if you need more connection information."}
+                      ? t(deployment?.statusMessage) || t("Database resource exists but is not ready yet.")
+                    : t("The cluster is ready. Use the quick login values below, or open the full details page if you need more connection information.")}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
                   {[
@@ -732,24 +734,24 @@ export function ClusterDeploymentSuccessPageContent({
             <div className="grid gap-1.5 relative">
                {loading && !deployment ? (
                 <div
-                  className="absolute inset-0 flex items-center justify-center z-10 rounded-[16px]"
+                  className="absolute inset-0 flex items-center justify-center z-10 rounded-xl"
                   style={{
                     background: "color-mix(in srgb, var(--app-background) 62%, transparent)",
                   }}
                 >
-                  <div className="a8s-glass-elevated flex items-center gap-3 px-4 py-2 rounded-full">
+                  <div className="a8s-glass-elevated flex items-center gap-3 px-4 py-2 rounded-xl">
                     <LoaderCircle size={16} className="animate-spin text-(--dashboard-accent)" />
-                    <span className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest">
-                      Updating Details
+                    <span className="type-caption weight-bold text-(--dashboard-muted-strong) letter-spacing-widest">
+                      {t("Updating Details")}
                     </span>
                   </div>
                 </div>
               ) : null}
               <h3
-                className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest"
-                style={{ fontSize: 16 }}
+                className="type-caption weight-bold text-(--dashboard-muted-strong) letter-spacing-widest"
+                style={{ fontSize: 14 }}
               >
-                Access Details
+                {t("Access Details")}
               </h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 <ReadonlyField
@@ -765,7 +767,7 @@ export function ClusterDeploymentSuccessPageContent({
                   copyState={copiedField === "username" ? "copied" : "idle"}
                 />
                 <ReadonlyField
-                  label="Password"
+                  label={t("Password")}
                   value={passwordValue}
                   secret
                   revealSecret={revealPassword}
@@ -780,7 +782,7 @@ export function ClusterDeploymentSuccessPageContent({
                   monospace
                   onCopy={() => handleCopy("host", hostnamesValue)}
                   copyState={copiedField === "host" ? "copied" : "idle"}
-                  placeholder="Service pending..."
+                  placeholder={t("Service pending...")}
                 />
                 <ReadonlyField
                   label="Port"
@@ -829,7 +831,7 @@ export function ClusterDeploymentSuccessPageContent({
                   }
                   onAction={deployment?.tlsEnabled ? handleDownloadSSL : undefined}
                   actionIcon={deployment?.tlsEnabled ? <Download size={15} /> : undefined}
-                  actionLabel="Download Certificate"
+                  actionLabel={t("Download Certificate")}
                   fullWidth
                 />
               </div>
@@ -838,27 +840,27 @@ export function ClusterDeploymentSuccessPageContent({
             <div className="flex justify-end gap-2 flex-wrap pt-1">
               <Link
                 href={projectHref}
-                className="a8s-btn-glass min-h-12 px-[18px] no-underline"
+                className="a8s-btn-glass min-h-9 px-[18px] no-underline"
                 style={{
                   ...typography.button,
-                  fontWeight: 700,
+                  fontWeight: 600,
                 }}
               >
                 <FolderKanban size={16} />
-                View Details
+                {t("View Details")}
               </Link>
 
               {consoleHref ? (
                 <Link
                   href={consoleHref}
-                  className="a8s-btn-primary min-h-12 px-[18px] no-underline"
+                  className="a8s-btn-primary min-h-9 px-[18px] no-underline"
                   style={{
                     ...typography.button,
-                    fontWeight: 700,
+                    fontWeight: 600,
                   }}
                 >
                   <Server size={16} />
-                  Open Console
+                  {t("Open Console")}
                 </Link>
               ) : null}
             </div>

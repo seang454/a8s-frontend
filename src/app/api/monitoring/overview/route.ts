@@ -91,9 +91,9 @@ export async function GET(request: Request) {
     const backendUrl = new URL(
       `${getBackendApiBaseUrl()}/api/v1/monitoring/overview`,
     );
-    for (const key of ["includeSeries", "includeProjects", "includeNamespaceDetails"]) {
+    for (const key of ["includeSeries", "includeProjects", "includeNamespaceDetails", "cluster", "namespace"]) {
       const value = requestUrl.searchParams.get(key);
-      if (value !== null) {
+      if (value !== null && value.trim().length > 0) {
         backendUrl.searchParams.set(key, value);
       }
     }

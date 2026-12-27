@@ -1,7 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function DeploymentActionButton({
   label,
@@ -16,12 +18,13 @@ export function DeploymentActionButton({
   external?: boolean;
   showArrow?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const styles =
     tone === "primary"
       ? {
           border: "1px solid transparent",
           backgroundImage:
-            "linear-gradient(135deg, var(--primary), var(--secondary))",
+            "var(--brand-gradient)",
           color: "#fff7ed",
         }
       : {
@@ -33,7 +36,7 @@ export function DeploymentActionButton({
 
   const content = (
     <>
-      {label}
+      {t(label)}
       {showArrow ? <ArrowUpRight size={15} /> : null}
     </>
   );
@@ -41,7 +44,7 @@ export function DeploymentActionButton({
   const style = {
     minHeight: 40,
     padding: "0 16px",
-    borderRadius: borderRadius.sm,
+    borderRadius: 9999,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
@@ -49,7 +52,7 @@ export function DeploymentActionButton({
     textDecoration: "none",
     ...styles,
     ...typography.button,
-    fontSize: 16,
+    fontSize: 14,
   } as const;
 
   if (!href) {

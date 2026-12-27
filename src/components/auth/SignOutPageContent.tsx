@@ -10,7 +10,7 @@ import {
   setAuthUiFlowStatus,
   setAuthUiPostLoginSyncStatus,
 } from "@/store/slices/auth-ui-slice";
-import { withBrandOpacity, withThemeOpacity } from "@/styles/colors";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function resolveRedirectTo(value: string | null) {
   if (value?.startsWith("/")) {
@@ -21,6 +21,7 @@ function resolveRedirectTo(value: string | null) {
 }
 
 export function SignOutPageContent() {
+  const { t } = useDashboardI18n();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
   const redirectTo = resolveRedirectTo(searchParams.get("redirectTo"));
@@ -63,11 +64,11 @@ export function SignOutPageContent() {
         placeItems: "center",
         padding: "32px 20px",
         background:
-          `radial-gradient(circle at 50% 34%, ${withBrandOpacity("primary", 0.14)} 0%, transparent 32%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.98)} 0%, ${withThemeOpacity("surfaceStrong", 0.94)} 100%)`,
+          "var(--app-background)",
       }}
     >
       <MascotLoadingScene
-        description="We're clearing your app session."
+        description={t("We're clearing your app session.")}
         status={signOutStage}
         tone="sign-out"
       />

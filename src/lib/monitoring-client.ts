@@ -13,6 +13,7 @@ type FetchMonitoringOverviewOptions = {
   includeSeries?: boolean;
   includeProjects?: boolean;
   includeNamespaceDetails?: boolean;
+  cluster?: string;
 };
 
 async function parseClientPayload(response: Response) {
@@ -64,6 +65,9 @@ export async function fetchMonitoringOverview(
   }
   if (typeof options.includeNamespaceDetails === "boolean") {
     searchParams.set("includeNamespaceDetails", String(options.includeNamespaceDetails));
+  }
+  if (options.cluster && options.cluster.trim().length > 0 && options.cluster !== "all") {
+    searchParams.set("cluster", options.cluster.trim());
   }
 
   const queryString = searchParams.toString();

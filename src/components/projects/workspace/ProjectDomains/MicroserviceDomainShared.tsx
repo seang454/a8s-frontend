@@ -3,8 +3,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { actionButtonStyle } from "@/components/projects/workspace/ProjectWorkspaceShared";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function normalizeDomainHost(value: string) {
   return value
@@ -76,7 +76,7 @@ export function Pill({
       style={{
         minHeight: 24,
         padding: "0 10px",
-        borderRadius: 999,
+        borderRadius: 9999,
         border: accent
           ? "1px solid color-mix(in srgb, var(--dashboard-accent) 32%, var(--dashboard-border) 68%)"
           : "1px solid var(--dashboard-border)",
@@ -97,12 +97,6 @@ export function Pill({
 export function primaryActionButtonStyle() {
   return {
     ...actionButtonStyle("accent" as const),
-    background:
-      "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-    color: "#ffffff",
-    border:
-      "1px solid color-mix(in srgb, var(--primary) 42%, var(--dashboard-border) 58%)",
-    boxShadow: "0 14px 30px rgb(var(--primary-rgb) / 0.18)",
   };
 }
 
@@ -113,11 +107,11 @@ function brandIconButtonStyle(copied = false): CSSProperties {
     height: 30,
     minHeight: 30,
     padding: 0,
-    borderRadius: 999,
+    borderRadius: 9999,
     transition:
-      "transform 160ms ease, border-color 160ms ease, background-color 160ms ease, color 160ms ease",
+      "transform 180ms ease-out, border-color 180ms ease-out, background-color 180ms ease-out, color 180ms ease-out",
     transform: copied
-      ? "translateY(-1px) scale(1.05)"
+      ? "translateY(0) scale(1.05)"
       : "translateY(0) scale(1)",
     border: copied
       ? "1px solid color-mix(in srgb, var(--primary) 38%, var(--dashboard-border) 62%)"
@@ -138,12 +132,13 @@ export function InlineCopyIconButton({
   label: string;
   onClick: () => void;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={copied ? "Copied" : label}
-      title={copied ? "Copied" : label}
+      aria-label={copied ? t("Copied") : t(label)}
+      title={copied ? t("Copied") : t(label)}
       style={brandIconButtonStyle(copied)}
     >
       {copied ? <Check size={14} /> : <Copy size={14} />}
@@ -158,13 +153,14 @@ export function InlineLinkIconButton({
   href: string;
   label: string;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      aria-label={label}
-      title={label}
+      aria-label={t(label)}
+      title={t(label)}
       className="no-underline"
       style={brandIconButtonStyle()}
     >
@@ -186,15 +182,12 @@ export function DomainUrlSurface({
   copiedField: string | null;
   onCopy: (value: string, key: string) => void;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div
       className="flex items-center justify-between gap-3 flex-wrap"
       style={{
         width: "100%",
-        padding: "12px 14px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel-soft)",
       }}
     >
       <a
@@ -218,16 +211,16 @@ export function DomainUrlSurface({
             wordBreak: "break-word",
           }}
         >
-          {label}
+          {t(label)}
         </span>
       </a>
       <div className="flex items-center gap-2 flex-shrink-0">
         <InlineCopyIconButton
           copied={copiedField === copyKey}
-          label={`Copy ${label}`}
+          label={t("Copy {0}", [label])}
           onClick={() => onCopy(href, copyKey)}
         />
-        <InlineLinkIconButton href={href} label={`Open ${label}`} />
+        <InlineLinkIconButton href={href} label={t("Open {0}", [label])} />
       </div>
     </div>
   );

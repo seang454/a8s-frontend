@@ -24,6 +24,7 @@ import { Field } from "./Field";
 import { ScanProgressBanner } from "./ScanProgressBanner";
 import { EmptyServicesState } from "./EmptyServicesState";
 import { ServiceCard } from "./ServiceCard";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 interface LocalImportPageProps {
   projectName: string;
@@ -64,6 +65,7 @@ export function LocalImportPage({
   isBusy,
   resolvedUserId,
 }: LocalImportPageProps) {
+  const { t } = useDashboardI18n();
   const router = useRouter();
   const localArchiveInputRef = useRef<HTMLInputElement | null>(null);
   const hasLocalSourceSelection = Boolean(localArchiveFile);
@@ -71,7 +73,7 @@ export function LocalImportPage({
     ready ? "#59b45a" : "var(--dashboard-muted)";
 
   const inputClassName =
-    "a8s-form-input h-10 w-full rounded-[14px] px-3.5 text-sm";
+    "a8s-form-input h-10 w-full rounded-full px-3.5 text-sm";
 
   const canQuickScan =
     !isBusy && hasLocalSourceSelection && Boolean(resolvedUserId);
@@ -79,12 +81,12 @@ export function LocalImportPage({
   return (
     <section className="grid w-full gap-5">
       {/* Header Card (Matches Import Repository Scan 1-to-1) */}
-      <header className="a8s-glass-card flex flex-wrap items-center justify-between gap-4 rounded-[24px] p-5">
+      <header className="a8s-glass-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div className="flex min-w-0 items-start gap-3.5">
           <Link
             href="/project/new/setup?architecture=microservice"
             className="a8s-btn-glass mt-0.5 h-9 w-9 shrink-0 no-underline"
-            aria-label="Back to repository selection"
+            aria-label={t("Back to repository selection")}
           >
             <ArrowLeft size={16} />
           </Link>
@@ -92,18 +94,18 @@ export function LocalImportPage({
           <div className="grid min-w-0 gap-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1
-                className="m-0 font-extrabold tracking-[-0.03em] text-content"
+                className="m-0 font-semibold tracking-[-0.03em] text-content"
                 style={{ fontSize: "var(--type-size-title)" }}
               >
-                Import Local Source
+                {t("Import Local Source")}
               </h1>
-              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[11px] font-semibold text-primary">
                 <Sparkles size={11} />
-                Step 3 of 4
+                {t("Step 3 of 4")}
               </span>
             </div>
             <p className="m-0 text-[13px] leading-relaxed text-muted">
-              Upload a local project zip archive to automatically detect deployable microservices before mapping them on the canvas.
+              {t("Upload a local project zip archive to automatically detect deployable microservices before mapping them on the canvas.")}
             </p>
           </div>
         </div>
@@ -113,7 +115,7 @@ export function LocalImportPage({
             href="/project/new/setup?architecture=microservice"
             className="a8s-btn-glass h-9 px-4 text-xs font-semibold no-underline"
           >
-            Use Git Repository
+            {t("Use Git Repository")}
           </Link>
         </div>
       </header>
@@ -121,20 +123,20 @@ export function LocalImportPage({
       {/* Main 2-Column Workspace */}
       <div className="grid items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* Left: Scan Configuration + Integrated Readiness */}
-        <aside className="a8s-glass-card grid gap-4 rounded-[24px] p-5 lg:sticky lg:top-6">
+        <aside className="a8s-glass-card grid gap-4 rounded-2xl p-5 lg:sticky lg:top-[calc(var(--a8s-bar-h,0px)+16px)] lg:max-h-[calc(100dvh-var(--a8s-bar-h,0px)-32px)] lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-2">
             <div className="grid gap-0.5">
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-                Scan Configuration
+              <span className="text-[11px] font-semibold text-primary">
+                {t("Scan Configuration")}
               </span>
-              <h2 className="m-0 text-[16px] font-bold text-content">
-                Local Archive Source
+              <h2 className="m-0 text-sm font-semibold text-content">
+                {t("Local Archive Source")}
               </h2>
             </div>
 
             <span className="a8s-glass-elevated inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-primary">
               <FileArchive size={12} />
-              Uploaded Zip
+              {t("Uploaded Zip")}
             </span>
           </div>
 
@@ -149,7 +151,7 @@ export function LocalImportPage({
             />
 
             <div
-              className={`grid gap-2.5 rounded-[16px] p-3.5 transition-all ${
+              className={`grid gap-2.5 rounded-xl p-3.5 transition-all ${
                 localArchiveFile
                   ? "a8s-card-selected"
                   : "a8s-glass-subcard border-dashed"
@@ -157,30 +159,30 @@ export function LocalImportPage({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="grid min-w-0 gap-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
-                    Source Archive
+                  <span className="text-[11px] font-semibold text-muted">
+                    {t("Source Archive")}
                   </span>
                   <span
-                    className="truncate text-sm font-bold text-content"
-                    title={localArchiveFile?.name || "No zip selected yet"}
+                    className="truncate text-sm font-semibold text-content"
+                    title={localArchiveFile?.name || t("No zip selected yet")}
                   >
-                    {localArchiveFile ? localArchiveFile.name : "No zip selected yet"}
+                    {localArchiveFile ? localArchiveFile.name : t("No zip selected yet")}
                   </span>
                   <span className="text-xs text-muted">
                     {localArchiveFile
-                      ? `${formatFileSize(localArchiveFile.size)} · Ready to scan`
-                      : "Select a .zip archive containing your microservices"}
+                      ? t("{0} · Ready to scan", [formatFileSize(localArchiveFile.size)])
+                      : t("Select a .zip archive containing your microservices")}
                   </span>
                 </div>
 
                 <span
-                  className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[10px] font-semibold ${
+                  className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[11px] font-semibold ${
                     localArchiveFile
-                      ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                       : "a8s-glass-elevated text-muted"
                   }`}
                 >
-                  {localArchiveFile ? "Ready" : "Awaiting"}
+                  {localArchiveFile ? t("Ready") : t("Awaiting")}
                 </span>
               </div>
 
@@ -190,13 +192,13 @@ export function LocalImportPage({
                 className="a8s-btn-glass h-8.5 w-full text-xs font-semibold"
               >
                 <Upload size={13} className="text-primary" />
-                {localArchiveFile ? "Replace Zip File" : "Choose Zip File"}
+                {localArchiveFile ? t("Replace Zip File") : t("Choose Zip File")}
               </button>
             </div>
           </div>
 
           {/* Project Name */}
-          <Field label="Project Name" required>
+          <Field label={t("Project Name")} required>
             <input
               value={projectName}
               onChange={(event) =>
@@ -206,16 +208,16 @@ export function LocalImportPage({
               }
               onBlur={onProjectNameBlur}
               placeholder="my-microservice-app"
-              className={`${inputClassName} ${projectNameError ? "border-red-500/60" : ""}`}
+              className={`${inputClassName} ${projectNameError ? "border-rose-500/60" : ""}`}
             />
             <span className="flex items-center justify-between gap-2 text-xs">
-              <span className={projectNameError ? "text-red-500" : "text-muted"}>
-                {projectNameError ?? "Lowercase letters, numbers, and hyphens."}
+              <span className={projectNameError ? "text-rose-700 dark:text-rose-300" : "text-muted"}>
+                {t(projectNameError) ?? t("Lowercase letters, numbers, and hyphens.")}
               </span>
               <span
                 className={
                   projectName.trim().length > PROJECT_NAME_MAX_LENGTH
-                    ? "shrink-0 text-red-500"
+                    ? "shrink-0 text-rose-700 dark:text-rose-300"
                     : "shrink-0 text-muted"
                 }
               >
@@ -229,7 +231,7 @@ export function LocalImportPage({
             type="button"
             disabled={!canQuickScan}
             onClick={onScan}
-            className="a8s-btn-primary h-10 w-full px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            className="a8s-btn-primary h-9 w-full px-4 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {scanStatus === "loading" ? (
               <LoaderCircle size={15} className="animate-spin" />
@@ -237,16 +239,16 @@ export function LocalImportPage({
               <FolderSearch2 size={15} />
             )}
             {scanStatus === "loading"
-              ? "Scanning..."
+              ? t("Scanning...")
               : previewServices.length > 0
-                ? "Rescan Zip Archive"
-                : "Scan Zip Archive"}
+                ? t("Rescan Zip Archive")
+                : t("Scan Zip Archive")}
           </button>
 
           {/* Integrated Readiness Checklist */}
           <div className="grid gap-2.5 border-t border-[var(--app-border)] pt-3.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
-              Readiness Check
+            <span className="text-[11px] font-semibold text-muted">
+              {t("Readiness Check")}
             </span>
             <div className="grid gap-2">
               {[
@@ -273,7 +275,7 @@ export function LocalImportPage({
                   className="flex items-center justify-between gap-2 text-[13px]"
                 >
                   <span className={ready ? "font-medium text-content" : "text-muted"}>
-                    {label}
+                    {t(label)}
                   </span>
                   <CheckCircle2 size={15} color={readinessTone(ready)} />
                 </div>
@@ -283,32 +285,32 @@ export function LocalImportPage({
         </aside>
 
         {/* Right: Detection Preview & Single Continue Footer */}
-        <section className="a8s-glass-card flex flex-col gap-4 rounded-[24px] p-6">
+        <section className="a8s-glass-card flex flex-col gap-4 rounded-2xl p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="grid gap-1">
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-                Detection Preview
+              <span className="text-[11px] font-semibold text-primary">
+                {t("Detection Preview")}
               </span>
-              <h2 className="m-0 text-[18px] font-bold tracking-[-0.02em] text-content">
+              <h2 className="m-0 text-sm font-semibold tracking-[-0.02em] text-content">
                 {previewServices.length > 0
-                  ? `${previewServices.length} service${previewServices.length === 1 ? "" : "s"} ready for the canvas`
-                  : "Detected services will appear here"}
+                  ? t("{0} service{1} ready for the canvas", [previewServices.length, previewServices.length === 1 ? "" : "s"])
+                  : t("Detected services will appear here")}
               </h2>
               <p className="m-0 text-[13px] leading-relaxed text-muted">
-                Review detected services, frameworks, and ports inside your zip archive before shaping the deployment graph.
+                {t("Review detected services, frameworks, and ports inside your zip archive before shaping the deployment graph.")}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="a8s-glass-elevated inline-flex h-7 items-center rounded-full px-3 text-xs font-semibold text-content">
-                {previewServices.length} detected
+                {previewServices.length}{" "}{t("detected")}
               </span>
               {Object.entries(serviceBreakdown).map(([label, count]) => (
                 <span
                   key={label}
                   className="inline-flex h-7 items-center rounded-full border border-primary/20 bg-primary/10 px-3 text-xs font-semibold text-primary"
                 >
-                  {label}: {count}
+                  {t(label)}: {count}
                 </span>
               ))}
             </div>
@@ -346,15 +348,15 @@ export function LocalImportPage({
           {/* Single Footer Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--app-border)] pt-4">
             <div className="grid gap-0.5">
-              <span className="text-sm font-bold text-content">
+              <span className="text-sm font-semibold text-content">
                 {canContinue
-                  ? "Ready to open the visual canvas"
-                  : "Scan required before continuing"}
+                  ? t("Ready to open the visual canvas")
+                  : t("Scan required before continuing")}
               </span>
               <span className="text-xs text-muted">
                 {canContinue
-                  ? "All detected services will be preloaded into your microservice workspace."
-                  : "Upload a zip, run a scan, and make sure your project name is valid to unlock the canvas."}
+                  ? t("All detected services will be preloaded into your microservice workspace.")
+                  : t("Upload a zip, run a scan, and make sure your project name is valid to unlock the canvas.")}
               </span>
             </div>
 
@@ -369,7 +371,7 @@ export function LocalImportPage({
               }`}
             >
               <Workflow size={15} />
-              Continue to Canvas
+              {t("Continue to Canvas")}
               <ArrowRight size={15} />
             </button>
           </div>

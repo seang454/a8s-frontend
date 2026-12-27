@@ -1,6 +1,13 @@
 "use client";
 
 import { ViewportPortal } from "@/components/ui/viewport-portal";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -67,6 +74,8 @@ import type {
   DatabaseDeploymentCredentialsRecord,
   DatabaseDeploymentRecord,
 } from "@/types/database-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type QueryConsoleTabRecord = {
   id: string;
@@ -332,7 +341,7 @@ const CONSOLE_COLORS = {
   accent: "var(--primary)",
   accentSoft: "color-mix(in srgb, var(--primary) 14%, transparent)",
   success: "#22c55e",
-  danger: "#ef4444",
+  danger: "#e11d48",
 };
 
 function formatConsoleValue(value: unknown): string {
@@ -605,79 +614,54 @@ function ResultTable({
   columns,
   rows,
   filterText,
+  filterColumn = "__all__",
 }: {
   columns: DatabaseConsoleColumnRecord[];
   rows: Array<Record<string, unknown>>;
   filterText: string;
+  filterColumn?: string;
 }) {
+  const { t } = useDashboardI18n();
   const filteredRows = useMemo(() => {
     const normalizedFilter = filterText.trim().toLowerCase();
     if (!normalizedFilter) {
       return rows;
     }
 
+    const targetColumns =
+      filterColumn && filterColumn !== "__all__"
+        ? columns.filter((c) => c.id === filterColumn)
+        : columns;
+    const colsToSearch = targetColumns.length > 0 ? targetColumns : columns;
+
     return rows.filter((row) =>
-      columns.some((column) =>
+      colsToSearch.some((column) =>
         formatConsoleValue(row[column.id]).toLowerCase().includes(normalizedFilter),
       ),
     );
-  }, [columns, filterText, rows]);
+  }, [columns, filterColumn, filterText, rows]);
 
   return (
-    <div
-      style={{
-        height: "100%",
-        borderRadius: borderRadius.xl,
-        border: `1px solid ${CONSOLE_COLORS.border}`,
-        overflow: "hidden",
-        background: CONSOLE_COLORS.panelSoft,
-      }}
-    >
-      <div
-        style={{
-          overflowX: "auto",
-          height: "100%",
-          maxHeight: "100%",
-          overflowY: "auto",
-        }}
-      >
+    <div className="a8s-table-card h-full">
+      <div className="h-full max-h-full overflow-auto">
         <table
+          className="a8s-table"
           style={{
-            width: "100%",
-            borderCollapse: "collapse",
             minWidth: columns.length > 0 ? Math.max(columns.length * 180, 640) : 640,
           }}
         >
           <thead
+            className="sticky top-0 z-[1]"
             style={{
-              position: "sticky",
-              top: 0,
-              zIndex: 1,
-              background: CONSOLE_COLORS.panelRaised,
+              background: "var(--glass-panel-bg)",
             }}
           >
             <tr>
               {columns.map((column) => (
-                <th
-                  key={column.id}
-                  style={{
-                    padding: "12px 14px",
-                    borderBottom: `1px solid ${CONSOLE_COLORS.border}`,
-                    textAlign: "left",
-                    color: CONSOLE_COLORS.text,
-                    ...typography.bodyStrong,
-                    whiteSpace: "nowrap",
-                  }}
-                >
+                <th key={column.id}>
                   <div className="grid gap-0.5">
-                    <span>{column.label}</span>
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: CONSOLE_COLORS.muted,
-                        textTransform: "uppercase",
-                      }}
-                    >
+                    <span>{t(column.label)}</span>
+                    <span className="text-[11px] font-medium opacity-75">
                       {column.type}
                     </span>
                   </div>
@@ -690,43 +674,25 @@ function ResultTable({
               <tr>
                 <td
                   colSpan={Math.max(columns.length, 1)}
-                  style={{
-                    padding: "18px 14px",
-                    color: CONSOLE_COLORS.muted,
-                    ...typography.bodySm,
-                  }}
+                  className="py-6 text-center text-xs text-(--dashboard-muted)"
                 >
-                  No rows match the current filter.
+                  {t("No rows match the current filter.")}
                 </td>
               </tr>
             ) : null}
             {filteredRows.map((row, rowIndex) => (
-              <tr
-                key={`row-${rowIndex}`}
-                style={{
-                  background:
-                    rowIndex % 2 === 0 ? CONSOLE_COLORS.panel : CONSOLE_COLORS.panelSoft,
-                }}
-              >
+              <tr key={`row-${rowIndex}`}>
                 {columns.map((column) => (
                   <td
                     key={`${rowIndex}-${column.id}`}
-                    style={{
-                      padding: "12px 14px",
-                      borderTop: `1px solid ${CONSOLE_COLORS.borderSoft}`,
-                      verticalAlign: "top",
-                    }}
+                    className="align-top"
                   >
                     <pre
+                      className="m-0 whitespace-pre-wrap font-mono tabular-nums text-[13px] leading-relaxed"
                       style={{
-                        margin: 0,
-                        whiteSpace: "pre-wrap",
                         overflowWrap: "anywhere",
-                        color: CONSOLE_COLORS.text,
-                        ...typography.bodySm,
+                        color: "var(--app-text)",
                         fontFamily: "var(--font-jetbrains-mono)",
-                        fontSize: 16.5,
-                        lineHeight: 1.55,
                       }}
                     >
                       {formatConsoleValue(row[column.id])}
@@ -751,6 +717,7 @@ export function DatabaseConsolePageContent({
   clusterId?: string;
   clusterNamespace?: string;
 }) {
+  const { t } = useDashboardI18n();
   const isClusterConsole = Boolean(clusterId && clusterNamespace);
   const initialConsoleTargetId = clusterId || deploymentId || "";
   const [availableDeployments, setAvailableDeployments] = useState<
@@ -789,6 +756,7 @@ export function DatabaseConsolePageContent({
   const [activeNamespace, setActiveNamespace] = useState<string | null>(null);
   const [activeObject, setActiveObject] = useState<string | null>(null);
   const [filterText, setFilterText] = useState("");
+  const [filterColumn, setFilterColumn] = useState<string>("__all__");
   const [activeCursor, setActiveCursor] = useState<string | null>(null);
   const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([]);
   const [objectColumnCache, setObjectColumnCache] = useState<Record<string, DatabaseConsoleColumnRecord[]>>({});
@@ -1757,7 +1725,7 @@ export function DatabaseConsolePageContent({
     }
 
     const confirmed = window.confirm(
-      `Drop ${objectContextMenu.objectType} "${objectContextMenu.objectLabel}"? This cannot be undone.`,
+      translateNow(`Drop ${objectContextMenu.objectType} "${objectContextMenu.objectLabel}"? This cannot be undone.`),
     );
 
     if (!confirmed) {
@@ -1972,7 +1940,7 @@ export function DatabaseConsolePageContent({
     return (
       <RouteLoader
         title="database console"
-        description="Preparing the database console workspace."
+        description={t("Preparing the database console workspace.")}
       />
     );
   }
@@ -1996,14 +1964,14 @@ export function DatabaseConsolePageContent({
             padding: "22px 20px",
             borderRadius: borderRadius.xl,
             border: `1px solid ${CONSOLE_COLORS.border}`,
-            background: "rgba(239,68,68,0.12)",
+            background: "rgba(225, 29, 72,0.12)",
           }}
         >
           <h1 style={{ ...typography.subtitle, margin: 0, color: CONSOLE_COLORS.text }}>
-            Could not open database console
+            {t("Could not open database console")}
           </h1>
           <p style={{ ...typography.bodySm, margin: 0, color: CONSOLE_COLORS.muted }}>
-            {error || "The console needs deployment and credential details before it can start."}
+            {t(error) || t("The console needs deployment and credential details before it can start.")}
           </p>
         </div>
       </section>
@@ -2064,8 +2032,8 @@ export function DatabaseConsolePageContent({
               borderBottom: `1px solid ${CONSOLE_COLORS.border}`,
             }}
           >
-            <span style={{ ...typography.bodyStrong, color: CONSOLE_COLORS.text, fontSize: 16 }}>
-              Database Explorer
+            <span style={{ ...typography.bodyStrong, color: CONSOLE_COLORS.text, fontSize: 14 }}>
+              {t("Database Explorer")}
             </span>
             <div className="flex items-center gap-2">
               {namespacesLoading || objectsLoading ? (
@@ -2088,13 +2056,13 @@ export function DatabaseConsolePageContent({
                 }}
                 className="inline-flex h-8 w-8 items-center justify-center border-0"
                 style={{
-                  borderRadius: 10,
+                  borderRadius: 12,
                   background: CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.muted,
                   cursor: "pointer",
                 }}
-                aria-label="Explorer actions"
-                title="Explorer actions"
+                aria-label={t("Explorer actions")}
+                title={t("Explorer actions")}
               >
                 <MoreVertical size={16} />
               </button>
@@ -2129,8 +2097,8 @@ export function DatabaseConsolePageContent({
                   color: CONSOLE_COLORS.muted,
                   cursor: "pointer",
                 }}
-                aria-label={item.label}
-                title={item.label}
+                aria-label={t(item.label)}
+                title={t(item.label)}
               >
                 {item.icon}
               </button>
@@ -2154,14 +2122,14 @@ export function DatabaseConsolePageContent({
               }}
               className="inline-flex h-8 w-8 items-center justify-center border-0"
               style={{
-                borderRadius: 10,
+                borderRadius: 12,
                 background: CONSOLE_COLORS.panelSoft,
                 color: CONSOLE_COLORS.muted,
                 cursor: "pointer",
                 order: -1,
               }}
-              aria-label="New"
-              title="New"
+              aria-label={t("New")}
+              title={t("New")}
             >
               <Plus size={14} />
             </button>
@@ -2203,7 +2171,7 @@ export function DatabaseConsolePageContent({
                     style={{
                       minHeight: 40,
                       padding: "0 10px",
-                      borderRadius: 10,
+                      borderRadius: 9999,
                       background: itemActive
                         ? CONSOLE_COLORS.accentSoft
                         : "transparent",
@@ -2211,7 +2179,7 @@ export function DatabaseConsolePageContent({
                       cursor: itemReady ? "pointer" : "not-allowed",
                       opacity: itemReady || itemActive ? 1 : 0.58,
                       ...typography.bodyStrong,
-                      transition: "background 160ms ease, color 160ms ease",
+                      transition: "background 180ms ease-out, color 180ms ease-out",
                     }}
                     title={`${deploymentItem.projectName} · ${deploymentItem.databaseName}`}
                   >
@@ -2222,7 +2190,7 @@ export function DatabaseConsolePageContent({
                         transform: itemExpanded
                           ? "rotate(0deg)"
                           : "rotate(-90deg)",
-                        transition: "transform 180ms ease",
+                        transition: "transform 180ms ease-out",
                       }}
                     />
                     {itemLogo ? (
@@ -2261,7 +2229,7 @@ export function DatabaseConsolePageContent({
                     <span
                       style={{
                         padding: "0 7px",
-                        borderRadius: 999,
+                        borderRadius: 9999,
                         background: CONSOLE_COLORS.panelSoft,
                         color: CONSOLE_COLORS.muted,
                         ...typography.caption,
@@ -2279,7 +2247,7 @@ export function DatabaseConsolePageContent({
                     style={{
                       display: "grid",
                       gridTemplateRows: itemExpanded && itemActive ? "1fr" : "0fr",
-                      transition: "grid-template-rows 160ms ease, opacity 160ms ease",
+                      transition: "grid-template-rows 180ms ease-out, opacity 180ms ease-out",
                       opacity: itemExpanded && itemActive ? 1 : 0,
                     }}
                   >
@@ -2298,14 +2266,14 @@ export function DatabaseConsolePageContent({
                               style={{
                                 minHeight: 34,
                                 padding: "0 10px",
-                                borderRadius: 10,
+                                borderRadius: 9999,
                                 background: namespaceActive
                                   ? CONSOLE_COLORS.accentSoft
                                   : "transparent",
                                 color: CONSOLE_COLORS.text,
                                 cursor: "pointer",
                                 ...typography.bodySm,
-                                transition: "background 160ms ease, color 160ms ease",
+                                transition: "background 180ms ease-out, color 180ms ease-out",
                               }}
                             >
                               <ChevronDown
@@ -2317,12 +2285,12 @@ export function DatabaseConsolePageContent({
                                   transform: namespaceExpanded
                                     ? "rotate(0deg)"
                                     : "rotate(-90deg)",
-                                  transition: "transform 180ms ease",
+                                  transition: "transform 180ms ease-out",
                                 }}
                               />
                               <Folder size={14} style={{ color: CONSOLE_COLORS.muted }} />
                               <span style={{ flex: 1, minWidth: 0 }}>
-                                {namespaceItem.label}
+                                {t(namespaceItem.label)}
                               </span>
                             </button>
 
@@ -2331,7 +2299,7 @@ export function DatabaseConsolePageContent({
                                 display: "grid",
                                 gridTemplateRows: namespaceExpanded ? "1fr" : "0fr",
                                 transition:
-                                  "grid-template-rows 160ms ease, opacity 160ms ease",
+                                  "grid-template-rows 180ms ease-out, opacity 180ms ease-out",
                                 opacity: namespaceExpanded ? 1 : 0,
                               }}
                             >
@@ -2375,7 +2343,7 @@ export function DatabaseConsolePageContent({
                                         style={{
                                           minHeight: 32,
                                           padding: "0 6px 0 2px",
-                                          borderRadius: 10,
+                                          borderRadius: 9999,
                                         }}
                                       >
                                         <button
@@ -2385,7 +2353,7 @@ export function DatabaseConsolePageContent({
                                           }
                                           className="inline-flex h-7 w-7 items-center justify-center border-0"
                                           style={{
-                                            borderRadius: 8,
+                                            borderRadius: 9999,
                                             background: "transparent",
                                             color: CONSOLE_COLORS.muted,
                                             cursor: "pointer",
@@ -2393,13 +2361,13 @@ export function DatabaseConsolePageContent({
                                           }}
                                           aria-label={
                                             objectExpanded
-                                              ? `Collapse ${objectItem.label}`
-                                              : `Expand ${objectItem.label}`
+                                              ? t("Collapse {0}", [objectItem.label])
+                                              : t("Expand {0}", [objectItem.label])
                                           }
                                           title={
                                             objectExpanded
-                                              ? `Collapse ${objectItem.label}`
-                                              : `Expand ${objectItem.label}`
+                                              ? t("Collapse {0}", [objectItem.label])
+                                              : t("Expand {0}", [objectItem.label])
                                           }
                                         >
                                           <ChevronRight
@@ -2408,7 +2376,7 @@ export function DatabaseConsolePageContent({
                                               transform: objectExpanded
                                                 ? "rotate(90deg)"
                                                 : "rotate(0deg)",
-                                              transition: "transform 140ms ease",
+                                              transition: "transform 180ms ease-out",
                                             }}
                                           />
                                         </button>
@@ -2418,13 +2386,13 @@ export function DatabaseConsolePageContent({
                                           className="flex min-h-8 flex-1 items-center gap-2 border-0 text-left"
                                           style={{
                                             padding: "0 8px",
-                                            borderRadius: 9,
+                                            borderRadius: 9999,
                                             background: "transparent",
                                             color: CONSOLE_COLORS.text,
                                             cursor: "pointer",
                                             ...typography.bodySm,
                                             transition:
-                                              "background 140ms ease, color 140ms ease",
+                                              "background 180ms ease-out, color 180ms ease-out",
                                           }}
                                         >
                                           <FolderTree
@@ -2432,7 +2400,7 @@ export function DatabaseConsolePageContent({
                                             style={{ color: CONSOLE_COLORS.muted }}
                                           />
                                           <span style={{ flex: 1, minWidth: 0 }}>
-                                            {objectItem.label}
+                                            {t(objectItem.label)}
                                           </span>
                                         </button>
                                         <button
@@ -2452,14 +2420,14 @@ export function DatabaseConsolePageContent({
                                           }}
                                           className="inline-flex h-7 w-7 items-center justify-center border-0"
                                           style={{
-                                            borderRadius: 8,
+                                            borderRadius: 12,
                                             background: "transparent",
                                             color: CONSOLE_COLORS.muted,
                                             cursor: "pointer",
                                             flexShrink: 0,
                                           }}
-                                          aria-label={`Actions for ${objectItem.label}`}
-                                          title={`Actions for ${objectItem.label}`}
+                                          aria-label={t("Actions for {0}", [objectItem.label])}
+                                          title={t("Actions for {0}", [objectItem.label])}
                                         >
                                           <MoreVertical size={13} />
                                         </button>
@@ -2470,7 +2438,7 @@ export function DatabaseConsolePageContent({
                                           display: "grid",
                                           gridTemplateRows: objectExpanded ? "1fr" : "0fr",
                                           transition:
-                                            "grid-template-rows 140ms ease, opacity 140ms ease",
+                                            "grid-template-rows 180ms ease-out, opacity 180ms ease-out",
                                           opacity: objectExpanded ? 1 : 0,
                                         }}
                                       >
@@ -2492,7 +2460,7 @@ export function DatabaseConsolePageContent({
                                                 size={12}
                                                 className="animate-spin"
                                               />
-                                              Loading columns…
+                                              {t("Loading columns…")}
                                             </div>
                                           ) : null}
                                           {(objectExpanded ? objectColumns : []).map(
@@ -2503,7 +2471,7 @@ export function DatabaseConsolePageContent({
                                                 style={{
                                                   minHeight: 28,
                                                   padding: "0 10px",
-                                                  borderRadius: 8,
+                                                  borderRadius: 9999,
                                                   color: CONSOLE_COLORS.muted,
                                                   ...typography.caption,
                                                   textTransform: "none",
@@ -2526,7 +2494,7 @@ export function DatabaseConsolePageContent({
                                                     ...typography.bodySm,
                                                   }}
                                                 >
-                                                  {column.label}
+                                                  {t(column.label)}
                                                 </span>
                                                 <span
                                                   style={{ color: CONSOLE_COLORS.muted }}
@@ -2570,7 +2538,7 @@ export function DatabaseConsolePageContent({
             style={{
               minHeight: 54,
               padding: "0 10px",
-              borderRadius: 18,
+              borderRadius: 16,
               border: `1px solid ${CONSOLE_COLORS.border}`,
               background: CONSOLE_COLORS.panel,
             }}
@@ -2582,11 +2550,11 @@ export function DatabaseConsolePageContent({
                 style={{
                   width: 34,
                   height: 34,
-                  borderRadius: 10,
+                  borderRadius: 9999,
                   background: CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.text,
                 }}
-                aria-label="Back to project"
+                aria-label={t("Back to project")}
               >
                 <ChevronLeft size={17} />
               </Link>
@@ -2595,7 +2563,7 @@ export function DatabaseConsolePageContent({
                 style={{
                   minHeight: 34,
                   padding: "0 12px",
-                  borderRadius: 10,
+                  borderRadius: 9999,
                   border: `1px solid ${CONSOLE_COLORS.border}`,
                   background: CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.text,
@@ -2623,16 +2591,16 @@ export function DatabaseConsolePageContent({
                   style={{
                     minHeight: 34,
                     padding: "0 10px",
-                    borderRadius: 10,
+                    borderRadius: 9999,
                     background: connectionTest.success
                       ? "rgba(34,197,94,0.14)"
-                      : "rgba(239,68,68,0.14)",
+                      : "rgba(225, 29, 72,0.14)",
                     color: connectionTest.success ? CONSOLE_COLORS.success : CONSOLE_COLORS.danger,
                     ...typography.caption,
                   }}
                 >
                   <ShieldCheck size={14} />
-                  {connectionTest.success ? "Connected" : "Connection failed"}
+                  {connectionTest.success ? t("Connected") : t("Connection failed")}
                 </span>
               ) : null}
               <div style={{ position: "relative" }}>
@@ -2650,7 +2618,7 @@ export function DatabaseConsolePageContent({
                   style={{
                     minHeight: 34,
                     padding: "0 10px",
-                    borderRadius: 10,
+                    borderRadius: 9999,
                     border: `1px solid ${CONSOLE_COLORS.border}`,
                     background: CONSOLE_COLORS.panelSoft,
                     color: CONSOLE_COLORS.muted,
@@ -2680,7 +2648,7 @@ export function DatabaseConsolePageContent({
                       transform: isDeploymentMenuOpen
                         ? "rotate(180deg)"
                         : "rotate(0deg)",
-                      transition: "transform 160ms ease",
+                      transition: "transform 180ms ease-out",
                     }}
                   />
                 </button>
@@ -2700,7 +2668,7 @@ export function DatabaseConsolePageContent({
                       borderRadius: 16,
                       border: `1px solid ${CONSOLE_COLORS.border}`,
                       background: CONSOLE_COLORS.panel,
-                      boxShadow: "0 20px 40px rgba(0, 0, 0, 0.34)",
+                      boxShadow: "var(--glass-panel-shadow)",
                     }}
                   >
                     <div className="grid gap-1">
@@ -2722,7 +2690,7 @@ export function DatabaseConsolePageContent({
                             style={{
                               minHeight: 44,
                               padding: "0 12px",
-                              borderRadius: 12,
+                              borderRadius: 9999,
                               background: itemActive
                                 ? CONSOLE_COLORS.accentSoft
                                 : "transparent",
@@ -2785,8 +2753,8 @@ export function DatabaseConsolePageContent({
                                   whiteSpace: "nowrap",
                                 }}
                               >
-                                {normalizeDatabaseEngineLabel(item.engine)}
-                                {!itemReady ? " · Not ready" : ""}
+                                {t(normalizeDatabaseEngineLabel(item.engine))}
+                                {!itemReady ? t(" · Not ready") : ""}
                               </span>
                             </div>
                           </button>
@@ -2824,7 +2792,7 @@ export function DatabaseConsolePageContent({
                 }}
               >
                 {testLoading ? <LoaderCircle size={14} className="animate-spin" /> : <Play size={14} />}
-                Test
+                {t("Test")}
               </button>
               <button
                 type="button"
@@ -2840,7 +2808,7 @@ export function DatabaseConsolePageContent({
                 }}
               >
                 <RefreshCcw size={14} />
-                Refresh
+                {t("Refresh")}
               </button>
               <button
                 type="button"
@@ -2848,7 +2816,7 @@ export function DatabaseConsolePageContent({
                 className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
                 style={{
                   padding: "0 10px",
-                  borderRadius: 10,
+                  borderRadius: 9999,
                   background: isExplorerVisible ? CONSOLE_COLORS.accentSoft : CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.text,
                   cursor: "pointer",
@@ -2868,11 +2836,11 @@ export function DatabaseConsolePageContent({
                   className="inline-flex min-h-9 items-center justify-center gap-2 border-0 text-white"
                   style={{
                     padding: "0 10px",
-                    borderRadius: 10,
+                    borderRadius: 9999,
                     background: CONSOLE_COLORS.accent,
                     cursor: queryLoading ? "wait" : "pointer",
                     ...typography.caption,
-                    fontWeight: 700,
+                    fontWeight: 600,
                   }}
                 >
                   {queryLoading ? (
@@ -2880,7 +2848,7 @@ export function DatabaseConsolePageContent({
                   ) : (
                     <Play size={14} />
                   )}
-                  Run
+                  {t("Run")}
                 </button>
               ) : null}
               <div
@@ -2888,7 +2856,7 @@ export function DatabaseConsolePageContent({
                 style={{
                   minHeight: 34,
                   padding: "0 10px",
-                  borderRadius: 10,
+                  borderRadius: 9999,
                   background: CONSOLE_COLORS.panelSoft,
                   color: CONSOLE_COLORS.muted,
                   ...typography.caption,
@@ -2948,7 +2916,7 @@ export function DatabaseConsolePageContent({
                             maxWidth: 220,
                             minHeight: 32,
                             padding: "0 10px",
-                            borderRadius: 10,
+                            borderRadius: 9999,
                             border: `1px solid ${
                               active ? CONSOLE_COLORS.borderSoft : "transparent"
                             }`,
@@ -2971,7 +2939,7 @@ export function DatabaseConsolePageContent({
                               cursor: "pointer",
                               ...typography.bodySm,
                             }}
-                            title={tab.title}
+                            title={t(tab.title)}
                           >
                             <span
                               style={{
@@ -2981,7 +2949,7 @@ export function DatabaseConsolePageContent({
                                 whiteSpace: "nowrap",
                               }}
                             >
-                              {tab.title}
+                              {t(tab.title)}
                             </span>
                           </button>
                           <button
@@ -2989,15 +2957,15 @@ export function DatabaseConsolePageContent({
                             onClick={() => handleCloseQueryTab(tab.id)}
                             className="inline-flex h-5 w-5 items-center justify-center border-0"
                             style={{
-                              borderRadius: 6,
+                              borderRadius: 9999,
                               background: "transparent",
                               color: "inherit",
                               cursor: "pointer",
                               flexShrink: 0,
                               opacity: queryTabs.length > 1 ? 0.9 : 0.55,
                             }}
-                            aria-label={`Close ${tab.title}`}
-                            title={`Close ${tab.title}`}
+                            aria-label={t("Close {0}", [tab.title])}
+                            title={t("Close {0}", [tab.title])}
                           >
                             <X size={12} />
                           </button>
@@ -3024,14 +2992,14 @@ export function DatabaseConsolePageContent({
                       }}
                       className="inline-flex h-8 w-8 items-center justify-center border-0"
                       style={{
-                        borderRadius: 10,
+                        borderRadius: 12,
                         background: "transparent",
                         color: CONSOLE_COLORS.muted,
                         cursor: "pointer",
                         flexShrink: 0,
                       }}
-                      aria-label="New console tab"
-                      title="New console tab"
+                      aria-label={t("New console tab")}
+                      title={t("New console tab")}
                     >
                       <Plus size={14} />
                     </button>
@@ -3088,14 +3056,14 @@ export function DatabaseConsolePageContent({
                               pointerEvents: "none",
                               color: CONSOLE_COLORS.muted,
                               fontFamily: "var(--font-jetbrains-mono)",
-                              fontSize: 16,
+                              fontSize: 14,
                               lineHeight: "24px",
                               maxWidth: 520,
                             }}
                           >
                             {normalizeDatabaseEngineId(resolvedEngine) === "mongodb"
-                              ? `Write MongoDB script in ${activeQueryTab.title}. Example: db.items.insertOne({ "name": "demo" });`
-                              : `Write SQL in ${activeQueryTab.title}. Use this console for SELECT, CREATE, INSERT, UPDATE, or DELETE statements.`}
+                              ? t("Write MongoDB script in {0}. Example: db.items.insertOne({ \"name\": \"demo\" });", [activeQueryTab.title])
+                              : t("Write SQL in {0}. Use this console for SELECT, CREATE, INSERT, UPDATE, or DELETE statements.", [activeQueryTab.title])}
                           </div>
                         ) : null}
 
@@ -3113,7 +3081,7 @@ export function DatabaseConsolePageContent({
                             pointerEvents: "none",
                             background: CONSOLE_COLORS.panel,
                             fontFamily: "var(--font-jetbrains-mono)",
-                            fontSize: 16,
+                            fontSize: 14,
                             lineHeight: "24px",
                           }}
                           dangerouslySetInnerHTML={{ __html: highlightedSqlMarkup }}
@@ -3152,7 +3120,7 @@ export function DatabaseConsolePageContent({
                             padding: "12px 16px",
                             outline: "none",
                             fontFamily: "var(--font-jetbrains-mono)",
-                            fontSize: 16,
+                            fontSize: 14,
                             lineHeight: "24px",
                           }}
                         />
@@ -3178,7 +3146,7 @@ export function DatabaseConsolePageContent({
                           style={{
                             width: 52,
                             height: 52,
-                            borderRadius: 16,
+                            borderRadius: 12,
                             border: `1px solid ${CONSOLE_COLORS.border}`,
                             background: CONSOLE_COLORS.panelSoft,
                             color: CONSOLE_COLORS.muted,
@@ -3193,7 +3161,7 @@ export function DatabaseConsolePageContent({
                               color: CONSOLE_COLORS.text,
                             }}
                           >
-                            No query console open
+                            {t("No query console open")}
                           </span>
                           <span
                             style={{
@@ -3202,8 +3170,8 @@ export function DatabaseConsolePageContent({
                             }}
                           >
                             {normalizeDatabaseEngineId(resolvedEngine) === "mongodb"
-                              ? "Open a new console to write and run MongoDB scripts for this database."
-                              : "Open a new console to write and run SQL for this database."}
+                              ? t("Open a new console to write and run MongoDB scripts for this database.")
+                              : t("Open a new console to write and run SQL for this database.")}
                           </span>
                         </div>
                         <button
@@ -3217,11 +3185,11 @@ export function DatabaseConsolePageContent({
                             color: "#08111d",
                             cursor: "pointer",
                             ...typography.caption,
-                            fontWeight: 700,
+                            fontWeight: 600,
                           }}
                         >
                           <Plus size={14} />
-                          Open new console
+                          {t("Open new console")}
                         </button>
                       </div>
                     </div>
@@ -3235,7 +3203,7 @@ export function DatabaseConsolePageContent({
                     ...typography.bodySm,
                   }}
                 >
-                  The query runner is available for SQL engines. Use the explorer and preview tabs for {engineLabel}.
+                  The query runner is available for SQL engines. Use the explorer and preview tabs for {t(engineLabel)}.
                 </div>
               )}
             </article>
@@ -3295,7 +3263,7 @@ export function DatabaseConsolePageContent({
                         className="inline-flex min-h-9 items-center justify-center border-0"
                         style={{
                           padding: "0 12px",
-                          borderRadius: 10,
+                          borderRadius: 9999,
                           background: active ? CONSOLE_COLORS.panelSoft : "transparent",
                           color: active ? CONSOLE_COLORS.text : CONSOLE_COLORS.muted,
                           cursor: "pointer",
@@ -3303,38 +3271,57 @@ export function DatabaseConsolePageContent({
                           fontWeight: active ? 700 : 500,
                         }}
                       >
-                        {tab.label}
+                        {t(tab.label)}
                       </button>
                     );
                   })}
                 </div>
 
-                  {resultsColumns.length > 0 ? (
-                    <label
-                      className="inline-flex items-center gap-2"
-                      style={{
-                        minHeight: 36,
-                        padding: "0 10px",
-                        borderRadius: 10,
-                        border: `1px solid ${CONSOLE_COLORS.border}`,
-                        background: CONSOLE_COLORS.panelSoft,
-                      }}
-                    >
-                      <Search size={14} style={{ color: CONSOLE_COLORS.muted }} />
-                      <input
-                        value={filterText}
-                        onChange={(event) => setFilterText(event.target.value)}
-                        placeholder="Filter rows"
-                        style={{
-                          border: "none",
-                          outline: "none",
-                          background: "transparent",
-                          color: CONSOLE_COLORS.text,
-                          minWidth: 140,
-                          ...typography.bodySm,
-                        }}
-                      />
-                    </label>
+                  {(resultsColumns.length > 0 || workspaceTab === "fields") ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {workspaceTab !== "fields" && resultsColumns.length > 1 ? (
+                        <Select value={filterColumn} onValueChange={setFilterColumn}>
+                          <SelectTrigger
+                            size="sm"
+                            aria-label={t("Filter by column")}
+                            className="min-w-[130px]"
+                          >
+                            <SelectValue placeholder={t("All columns")} />
+                          </SelectTrigger>
+                          <SelectContent align="end">
+                            <SelectItem value="__all__">{t("All columns")}</SelectItem>
+                            {resultsColumns.map((col) => (
+                              <SelectItem key={col.id} value={col.id}>
+                                {t(col.label)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : null}
+                      <div className="relative min-w-[180px]">
+                        <Search
+                          size={14}
+                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                        />
+                        <input
+                          type="text"
+                          value={filterText}
+                          onChange={(event) => setFilterText(event.target.value)}
+                          placeholder={t("Filter rows...")}
+                          className="h-9 w-full rounded-full border border-[var(--form-input-border)] bg-[var(--form-input-bg)] pl-9 pr-8 text-xs text-content placeholder:text-muted outline-none transition focus:border-[var(--form-input-focus-border)]"
+                        />
+                        {filterText ? (
+                          <button
+                            type="button"
+                            onClick={() => setFilterText("")}
+                            aria-label={t("Clear row filter")}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-content cursor-pointer"
+                          >
+                            <X size={14} />
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
                   ) : null}
                 </div>
 
@@ -3344,12 +3331,12 @@ export function DatabaseConsolePageContent({
                       padding: "12px 14px",
                       borderRadius: 12,
                       border: `1px solid ${CONSOLE_COLORS.border}`,
-                      background: "rgba(239,68,68,0.12)",
+                      background: "rgba(225, 29, 72,0.12)",
                       color: CONSOLE_COLORS.text,
                       ...typography.bodySm,
                     }}
                   >
-                    {queryError}
+                    {t(queryError)}
                   </div>
                 ) : null}
 
@@ -3359,7 +3346,7 @@ export function DatabaseConsolePageContent({
                     style={{
                       minHeight: 38,
                       padding: "0 12px",
-                      borderRadius: 12,
+                      borderRadius: 9999,
                       border: `1px solid ${CONSOLE_COLORS.border}`,
                       background: CONSOLE_COLORS.panelSoft,
                       color: CONSOLE_COLORS.text,
@@ -3367,7 +3354,7 @@ export function DatabaseConsolePageContent({
                     }}
                   >
                     <ShieldCheck size={14} />
-                    {queryResult.message || "Statement completed."}
+                    {queryResult.message || t("Statement completed.")}
                   </div>
                 ) : workspaceTab === "query" && queryLoading ? (
                   <div
@@ -3375,7 +3362,7 @@ export function DatabaseConsolePageContent({
                     style={{ color: CONSOLE_COLORS.muted }}
                   >
                     <LoaderCircle size={16} className="animate-spin" />
-                    Running query…
+                    {t("Running query…")}
                   </div>
                 ) : workspaceTab === "preview" && dataLoading ? (
                   <div
@@ -3383,7 +3370,7 @@ export function DatabaseConsolePageContent({
                     style={{ color: CONSOLE_COLORS.muted }}
                   >
                     <LoaderCircle size={16} className="animate-spin" />
-                    Loading preview…
+                    {t("Loading preview…")}
                   </div>
                 ) : null}
 
@@ -3393,6 +3380,7 @@ export function DatabaseConsolePageContent({
                       columns={resultsColumns}
                       rows={resultsRows}
                       filterText={filterText}
+                      filterColumn={filterColumn}
                     />
                   ) : workspaceTab === "query" && queryResult && !queryResult.resultSet ? (
                     <div
@@ -3406,7 +3394,7 @@ export function DatabaseConsolePageContent({
                         ...typography.bodySm,
                       }}
                     >
-                      This statement completed without a result grid.
+                      {t("This statement completed without a result grid.")}
                     </div>
                   ) : workspaceTab === "preview" && dataPreview ? (
                     <div
@@ -3420,7 +3408,7 @@ export function DatabaseConsolePageContent({
                         ...typography.bodySm,
                       }}
                     >
-                      No preview rows are available for this object yet.
+                      {t("No preview rows are available for this object yet.")}
                     </div>
                   ) : workspaceTab === "fields" ? (
                     <div style={{ minHeight: 0, overflow: "hidden" }}>
@@ -3453,7 +3441,7 @@ export function DatabaseConsolePageContent({
                   }}
                 >
                   <span style={{ ...typography.bodySm, color: CONSOLE_COLORS.muted }}>
-                    {dataPreview.objectName || "Object"} · {resultsRows.length} row(s)
+                    {dataPreview.objectName || "Object"} · {resultsRows.length}{" "}{t("row(s)")}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -3463,7 +3451,7 @@ export function DatabaseConsolePageContent({
                       className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
                       style={{
                         padding: "0 10px",
-                        borderRadius: 10,
+                        borderRadius: 9999,
                         background: CONSOLE_COLORS.panelSoft,
                         color: CONSOLE_COLORS.text,
                         cursor: cursorHistory.length === 0 ? "not-allowed" : "pointer",
@@ -3472,7 +3460,7 @@ export function DatabaseConsolePageContent({
                       }}
                     >
                       <ChevronLeft size={14} />
-                      Previous
+                      {t("Previous")}
                     </button>
                     <button
                       type="button"
@@ -3481,7 +3469,7 @@ export function DatabaseConsolePageContent({
                       className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
                       style={{
                         padding: "0 10px",
-                        borderRadius: 10,
+                        borderRadius: 9999,
                         background: CONSOLE_COLORS.panelSoft,
                         color: CONSOLE_COLORS.text,
                         cursor:
@@ -3493,7 +3481,7 @@ export function DatabaseConsolePageContent({
                         ...typography.caption,
                       }}
                     >
-                      Next
+                      {t("Next")}
                       <ChevronRight size={14} />
                     </button>
                   </div>
@@ -3516,7 +3504,7 @@ export function DatabaseConsolePageContent({
               borderRadius: 16,
               border: `1px solid ${CONSOLE_COLORS.border}`,
               background: CONSOLE_COLORS.panel,
-              boxShadow: "0 18px 40px rgba(0, 0, 0, 0.34)",
+              boxShadow: "var(--glass-panel-shadow)",
             }}
             onClick={(event) => event.stopPropagation()}
           >
@@ -3527,7 +3515,7 @@ export function DatabaseConsolePageContent({
               style={{
                 minHeight: 42,
                 padding: "0 12px",
-                borderRadius: 12,
+                borderRadius: 9999,
                 background: "transparent",
                 color: CONSOLE_COLORS.text,
                 cursor: "pointer",
@@ -3535,7 +3523,7 @@ export function DatabaseConsolePageContent({
               }}
             >
               <Play size={15} style={{ color: CONSOLE_COLORS.muted }} />
-              New Console
+              {t("New Console")}
             </button>
             <button
               type="button"
@@ -3549,7 +3537,7 @@ export function DatabaseConsolePageContent({
               style={{
                 minHeight: 42,
                 padding: "0 12px",
-                borderRadius: 12,
+                borderRadius: 9999,
                 background:
                   createMenuSection === "data-source"
                     ? CONSOLE_COLORS.accentSoft
@@ -3578,7 +3566,7 @@ export function DatabaseConsolePageContent({
                 borderRadius: 16,
                 border: `1px solid ${CONSOLE_COLORS.border}`,
                 background: CONSOLE_COLORS.panel,
-                boxShadow: "0 18px 40px rgba(0, 0, 0, 0.34)",
+                boxShadow: "var(--glass-panel-shadow)",
               }}
               onClick={(event) => event.stopPropagation()}
             >
@@ -3595,7 +3583,7 @@ export function DatabaseConsolePageContent({
                   <span
                     style={{
                       padding: "0 7px",
-                      borderRadius: 999,
+                      borderRadius: 9999,
                       background: CONSOLE_COLORS.panelSoft,
                       color: CONSOLE_COLORS.text,
                     }}
@@ -3618,7 +3606,7 @@ export function DatabaseConsolePageContent({
                       style={{
                         minHeight: 44,
                         padding: "0 12px",
-                        borderRadius: 12,
+                        borderRadius: 9999,
                         background: "transparent",
                         color: CONSOLE_COLORS.text,
                         cursor: "pointer",
@@ -3645,7 +3633,7 @@ export function DatabaseConsolePageContent({
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {itemLabel}
+                          {t(itemLabel)}
                         </span>
                         <span
                           style={{
@@ -3656,7 +3644,7 @@ export function DatabaseConsolePageContent({
                             whiteSpace: "nowrap",
                           }}
                         >
-                          Add a new {itemLabel} connection
+                          {t("Add a new {0} connection", [itemLabel])}
                         </span>
                       </div>
                       <ChevronRight size={14} style={{ color: CONSOLE_COLORS.muted }} />
@@ -3678,10 +3666,10 @@ export function DatabaseConsolePageContent({
             zIndex: 50,
             minWidth: 180,
             padding: 6,
-            borderRadius: 14,
+            borderRadius: 16,
             border: `1px solid ${CONSOLE_COLORS.border}`,
             background: CONSOLE_COLORS.panel,
-            boxShadow: "0 18px 40px rgba(0, 0, 0, 0.34)",
+            boxShadow: "var(--glass-panel-shadow)",
           }}
           onClick={(event) => event.stopPropagation()}
         >
@@ -3695,7 +3683,7 @@ export function DatabaseConsolePageContent({
             style={{
               minHeight: 36,
               padding: "0 10px",
-              borderRadius: 10,
+              borderRadius: 9999,
               background: "transparent",
               color: CONSOLE_COLORS.text,
               cursor: "pointer",
@@ -3703,7 +3691,7 @@ export function DatabaseConsolePageContent({
             }}
           >
             <RefreshCcw size={14} />
-            Refresh explorer
+            {t("Refresh explorer")}
           </button>
           <button
             type="button"
@@ -3712,7 +3700,7 @@ export function DatabaseConsolePageContent({
             style={{
               minHeight: 36,
               padding: "0 10px",
-              borderRadius: 10,
+              borderRadius: 9999,
               background: "transparent",
               color: CONSOLE_COLORS.text,
               cursor: "pointer",
@@ -3720,7 +3708,7 @@ export function DatabaseConsolePageContent({
             }}
           >
             <ChevronDown size={14} />
-            Expand tables
+            {t("Expand tables")}
           </button>
           <button
             type="button"
@@ -3729,7 +3717,7 @@ export function DatabaseConsolePageContent({
             style={{
               minHeight: 36,
               padding: "0 10px",
-              borderRadius: 10,
+              borderRadius: 9999,
               background: "transparent",
               color: CONSOLE_COLORS.text,
               cursor: "pointer",
@@ -3737,7 +3725,7 @@ export function DatabaseConsolePageContent({
             }}
           >
             <ChevronRight size={14} />
-            Collapse tables
+            {t("Collapse tables")}
           </button>
         </div>
       ) : null}
@@ -3750,10 +3738,10 @@ export function DatabaseConsolePageContent({
             zIndex: 50,
             minWidth: 168,
             padding: 6,
-            borderRadius: 14,
+            borderRadius: 16,
             border: `1px solid ${CONSOLE_COLORS.border}`,
             background: CONSOLE_COLORS.panel,
-            boxShadow: "0 18px 40px rgba(0, 0, 0, 0.34)",
+            boxShadow: "var(--glass-panel-shadow)",
           }}
           onClick={(event) => event.stopPropagation()}
         >
@@ -3769,7 +3757,7 @@ export function DatabaseConsolePageContent({
             style={{
               minHeight: 36,
               padding: "0 10px",
-              borderRadius: 10,
+              borderRadius: 9999,
               background: "transparent",
               color: CONSOLE_COLORS.text,
               cursor: "pointer",
@@ -3777,7 +3765,7 @@ export function DatabaseConsolePageContent({
             }}
           >
             <RefreshCcw size={14} />
-            Refresh
+            {t("Refresh")}
           </button>
           {buildDropObjectStatement(
             normalizeDatabaseEngineId(resolvedEngine),
@@ -3794,7 +3782,7 @@ export function DatabaseConsolePageContent({
               style={{
                 minHeight: 36,
                 padding: "0 10px",
-                borderRadius: 10,
+                borderRadius: 9999,
                 background: "transparent",
                 color: CONSOLE_COLORS.danger,
                 cursor: "pointer",
@@ -3820,7 +3808,6 @@ export function DatabaseConsolePageContent({
             zIndex: 1000,
             padding: 24,
             background: "rgba(5, 8, 13, 0.72)",
-            backdropFilter: "blur(10px)",
           }}
           onClick={handleCloseManualDataSourceModal}
         >
@@ -3831,10 +3818,10 @@ export function DatabaseConsolePageContent({
               maxHeight: "min(88vh, 840px)",
               overflowY: "auto",
               padding: 22,
-              borderRadius: 22,
+              borderRadius: 16,
               border: `1px solid ${CONSOLE_COLORS.border}`,
               background: CONSOLE_COLORS.panel,
-              boxShadow: "0 22px 54px rgba(0, 0, 0, 0.42)",
+              boxShadow: "var(--glass-panel-shadow)",
             }}
             onClick={(event) => event.stopPropagation()}
           >
@@ -3845,7 +3832,7 @@ export function DatabaseConsolePageContent({
                   style={{
                     width: 44,
                     height: 44,
-                    borderRadius: 14,
+                    borderRadius: 12,
                     border: `1px solid ${CONSOLE_COLORS.border}`,
                     background: CONSOLE_COLORS.panelSoft,
                     flexShrink: 0,
@@ -3870,10 +3857,10 @@ export function DatabaseConsolePageContent({
                       ...typography.subtitle,
                       margin: 0,
                       color: CONSOLE_COLORS.text,
-                      fontSize: 26,
+                      fontSize: 20,
                     }}
                   >
-                    Add {manualDataSourceEngineLabel} data source
+                    {t("Add")}{" "}{t(manualDataSourceEngineLabel)} data source
                   </h2>
                   <p
                     style={{
@@ -3883,7 +3870,7 @@ export function DatabaseConsolePageContent({
                       maxWidth: 520,
                     }}
                   >
-                    Enter the connection values for this engine. The form changes by database type.
+                    {t("Enter the connection values for this engine. The form changes by database type.")}
                   </p>
                 </div>
               </div>
@@ -3898,8 +3885,8 @@ export function DatabaseConsolePageContent({
                   cursor: "pointer",
                   flexShrink: 0,
                 }}
-                aria-label="Close add data source dialog"
-                title="Close"
+                aria-label={t("Close add data source dialog")}
+                title={t("Close")}
               >
                 <X size={16} />
               </button>
@@ -3923,11 +3910,10 @@ export function DatabaseConsolePageContent({
                       style={{
                         ...typography.caption,
                         color: CONSOLE_COLORS.muted,
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
+                        letterSpacing: 0,
                       }}
                     >
-                      {field.label}
+                      {t(field.label)}
                     </span>
                     <input
                       type={field.type || (field.secret ? "password" : "text")}
@@ -3938,11 +3924,11 @@ export function DatabaseConsolePageContent({
                           event.target.value,
                         )
                       }
-                      placeholder={field.placeholder}
+                      placeholder={t(field.placeholder)}
                       style={{
                         minHeight: 48,
                         padding: "0 14px",
-                        borderRadius: 14,
+                        borderRadius: 16,
                         border: `1px solid ${CONSOLE_COLORS.border}`,
                         background: CONSOLE_COLORS.panelSoft,
                         color: CONSOLE_COLORS.text,
@@ -3961,7 +3947,7 @@ export function DatabaseConsolePageContent({
                 width: "fit-content",
                 minHeight: 40,
                 padding: "0 12px",
-                borderRadius: 14,
+                borderRadius: 9999,
                 border: `1px solid ${CONSOLE_COLORS.border}`,
                 background: CONSOLE_COLORS.panelSoft,
                 cursor: "pointer",
@@ -3978,7 +3964,7 @@ export function DatabaseConsolePageContent({
                 }
               />
               <span style={{ ...typography.bodySm, color: CONSOLE_COLORS.text }}>
-                Enable TLS / SSL
+                {t("Enable TLS / SSL")}
               </span>
             </label>
 
@@ -3986,28 +3972,28 @@ export function DatabaseConsolePageContent({
               <div
                 style={{
                   padding: "12px 14px",
-                  borderRadius: 14,
-                  border: `1px solid rgba(239, 68, 68, 0.24)`,
-                  background: "rgba(239, 68, 68, 0.12)",
+                  borderRadius: 16,
+                  border: `1px solid rgba(225, 29, 72, 0.24)`,
+                  background: "rgba(225, 29, 72, 0.12)",
                   color: "#fca5a5",
                   ...typography.bodySm,
                 }}
               >
-                {manualDataSourceError}
+                {t(manualDataSourceError)}
               </div>
             ) : null}
 
             <div
               style={{
                 padding: "12px 14px",
-                borderRadius: 14,
+                borderRadius: 16,
                 border: `1px solid ${CONSOLE_COLORS.border}`,
                 background: CONSOLE_COLORS.panelSoft,
                 color: CONSOLE_COLORS.muted,
                 ...typography.bodySm,
               }}
             >
-              Manual data sources are saved in the console UI. Backend connectivity for non-deployment sources is not wired yet.
+              {t("Manual data sources are saved in the console UI. Backend connectivity for non-deployment sources is not wired yet.")}
             </div>
 
             <div className="flex items-center justify-end gap-2 flex-wrap">
@@ -4024,7 +4010,7 @@ export function DatabaseConsolePageContent({
                   ...typography.button,
                 }}
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
@@ -4037,11 +4023,11 @@ export function DatabaseConsolePageContent({
                   color: "#08111d",
                   cursor: "pointer",
                   ...typography.button,
-                  fontWeight: 700,
+                  fontWeight: 600,
                 }}
               >
                 <Plus size={15} />
-                Save data source
+                {t("Save data source")}
               </button>
             </div>
           </div>

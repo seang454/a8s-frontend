@@ -16,10 +16,9 @@ import {
 } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import { useProjects } from "@/hooks/use-projects";
 import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
-import { borderRadius } from "@/styles/border";
 import { actionButtonStyle } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
-import { MultiStepLoader } from "@/components/ui/multi-step-loader";
+import { LogLinesSkeleton } from "@/components/logs/LogLinesSkeleton";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
 import {
@@ -44,6 +43,7 @@ import {
 } from "./LogsSections.helpers";
 import ProjectPicker from "./ProjectPicker";
 import LogsOverviewCards from "./LogsOverviewCards";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const NAMESPACE_PODS_CACHE_PREFIX = "a8s.namespacePods:";
 const NAMESPACE_PODS_CACHE_TTL_MS = 45_000;
@@ -197,6 +197,7 @@ export function NamespaceLogsWorkspace({
 }: {
   namespace: string | null;
 }) {
+  const { t } = useDashboardI18n();
   const { projects } = useProjects({
     namespace,
     ensureWorkspaceNamespace: false,
@@ -699,63 +700,50 @@ export function NamespaceLogsWorkspace({
   }, [effectiveNamespace, logKey, resetKey, streamPodNamesString, streaming]);
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <LogsOverviewCards loading={podsLoading || !effectiveNamespace} pods={pods} projectOptions={projectOptions} />
 
         <WorkspaceSurface className="grid gap-0 min-w-0" padding="0">
           <div 
-            className="flex flex-col gap-3 p-3 border-b border-(--dashboard-border)"
+            className="flex flex-col gap-3 border-b border-(--app-border) px-5 py-4"
           >
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="a8s-glass-elevated flex items-center gap-2 px-2.5 py-1 rounded-full">
-                  <div className={`w-2 h-2 rounded-full ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'bg-[#45d0bd] animate-pulse' : 'bg-red-400'}`} />
-                  <span className="text-base font-bold tracking-tight text-(--dashboard-muted) uppercase">
-                    {shouldUseJenkinsLogs || streamPods.length > 0 ? 'Live Stream' : 'Offline'}
-                  </span>
-                </div>
-                <div className="grid gap-0 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-x-3">
+                <h3 className="m-0 truncate text-[15px] font-semibold text-content">
+                  {selectedProjectOption?.project.name ?? t("Select Project")}
+                </h3>
+                {selectedProjectOption ? (
                   <span
-                    className="truncate type-body-strong"
-                    style={{ color: "var(--dashboard-text)", fontSize: 16 }}
+                    className={`inline-flex items-center gap-1.5 text-[13px] font-medium ${
+                      shouldUseJenkinsLogs || streamPods.length > 0
+                        ? "text-emerald-700 dark:text-emerald-300"
+                        : "text-muted"
+                    }`}
                   >
-                    {selectedProjectOption?.project.name ?? "Select Project"}
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                    {shouldUseJenkinsLogs || streamPods.length > 0 ? t("Live Stream") : t("Offline")}
                   </span>
-                </div>
+                ) : null}
+              </div>
+              
+              <div className="flex items-center gap-2">
+                {filteredEntries.length > 0 ? (
+                  <span className="mr-1 text-[13px] tabular-nums text-muted">
+                    {t("{0} errors", [filteredEntries.filter((e) => e.level === "error").length])}
+                  </span>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => {
                     setPodsLoading(true);
                     setResetKey((prev) => prev + 1);
                   }}
-                  className="a8s-btn-glass inline-flex items-center justify-center transition-colors rounded-full"
-                  style={{
-                    width: 28,
-                    height: 28,
-                    color: "var(--dashboard-muted)",
-                  }}
-                  title="Refresh pods and restart stream"
+                  className="a8s-btn-glass size-9 p-0"
+                  aria-label={t("Refresh pods and restart stream")}
+                  title={t("Refresh pods and restart stream")}
                 >
                   <RotateCcw size={14} className={podsLoading ? "animate-spin" : ""} />
                 </button>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                <div className="a8s-glass-tray hidden sm:flex items-center gap-3 px-3 py-1 rounded-full mr-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base text-(--dashboard-muted) uppercase font-bold">Health</span>
-                    <span className={`text-base font-bold ${shouldUseJenkinsLogs || streamPods.length > 0 ? 'text-[#45d0bd]' : 'text-red-400'}`}>
-                      {shouldUseJenkinsLogs || streamPods.length > 0 ? '100%' : '0%'}
-                    </span>
-                  </div>
-                  <div className="w-px h-3 bg-(--dashboard-border)" />
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base text-(--dashboard-muted) uppercase font-bold">Errors</span>
-                    <span className={`text-base font-bold ${filteredEntries.filter(e => e.level === 'error').length > 0 ? 'text-red-400' : 'text-(--dashboard-text)'}`}>
-                      {filteredEntries.filter(e => e.level === 'error').length}
-                    </span>
-                  </div>
-                </div>
 
                 <div className="flex items-center gap-1.5">
                   <div className="relative" ref={filterMenuRef}>
@@ -764,18 +752,18 @@ export function NamespaceLogsWorkspace({
                       onClick={() => setFilterMenuOpen(!filterMenuOpen)}
                       style={{
                         ...actionButtonStyle(selectedLevels.size < 4 ? "accent" : "default"),
-                        width: 32,
-                        height: 32,
+                        width: 36,
+                        height: 36,
                         padding: 0,
-                        borderRadius: 999,
+                        borderRadius: 9999,
                       }}
-                      title="Filter Levels"
+                      title={t("Filter Levels")}
                     >
                       <Filter size={14} />
                     </button>
                     {filterMenuOpen && (
                       <div
-                        className="a8s-glass-panel absolute right-0 top-full mt-2 z-50 min-w-40 p-1.5 rounded-[18px]"
+                        className="a8s-glass-panel absolute right-0 top-full mt-2 z-50 min-w-40 p-1.5 rounded-xl"
                       >
                         {(["info", "warn", "error", "success"] as const).map((level) => (
                           <button
@@ -787,7 +775,7 @@ export function NamespaceLogsWorkspace({
                               else next.add(level);
                               setSelectedLevels(next);
                             }}
-                            className="flex items-center justify-between w-full px-2.5 py-1.5 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
+                            className="flex items-center justify-between w-full px-2.5 py-1.5 rounded-xl hover:bg-[var(--glass-elevated-bg)] transition-colors"
                           >
                             <div className="flex items-center gap-2">
                               <div
@@ -798,7 +786,7 @@ export function NamespaceLogsWorkspace({
                                   background: levelTone(level),
                                 }}
                               />
-                              <span className="text-base capitalize text-(--dashboard-text)">{level}</span>
+                              <span className="text-sm capitalize text-(--dashboard-text)">{level}</span>
                             </div>
                             {selectedLevels.has(level) && <Check size={12} className="text-(--dashboard-accent)" />}
                           </button>
@@ -813,17 +801,17 @@ export function NamespaceLogsWorkspace({
                       onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
                       style={{
                         ...actionButtonStyle(actionsMenuOpen ? "accent" : "default"),
-                        width: 32,
-                        height: 32,
+                        width: 36,
+                        height: 36,
                         padding: 0,
-                        borderRadius: 999,
+                        borderRadius: 9999,
                       }}
                     >
                       <MoreHorizontal size={16} />
                     </button>
                     {actionsMenuOpen && (
                       <div
-                        className="a8s-glass-panel absolute right-0 top-full mt-2 z-50 min-w-56 p-1.5 rounded-[18px] animate-in fade-in slide-in-from-top-2 duration-200"
+                        className="a8s-glass-panel absolute right-0 top-full mt-2 z-50 min-w-56 p-1.5 rounded-xl animate-in fade-in slide-in-from-top-2 duration-200"
                       >
                         <button
                           type="button"
@@ -831,10 +819,10 @@ export function NamespaceLogsWorkspace({
                             setStreaming((current) => !current);
                             setActionsMenuOpen(false);
                           }}
-                          className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-text) whitespace-nowrap"
+                          className="flex items-center gap-3 w-full px-3 py-2 rounded-full hover:bg-[var(--glass-elevated-bg)] transition-colors text-sm text-(--dashboard-text) whitespace-nowrap"
                         >
                           {streaming ? <Pause size={14} /> : <Play size={14} />}
-                          {streaming ? "Pause stream" : "Resume stream"}
+                          {streaming ? t("Pause stream") : t("Resume stream")}
                         </button>
                         <div className="my-1 border-t border-(--dashboard-border)" />
                         <button
@@ -847,10 +835,10 @@ export function NamespaceLogsWorkspace({
                             setResetKey((prev) => prev + 1);
                             setActionsMenuOpen(false);
                           }}
-                          className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-red-400 whitespace-nowrap"
+                          className="flex items-center gap-3 w-full px-3 py-2 rounded-full hover:bg-[var(--glass-elevated-bg)] transition-colors text-sm text-rose-700 dark:text-rose-300 whitespace-nowrap"
                         >
                           <RotateCcw size={14} />
-                          Clear & Restart
+                          {t("Clear & Restart")}
                         </button>
                       </div>
                     )}
@@ -887,14 +875,14 @@ export function NamespaceLogsWorkspace({
                 <input
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
-                  placeholder="Search logs..."
+                  placeholder={t("Search logs...")}
                   className="a8s-form-input"
                   style={{
                     width: "100%",
                     height: 36,
                     padding: "0 12px 0 32px",
                     outline: "none",
-                    fontSize: 16,
+                    fontSize: 14,
                   }}
                 />
               </div>
@@ -902,27 +890,15 @@ export function NamespaceLogsWorkspace({
           </div>
 
           <div 
-            className="p-4 pt-0"
+            className={filteredEntries.length > 0 ? "p-4" : ""}
           >
 
           <div
-            className="grid gap-2"
+            className="grid grid-cols-1 gap-2"
             style={{
               height: 460,
               overflowY: filteredEntries.length > 0 ? "hidden" : "auto",
               overscrollBehavior: "contain",
-              scrollbarGutter: "stable",
-              padding: filteredEntries.length > 0 ? 0 : "10px",
-              borderRadius: borderRadius.lg,
-              border: filteredEntries.length > 0 ? "none" : "1px solid var(--dashboard-border)",
-              background:
-                filteredEntries.length > 0
-                  ? "transparent"
-                  : "#1F2937",
-              boxShadow:
-                filteredEntries.length > 0
-                  ? "none"
-                  : "inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent)",
               alignContent: filteredEntries.length === 0 ? "stretch" : "start",
             }}
           >
@@ -930,17 +906,7 @@ export function NamespaceLogsWorkspace({
             (podsLoading ||
               (shouldUseJenkinsLogs && jenkinsConnecting) ||
               (streamPods.length > 0 && streamConnecting)) ? (
-              <MultiStepLoader
-                contained
-                loading
-                duration={1000}
-                loadingStates={[
-                  { text: "Resolving workspace namespace" },
-                  { text: "Discovering active Kubernetes pods" },
-                  { text: shouldUseJenkinsLogs ? "Connecting to Jenkins build stream" : "Attaching live container log stream" },
-                  { text: "Streaming container stdout & stderr" },
-                ]}
-              />
+              <LogLinesSkeleton label={t("Connecting to live logs...")} />
             ) : filteredEntries.length === 0 ? (
               <div
                 className="grid gap-2 place-items-center text-center"
@@ -948,37 +914,39 @@ export function NamespaceLogsWorkspace({
                   minHeight: "100%",
                   alignContent: "center",
                   padding: "18px",
-                  color: "#a1a1aa",
+                  color: "var(--dashboard-muted)",
                 }}
               >
-                <FileTerminal size={24} color="var(--dashboard-accent)" />
-                <strong style={{ color: "#e4e4e7" }}>
+                <span className="a8s-glass-elevated w-11 h-11 rounded-xl inline-flex items-center justify-center text-primary">
+                  <FileTerminal size={20} />
+                </span>
+                <strong style={{ color: "var(--dashboard-text)" }}>
                   {selectedProjectOption
                     ? shouldUseJenkinsLogs
                       ? jenkinsConnecting
-                        ? "Connecting to build stream..."
-                        : jenkinsStatus || "Waiting for build logs..."
+                        ? t("Connecting to build stream...")
+                        : t(jenkinsStatus) || t("Waiting for build logs...")
                       : streamPods.length > 0
                         ? streamConnecting
-                          ? "Connecting to log stream…"
+                          ? t("Connecting to log stream…")
                           : filter.trim() || selectedLevels.size < 4
-                            ? "No logs match your filters"
-                            : "No recent logs"
-                        : "No runtime pods found for this project"
-                    : "No project selected"}
+                            ? t("No logs match your filters")
+                            : t("No recent logs")
+                        : t("No runtime pods found for this project")
+                    : t("No project selected")}
                 </strong>
                 <span className="type-body-sm">
                   {selectedProjectOption
                     ? shouldUseJenkinsLogs
-                      ? "Streaming real-time docker build and pipeline logs directly from Jenkins."
+                      ? t("Streaming real-time docker build and pipeline logs directly from Jenkins.")
                       : streamPods.length > 0
                         ? streamConnecting
-                          ? "Fetching the last 160 lines from the pod log — this will appear shortly."
+                          ? t("Fetching the last 160 lines from the pod log — this will appear shortly.")
                           : filter.trim() || selectedLevels.size < 4
-                            ? "Try adjusting your search or level filters."
-                            : "The pod is running but produced no recent output. New lines will appear here in real time."
-                        : "The selected project exists, but no matching running pod was found in this namespace."
-                    : "Select a project above to stream its runtime logs here."}
+                            ? t("Try adjusting your search or level filters.")
+                            : t("The pod is running but produced no recent output. New lines will appear here in real time.")
+                        : t("The selected project exists, but no matching running pod was found in this namespace.")
+                    : t("Select a project above to stream its runtime logs here.")}
                 </span>
               </div>
             ) : null}

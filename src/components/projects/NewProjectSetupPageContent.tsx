@@ -31,6 +31,7 @@ import {
 } from "@/store/slices/project-setup-slice";
 import { fontWeights, typography } from "@/styles/typography";
 import { useEffect } from "react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const MonolithProjectConfigPageContent = dynamic(
   () =>
@@ -60,7 +61,7 @@ const inputStyle: CSSProperties = {
   minHeight: 50,
   width: "100%",
   padding: "0 14px",
-  borderRadius: 14,
+  borderRadius: 16,
   border: "1px solid var(--form-input-border)",
   background: "var(--form-input-bg)",
   color: "var(--app-text)",
@@ -78,6 +79,7 @@ function Field({
   helper?: string;
   children: ReactNode;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <label
       style={{
@@ -89,11 +91,10 @@ function Field({
         style={{
           ...typography.caption,
           color: "var(--dashboard-muted)",
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
+          letterSpacing: 0,
         }}
       >
-        {label}
+        {t(label)}
       </span>
       {children}
       {helper ? (
@@ -103,7 +104,7 @@ function Field({
             color: "var(--dashboard-muted)",
           }}
         >
-          {helper}
+          {t(helper)}
         </span>
       ) : null}
     </label>
@@ -117,6 +118,7 @@ type NewProjectSetupPageContentProps = {
 export function NewProjectSetupPageContent({
   initialArchitecture = "microservice",
 }: NewProjectSetupPageContentProps) {
+  const { t } = useDashboardI18n();
   // const router = useRouter();
   const dispatch = useAppDispatch();
   const architecture = useAppSelector(selectProjectSetupArchitecture);
@@ -159,7 +161,7 @@ export function NewProjectSetupPageContent({
       }}
     >
       <article
-        className="a8s-glass-card rounded-[24px]"
+        className="a8s-glass-card rounded-2xl"
         style={{
           display: "grid",
           gap: 24,
@@ -204,7 +206,7 @@ export function NewProjectSetupPageContent({
               >
                 <Link
                   href="/project/new"
-                  aria-label="Back to architecture selection"
+                  aria-label={t("Back to architecture selection")}
                   className="a8s-btn-glass h-9 w-9 shrink-0 no-underline"
                 >
                   <ArrowLeft size={16} />
@@ -218,11 +220,11 @@ export function NewProjectSetupPageContent({
                     lineHeight: 1.05,
                   }}
                 >
-                  Project Setup
+                  {t("Project Setup")}
                 </h1>
               </div>
                 <span
-                  className="a8s-glass-tray rounded-full"
+                  className="a8s-glass-tray rounded-xl"
                   style={{
                     minHeight: 34,
                     padding: "0 12px",
@@ -238,7 +240,7 @@ export function NewProjectSetupPageContent({
                   }}
                 >
                   <Sparkles size={14} />
-                  Step 2 of 2
+                  {t("Step 2 of 2")}
                 </span>
               </div>
 
@@ -250,12 +252,12 @@ export function NewProjectSetupPageContent({
                   maxWidth: 760,
                 }}
               >
-                You already picked the base pattern. Now add the project details you need to prepare a cleaner production handoff.
+                {t("You already picked the base pattern. Now add the project details you need to prepare a cleaner production handoff.")}
               </p>
             </div>
 
           <div
-            className="a8s-glass-subcard rounded-[16px]"
+            className="a8s-glass-subcard rounded-xl"
             style={{
               minWidth: "min(100%, 280px)",
               maxWidth: 340,
@@ -268,21 +270,20 @@ export function NewProjectSetupPageContent({
               style={{
                 ...typography.caption,
                 color: "var(--dashboard-muted)",
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
+                letterSpacing: 0,
               }}
             >
-              Current recommendation
+              {t("Current recommendation")}
             </span>
             <div style={{ display: "grid", gap: 6 }}>
               <span
                 style={{
                   ...typography.bodyStrong,
                   color: "var(--dashboard-text)",
-                  fontSize: 22,
+                  fontSize: 20,
                 }}
               >
-                {selectedArchitecture.label}
+                {t(selectedArchitecture.label)}
               </span>
               <span
                 style={{
@@ -290,7 +291,7 @@ export function NewProjectSetupPageContent({
                   color: "var(--dashboard-muted-strong)",
                 }}
               >
-                {selectedArchitecture.description}
+                {t(selectedArchitecture.description)}
               </span>
             </div>
             <div
@@ -303,7 +304,7 @@ export function NewProjectSetupPageContent({
               {selectedArchitecture.highlights.map((item) => (
                 <span
                   key={item}
-                  className="a8s-glass-tray rounded-full"
+                  className="a8s-glass-tray rounded-xl"
                   style={{
                     minHeight: 32,
                     padding: "0 10px",
@@ -348,7 +349,7 @@ export function NewProjectSetupPageContent({
                   key={option.id}
                   type="button"
                   onClick={() => dispatch(setProjectSetupArchitecture(option.id))}
-                  className={`rounded-[16px] transition-all ${
+                  className={`rounded-full transition-all ${
                     active
                       ? "a8s-glass-elevated ring-2 ring-(--primary)/45"
                       : "a8s-glass-subcard hover:ring-1 hover:ring-(--app-border-strong)"
@@ -362,14 +363,14 @@ export function NewProjectSetupPageContent({
                   }}
                 >
                   <span
-                    className={`rounded-[14px] ${active ? "" : "a8s-glass-tray"}`}
+                    className={`rounded-xl ${active ? "" : "a8s-glass-tray"}`}
                     style={{
                       width: 52,
                       height: 52,
                       display: "grid",
                       placeItems: "center",
                       background: active
-                        ? `linear-gradient(135deg, ${option.tone}, var(--secondary))`
+                        ? "var(--primary-fill)"
                         : undefined,
                       color: active ? "#ffffff" : option.tone,
                       border: active
@@ -393,17 +394,17 @@ export function NewProjectSetupPageContent({
                         style={{
                           ...typography.bodyStrong,
                           color: "var(--dashboard-text)",
-                          fontSize: 18,
+                          fontSize: 16,
                         }}
                       >
-                        {option.label}
+                        {t(option.label)}
                       </span>
                       {option.id === "microservice" ? (
                         <span
                           style={{
                             minHeight: 26,
                             padding: "0 10px",
-                            borderRadius: 999,
+                            borderRadius: 9999,
                             background: "var(--dashboard-accent-soft)",
                             color: "var(--dashboard-accent)",
                             display: "inline-flex",
@@ -414,7 +415,7 @@ export function NewProjectSetupPageContent({
                             lineHeight: 1,
                           }}
                         >
-                          Recommended
+                          {t("Recommended")}
                         </span>
                       ) : null}
                     </div>
@@ -422,11 +423,10 @@ export function NewProjectSetupPageContent({
                       style={{
                         ...typography.caption,
                         color: active ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
-                        textTransform: "uppercase",
-                        letterSpacing: "0.08em",
+                        letterSpacing: 0,
                       }}
                     >
-                      {option.kicker}
+                      {t(option.kicker)}
                     </span>
                     <p
                       style={{
@@ -435,7 +435,7 @@ export function NewProjectSetupPageContent({
                         color: "var(--dashboard-muted-strong)",
                       }}
                     >
-                      {option.description}
+                      {t(option.description)}
                     </p>
                   </div>
                 </button>
@@ -452,7 +452,7 @@ export function NewProjectSetupPageContent({
             }}
           >
             <div
-              className="a8s-glass-subcard rounded-[20px]"
+              className="a8s-glass-subcard rounded-xl"
               style={{
                 flex: "1 1 720px",
                 minWidth: 0,
@@ -467,10 +467,10 @@ export function NewProjectSetupPageContent({
                     ...typography.bodyStrong,
                     margin: 0,
                     color: "var(--dashboard-text)",
-                    fontSize: 22,
+                    fontSize: 20,
                   }}
                 >
-                  Shape the initial deployment
+                  {t("Shape the initial deployment")}
                 </h2>
                 <p
                   style={{
@@ -479,7 +479,7 @@ export function NewProjectSetupPageContent({
                     color: "var(--dashboard-muted)",
                   }}
                 >
-                  Start with just the essentials. You can connect repositories, domains, and environments after this step.
+                  {t("Start with just the essentials. You can connect repositories, domains, and environments after this step.")}
                 </p>
               </div>
 
@@ -491,8 +491,8 @@ export function NewProjectSetupPageContent({
                 }}
               >
                 <Field
-                  label="Project name"
-                  helper="This becomes your main project label across the dashboard."
+                  label={t("Project name")}
+                  helper={t("This becomes your main project label across the dashboard.")}
                 >
                   <input
                     type="text"
@@ -507,7 +507,7 @@ export function NewProjectSetupPageContent({
 
                 <Field
                   label="Repository"
-                  helper="Owner and repo name, or leave blank until your code is ready."
+                  helper={t("Owner and repo name, or leave blank until your code is ready.")}
                 >
                   <input
                     type="text"
@@ -520,7 +520,7 @@ export function NewProjectSetupPageContent({
                   />
                 </Field>
 
-                <Field label="Deploy target">
+                <Field label={t("Deploy target")}>
                   <SearchableSelect
                     value={deployTarget}
                     onChange={(val) => dispatch(setProjectSetupDeployTarget(val))}
@@ -536,11 +536,11 @@ export function NewProjectSetupPageContent({
 
                 <Field
                   label="Entrypoint"
-                  helper="Repository root, service folder, Dockerfile path, or image name."
+                  helper={t("Repository root, service folder, Dockerfile path, or image name.")}
                 >
                   <input
                     type="text"
-                    placeholder="apps/web or Dockerfile"
+                    placeholder={t("apps/web or Dockerfile")}
                     value={entrypoint}
                     onChange={(event) =>
                       dispatch(setProjectSetupEntrypoint(event.target.value))
@@ -569,10 +569,10 @@ export function NewProjectSetupPageContent({
                   }}
                 >
                   {draftState === "saved"
-                    ? "Draft saved locally. You can keep refining before you connect infra."
+                    ? t("Draft saved locally. You can keep refining before you connect infra.")
                     : draftState === "prepared"
-                      ? "Project blueprint prepared. Next step would be wiring the real backend creation flow."
-                      : "Pick the architecture, name the project, and keep the first setup intentionally lightweight."}
+                      ? t("Project blueprint prepared. Next step would be wiring the real backend creation flow.")
+                      : t("Pick the architecture, name the project, and keep the first setup intentionally lightweight.")}
                 </p>
 
                 <div
@@ -591,7 +591,7 @@ export function NewProjectSetupPageContent({
                       ...typography.button,
                     }}
                   >
-                    Save draft
+                    {t("Save draft")}
                   </button>
                   <button
                     type="button"
@@ -624,7 +624,7 @@ export function NewProjectSetupPageContent({
               }}
             >
               <div
-                className="a8s-glass-subcard rounded-[16px]"
+                className="a8s-glass-subcard rounded-xl"
                 style={{
                   display: "grid",
                   gap: 12,
@@ -635,11 +635,10 @@ export function NewProjectSetupPageContent({
                   style={{
                     ...typography.caption,
                     color: "var(--dashboard-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
+                    letterSpacing: 0,
                   }}
                 >
-                  Deployment preview
+                  {t("Deployment preview")}
                 </span>
                 <div style={{ display: "grid", gap: 8 }}>
                   <span
@@ -649,7 +648,7 @@ export function NewProjectSetupPageContent({
                       fontSize: 20,
                     }}
                   >
-                    {projectName.trim() || "Untitled project"}
+                    {projectName.trim() || t("Untitled project")}
                   </span>
                   <span
                     style={{
@@ -657,7 +656,7 @@ export function NewProjectSetupPageContent({
                       color: "var(--dashboard-muted-strong)",
                     }}
                   >
-                    {repository.trim() || "No repository attached yet"}
+                    {repository.trim() || t("No repository attached yet")}
                   </span>
                 </div>
                 <div
@@ -688,7 +687,7 @@ export function NewProjectSetupPageContent({
                           color: "var(--dashboard-muted)",
                         }}
                       >
-                        {label}
+                        {t(label)}
                       </span>
                       <span
                         style={{
@@ -705,7 +704,7 @@ export function NewProjectSetupPageContent({
               </div>
 
               <div
-                className="a8s-glass-subcard rounded-[16px]"
+                className="a8s-glass-subcard rounded-xl"
                 style={{
                   display: "grid",
                   gap: 14,
@@ -716,11 +715,10 @@ export function NewProjectSetupPageContent({
                   style={{
                     ...typography.caption,
                     color: "var(--dashboard-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
+                    letterSpacing: 0,
                   }}
                 >
-                  What happens next
+                  {t("What happens next")}
                 </span>
                 {[
                   "Connect the repository or image source.",
@@ -740,7 +738,7 @@ export function NewProjectSetupPageContent({
                       style={{
                         width: 28,
                         height: 28,
-                        borderRadius: 999,
+                        borderRadius: 12,
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",

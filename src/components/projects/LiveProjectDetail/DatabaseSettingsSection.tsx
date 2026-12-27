@@ -14,6 +14,7 @@ import {
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type ProjectSettingsState = {
   alias: string;
@@ -42,19 +43,20 @@ function ToggleRow({
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <label
-      className="a8s-glass-subcard rounded-[16px] flex items-start justify-between gap-4 cursor-pointer"
+      className="a8s-glass-subcard rounded-xl flex items-start justify-between gap-4 cursor-pointer"
       style={{
         padding: "15px 16px",
       }}
     >
       <div className="grid gap-1">
         <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-          {title}
+          {t(title)}
         </span>
         <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-          {description}
+          {t(description)}
         </span>
       </div>
 
@@ -72,7 +74,7 @@ function ToggleRow({
           background: checked
             ? "color-mix(in srgb, var(--dashboard-accent) 20%, var(--dashboard-panel) 80%)"
             : "var(--dashboard-panel)",
-          transition: "all 160ms ease",
+          transition: "all 180ms ease-out",
           marginTop: 2,
         }}
       >
@@ -85,7 +87,7 @@ function ToggleRow({
             height: 20,
             borderRadius: borderRadius.circle,
             background: checked ? "var(--dashboard-accent)" : "var(--dashboard-muted)",
-            transition: "all 160ms ease",
+            transition: "all 180ms ease-out",
           }}
         />
       </span>
@@ -107,6 +109,7 @@ export function DatabaseSettingsSection({
   deploymentId: string;
   deployment: DatabaseDeploymentRecord | null;
 }) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const feedbackToastIdRef = useRef<string | number | null>(null);
   const [settings, setSettings] = useState<ProjectSettingsState>(defaultSettings);
@@ -175,36 +178,36 @@ export function DatabaseSettingsSection({
     <div className="flex flex-col gap-6 max-w-4xl">
       <WorkspaceSurface>
         <WorkspaceSectionHeader
-          title="General Settings"
-          description="Basic information and configuration for your database deployment."
+          title={t("General Settings")}
+          description={t("Basic information and configuration for your database deployment.")}
         />
 
         <div className="grid gap-6">
-          <div className="a8s-glass-subcard rounded-[16px] p-4 flex flex-col gap-3">
+          <div className="a8s-glass-subcard rounded-xl p-4 flex flex-col gap-3">
             <label style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-              Display Alias
+              {t("Display Alias")}
             </label>
             <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-              A friendly name to display in the UI instead of the raw deployment name.
+              {t("A friendly name to display in the UI instead of the raw deployment name.")}
             </span>
             <input
               type="text"
-              placeholder="e.g. Production Primary DB"
+              placeholder={t("e.g. Production Primary DB")}
               value={settings.alias}
               onChange={(e) => setSettings((s) => ({ ...s, alias: e.target.value }))}
               className="a8s-form-input"
             />
           </div>
 
-          <div className="a8s-glass-subcard rounded-[16px] p-4 flex flex-col gap-3">
+          <div className="a8s-glass-subcard rounded-xl p-4 flex flex-col gap-3">
             <label style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-              Operator Note
+              {t("Operator Note")}
             </label>
             <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-              Context or instructions for other team members managing this database.
+              {t("Context or instructions for other team members managing this database.")}
             </span>
             <textarea
-              placeholder="Add rollout notes, escalation context, or runtime warnings..."
+              placeholder={t("Add rollout notes, escalation context, or runtime warnings...")}
               value={settings.note}
               onChange={(e) => setSettings((s) => ({ ...s, note: e.target.value }))}
               className="a8s-form-input"
@@ -220,26 +223,26 @@ export function DatabaseSettingsSection({
 
       <WorkspaceSurface>
         <WorkspaceSectionHeader
-          title="Operational Configuration"
-          description="Control alerts, maintenance status, and protection settings."
+          title={t("Operational Configuration")}
+          description={t("Control alerts, maintenance status, and protection settings.")}
         />
 
         <div className="grid gap-4">
           <ToggleRow
-            title="Failure Alerts"
-            description="Notify operators when this database reports unhealthy states."
+            title={t("Failure Alerts")}
+            description={t("Notify operators when this database reports unhealthy states.")}
             checked={settings.failureAlerts}
             onChange={(c) => setSettings((s) => ({ ...s, failureAlerts: c }))}
           />
           <ToggleRow
-            title="Maintenance Mode"
-            description="Mark this database as being under active maintenance."
+            title={t("Maintenance Mode")}
+            description={t("Mark this database as being under active maintenance.")}
             checked={settings.maintenanceMode}
             onChange={(c) => setSettings((s) => ({ ...s, maintenanceMode: c }))}
           />
           <ToggleRow
-            title="Protect from delete"
-            description="Require an extra confirmation before destructive actions."
+            title={t("Protect from delete")}
+            description={t("Require an extra confirmation before destructive actions.")}
             checked={settings.protectFromDelete}
             onChange={(c) => setSettings((s) => ({ ...s, protectFromDelete: c }))}
           />
@@ -250,10 +253,10 @@ export function DatabaseSettingsSection({
         <button
           onClick={handleSave}
           disabled={saving}
-          className="a8s-btn-primary px-5 py-2.5 disabled:opacity-50"
+          className="a8s-btn-primary px-4 py-2 disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
-          <span style={{ ...typography.bodyStrong, fontSize: 16 }}>{saving ? "Saving..." : "Save Settings"}</span>
+          <span style={{ ...typography.bodyStrong, fontSize: 14 }}>{saving ? t("Saving...") : t("Save Settings")}</span>
         </button>
       </div>
     </div>

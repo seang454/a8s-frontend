@@ -1,4 +1,7 @@
+"use client";
+
 import type { CanvasImportedService } from "@/types/project-canvas";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 interface ServiceCardProps {
   service: CanvasImportedService;
@@ -9,27 +12,28 @@ interface ServiceCardProps {
 }
 
 export function ServiceCard({ service, index, showRepo }: ServiceCardProps) {
+  const { t } = useDashboardI18n();
   const key = `${service.repoFullName}:${service.path}:${service.name}`;
   const pathLabel = service.path === "." ? "repository root" : service.path;
 
   return (
     <article
       key={key}
-      className="a8s-glass-subcard grid min-w-0 gap-3 rounded-[16px] p-4 transition-all hover:border-primary/35"
+      className="a8s-glass-subcard grid min-w-0 gap-3 rounded-2xl p-4 transition-all hover:border-primary/35"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {index !== undefined ? (
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-xs font-bold text-primary">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-xs font-semibold text-primary">
               {index + 1}
             </span>
           ) : null}
           <div className="grid min-w-0 gap-0.5">
-            <h3 className="m-0 truncate text-sm font-bold text-content">
+            <h3 className="m-0 truncate text-sm font-semibold text-content">
               {service.name}
             </h3>
             <span className="truncate text-xs text-muted">
-              {pathLabel} · {service.manifest}
+              {t(pathLabel)} · {service.manifest}
             </span>
             {showRepo ? (
               <span className="truncate text-[11px] text-muted">

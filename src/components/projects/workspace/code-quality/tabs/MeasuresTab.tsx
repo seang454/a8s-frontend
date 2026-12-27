@@ -21,6 +21,7 @@ import {
   resolveMetric,
 } from "../QualityBadges";
 import type { DrilldownIntent, TreeComponentNode } from "../types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type MetricRowSpec = {
   key: string;
@@ -218,6 +219,7 @@ export function MeasuresTab({
   refreshTick: number;
   onNavigate: (intent: DrilldownIntent) => void;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [measures, setMeasures] = useState<Record<string, string>>({});
   const [leaves, setLeaves] = useState<TreeComponentNode[]>([]);
   const [treeNodes, setTreeNodes] = useState<TreeComponentNode[]>([]);
@@ -291,7 +293,7 @@ export function MeasuresTab({
   return (
     <div className="grid gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
       {/* Left 9-Domain Expandable Accordion Sidebar (Sticky) */}
-      <aside className="a8s-glass-card h-fit max-h-[calc(100vh-12rem)] space-y-1.5 overflow-y-auto rounded-2xl border border-[var(--app-border)] p-3 lg:sticky lg:top-[152px]">
+      <aside className="a8s-glass-card h-fit max-h-[calc(100vh-16rem)] space-y-1.5 overflow-y-auto rounded-2xl border border-[var(--app-border)] p-3 lg:sticky lg:top-[calc(var(--a8s-bar-h,0px)+160px)]">
         <button
           type="button"
           onClick={() => {
@@ -299,13 +301,13 @@ export function MeasuresTab({
             setSelectedMetric("__overview__");
             setViewMode("chart");
           }}
-          className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+          className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition ${
             selectedDomain === "overview" && selectedMetric === "__overview__"
               ? "border-primary/40 bg-primary/10 text-primary"
               : "border-[var(--app-border)] text-content hover:bg-[var(--app-surface-subtle)]"
           }`}
         >
-          <span>Overview (Risk)</span>
+          <span>{translate("Overview (Risk)")}</span>
           <ChevronRight size={14} />
         </button>
 
@@ -314,20 +316,20 @@ export function MeasuresTab({
           return (
             <div
               key={domain.id}
-              className="overflow-hidden rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)]"
+              className="overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-surface)]"
             >
               <button
                 type="button"
                 onClick={() =>
                   setExpandedDomains((prev) => ({ ...prev, [domain.id]: !prev[domain.id] }))
                 }
-                className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-bold transition ${
+                className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-semibold transition ${
                   selectedDomain === domain.id
                     ? "bg-primary/8 text-primary"
                     : "text-content hover:bg-[var(--app-surface-subtle)]"
                 }`}
               >
-                <span>{domain.label}</span>
+                <span>{translate(domain.label)}</span>
                 {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
               </button>
 
@@ -347,14 +349,14 @@ export function MeasuresTab({
                           : "text-content hover:bg-[var(--app-surface-subtle)]"
                       }`}
                     >
-                      Overview
+                      {translate("Overview")}
                     </button>
                   ) : null}
 
                   {domain.newCode.length > 0 ? (
                     <div className="py-1.5">
-                      <p className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-muted">
-                        New Code
+                      <p className="px-3 py-1 text-[11px] font-semibold text-muted">
+                        {translate("New Code")}
                       </p>
                       {domain.newCode.map((row) => {
                         const raw = resolveMetric(measures, row.key, ...(row.fallbackKeys || []));
@@ -374,7 +376,7 @@ export function MeasuresTab({
                                 : "text-content hover:bg-[var(--app-surface-subtle)]"
                             }`}
                           >
-                            <span>{row.label}</span>
+                            <span>{translate(row.label)}</span>
                             {row.format === "rating" ? (
                               <RatingBadge value={raw} size="xs" />
                             ) : (
@@ -390,8 +392,8 @@ export function MeasuresTab({
 
                   {domain.overallCode.length > 0 ? (
                     <div className="py-1.5">
-                      <p className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-muted">
-                        Overall Code
+                      <p className="px-3 py-1 text-[11px] font-semibold text-muted">
+                        {translate("Overall Code")}
                       </p>
                       {domain.overallCode.map((row) => {
                         const raw = resolveMetric(measures, row.key, ...(row.fallbackKeys || []));
@@ -411,7 +413,7 @@ export function MeasuresTab({
                                 : "text-content hover:bg-[var(--app-surface-subtle)]"
                             }`}
                           >
-                            <span>{row.label}</span>
+                            <span>{translate(row.label)}</span>
                             {row.format === "rating" ? (
                               <RatingBadge value={raw} size="xs" />
                             ) : (
@@ -435,19 +437,19 @@ export function MeasuresTab({
       <div className="a8s-glass-card min-w-0 rounded-2xl border border-[var(--app-border)] p-5">
         {loading ? (
           <div className="flex items-center justify-center gap-2 p-12 text-xs text-muted">
-            <LoaderCircle size={15} className="animate-spin text-primary" /> Loading measures...
+            <LoaderCircle size={15} className="animate-spin text-primary" />{" "}{translate("Loading measures...")}
           </div>
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--app-border)] pb-3">
               <div>
-                <h3 className="text-sm font-bold capitalize text-content">
+                <h3 className="text-sm font-semibold capitalize text-content">
                   {selectedMetric === "__overview__"
-                    ? `${selectedDomain.replace(/_/g, " ")} — Risk Overview`
+                    ? translate("{0} — Risk Overview", [selectedDomain.replace(/_/g, " ")])
                     : selectedMetric.replace(/_/g, " ")}
                 </h3>
                 <p className="text-[11px] text-muted">
-                  Color: Worse of Reliability &amp; Security Rating · Size: Lines of Code
+                  {translate("Color: Worse of Reliability & Security Rating · Size: Lines of Code")}
                 </p>
               </div>
 
@@ -458,10 +460,10 @@ export function MeasuresTab({
                     onClick={() => setViewMode(viewMode === "chart" ? "list" : "chart")}
                     className="a8s-btn-glass h-8 px-2.5 text-xs font-semibold"
                   >
-                    {viewMode === "chart" ? "View as list" : "View bubble chart"}
+                    {viewMode === "chart" ? translate("View as list") : translate("View bubble chart")}
                   </button>
                 ) : (
-                  <div className="inline-flex rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5 text-xs">
+                  <div className="inline-flex rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5 text-xs">
                     {[
                       { id: "list", label: "List", icon: List },
                       { id: "tree", label: "Tree", icon: Network },
@@ -473,11 +475,11 @@ export function MeasuresTab({
                           key={v.id}
                           type="button"
                           onClick={() => setViewMode(v.id as "list" | "tree" | "treemap")}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${
                             viewMode === v.id ? "bg-primary text-white" : "text-muted"
                           }`}
                         >
-                          <Icon size={12} /> {v.label}
+                          <Icon size={12} /> {translate(v.label)}
                         </button>
                       );
                     })}
@@ -543,7 +545,7 @@ export function MeasuresTab({
                       fill="currentColor"
                       opacity={0.65}
                     >
-                      Coverage
+                      {translate("Coverage")}
                     </text>
 
                     {bubblePoints.map((pt) => {
@@ -573,8 +575,8 @@ export function MeasuresTab({
                   </svg>
 
                   {hoveredBubble ? (
-                    <div className="pointer-events-none absolute right-5 top-5 rounded-xl border border-[var(--app-border)] bg-white/95 p-3 text-xs shadow-lg dark:bg-[#0f172a]/95">
-                      <p className="font-mono font-bold text-content">
+                    <div className="a8s-glass-card pointer-events-none absolute right-5 top-5 rounded-2xl p-3 text-xs">
+                      <p className="font-mono font-semibold text-content">
                         {hoveredBubble.path || hoveredBubble.name}
                       </p>
                       <p className="mt-1 text-muted">
@@ -582,13 +584,13 @@ export function MeasuresTab({
                         Debt: <strong className="text-content">{formatMinutesToEffort(getTreeVal(hoveredBubble, "sqale_index"))}</strong> ·
                         Coverage: <strong className="text-content">{Number(getTreeVal(hoveredBubble, "coverage") || 0).toFixed(1)}%</strong>
                       </p>
-                      <p className="mt-1 text-[10px] text-primary">Click bubble to inspect file</p>
+                      <p className="mt-1 text-[11px] text-primary">{translate("Click bubble to inspect file")}</p>
                     </div>
                   ) : null}
                 </div>
               </div>
             ) : viewMode === "treemap" ? (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+              <div className="a8s-stagger grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                 {leaves.map((node) => {
                   const loc = Number(getTreeVal(node, "ncloc") || 1);
                   const val = getTreeVal(node, selectedMetric) ?? "0";
@@ -605,21 +607,21 @@ export function MeasuresTab({
                         background: `${hex}18`,
                         minHeight: `${Math.min(130, 64 + Math.round((loc / maxLoc) * 66))}px`,
                       }}
-                      className="flex flex-col justify-between rounded-xl border p-3 text-left transition hover:scale-[1.01]"
+                      className="flex flex-col justify-between rounded-xl border p-3 text-left transition"
                     >
-                      <span className="truncate font-mono text-[11px] font-bold text-content">
+                      <span className="truncate font-mono text-[11px] font-semibold text-content">
                         {node.name}
                       </span>
                       <div className="mt-2 flex items-center justify-between text-[11px]">
                         <span className="text-muted">{formatLoc(loc)} LOC</span>
-                        <span className="font-bold text-content">{val}</span>
+                        <span className="font-semibold text-content">{val}</span>
                       </div>
                     </button>
                   );
                 })}
               </div>
             ) : (
-              <div className="divide-y divide-[var(--app-border)] rounded-xl border border-[var(--app-border)]">
+              <div className="divide-y divide-[var(--app-border)] rounded-2xl border border-[var(--app-border)]">
                 {(viewMode === "tree" ? treeNodes : leaves).map((node) => {
                   const isFile = node.qualifier === "FIL" || node.qualifier === "UTS";
                   const val =
@@ -639,15 +641,15 @@ export function MeasuresTab({
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {isFile ? (
-                          <FileCode2 size={14} className="shrink-0 text-slate-500" />
+                          <FileCode2 size={14} className="shrink-0 text-soft" />
                         ) : (
-                          <Folder size={14} className="shrink-0 text-amber-500" />
+                          <Folder size={14} className="shrink-0 text-amber-700 dark:text-amber-300" />
                         )}
                         <span className="truncate font-mono font-semibold text-content">
                           {node.path || node.name}
                         </span>
                       </span>
-                      <span className="shrink-0 font-mono font-bold tabular-nums text-content">
+                      <span className="shrink-0 font-mono font-semibold tabular-nums text-content">
                         {val}
                       </span>
                     </button>

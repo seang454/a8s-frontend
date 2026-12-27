@@ -1,15 +1,15 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
-import {
-  Server,
-} from "lucide-react";
-import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
+import { RefreshCw, ServerCrash } from "lucide-react";
 import {
   WorkspaceSurface,
 } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { cn } from "@/lib/utils";
 
 export const sectionLabels = {
   deployments: "Deployments",
@@ -22,6 +22,7 @@ export const sectionLabels = {
   settings: "Settings",
 } as const;
 
+/** One label and value. Lay several out in a grid inside a single surface. */
 export function DetailField({
   label,
   value,
@@ -35,40 +36,20 @@ export function DetailField({
   monospace?: boolean;
   action?: ReactNode;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <div
-      className="grid gap-1.5"
-      style={{
-        gridColumn: fullWidth ? "1 / -1" : undefined,
-        padding: "14px 16px",
-        borderRadius: borderRadius.lg,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-      }}
-    >
-      <span
-        className="type-caption uppercase"
-        style={{
-          color: "var(--dashboard-muted)",
-          letterSpacing: "0.08em",
-        }}
-      >
-        {label}
-      </span>
-      <div className="flex items-start justify-between gap-3">
+    <div className={cn("grid min-w-0 content-start gap-0.5", fullWidth && "col-span-full")}>
+      <span className="text-xs text-muted">{t(label)}</span>
+      <div className="flex min-w-0 items-start justify-between gap-3">
         <span
-          style={{
-            ...typography.bodySm,
-            color: "var(--dashboard-text)",
-            overflowWrap: "anywhere",
-            fontFamily: monospace
-              ? 'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace'
-              : undefined,
-          }}
+          className={cn(
+            "min-w-0 text-[13px] font-medium tabular-nums text-content [overflow-wrap:anywhere]",
+            monospace && "font-mono font-normal",
+          )}
         >
-          {value}
+          {t(value)}
         </span>
-        {action ? <span style={{ flexShrink: 0 }}>{action}</span> : null}
+        {action ? <span className="shrink-0">{action}</span> : null}
       </div>
     </div>
   );
@@ -83,41 +64,15 @@ export function WorkspaceStat({
   value: ReactNode;
   description?: string;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <div
-      className="grid gap-1.5"
-      style={{
-        padding: "12px 14px",
-        borderRadius: borderRadius.md,
-        border: "1px solid var(--dashboard-border)",
-        background: "var(--dashboard-panel)",
-      }}
-
-    >
-      <span
-        className="type-caption uppercase"
-        style={{
-          color: "var(--dashboard-muted)",
-          letterSpacing: "0.08em",
-        }}
-      >
-        {label}
-      </span>
-      <strong
-        style={{
-          color: "var(--dashboard-text)",
-          fontSize: 18,
-          lineHeight: 1.15,
-          letterSpacing: "-0.02em",
-        }}
-
-      >
-        {value}
+    <div className="grid min-w-0 content-start gap-0.5">
+      <span className="text-xs text-muted">{t(label)}</span>
+      <strong className="text-base font-semibold tabular-nums text-content">
+        {typeof value === "string" ? t(value) : value}
       </strong>
       {description ? (
-        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-          {description}
-        </span>
+        <span className="text-[13px] text-muted">{t(description)}</span>
       ) : null}
     </div>
   );
@@ -130,20 +85,21 @@ export function StatusPill({
   label: string;
   tone: { text: string; border: string; background: string };
 }) {
+  const { t } = useDashboardI18n();
   return (
     <span
       className="inline-flex items-center justify-center"
       style={{
         minHeight: 26,
         padding: "0 10px",
-        borderRadius: borderRadius.md,
+        borderRadius: 9999,
         border: `1px solid ${tone.border}`,
         background: tone.background,
         color: tone.text,
-        fontSize: 16,
+        fontSize: 14,
       }}
     >
-      {label}
+      {t(label)}
     </span>
   );
 }
@@ -155,57 +111,120 @@ export function EmptySection({
   title: string;
   body: string;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <WorkspaceSurface className="grid place-items-center text-center" padding="24px">
-      <div className="grid gap-2">
-        <strong style={{ color: "var(--dashboard-text)" }}>{title}</strong>
-        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-          {body}
-        </span>
+    <EmptyState framed title={t(title)} description={t(body)} />
+  );
+}
+
+export function WorkspaceLoadingState({
+  label = "Loading workspace...",
+}: {
+  label?: string;
+} = {}) {
+  const { t } = useDashboardI18n();
+  return (
+    <div role="status" className="grid w-full grid-cols-1 gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="grid grid-cols-1 gap-2.5">
+          <Skeleton className="h-6 w-52" />
+          <Skeleton className="h-3.5 w-72 max-w-full" />
+        </div>
+        <span className="text-[13px] text-muted">{t(label)}</span>
       </div>
-    </WorkspaceSurface>
-  );
-}
-
-export function WorkspaceLoadingState() {
-  return (
-    <div
-      className="inline-flex items-center gap-2"
-      style={{ color: "var(--dashboard-muted)" }}
-    >
-      <Server size={16} className="animate-pulse" />
-      Loading project details...
+      <div className="a8s-glass-card grid gap-6 rounded-2xl p-6">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="grid grid-cols-1 gap-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          ))}
+        </div>
+        <Skeleton className="h-52 w-full rounded-xl" />
+      </div>
     </div>
   );
 }
 
-export function WorkspaceErrorState({ message }: { message: string }) {
+export function WorkspaceErrorState({
+  title = "Could not load project",
+  message,
+  onRetry,
+  reconnecting = false,
+  autoRetryTransient = true,
+}: {
+  title?: string;
+  message: string;
+  onRetry?: () => void;
+  reconnecting?: boolean;
+  autoRetryTransient?: boolean;
+}) {
+  const { t } = useDashboardI18n();
+  const [autoAttempts, setAutoAttempts] = useState(0);
+  const isTransient = Boolean(
+    message &&
+      /service unavailable|bad gateway|gateway timeout|503|502|504|failed to fetch|network|econnrefused/i.test(
+        message,
+      ),
+  );
+  const isAutoRetrying =
+    !reconnecting && autoRetryTransient && Boolean(onRetry) && isTransient && autoAttempts < 5;
+
+  useEffect(() => {
+    if (!isAutoRetrying || !onRetry) return;
+    const timer = window.setTimeout(() => {
+      setAutoAttempts((prev) => prev + 1);
+      onRetry();
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [isAutoRetrying, autoAttempts, onRetry]);
+
+  if (reconnecting || isAutoRetrying) {
+    return (
+      <WorkspaceLoadingState label={t("Service is restarting — reconnecting automatically...")} />
+    );
+  }
+
   return (
-    <div
-      className="rounded-xl border border-(--dashboard-border)"
-      style={{
-        padding: "18px",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
-        color: "var(--dashboard-text)",
-      }}
-    >
-      <strong style={{ display: "block", marginBottom: 6 }}>
-        Could not load project
-      </strong>
-      <span style={{ color: "var(--dashboard-muted)" }}>{message}</span>
-    </div>
+    <EmptyState
+      framed
+      tone="danger"
+      icon={ServerCrash}
+      title={t(title)}
+      description={t(message)}
+      action={
+        onRetry ? (
+          <button
+            type="button"
+            onClick={() => {
+              setAutoAttempts(0);
+              onRetry();
+            }}
+            className="a8s-btn-glass h-9 px-4 text-[13px]"
+          >
+            <RefreshCw size={14} />
+            {t("Retry")}
+          </button>
+        ) : null
+      }
+    />
   );
 }
 
 export function WorkspaceNotFoundState() {
+  const { t } = useDashboardI18n();
   return (
-    <WorkspaceSurface className="grid gap-3" padding="20px">
-      <strong style={{ color: "var(--dashboard-text)" }}>Project not found</strong>
-      <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-        This project route does not match a current database, monolith, or microservice workspace item.
-      </span>
-    </WorkspaceSurface>
+    <EmptyState
+      framed
+      title={t("Project not found")}
+      description={t("This project route does not match a current database, monolith, or microservice workspace item.")}
+      action={
+        <Link href="/dashboard" className="a8s-btn-glass h-9 px-4 text-[13px] no-underline">
+          {t("Back to projects")}
+        </Link>
+      }
+    />
   );
 }
 
@@ -231,21 +250,12 @@ export function WorkspaceSectionHeader({
   description: string;
   actions?: ReactNode;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div className="flex items-center justify-between gap-4 flex-wrap">
-      <div className="grid gap-1">
-        <span
-          className="type-body-strong"
-          style={{ color: "var(--dashboard-text)", fontSize: 16 }}
-        >
-          {title}
-        </span>
-        <span
-          className="type-body-sm"
-          style={{ color: "var(--dashboard-muted)" }}
-        >
-          {description}
-        </span>
+      <div className="grid min-w-0 flex-[1_1_320px] gap-0.5">
+        <h3 className="m-0 text-[15px] font-semibold text-content">{t(title)}</h3>
+        <p className="m-0 max-w-[72ch] text-[13px] leading-relaxed text-muted">{t(description)}</p>
       </div>
       {actions}
     </div>
@@ -266,21 +276,22 @@ export function actionButtonStyle(
     verticalAlign: "middle",
     flexShrink: 0,
     minHeight: 36,
-    padding: "0 12px",
-    borderRadius: borderRadius.lg,
+    padding: "0 14px",
+    borderRadius: 9999,
     border:
       emphasis === "accent"
-        ? "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-        : "1px solid var(--dashboard-border)",
+        ? "1px solid transparent"
+        : "1px solid var(--app-border-strong)",
     background:
       emphasis === "accent"
-        ? "var(--dashboard-accent)"
-        : "var(--dashboard-panel)",
+        ? "var(--primary-fill)"
+        : "var(--glass-elevated-bg)",
     color:
       emphasis === "accent"
-        ? "var(--dashboard-on-accent, #08111f)"
+        ? "#ffffff"
         : "var(--dashboard-text)",
     cursor: "pointer",
-    ...typography.bodySm,
+    fontSize: 13,
+    fontWeight: 600,
   };
 }

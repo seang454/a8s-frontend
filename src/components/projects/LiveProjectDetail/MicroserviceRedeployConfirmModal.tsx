@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { LoaderCircle, Rocket, X } from "lucide-react";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type MicroserviceRedeployConfirmModalProps = {
   open: boolean;
@@ -22,6 +23,7 @@ export function MicroserviceRedeployConfirmModal({
   onCancel,
   onConfirm,
 }: MicroserviceRedeployConfirmModalProps) {
+  const { t } = useDashboardI18n();
   useEffect(() => {
     if (!open) {
       return;
@@ -57,7 +59,7 @@ export function MicroserviceRedeployConfirmModal({
       }}
     >
       <div
-        className="a8s-glass-panel rounded-[24px] grid gap-4 w-full"
+        className="a8s-glass-panel rounded-2xl grid gap-4 w-full"
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 560px)",
@@ -72,10 +74,10 @@ export function MicroserviceRedeployConfirmModal({
                 ...typography.bodyStrong,
                 margin: 0,
                 color: "var(--dashboard-text)",
-                fontSize: 18,
+                fontSize: 16,
               }}
             >
-              Redeploy workspace
+              {t("Redeploy workspace")}
             </h2>
             <p
               style={{
@@ -84,11 +86,11 @@ export function MicroserviceRedeployConfirmModal({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Start a fresh update for{" "}
+              {t("Start a fresh update for")}{" "}
               <strong style={{ color: "var(--dashboard-text)" }}>
                 {projectName}
               </strong>{" "}
-              using the current version and settings.
+              {t("using the current version and settings.")}
             </p>
           </div>
 
@@ -97,14 +99,14 @@ export function MicroserviceRedeployConfirmModal({
             onClick={onCancel}
             disabled={loading}
             className="a8s-form-close-btn shrink-0 disabled:opacity-50"
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X size={18} />
           </button>
         </div>
 
         <div
-          className="a8s-glass-subcard rounded-[16px] grid gap-1.5"
+          className="a8s-glass-subcard rounded-xl grid gap-1.5"
           style={{
             padding: "16px 18px",
           }}
@@ -113,21 +115,20 @@ export function MicroserviceRedeployConfirmModal({
             style={{
               ...typography.caption,
               color: "var(--dashboard-accent)",
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
+              letterSpacing: 0,
             }}
           >
-            Confirmation
+            {t("Confirmation")}
           </span>
           <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-            This will run the workspace again with the same setup you have now.
+            {t("This will run the workspace again with the same setup you have now.")}
           </span>
           <span
             style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
           >
             {namespace
-              ? `Workspace: ${namespace}`
-              : "The workspace location will be filled in automatically."}
+              ? t("Workspace: {0}", [namespace])
+              : t("The workspace location will be filled in automatically.")}
           </span>
         </div>
 
@@ -138,7 +139,7 @@ export function MicroserviceRedeployConfirmModal({
             disabled={loading}
             className="a8s-form-cancel-btn disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -151,7 +152,7 @@ export function MicroserviceRedeployConfirmModal({
             ) : (
               <Rocket size={16} />
             )}
-            Redeploy
+            {t("Redeploy")}
           </button>
         </div>
       </div>

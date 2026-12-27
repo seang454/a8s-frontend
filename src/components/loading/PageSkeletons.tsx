@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { borderRadius } from "@/styles/border";
-import { withBrandOpacity, withThemeOpacity } from "@/styles/colors";
 
 function SkeletonBlock({
   height,
@@ -14,14 +13,11 @@ function SkeletonBlock({
   return (
     <div
       aria-hidden="true"
-      className="animate-pulse"
+      className="a8s-skeleton"
       style={{
         width,
         height,
         borderRadius: radius,
-        background:
-          `linear-gradient(135deg, ${withThemeOpacity("surfaceStrong", 0.92)} 0%, ${withThemeOpacity("surface", 0.74)} 56%, ${withBrandOpacity("primary", 0.12)} 100%)`,
-        border: `1px solid ${withThemeOpacity("textSoft", 0.08)}`,
       }}
     />
   );
@@ -44,8 +40,8 @@ function SkeletonCard({
         borderRadius: borderRadius.xl,
         border: "1px solid var(--dashboard-border)",
         background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 20px 42px var(--dashboard-shadow)",
+          "var(--dashboard-panel)",
+        boxShadow: "none",
       }}
     >
       {children}
@@ -97,7 +93,7 @@ export function MarketingPageSkeleton({
                   borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border-soft)",
                   background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 100%)",
+                    "var(--dashboard-panel-soft)",
                 }}
               >
                 <SkeletonBlock height={44} width={44} radius={14} />

@@ -31,6 +31,8 @@ import type {
   LiveMonolithWebhookRecord,
   MonolithAutoDeployTrigger,
 } from "@/types/live-project";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type WebhookProjectKind = "monolith" | "microservices";
 
@@ -57,6 +59,7 @@ export function WebhookSettingsCard({
   releaseTagPattern,
   onRefresh,
 }: WebhookSettingsCardProps) {
+  const { t } = useDashboardI18n();
   const [configuring, setConfiguring] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [secretRevealed, setSecretRevealed] = useState(false);
@@ -156,14 +159,14 @@ export function WebhookSettingsCard({
       setCopiedField(field);
       setTimeout(() => setCopiedField(null), 2000);
     } catch {
-      toast.error("Failed to copy");
+      toast.error(translateNow("Failed to copy"));
     }
   };
 
   const handleConfigure = async () => {
     const cleanBranch = branchValue.trim();
     if (!cleanBranch) {
-      toast.error("Branch is required");
+      toast.error(translateNow("Branch is required"));
       return;
     }
 
@@ -194,17 +197,17 @@ export function WebhookSettingsCard({
       if (result.ok) {
         toast.success(
           selectedTrigger === "POLLING"
-            ? "Auto deploy polling enabled"
+            ? translateNow("Auto deploy polling enabled")
             : selectedTrigger === "RELEASE"
-            ? "Release webhook configured successfully"
-            : "Branch webhook configured successfully",
+            ? translateNow("Release webhook configured successfully")
+            : translateNow("Branch webhook configured successfully"),
         );
         onRefresh();
       } else {
-        toast.error(result.message || "Failed to configure webhook");
+        toast.error(result.message || translateNow("Failed to configure webhook"));
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error(translateNow("An error occurred"));
     } finally {
       setConfiguring(false);
     }
@@ -270,7 +273,7 @@ export function WebhookSettingsCard({
   return (
     <div className="grid gap-6" style={{ minWidth: 0 }}>
       {/* ─── Header card ─── */}
-      <div className="a8s-glass-card rounded-[24px] grid gap-0 overflow-hidden">
+      <div className="a8s-glass-card rounded-2xl grid gap-0 overflow-hidden">
         {/* Card header */}
         <div
           className="flex items-center justify-between gap-4 flex-wrap"
@@ -287,7 +290,7 @@ export function WebhookSettingsCard({
                 height: 40,
                 placeItems: "center",
                 background:
-                  "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent) 14%, transparent) 0%, color-mix(in srgb, var(--dashboard-accent) 6%, transparent) 100%)",
+                  "var(--app-surface-strong)",
                 border:
                   "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, transparent)",
                 color: "var(--dashboard-accent)",
@@ -300,36 +303,36 @@ export function WebhookSettingsCard({
               <h3
                 className="type-body-strong m-0"
                 style={{
-                  fontSize: 17,
+                  fontSize: 16,
                   color: "var(--dashboard-text)",
                   letterSpacing: 0,
                 }}
               >
-                Webhook Integration
+                {t("Webhook Integration")}
               </h3>
               <span
                 className="type-body-sm"
-                style={{ color: "var(--dashboard-muted)", fontSize: 16 }}
+                style={{ color: "var(--dashboard-muted)", fontSize: 14 }}
               >
-                Auto-deploy from repository events
+                {t("Auto-deploy from repository events")}
               </span>
             </div>
           </div>
           {isActive && (
             <span
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-base font-bold uppercase tracking-wider"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold"
               style={{
                 background:
-                  "linear-gradient(135deg, color-mix(in srgb, #34d399 12%, transparent) 0%, color-mix(in srgb, #10b981 8%, transparent) 100%)",
-                color: "#34d399",
+                  "var(--success-bg)",
+                color: "var(--success-fg)",
                 border:
                   "1px solid color-mix(in srgb, #34d399 22%, transparent)",
                 boxShadow:
-                  "0 0 12px color-mix(in srgb, #34d399 10%, transparent)",
+                  "none",
               }}
             >
               <Radio size={10} strokeWidth={3} />
-              Active
+              {t("Active")}
             </span>
           )}
         </div>
@@ -344,7 +347,7 @@ export function WebhookSettingsCard({
         >
           {isMonolith && (
             <div
-              className="a8s-glass-tray rounded-[14px] p-1 grid gap-1.5"
+              className="a8s-glass-tray rounded-full p-1 grid gap-1.5"
               style={{
                 gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
               }}
@@ -364,7 +367,7 @@ export function WebhookSettingsCard({
               <WebhookModeButton
                 active={selectedTrigger === "POLLING"}
                 icon={<Power size={15} />}
-                label="Auto Deploy"
+                label={t("Auto Deploy")}
                 onClick={() => setSelectedTrigger("POLLING")}
               />
             </div>
@@ -372,13 +375,13 @@ export function WebhookSettingsCard({
 
           <label className="grid gap-1.5">
             <span
-              className="text-base font-bold uppercase"
+              className="text-sm font-semibold "
               style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
             >
               {selectedTrigger === "POLLING"
-                ? "Branch to Poll"
+                ? t("Branch to Poll")
                 : selectedTrigger === "RELEASE"
-                  ? "Default Branch"
+                  ? t("Default Branch")
                   : "Branch"}
             </span>
             {shouldShowBranchSelect ? (
@@ -386,8 +389,8 @@ export function WebhookSettingsCard({
                 value={selectedBranchOptionValue}
                 onChange={(val) => setBranchValue(val)}
                 disabled={branchesLoading && branchSelectOptions.length === 0}
-                placeholder={branchesLoading && branchSelectOptions.length === 0 ? "Loading branches..." : "Select branch..."}
-                searchPlaceholder="Search branch..."
+                placeholder={branchesLoading && branchSelectOptions.length === 0 ? t("Loading branches...") : t("Select branch...")}
+                searchPlaceholder={t("Search branch...")}
                 options={
                   branchesLoading && branchSelectOptions.length === 0
                     ? [{ value: branchValue, label: "Loading branches..." }]
@@ -402,21 +405,21 @@ export function WebhookSettingsCard({
               <input
                 value={branchValue}
                 onChange={(event) => setBranchValue(event.target.value)}
-                className="a8s-form-input text-base"
+                className="a8s-form-input text-sm"
               />
             )}
             {isMonolith && branchStatusMessage && (
               <span
-                className="text-base"
+                className="text-sm"
                 style={{
                   color:
                     branchesError && branchSelectOptions.length === 0
-                      ? "#f87171"
+                      ? "#fb7185"
                       : "var(--dashboard-muted)",
                   letterSpacing: 0,
                 }}
               >
-                {branchStatusMessage}
+                {t(branchStatusMessage)}
               </span>
             )}
           </label>
@@ -424,16 +427,16 @@ export function WebhookSettingsCard({
           {isMonolith && selectedTrigger === "RELEASE" && (
             <label className="grid gap-1.5">
               <span
-                className="text-base font-bold uppercase"
+                className="text-sm font-semibold "
                 style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
               >
-                Release Tag Pattern
+                {t("Release Tag Pattern")}
               </span>
               <input
                 value={tagPatternValue}
                 onChange={(event) => setTagPatternValue(event.target.value)}
                 placeholder="v*"
-                className="a8s-form-input text-base"
+                className="a8s-form-input text-sm"
               />
             </label>
           )}
@@ -464,7 +467,7 @@ export function WebhookSettingsCard({
             label="Secret"
             value={webhookSecret}
             icon={<ShieldCheck size={15} strokeWidth={2} />}
-            iconColor="#34d399"
+            iconColor="var(--success-fg)"
             secret={selectedTrigger !== "POLLING"}
             revealed={secretRevealed}
             onToggleSecret={() => setSecretRevealed(!secretRevealed)}
@@ -478,7 +481,7 @@ export function WebhookSettingsCard({
           <button
             onClick={handleConfigure}
             disabled={configuring}
-            className="a8s-btn-primary w-full h-12 rounded-[14px] text-base disabled:opacity-50"
+            className="a8s-btn-primary w-full h-9 text-[13px] disabled:opacity-50"
             style={{
               cursor: configuring ? "wait" : "pointer",
             }}
@@ -490,7 +493,7 @@ export function WebhookSettingsCard({
             ) : (
               <Settings2 size={17} strokeWidth={2} />
             )}
-            {configuring ? "Saving..." : actionLabel}
+            {configuring ? t("Saving...") : t(actionLabel)}
           </button>
         </div>
       </div>
@@ -509,18 +512,19 @@ function WebhookModeButton({
   label: string;
   onClick: () => void;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-3 text-base font-semibold transition-all cursor-pointer ${
+      className={`inline-flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-all cursor-pointer ${
         active
           ? "a8s-glass-elevated text-[var(--primary)]"
           : "border border-transparent bg-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
       }`}
     >
       {icon}
-      {label}
+      {t(label)}
     </button>
   );
 }
@@ -548,6 +552,7 @@ function WebhookMetricRow({
   onCopy?: () => void;
   copied?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div
       className="grid gap-2 transition-colors hover:bg-[var(--glass-tray-bg)]/40"
@@ -558,7 +563,7 @@ function WebhookMetricRow({
     >
       <div className="flex items-center gap-2">
         <span
-          className="inline-flex items-center justify-center rounded-md"
+          className="inline-flex items-center justify-center rounded-xl"
           style={{
             width: 26,
             height: 26,
@@ -570,14 +575,14 @@ function WebhookMetricRow({
           {icon}
         </span>
         <span
-          className="text-base font-bold uppercase tracking-wider"
-          style={{ color: "var(--dashboard-muted)", letterSpacing: "0.08em" }}
+          className="text-sm font-semibold"
+          style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
         >
-          {label}
+          {t(label)}
         </span>
       </div>
       <div
-        className="a8s-glass-tray flex items-center gap-2 rounded-[12px]"
+        className="a8s-glass-tray flex items-center gap-2 rounded-xl"
         style={{
           padding: "8px 12px",
           minWidth: 0,
@@ -585,15 +590,15 @@ function WebhookMetricRow({
         }}
       >
         <span
-          className="text-base font-medium truncate flex-1 font-mono"
+          className="text-sm font-medium truncate flex-1 font-mono"
           style={{
             minWidth: 0,
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
             lineHeight: 1.5,
           }}
         >
-          {secret && !revealed ? "••••••••••••••••" : value}
+          {secret && !revealed ? "••••••••••••••••" : t(value)}
         </span>
         <span className="flex items-center gap-0.5" style={{ flexShrink: 0 }}>
           {onCopy && (
@@ -607,11 +612,11 @@ function WebhookMetricRow({
                 background: copied
                   ? "color-mix(in srgb, #34d399 12%, transparent)"
                   : "transparent",
-                color: copied ? "#34d399" : "var(--dashboard-muted)",
+                color: copied ? "var(--success-fg)" : "var(--dashboard-muted)",
                 cursor: "pointer",
-                transition: "background 180ms ease, color 180ms ease",
+                transition: "background 180ms ease-out, color 180ms ease-out",
               }}
-              title={copied ? "Copied!" : "Copy to clipboard"}
+              title={copied ? t("Copied!") : t("Copy to clipboard")}
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
             </button>
@@ -627,9 +632,9 @@ function WebhookMetricRow({
                 background: "transparent",
                 color: "var(--dashboard-muted)",
                 cursor: "pointer",
-                transition: "color 180ms ease",
+                transition: "color 180ms ease-out",
               }}
-              title={revealed ? "Hide secret" : "Show secret"}
+              title={revealed ? t("Hide secret") : t("Show secret")}
             >
               {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>

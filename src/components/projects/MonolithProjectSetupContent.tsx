@@ -103,6 +103,8 @@ import {
 } from "@/store/slices/project-setup-slice";
 import { fontWeights, typography } from "@/styles/typography";
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 const providers: ProviderKey[] = ["github", "gitlab"];
 const initialRepositoryLimit = 10;
@@ -534,6 +536,7 @@ function suggestProjectName(repository: RepositoryListItem) {
 }
 
 function MonolithProjectSetupContent() {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
@@ -965,7 +968,7 @@ function MonolithProjectSetupContent() {
       "1px solid color-mix(in srgb, var(--dashboard-border) 76%, #7a5434 24%)",
     borderRadius: borderRadius.lg,
     background:
-      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 90%, #312115 10%), color-mix(in srgb, var(--dashboard-panel-soft) 94%, black 6%))",
+      "var(--dashboard-panel)",
     boxShadow:
       "inset 0 1px 0 color-mix(in srgb, white 7%, transparent), 0 14px 26px color-mix(in srgb, black 6%, transparent)",
     fontWeight: fontWeights.semibold,
@@ -982,10 +985,8 @@ function MonolithProjectSetupContent() {
     border:
       "1px solid color-mix(in srgb, var(--dashboard-border) 78%, white 22%)",
     background:
-      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 88%, #090909 12%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 82%, #101010 18%) 100%)",
-    boxShadow:
-      "0 6px 14px color-mix(in srgb, var(--dashboard-shadow) 52%, transparent)",
-    backdropFilter: "blur(8px)",
+      "var(--dashboard-panel)",
+    boxShadow: "none",
     display: "grid",
     gap: 8,
     zIndex: 50,
@@ -1988,7 +1989,7 @@ function MonolithProjectSetupContent() {
                   borderRadius: 9999,
                   border: "1px solid var(--dashboard-border)",
                   background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 80%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)",
+                    "var(--dashboard-panel-soft)",
                   color: "var(--dashboard-muted-strong)",
                   flexShrink: 0,
                 }}
@@ -2010,7 +2011,7 @@ function MonolithProjectSetupContent() {
                   }),
                 }}
               >
-                Import Repository
+                {t("Import Repository")}
               </h1>
             </div>
             <span
@@ -2027,7 +2028,7 @@ function MonolithProjectSetupContent() {
               }}
             >
               <Sparkles size={14} />
-              Monolithic setup
+              {t("Monolithic setup")}
             </span>
           </div>
 
@@ -2037,7 +2038,7 @@ function MonolithProjectSetupContent() {
               color: "var(--dashboard-muted)",
             }}
           >
-            Pick one repo to start this monolithic project.
+            {t("Pick one repo to start this monolithic project.")}
           </p>
         </div>
 
@@ -2070,11 +2071,11 @@ function MonolithProjectSetupContent() {
                   className="inline-flex items-center type-body-strong"
                   style={{
                     color: "var(--dashboard-text)",
-                    fontSize: 18,
+                    fontSize: 16,
                     lineHeight: 1,
                   }}
                 >
-                  {getRepositoryProviderLabel(provider)}
+                  {t(getRepositoryProviderLabel(provider))}
                 </span>
               </button>
 
@@ -2094,7 +2095,7 @@ function MonolithProjectSetupContent() {
                 style={{
                   insetInlineStart: 47,
                   background:
-                    "linear-gradient(180deg, transparent, color-mix(in srgb, var(--dashboard-border) 76%, white 24%), transparent)",
+                    "var(--dashboard-border)",
                 }}
               />
 
@@ -2107,7 +2108,7 @@ function MonolithProjectSetupContent() {
                   border:
                     "1px solid color-mix(in srgb, var(--dashboard-border) 72%, white 28%)",
                   background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 94%, white 6%), color-mix(in srgb, var(--dashboard-panel) 86%, black 14%))",
+                    "var(--dashboard-panel-soft)",
                   boxShadow:
                     "inset 0 1px 0 color-mix(in srgb, white 10%, transparent)",
                   color: "var(--dashboard-muted-strong)",
@@ -2119,7 +2120,7 @@ function MonolithProjectSetupContent() {
               {providerMenuOpen ? (
                 <div
                   role="listbox"
-                  aria-label="Repository provider"
+                  aria-label={t("Repository provider")}
                   style={providerMenuStyle}
                 >
                   {providers.map((option) => {
@@ -2152,9 +2153,9 @@ function MonolithProjectSetupContent() {
                                 : "transparent"
                           }`,
                           background: active
-                            ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 68%, var(--dashboard-panel) 32%) 0%, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 100%)"
+                            ? "var(--dashboard-accent-soft)"
                             : hovered
-                              ? "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 92%, white 8%) 0%, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 100%)"
+                              ? "var(--dashboard-panel-soft)"
                               : "transparent",
                           color: "var(--dashboard-text)",
                         }}
@@ -2164,12 +2165,12 @@ function MonolithProjectSetupContent() {
                           <span
                             className="type-body-strong"
                             style={{
-                              fontSize: 16,
+                              fontSize: 14,
                               lineHeight: 1.1,
                               color: "var(--dashboard-text)",
                             }}
                           >
-                            {getRepositoryProviderLabel(option)}
+                            {t(getRepositoryProviderLabel(option))}
                           </span>
                           <span
                             className="type-caption normal-case"
@@ -2181,8 +2182,8 @@ function MonolithProjectSetupContent() {
                             }}
                           >
                             {option === "github"
-                              ? "Browse GitHub repositories"
-                              : "Browse GitLab repositories"}
+                              ? t("Browse GitHub repositories")
+                              : t("Browse GitLab repositories")}
                           </span>
                         </div>
                         {active ? (
@@ -2219,7 +2220,7 @@ function MonolithProjectSetupContent() {
                     dispatch(setRepoImportVisibleLimit(initialRepositoryLimit));
                   });
                 }}
-                placeholder="Search repositories"
+                placeholder={t("Search repositories")}
                 style={{
                   ...compactFieldStyle,
                   padding: "0 12px 0 36px",
@@ -2257,7 +2258,7 @@ function MonolithProjectSetupContent() {
                 background:
                   activeSourceKind === "zip"
                     ? "var(--dashboard-accent-soft)"
-                    : "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 92%, white 8%), var(--dashboard-panel))",
+                    : "var(--dashboard-panel-soft)",
                 color:
                   activeSourceKind === "zip"
                     ? "var(--dashboard-accent)"
@@ -2268,7 +2269,7 @@ function MonolithProjectSetupContent() {
               }}
             >
               <FileArchive size={16} />
-              ZIP Source
+              {t("ZIP Source")}
             </button>
           </div>
 
@@ -2278,10 +2279,10 @@ function MonolithProjectSetupContent() {
                 className="type-body-strong"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: 16,
+                  fontSize: 14,
                 }}
               >
-                {getRepositoryProviderLabel(provider)} repositories
+                {t(getRepositoryProviderLabel(provider))}{" "}{t("repositories")}
               </strong>
               <span
                 className="type-body-sm"
@@ -2290,19 +2291,19 @@ function MonolithProjectSetupContent() {
                 }}
               >
                 {isInitialLoading
-                  ? "Checking your active Git connection."
+                  ? t("Checking your active Git connection.")
                   : isLoadingMoreRepositories
-                    ? `Loading ${repositoryLimitStep} more ${getRepositoryProviderLabel(provider)} repositories...`
+                    ? t("Loading {0} more {1} repositories...", [repositoryLimitStep, getRepositoryProviderLabel(provider)])
                     : isSearchingAllRepositories
-                      ? `Searching across all ${getRepositoryProviderLabel(provider)} repositories...`
+                      ? t("Searching across all {0} repositories...", [getRepositoryProviderLabel(provider)])
                       : isRefreshingProvider && activeRepositories.length > 0
-                        ? "Showing cached results while refreshing the current provider."
+                        ? t("Showing cached results while refreshing the current provider.")
                         : activeState.status === "ready"
-                          ? repositoryCountLabel || "Repository list ready."
+                          ? t(repositoryCountLabel) || t("Repository list ready.")
                           : activeState.status === "auto-connect"
-                            ? `Connecting ${getRepositoryProviderLabel(provider)} automatically.`
-                            : activeState.message ||
-                              `Pick a ${getRepositoryProviderLabel(provider)} repository to continue.`}
+                            ? t("Connecting {0} automatically.", [getRepositoryProviderLabel(provider)])
+                            : t(activeState.message) ||
+                              t("Pick a {0} repository to continue.", [getRepositoryProviderLabel(provider)])}
               </span>
             </div>
 
@@ -2320,7 +2321,7 @@ function MonolithProjectSetupContent() {
                 }}
               >
                 <Check size={12} />
-                {buildSelectionLabel(selectedRepository)} selected
+                {t(buildSelectionLabel(selectedRepository))}{" "}{t("selected")}
               </span>
             ) : null}
             {activeZipSource ? (
@@ -2337,7 +2338,7 @@ function MonolithProjectSetupContent() {
                 }}
               >
                 <FileArchive size={12} />
-                {selectedZipSourceLabel} selected
+                {t(selectedZipSourceLabel)}{" "}{t("selected")}
               </span>
             ) : null}
           </div>
@@ -2366,7 +2367,7 @@ function MonolithProjectSetupContent() {
                 dispatch(setRepoImportPendingAction("provider"));
               }}
               onDisconnect={async () => {
-                if (!window.confirm(`Are you sure you want to disconnect ${getRepositoryProviderLabel(provider)}? This will clear your current permissions.`)) {
+                if (!window.confirm(translateNow(`Are you sure you want to disconnect ${getRepositoryProviderLabel(provider)}? This will clear your current permissions.`))) {
                   return;
                 }
 
@@ -2377,11 +2378,11 @@ function MonolithProjectSetupContent() {
 
                   if (!response.ok) {
                     const payload = await response.json().catch(() => ({}));
-                    toast.error(payload.message || `Failed to disconnect ${getRepositoryProviderLabel(provider)}.`);
+                    toast.error(payload.message || translateNow("Failed to disconnect {0}.", [getRepositoryProviderLabel(provider)]));
                     return;
                   }
 
-                  toast.success(`${getRepositoryProviderLabel(provider)} disconnected successfully.`);
+                  toast.success(translateNow("{0} disconnected successfully.", [getRepositoryProviderLabel(provider)]));
                   dispatch(clearRepoImportProviderCache(provider));
                   dispatch(updateRepoImportProviderState({
                     provider,
@@ -2395,7 +2396,7 @@ function MonolithProjectSetupContent() {
                   dispatch(setRepoImportHasResolvedInitialProvider(false));
                 } catch (err) {
                   console.error("Disconnect error:", err);
-                  toast.error("Failed to disconnect account.");
+                  toast.error(translateNow("Failed to disconnect account."));
                 }
               }}
               onConnectProvider={handleConnectProvider}
@@ -2435,10 +2436,10 @@ function MonolithProjectSetupContent() {
                       className="type-body-strong"
                       style={{
                         color: "var(--dashboard-text)",
-                        fontSize: 16,
+                        fontSize: 14,
                       }}
                     >
-                      Connect {getRepositoryProviderLabel(provider)}
+                      {t("Connect")}{" "}{t(getRepositoryProviderLabel(provider))}
                     </strong>
                     <span
                       className="type-body-sm"
@@ -2446,8 +2447,8 @@ function MonolithProjectSetupContent() {
                         color: "var(--dashboard-muted)",
                       }}
                     >
-                      {activeState.message ||
-                        `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                      {t(activeState.message) ||
+                        t("Connect {0} first, then we’ll load repositories here automatically.", [getRepositoryProviderLabel(provider)])}
                     </span>
                   </div>
                 </div>
@@ -2465,12 +2466,12 @@ function MonolithProjectSetupContent() {
                     border: "none",
                     color: "#ffffff",
                     backgroundImage:
-                      "linear-gradient(135deg, var(--primary), var(--secondary))",
-                    boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
+                      "var(--brand-gradient)",
+                    boxShadow: "none",
                     cursor: isProviderConnecting ? "wait" : "pointer",
                   }}
                 >
-                  Connect {getRepositoryProviderLabel(provider)}
+                  {t("Connect")}{" "}{t(getRepositoryProviderLabel(provider))}
                 </button>
               </div>
             ) : null}
@@ -2492,11 +2493,10 @@ function MonolithProjectSetupContent() {
                   className="fixed inset-0 z-[1000] grid place-items-center px-4 py-6"
                 role="dialog"
                 aria-modal="true"
-                aria-label="Import ZIP source"
+                aria-label={t("Import ZIP source")}
                 style={{
                   zIndex: 1000,
                   background: "color-mix(in srgb, black 55%, transparent)",
-                  backdropFilter: "blur(10px)",
                 }}
                 onMouseDown={(event) => {
                   if (event.target === event.currentTarget) {
@@ -2513,9 +2513,8 @@ function MonolithProjectSetupContent() {
                     borderRadius: borderRadius.xl,
                     border: "1px solid var(--dashboard-border)",
                     background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, white 6%) 0%, var(--dashboard-panel-soft) 100%)",
-                    boxShadow:
-                      "0 24px 70px color-mix(in srgb, black 42%, transparent)",
+                      "var(--dashboard-panel)",
+                    boxShadow: "none",
                   }}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -2524,10 +2523,10 @@ function MonolithProjectSetupContent() {
                         className="type-body-strong"
                         style={{
                           color: "var(--dashboard-text)",
-                          fontSize: 18,
+                          fontSize: 16,
                         }}
                       >
-                        Import ZIP Source
+                        {t("Import ZIP Source")}
                       </strong>
                       <span
                         className="type-body-sm"
@@ -2535,13 +2534,13 @@ function MonolithProjectSetupContent() {
                           color: "var(--dashboard-muted)",
                         }}
                       >
-                        Select your archive. A8S uses it for this deploy flow without asking for a repository.
+                        {t("Select your archive. A8S uses it for this deploy flow without asking for a repository.")}
                       </span>
                     </div>
                     <button
                       className="w-9 h-9 inline-flex items-center justify-center"
                       type="button"
-                      aria-label="Close ZIP import"
+                      aria-label={t("Close ZIP import")}
                       onClick={() => {
                         setZipImportOpen(false);
                         setZipDragActive(false);
@@ -2620,7 +2619,7 @@ function MonolithProjectSetupContent() {
                     </span>
                     <span className="grid gap-1">
                       <strong className="type-body-strong">
-                        {zipDraftFileName || "Drop ZIP here or select file"}
+                        {zipDraftFileName || t("Drop ZIP here or select file")}
                       </strong>
                       <span
                         className="type-body-sm"
@@ -2630,7 +2629,7 @@ function MonolithProjectSetupContent() {
                       >
                         {zipDraftFileName
                           ? formatZipFileSize(zipDraftFileSize)
-                          : "Choose the ZIP package you want Jenkins to deploy."}
+                          : t("Choose the ZIP package you want Jenkins to deploy.")}
                       </span>
                     </span>
                   </button>
@@ -2641,11 +2640,10 @@ function MonolithProjectSetupContent() {
                         className="type-caption"
                         style={{
                           color: "var(--dashboard-muted)",
-                          letterSpacing: "0.06em",
-                          textTransform: "uppercase",
+                          letterSpacing: 0,
                         }}
                       >
-                        Source Name
+                        {t("Source Name")}
                       </span>
                       <input
                         type="text"
@@ -2668,7 +2666,7 @@ function MonolithProjectSetupContent() {
                         letterSpacing: 0,
                       }}
                     >
-                      The archive is not stored in A8S; it is only used for the deployment flow and the workspace is cleaned afterward.
+                      {t("The archive is not stored in A8S; it is only used for the deployment flow and the workspace is cleaned afterward.")}
                     </span>
                     <button
                       className="min-h-10 inline-flex items-center justify-center gap-2 type-button"
@@ -2681,14 +2679,14 @@ function MonolithProjectSetupContent() {
                         border: "none",
                         color: "#fff7ed",
                         backgroundImage:
-                          "linear-gradient(135deg, var(--primary), var(--secondary))",
-                        boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
+                          "var(--brand-gradient)",
+                        boxShadow: "none",
                         cursor: zipDraftFileName ? "pointer" : "not-allowed",
                         opacity: zipDraftFileName ? 1 : 0.64,
                       }}
                     >
                       <Check size={15} />
-                      Use ZIP Source
+                      {t("Use ZIP Source")}
                     </button>
                   </div>
                 </div>
@@ -2703,26 +2701,26 @@ function MonolithProjectSetupContent() {
                   padding: "20px 18px",
                   borderRadius: borderRadius.lg,
                   border:
-                    "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
-                  background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
+                    "1px solid color-mix(in srgb, var(--danger-fg) 28%, var(--dashboard-border) 72%)",
+                  background: "var(--danger-bg)",
                 }}
               >
                 <div
                   className="flex items-center gap-2"
                   style={{
-                    color: "#ff6b6b",
+                    color: "var(--danger-fg)",
                   }}
                 >
                   <ShieldAlert size={18} />
                   <strong
                     className="type-body-strong"
                     style={{
-                      fontSize: 16,
+                      fontSize: 14,
                     }}
                   >
                     {isProviderNotConfigured
-                      ? `Enable ${getRepositoryProviderLabel(provider)} first`
-                      : `${getRepositoryProviderLabel(provider)} needs attention`}
+                      ? t("Enable {0} first", [getRepositoryProviderLabel(provider)])
+                      : t("{0} needs attention", [getRepositoryProviderLabel(provider)])}
                   </strong>
                 </div>
                 <span
@@ -2731,8 +2729,8 @@ function MonolithProjectSetupContent() {
                     color: "var(--dashboard-text)",
                   }}
                 >
-                  {activeState.message ||
-                    `We couldn’t load ${getRepositoryProviderLabel(provider)} repositories right now.`}
+                  {t(activeState.message) ||
+                    t("We couldn’t load {0} repositories right now.", [getRepositoryProviderLabel(provider)])}
                 </span>
               </div>
             ) : null}
@@ -2740,27 +2738,27 @@ function MonolithProjectSetupContent() {
           <div className="grid gap-3.5"
             style={{
               padding: "20px 18px",
-              borderRadius: 18,
+              borderRadius: 16,
               border: "1px solid var(--dashboard-border)",
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
+                "var(--dashboard-panel)",
             }}
           >
             <div className="grid gap-1.5">
               <strong className="type-body-strong"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: 17,
+                  fontSize: 16,
                 }}
               >
-                Deploy Monolithic Project
+                {t("Deploy Monolithic Project")}
               </strong>
               <span className="type-body-sm"
                 style={{
                   color: "var(--dashboard-muted)",
                 }}
               >
-                After importing one repository, confirm this deploy config and send it to your backend pipeline.
+                {t("After importing one repository, confirm this deploy config and send it to your backend pipeline.")}
               </span>
             </div>
 
@@ -2773,11 +2771,10 @@ function MonolithProjectSetupContent() {
                 <span className="type-caption"
                   style={{
                     color: "var(--dashboard-muted)",
-                    letterSpacing: "0.06em",
-                    textTransform: "uppercase",
+                    letterSpacing: 0,
                   }}
                 >
-                  Project Name
+                  {t("Project Name")}
                 </span>
                 <input
                   type="text"
@@ -2801,11 +2798,10 @@ function MonolithProjectSetupContent() {
                   <span className="type-caption"
                     style={{
                       color: "var(--dashboard-muted)",
-                      letterSpacing: "0.06em",
-                      textTransform: "uppercase",
+                      letterSpacing: 0,
                     }}
                   >
-                    Source Type
+                    {t("Source Type")}
                   </span>
                   <input
                     type="text"
@@ -2823,8 +2819,7 @@ function MonolithProjectSetupContent() {
                   <span className="type-caption"
                     style={{
                       color: "var(--dashboard-muted)",
-                      letterSpacing: "0.06em",
-                      textTransform: "uppercase",
+                      letterSpacing: 0,
                     }}
                   >
                     Branch
@@ -2853,18 +2848,17 @@ function MonolithProjectSetupContent() {
               <span className="type-caption"
                 style={{
                   color: "var(--dashboard-muted)",
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
+                  letterSpacing: 0,
                 }}
               >
-                Selected Source
+                {t("Selected Source")}
               </span>
               <span className="type-body-sm"
                 style={{
                   color: selectedRepository || activeZipSource ? "var(--dashboard-text)" : "var(--dashboard-muted)",
                 }}
               >
-                {activeZipSource ? selectedZipSourceSummary : selectedRepository ? `${selectedRepositoryLabel} (${selectedRepositoryDefaultBranch})` : "Import one repository or ZIP source first to enable deployment."}
+                {activeZipSource ? t(selectedZipSourceSummary) : selectedRepository ? `${selectedRepositoryLabel} (${selectedRepositoryDefaultBranch})` : t("Import one repository or ZIP source first to enable deployment.")}
               </span>
             </div>
 
@@ -2878,11 +2872,11 @@ function MonolithProjectSetupContent() {
                 disabled={!canDeployMonolith}
                 style={{
                   padding: "0 16px",
-                  borderRadius: 18,
+                  borderRadius: 9999,
                   border: "none",
                   color: "#fff7ed",
-                  backgroundImage: "linear-gradient(135deg, var(--primary), var(--secondary))",
-                  boxShadow: "0 6px 14px rgb(255 106 24 / 0.14)",
+                  backgroundImage: "var(--brand-gradient)",
+                  boxShadow: "none",
                   cursor: canDeployMonolith ? "pointer" : "not-allowed",
                   opacity: canDeployMonolith ? 1 : 0.7,
                 }}
@@ -2890,7 +2884,7 @@ function MonolithProjectSetupContent() {
                 {deployStatus === "loading" ? (
                   <LoaderCircle size={16} className="animate-spin" />
                 ) : null}
-                {deployStatus === "loading" ? "Deploying..." : "Deploy Monolithic"}
+                {deployStatus === "loading" ? t("Deploying...") : "Deploy Monolithic"}
               </button>
 
               {deployResponse?.deployUrl ? (
@@ -2902,7 +2896,7 @@ function MonolithProjectSetupContent() {
                     color: "var(--dashboard-muted-strong)",
                   }}
                 >
-                  Open deploy URL
+                  {t("Open deploy URL")}
                   <ArrowUpRight size={12} />
                 </a>
               ) : null}
@@ -2915,11 +2909,11 @@ function MonolithProjectSetupContent() {
                   borderRadius: 16,
                   border:
                     deployStatus === "error"
-                      ? "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)"
+                      ? "1px solid color-mix(in srgb, var(--danger-fg) 28%, var(--dashboard-border) 72%)"
                       : "1px solid color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
                   background:
                     deployStatus === "error"
-                      ? "color-mix(in srgb, #ff6b6b 10%, transparent)"
+                      ? "var(--danger-bg)"
                       : "var(--dashboard-accent-soft)",
                 }}
               >
@@ -2928,7 +2922,7 @@ function MonolithProjectSetupContent() {
                     color: "var(--dashboard-text)",
                   }}
                 >
-                  {deployMessage}
+                  {t(deployMessage)}
                 </span>
               </div>
             ) : null}
@@ -2954,8 +2948,7 @@ function MonolithProjectSetupContent() {
                     <span className="type-caption"
                       style={{
                         color: "var(--dashboard-muted)",
-                        letterSpacing: "0.04em",
-                        textTransform: "uppercase",
+                        letterSpacing: 0,
                       }}
                     >
                       {label}
@@ -2985,17 +2978,17 @@ function MonolithProjectSetupContent() {
                     <strong className="type-body-strong"
                       style={{
                         color: "var(--dashboard-text)",
-                        fontSize: 16,
+                        fontSize: 14,
                       }}
                     >
-                      Live Jenkins Logs
+                      {t("Live Jenkins Logs")}
                     </strong>
                     <span className="type-body-sm"
                       style={{
                         color: "var(--dashboard-muted)",
                       }}
                     >
-                      {streamStatus}
+                      {t(streamStatus)}
                     </span>
                   </div>
 
@@ -3023,7 +3016,7 @@ function MonolithProjectSetupContent() {
                           color: "var(--dashboard-muted-strong)",
                         }}
                       >
-                        Queue: {currentQueueItem}
+                        {t("Queue:")}{" "}{currentQueueItem}
                       </span>
                     ) : null}
                     {currentBuildNumber ? (
@@ -3061,7 +3054,7 @@ function MonolithProjectSetupContent() {
                             : 1,
                       }}
                     >
-                      Stop
+                      {t("Stop")}
                     </button>
                   </div>
                 </div>
@@ -3072,8 +3065,8 @@ function MonolithProjectSetupContent() {
                       padding: "10px 12px",
                       borderRadius: borderRadius.lg,
                       border:
-                        "1px solid color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
-                      background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
+                        "1px solid color-mix(in srgb, var(--danger-fg) 28%, var(--dashboard-border) 72%)",
+                      background: "var(--danger-bg)",
                     }}
                   >
                     <span className="type-body-sm"
@@ -3081,7 +3074,7 @@ function MonolithProjectSetupContent() {
                         color: "var(--dashboard-text)",
                       }}
                     >
-                      {streamError}
+                      {t(streamError)}
                     </span>
                   </div>
                 ) : null}

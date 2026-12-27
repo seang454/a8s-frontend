@@ -35,6 +35,7 @@ import {
 } from "@/store/slices/database-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type CopyState = "idle" | "copied";
 
@@ -61,6 +62,7 @@ function ReadonlyField({
   onCopy?: () => void;
   copyState?: CopyState;
 }) {
+  const { t } = useDashboardI18n();
   const normalizedValue =
     typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
   const displayedValue = normalizedValue
@@ -81,7 +83,7 @@ function ReadonlyField({
       }}
     >
       <div
-        className="a8s-glass-subcard flex items-center gap-2 rounded-[16px]"
+        className="a8s-glass-subcard flex items-center gap-2 rounded-xl"
         style={{
           minHeight: 88,
           padding: "14px 14px 13px 15px",
@@ -99,11 +101,10 @@ function ReadonlyField({
             style={{
               ...typography.caption,
               color: "var(--dashboard-muted)",
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
+              letterSpacing: 0,
             }}
           >
-            {label}
+            {t(label)}
           </span>
           <div
             style={{
@@ -129,14 +130,14 @@ function ReadonlyField({
           <button
             type="button"
             onClick={onToggleSecret}
-            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-[12px] transition-colors"
+            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors"
             style={{
               color: "var(--dashboard-muted)",
               cursor: "pointer",
               flexShrink: 0,
             }}
-            aria-label={revealSecret ? "Hide password" : "Show password"}
-            title={revealSecret ? "Hide password" : "Show password"}
+            aria-label={revealSecret ? t("Hide password") : t("Show password")}
+            title={revealSecret ? t("Hide password") : t("Show password")}
           >
             {revealSecret ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -145,7 +146,7 @@ function ReadonlyField({
           <button
             type="button"
             onClick={onCopy}
-            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-[12px] transition-colors"
+            className="a8s-glass-tray inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors"
             style={{
               color:
                 copyState === "copied"
@@ -154,8 +155,8 @@ function ReadonlyField({
               cursor: "pointer",
               flexShrink: 0,
             }}
-            aria-label={copyState === "copied" ? "Copied" : `Copy ${label}`}
-            title={copyState === "copied" ? "Copied" : `Copy ${label}`}
+            aria-label={copyState === "copied" ? t("Copied") : t("Copy {0}", [label])}
+            title={copyState === "copied" ? t("Copied") : t("Copy {0}", [label])}
           >
             <Copy size={15} />
           </button>
@@ -170,6 +171,7 @@ export function DatabaseDeploymentSuccessPageContent({
 }: {
   deploymentId: string | null;
 }) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const deployment = useAppSelector((state) =>
     deploymentId ? selectDatabaseDeploymentById(state, deploymentId) : null,
@@ -293,7 +295,7 @@ export function DatabaseDeploymentSuccessPageContent({
       {loading ? (
         <div className="grid w-full justify-items-center">
           <div
-            className="a8s-glass-card grid justify-items-center gap-4 rounded-[24px]"
+            className="a8s-glass-card grid justify-items-center gap-4 rounded-2xl"
             style={{
               width: "min(100%, 460px)",
               padding: "28px 24px",
@@ -322,7 +324,7 @@ export function DatabaseDeploymentSuccessPageContent({
                   fontSize: "clamp(24px, 2.8vw, 30px)",
                 }}
               >
-                Opening success page
+                {t("Opening success page")}
               </h1>
               <p
                 style={{
@@ -331,7 +333,7 @@ export function DatabaseDeploymentSuccessPageContent({
                   color: "var(--dashboard-muted)",
                 }}
               >
-                Loading your deployment details and connection credentials.
+                {t("Loading your deployment details and connection credentials.")}
               </p>
             </div>
           </div>
@@ -341,7 +343,7 @@ export function DatabaseDeploymentSuccessPageContent({
       {error ? (
         <div className="grid w-full justify-items-center">
           <div
-            className="a8s-glass-card grid w-full gap-3 rounded-[24px] ring-1 ring-red-500/25"
+            className="a8s-glass-card grid w-full gap-3 rounded-2xl ring-1 ring-rose-500/25"
             style={{
               width: "min(100%, 560px)",
               padding: "22px 20px",
@@ -355,7 +357,7 @@ export function DatabaseDeploymentSuccessPageContent({
                 color: "var(--dashboard-text)",
               }}
             >
-              Could not load success page
+              {t("Could not load success page")}
             </h2>
             <p
               style={{
@@ -364,7 +366,7 @@ export function DatabaseDeploymentSuccessPageContent({
                 color: "var(--dashboard-muted)",
               }}
             >
-              {error}
+              {t(error)}
             </p>
           </div>
         </div>
@@ -372,7 +374,7 @@ export function DatabaseDeploymentSuccessPageContent({
 
       {!loading && !error && deployment ? (
         <article
-          className="a8s-glass-card grid w-full gap-5 rounded-[24px]"
+          className="a8s-glass-card grid w-full gap-5 rounded-2xl"
           style={{
             maxWidth: 760,
             margin: "0 auto",
@@ -392,7 +394,7 @@ export function DatabaseDeploymentSuccessPageContent({
               style={{ textAlign: "center" }}
             >
               <span
-                className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-full"
+                className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-xl"
                 style={{
                   width: "fit-content",
                   minHeight: 34,
@@ -402,7 +404,7 @@ export function DatabaseDeploymentSuccessPageContent({
                 }}
               >
                 <Check size={14} />
-                Deployment ready
+                {t("Deployment ready")}
               </span>
 
               {databaseLogoSrc ? (
@@ -457,7 +459,7 @@ export function DatabaseDeploymentSuccessPageContent({
                     fontSize: "clamp(28px, 3vw, 36px)",
                   }}
                 >
-                  Database deployment successful
+                  {t("Database deployment successful")}
                 </h1>
                 <p
                   style={{
@@ -467,9 +469,7 @@ export function DatabaseDeploymentSuccessPageContent({
                     maxWidth: 560,
                   }}
                 >
-                  The database is ready. Use the quick login values below, or
-                  open the full details page if you need more connection
-                  information.
+                  {t("The database is ready. Use the quick login values below, or open the full details page if you need more connection information.")}
                 </p>
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
                   {[
@@ -497,25 +497,25 @@ export function DatabaseDeploymentSuccessPageContent({
           <div className="grid gap-4 relative">
             {credentialsLoading ? (
               <div
-                className="absolute inset-0 flex items-center justify-center z-10 rounded-[16px]"
+                className="absolute inset-0 flex items-center justify-center z-10 rounded-xl"
                 style={{
                   background:
                     "color-mix(in srgb, var(--app-background) 62%, transparent)",
                 }}
               >
-                <div className="a8s-glass-elevated flex items-center gap-3 px-4 py-2 rounded-full">
+                <div className="a8s-glass-elevated flex items-center gap-3 px-4 py-2 rounded-xl">
                   <LoaderCircle
                     size={16}
                     className="animate-spin text-(--dashboard-accent)"
                   />
-                  <span className="type-caption weight-bold text-(--dashboard-muted-strong) uppercase letter-spacing-widest">
-                    Updating Credentials
+                  <span className="type-caption weight-bold text-(--dashboard-muted-strong) letter-spacing-widest">
+                    {t("Updating Credentials")}
                   </span>
                 </div>
               </div>
             ) : null}
             <div
-              className="a8s-glass-subcard flex items-start gap-3 rounded-[16px] ring-1 ring-amber-500/35"
+              className="a8s-glass-subcard flex items-start gap-3 rounded-xl ring-1 ring-amber-500/35"
               style={{
                 gridColumn: "1 / -1",
                 padding: "14px 15px",
@@ -542,7 +542,7 @@ export function DatabaseDeploymentSuccessPageContent({
                     color: "var(--dashboard-text)",
                   }}
                 >
-                  Copy this password now. You will not be able to see it again.
+                  {t("Copy this password now. You will not be able to see it again.")}
                 </p>
                 <p
                   className="m-0"
@@ -551,14 +551,13 @@ export function DatabaseDeploymentSuccessPageContent({
                     color: "var(--dashboard-muted)",
                   }}
                 >
-                  After you leave this page, the dashboard can only verify or
-                  rotate the password.
+                  {t("After you leave this page, the dashboard can only verify or rotate the password.")}
                 </p>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <ReadonlyField
-                label="Username"
+                label={t("Username")}
                 value={credentials?.username || deployment.username}
                 onCopy={() =>
                   handleCopy(
@@ -570,11 +569,11 @@ export function DatabaseDeploymentSuccessPageContent({
               />
 
               <ReadonlyField
-                label="Password"
+                label={t("Password")}
                 value={oneTimePassword}
                 secret
                 revealSecret={revealPassword}
-                placeholder="Unavailable after leaving success page"
+                placeholder={t("Unavailable after leaving success page")}
                 onToggleSecret={
                   oneTimePassword
                     ? () => setRevealPassword((current) => !current)
@@ -600,7 +599,7 @@ export function DatabaseDeploymentSuccessPageContent({
                 }
                 copyState={copiedField === "host" ? "copied" : "idle"}
                 monospace
-                placeholder="Pending"
+                placeholder={t("Pending")}
               />
 
               <ReadonlyField
@@ -623,7 +622,7 @@ export function DatabaseDeploymentSuccessPageContent({
                   )
                 }
                 copyState={copiedField === "port" ? "copied" : "idle"}
-                placeholder="Pending"
+                placeholder={t("Pending")}
               />
 
               {connectionProfile?.primaryField ? (
@@ -659,7 +658,7 @@ export function DatabaseDeploymentSuccessPageContent({
 
             {credentialsError ? (
               <div
-                className="a8s-glass-subcard grid gap-2 rounded-[16px] ring-1 ring-red-500/25"
+                className="a8s-glass-subcard grid gap-2 rounded-xl ring-1 ring-rose-500/25"
                 style={{
                   padding: "14px 16px",
                 }}
@@ -670,7 +669,7 @@ export function DatabaseDeploymentSuccessPageContent({
                     color: "var(--dashboard-text)",
                   }}
                 >
-                  Could not load full login credentials
+                  {t("Could not load full login credentials")}
                 </span>
                 <p
                   style={{
@@ -679,7 +678,7 @@ export function DatabaseDeploymentSuccessPageContent({
                     color: "var(--dashboard-muted)",
                   }}
                 >
-                  {credentialsError}
+                  {t(credentialsError)}
                 </p>
               </div>
             ) : null}
@@ -687,27 +686,27 @@ export function DatabaseDeploymentSuccessPageContent({
             <div className="flex justify-end gap-2 flex-wrap pt-1">
               <Link
                 href={projectHref}
-                className="a8s-btn-glass min-h-12 px-[18px] no-underline"
+                className="a8s-btn-glass min-h-9 px-[18px] no-underline"
                 style={{
                   ...typography.button,
-                  fontWeight: 700,
+                  fontWeight: 600,
                 }}
               >
                 <FolderKanban size={16} />
-                View Details
+                {t("View Details")}
               </Link>
 
               {deploymentId ? (
                 <Link
                   href={`/database-deployments/${deploymentId}/console`}
-                  className="a8s-btn-primary min-h-12 px-[18px] no-underline"
+                  className="a8s-btn-primary min-h-9 px-[18px] no-underline"
                   style={{
                     ...typography.button,
-                    fontWeight: 700,
+                    fontWeight: 600,
                   }}
                 >
                   <Server size={16} />
-                  Open Console
+                  {t("Open Console")}
                 </Link>
               ) : null}
             </div>

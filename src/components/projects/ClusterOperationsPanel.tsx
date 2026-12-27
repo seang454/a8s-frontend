@@ -34,6 +34,8 @@ import type {
   DatabaseDeploymentSizeProfile,
   DatabaseEngineId,
 } from "@/types/cluster-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type ClusterOperationsPanelProps = {
   cluster: ClusterConfigRecord | null;
@@ -153,8 +155,7 @@ function fieldLabelStyle() {
   return {
     ...typography.caption,
     color: "var(--dashboard-muted)",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.08em",
+    letterSpacing: 0,
   };
 }
 
@@ -171,6 +172,7 @@ function ThemedSelect({
   disabled?: boolean;
   placeholder?: string;
 }) {
+  const { t } = useDashboardI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const selectedOption = options.find((option) => option.value === value);
@@ -211,7 +213,7 @@ function ThemedSelect({
             whiteSpace: "nowrap",
           }}
         >
-          {selectedOption?.label || placeholder}
+          {t(selectedOption?.label) || t(placeholder)}
         </span>
         <ChevronDown
           size={15}
@@ -219,7 +221,7 @@ function ThemedSelect({
           style={{
             flexShrink: 0,
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 140ms ease",
+            transition: "transform 180ms ease-out",
           }}
         />
       </button>
@@ -228,7 +230,7 @@ function ThemedSelect({
         <div
           role="listbox"
           tabIndex={-1}
-          className="a8s-glass-panel a8s-dropdown-scroll rounded-[16px]"
+          className="a8s-glass-panel a8s-dropdown-scroll rounded-2xl"
           style={{
             position: "absolute",
             top: "calc(100% + 6px)",
@@ -256,7 +258,7 @@ function ThemedSelect({
                   onChange(option.value);
                   setOpen(false);
                 }}
-                className="w-full text-left rounded-[10px] transition-colors hover:bg-[var(--glass-tray-bg)]"
+                className="w-full text-left rounded-xl transition-colors hover:bg-[var(--glass-tray-bg)]"
                 style={{
                   ...typography.bodySm,
                   minHeight: 34,
@@ -272,7 +274,7 @@ function ThemedSelect({
                   opacity: option.disabled ? 0.55 : 1,
                 }}
               >
-                {option.label}
+                {t(option.label)}
               </button>
             );
           })}
@@ -315,8 +317,9 @@ function OperationSection({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <section className="a8s-glass-card rounded-[24px]">
+    <section className="a8s-glass-card rounded-2xl">
       <button
         type="button"
         onClick={onToggle}
@@ -330,7 +333,7 @@ function OperationSection({
       >
         <div className="flex items-start gap-3">
           <div
-            className="a8s-glass-elevated rounded-[12px] inline-flex items-center justify-center"
+            className="a8s-glass-elevated rounded-xl inline-flex items-center justify-center"
             style={{
               width: 34,
               height: 34,
@@ -342,10 +345,10 @@ function OperationSection({
 
           <div className="grid gap-1">
             <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-              {title}
+              {t(title)}
             </span>
             <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-              {description}
+              {t(description)}
             </span>
           </div>
         </div>
@@ -355,7 +358,7 @@ function OperationSection({
           style={{
             flexShrink: 0,
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 160ms ease",
+            transition: "transform 180ms ease-out",
           }}
         />
       </button>
@@ -378,6 +381,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
   cluster,
   onRefresh,
 }: ClusterOperationsPanelProps) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [sizeProfile, setSizeProfile] = useState<DatabaseDeploymentSizeProfile>("small");
@@ -564,11 +568,11 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     setSavingEdit(false);
 
     if (!result.ok) {
-      toast.error(result.message || "Could not update this database cluster.");
+      toast.error(result.message || translateNow("Could not update this database cluster."));
       return;
     }
 
-    toast.success("Cluster update started.");
+    toast.success(translateNow("Cluster update started."));
     await refreshCluster();
   }
 
@@ -586,17 +590,17 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     setUpgrading(false);
 
     if (!result.ok) {
-      toast.error(result.message || "Could not start the cluster version upgrade.");
+      toast.error(result.message || translateNow("Could not start the cluster version upgrade."));
       return;
     }
 
-    toast.success("Cluster version upgrade started.");
+    toast.success(translateNow("Cluster version upgrade started."));
     await refreshCluster();
   }
 
   async function handleRotatePassword() {
     if (!clusterId || !passwordSecretKey) {
-      toast.error("Password rotation is not available for this database engine.");
+      toast.error(translateNow("Password rotation is not available for this database engine."));
       return;
     }
 
@@ -613,13 +617,13 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     setRotating(false);
 
     if (!result.ok) {
-      toast.error(result.message || "Could not rotate the cluster password.");
+      toast.error(result.message || translateNow("Could not rotate the cluster password."));
       return;
     }
 
     setPasswordDraft("");
     setRotatedPassword(nextPassword);
-    toast.success("Cluster password rotation started.");
+    toast.success(translateNow("Cluster password rotation started."));
     await refreshCluster();
   }
 
@@ -649,11 +653,11 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     setCloning(false);
 
     if (!result.ok || !result.data) {
-      toast.error(result.message || "Could not start the cluster clone.");
+      toast.error(result.message || translateNow("Could not start the cluster clone."));
       return;
     }
 
-    toast.success("Cluster clone started.");
+    toast.success(translateNow("Cluster clone started."));
     const cloneResult = result.data as CloneResultWithPossibleIds;
     let nextClusterId =
       normalizeOptionalId(cloneResult.clusterId) ||
@@ -700,7 +704,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
         `/project/new/success?architecture=dbcluster&clusterId=${encodeURIComponent(nextClusterId)}`,
       );
     } else {
-      toast.error("Clone started, but the new cluster id was not returned yet. Refresh the dashboard and open the cloned cluster from the project list.");
+      toast.error(translateNow("Clone started, but the new cluster id was not returned yet. Refresh the dashboard and open the cloned cluster from the project list."));
       await refreshCluster();
     }
   }
@@ -715,7 +719,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     >
       <div className="grid gap-3">
         <div
-          className="a8s-glass-tray rounded-[16px] px-4 py-3 flex gap-5 flex-wrap"
+          className="a8s-glass-tray rounded-xl px-4 py-3 flex gap-5 flex-wrap"
           style={{
             color: "var(--dashboard-muted)",
           }}
@@ -723,13 +727,13 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
           <div className="flex items-center gap-2">
             <span style={fieldLabelStyle()}>Engine</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-              {formatEngineLabel(cluster?.engine)}
+              {t(formatEngineLabel(cluster?.engine))}
             </strong>
           </div>
           <div className="flex items-center gap-2">
-            <span style={fieldLabelStyle()}>Current size</span>
+            <span style={fieldLabelStyle()}>{t("Current size")}</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-              {currentSizeLabel}
+              {t(currentSizeLabel)}
             </strong>
           </div>
           <div className="flex items-center gap-2">
@@ -739,9 +743,9 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             </strong>
           </div>
           <div className="flex items-center gap-2">
-            <span style={fieldLabelStyle()}>Current version</span>
+            <span style={fieldLabelStyle()}>{t("Current version")}</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-              {cluster?.version || "Unknown"}
+              {cluster?.version || t("Unknown")}
             </strong>
           </div>
         </div>
@@ -750,8 +754,8 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
       <div className="grid gap-4">
         <OperationSection
           icon={<ServerCog size={16} color="var(--dashboard-text)" />}
-          title="Edit deployment"
-          description="Adjust the cluster profile, storage, and replica count."
+          title={t("Edit deployment")}
+          description={t("Adjust the cluster profile, storage, and replica count.")}
           open={openSection === "edit"}
           onToggle={() =>
             setOpenSection((current) => (current === "edit" ? null : "edit"))
@@ -762,7 +766,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
           >
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Size profile</label>
+              <label style={fieldLabelStyle()}>{t("Size profile")}</label>
               <ThemedSelect
                 value={sizeProfile}
                 onChange={(nextValue) =>
@@ -787,7 +791,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               />
             </div>
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Storage size</label>
+              <label style={fieldLabelStyle()}>{t("Storage size")}</label>
               <input
                 value={storageSize}
                 onChange={(event) => setStorageSize(event.target.value)}
@@ -812,15 +816,15 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               ) : (
                 <Save size={14} />
               )}
-              {savingEdit ? "Saving..." : "Save changes"}
+              {savingEdit ? t("Saving...") : t("Save changes")}
             </button>
           </div>
         </OperationSection>
 
         <OperationSection
           icon={<Rocket size={16} color="var(--dashboard-text)" />}
-          title="Version upgrade"
-          description="Upgrade only to supported newer versions for this engine."
+          title={t("Version upgrade")}
+          description={t("Upgrade only to supported newer versions for this engine.")}
           open={openSection === "upgrade"}
           onToggle={() =>
             setOpenSection((current) => (current === "upgrade" ? null : "upgrade"))
@@ -831,7 +835,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
           >
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Target version</label>
+              <label style={fieldLabelStyle()}>{t("Target version")}</label>
               <ThemedSelect
                 value={versionDraft}
                 onChange={setVersionDraft}
@@ -863,21 +867,21 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               ) : (
                 <Rocket size={14} />
               )}
-              {upgrading ? "Upgrading..." : "Upgrade"}
+              {upgrading ? t("Upgrading...") : t("Upgrade")}
             </button>
           </div>
           <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
             {upgradeableVersions.length > 0
-              ? `Current version ${cluster?.version || "unknown"}. Only supported newer versions in the allowed scope are available here.`
-              : `Current version ${cluster?.version || "unknown"}. Downgrades and PostgreSQL major upgrades are blocked.`}
+              ? t("Current version {0}. Only supported newer versions in the allowed scope are available here.", [cluster?.version || "unknown"])
+              : t("Current version {0}. Downgrades and PostgreSQL major upgrades are blocked.", [cluster?.version || "unknown"])}
             {versionScopeSummary ? ` ${versionScopeSummary}` : ""}
           </span>
         </OperationSection>
 
         <OperationSection
           icon={<KeyRound size={16} color="var(--dashboard-text)" />}
-          title="Password rotation"
-          description="Rotate the cluster application password and sync the cluster secret."
+          title={t("Password rotation")}
+          description={t("Rotate the cluster application password and sync the cluster secret.")}
           open={openSection === "password"}
           onToggle={() =>
             setOpenSection((current) => (current === "password" ? null : "password"))
@@ -888,11 +892,11 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
           >
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>New password</label>
+              <label style={fieldLabelStyle()}>{t("New password")}</label>
               <input
                 value={passwordDraft}
                 onChange={(event) => setPasswordDraft(event.target.value)}
-                placeholder="Leave empty to auto-generate"
+                placeholder={t("Leave empty to auto-generate")}
                 className="a8s-form-input"
                 style={fieldStyle()}
                 disabled={operationsDisabled || rotating || !passwordSecretKey}
@@ -913,18 +917,18 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               ) : (
                 <KeyRound size={14} />
               )}
-              {rotating ? "Rotating..." : "Rotate password"}
+              {rotating ? t("Rotating...") : t("Rotate password")}
             </button>
           </div>
           {rotatedPassword ? (
             <div
-              className="a8s-glass-subcard rounded-[16px]"
+              className="a8s-glass-subcard rounded-xl"
               style={{
                 padding: "12px 14px",
               }}
             >
               <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                New password
+                {t("New password")}
               </span>
               <div
                 style={{
@@ -943,8 +947,8 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
 
         <OperationSection
           icon={<ArchiveRestore size={16} color="var(--dashboard-text)" />}
-          title="Clone from backup"
-          description="Create a new database cluster from a completed backup run."
+          title={t("Clone from backup")}
+          description={t("Create a new database cluster from a completed backup run.")}
           open={openSection === "clone"}
           onToggle={() =>
             setOpenSection((current) => (current === "clone" ? null : "clone"))
@@ -952,7 +956,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
         >
           <div className="grid gap-3.5">
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Source backup</label>
+              <label style={fieldLabelStyle()}>{t("Source backup")}</label>
               <ThemedSelect
                 value={cloneRunId}
                 onChange={setCloneRunId}
@@ -975,7 +979,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               />
             </div>
             <div className="grid gap-1.5">
-              <span style={fieldLabelStyle()}>Target identity</span>
+              <span style={fieldLabelStyle()}>{t("Target identity")}</span>
               <div
                 className="grid gap-2"
                 style={{
@@ -984,44 +988,44 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                 }}
               >
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>New cluster name</label>
+                  <label style={fieldLabelStyle()}>{t("New cluster name")}</label>
                   <input
                     value={cloneProjectName}
                     onChange={(event) => setCloneProjectName(event.target.value)}
-                    placeholder="New cluster name"
+                    placeholder={t("New cluster name")}
                     className="a8s-form-input"
                     style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Bootstrap database</label>
+                  <label style={fieldLabelStyle()}>{t("Bootstrap database")}</label>
                   <input
                     value={cloneDatabaseName}
                     readOnly
-                    placeholder="Source database"
+                    placeholder={t("Source database")}
                     className="a8s-form-input"
                     style={readonlyFieldStyle()}
                     aria-readonly="true"
-                    title="Kept from the source backup so restore targets the same database."
+                    title={t("Kept from the source backup so restore targets the same database.")}
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Bootstrap owner</label>
+                  <label style={fieldLabelStyle()}>{t("Bootstrap owner")}</label>
                   <input
                     value={cloneUsername}
                     readOnly
-                    placeholder="Source owner"
+                    placeholder={t("Source owner")}
                     className="a8s-form-input"
                     style={readonlyFieldStyle()}
                     aria-readonly="true"
-                    title="Kept from the source backup so CNPG and the app secret use the same owner."
+                    title={t("Kept from the source backup so CNPG and the app secret use the same owner.")}
                   />
                 </div>
               </div>
             </div>
             <div className="grid gap-1.5">
-              <span style={fieldLabelStyle()}>Deployment options</span>
+              <span style={fieldLabelStyle()}>{t("Deployment options")}</span>
               <div
                 className="grid gap-2"
                 style={{
@@ -1030,7 +1034,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                 }}
               >
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Version</label>
+                  <label style={fieldLabelStyle()}>{t("Version")}</label>
                   <ThemedSelect
                     value={cloneVersion}
                     onChange={setCloneVersion}
@@ -1048,7 +1052,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Size profile</label>
+                  <label style={fieldLabelStyle()}>{t("Size profile")}</label>
                   <ThemedSelect
                     value={cloneSizeProfile}
                     onChange={(nextValue) =>
@@ -1059,11 +1063,11 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Password override</label>
+                  <label style={fieldLabelStyle()}>{t("Password override")}</label>
                   <input
                     value={clonePassword}
                     onChange={(event) => setClonePassword(event.target.value)}
-                    placeholder="Optional password override"
+                    placeholder={t("Optional password override")}
                     className="a8s-form-input"
                     style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
@@ -1081,7 +1085,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
               !cloneRunId ||
               !cloneProjectName.trim()
             }
-            className="a8s-btn-primary inline-flex min-h-10 items-center justify-center gap-2"
+            className="a8s-btn-primary inline-flex min-h-9 items-center justify-center gap-2"
             style={primaryButtonStyle(
               operationsDisabled || cloning || !cloneRunId || !cloneProjectName.trim(),
             )}
@@ -1091,7 +1095,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             ) : (
               <ArchiveRestore size={14} />
             )}
-            {cloning ? "Cloning..." : "Clone from backup"}
+            {cloning ? t("Cloning...") : t("Clone from backup")}
           </button>
         </OperationSection>
       </div>

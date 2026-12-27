@@ -25,6 +25,8 @@ import {
   EmptySection,
   WorkspaceErrorState
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 export type DatabaseProjectSectionId =
   | "backups"
@@ -44,6 +46,7 @@ export function DatabaseProjectSectionPageContent({
   projectId: string;
   section: DatabaseProjectSectionId;
 }) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const [refreshNonce, setRefreshNonce] = useState(0);
   const [triggeringBackup, setTriggeringBackup] = useState(false);
@@ -81,13 +84,13 @@ export function DatabaseProjectSectionPageContent({
     
     const toastId = toast.loading(
       backupTargetType === "CLUSTER"
-        ? "Initiating cluster backup..."
-        : "Initiating database backup...",
+        ? translateNow("Initiating cluster backup...")
+        : translateNow("Initiating database backup..."),
     );
     
     const result = await triggerDatabaseDeploymentBackup(backupTargetId, backupTargetType);
     if (result.ok) {
-      toast.success("Backup initiated successfully.", { id: toastId });
+      toast.success(translateNow("Backup initiated successfully."), { id: toastId });
       
       if (result.data?.backup) {
         dispatch(backupStarted({
@@ -101,7 +104,7 @@ export function DatabaseProjectSectionPageContent({
         { force: true, silent: true, targetType: backupTargetType },
       ));
     } else {
-      toast.error(result.message || "Could not initiate backup.", { id: toastId });
+      toast.error(result.message || translateNow("Could not initiate backup."), { id: toastId });
     }
 
     setTriggeringBackup(false);
@@ -174,13 +177,18 @@ export function DatabaseProjectSectionPageContent({
         sectionLabel={sectionLabel}
       />
 
-      {error ? <WorkspaceErrorState message={error} /> : null}
+      {error ? (
+        <WorkspaceErrorState
+          message={error}
+          onRetry={() => void handleRefresh()}
+        />
+      ) : null}
 
       {!error && notFound ? <WorkspaceNotFoundState /> : null}
 
       {!error && !notFound && !isDatabaseProject ? (
         <EmptySection
-          title="Single database page only"
+          title={t("Single database page only")}
           body="This route is only available for single database projects."
         />
       ) : null}

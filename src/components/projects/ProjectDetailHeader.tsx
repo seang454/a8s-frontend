@@ -1,7 +1,10 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { ChevronDown, CircleEllipsis } from "lucide-react";
 import Link from "next/link";
 import { NotificationBellDropdown } from "@/components/dashboard/NotificationBellDropdown";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectDetailHeader({
   projectId,
@@ -18,8 +21,9 @@ export function ProjectDetailHeader({
   actionContent?: ReactNode;
   sectionLabel?: string;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <div className="a8s-glass-card flex items-center justify-between gap-4 flex-wrap mt-5 rounded-[24px]"
+    <div className="a8s-glass-card flex items-center justify-between gap-4 flex-wrap mt-5 rounded-2xl"
       style={{ padding: "16px 24px" }}
     >
       <div className="inline-flex items-center gap-3 min-w-0"
@@ -30,18 +34,18 @@ export function ProjectDetailHeader({
           className="type-body-strong no-underline opacity-50 hover:opacity-100 transition-opacity"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
-          Projects
+          {t("Projects")}
         </Link>
-        <span style={{ color: "var(--dashboard-muted)", fontSize: 16 }}>/</span>
+        <span style={{ color: "var(--dashboard-muted)", fontSize: 14 }}>/</span>
 
         <span 
           className="type-body-strong overflow-hidden"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
             whiteSpace: "nowrap",
             textOverflow: "ellipsis",
           }}
@@ -59,15 +63,15 @@ export function ProjectDetailHeader({
         <span className="type-body-strong"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
-          {sectionLabel}
+          {t(sectionLabel)}
         </span>
         {actionContent ? (
           actionContent
         ) : showActionButton ? (
-          <Link className="a8s-btn-glass w-11 h-11 rounded-full grid no-underline"
+          <Link className="a8s-btn-glass w-9 h-9 grid no-underline"
             href={`/project/${projectId}/deployments`}
             style={{
               placeItems: "center",

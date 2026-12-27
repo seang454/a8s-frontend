@@ -429,7 +429,7 @@ function TechServiceVisual({
             }}
           />
           <div className="absolute left-3 top-2.5 flex gap-1.5">
-            {["#ef4444", "#f59e0b", "#22c55e"].map((dot) => (
+            {["#e11d48", "#f59e0b", "#22c55e"].map((dot) => (
               <span className="w-1.5 h-1.5 rounded-full" key={dot} style={{ background: dot }} />
             ))}
           </div>

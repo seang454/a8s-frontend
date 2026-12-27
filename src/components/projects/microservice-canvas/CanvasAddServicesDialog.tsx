@@ -41,6 +41,8 @@ import type {
   RepositoryListItem,
 } from "@/store/slices/repo-import-slice";
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type CanvasAddServicesDialogProps = {
   onClose: () => void;
@@ -54,7 +56,7 @@ type CanvasAddServicesDialogProps = {
 type ImportRouteErrorCode = "AUTH_SESSION_REQUIRED" | "KEYCLOAK_TOKEN_REQUIRED";
 
 const inputClassName =
-  "min-h-12.5 w-full rounded-2xl border border-(--dashboard-border) bg-[linear-gradient(180deg,color-mix(in_srgb,var(--dashboard-panel-soft)_86%,transparent)_0%,color-mix(in_srgb,var(--dashboard-panel)_92%,transparent)_100%)] px-4 text-[16px] text-(--dashboard-text) outline-none";
+  "min-h-12.5 w-full rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-4 text-sm text-(--dashboard-text) outline-none";
 
 const dialogImportMode = "multi-repo";
 const addServicesKeycloakRetryStorageKey =
@@ -91,17 +93,18 @@ function Field({
   helper?: string;
   label: string;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <label className="grid gap-2">
-      <span className="text-base font-bold uppercase tracking-[0.12em] text-(--dashboard-muted)">
-        {label}
+      <span className="text-sm font-semibold text-(--dashboard-muted)">
+        {t(label)}
       </span>
       {children}
       <span
-        className={`min-h-10 text-base leading-5 text-(--dashboard-muted) ${helper ? "" : "invisible"}`}
+        className={`min-h-10 text-sm leading-5 text-(--dashboard-muted) ${helper ? "" : "invisible"}`}
         aria-hidden={helper ? undefined : true}
       >
-        {helper || " "}
+        {t(helper) || " "}
       </span>
     </label>
   );
@@ -112,6 +115,7 @@ export function CanvasAddServicesDialog({
   onImportSuccess,
   open,
 }: CanvasAddServicesDialogProps) {
+  const { t } = useDashboardI18n();
   const [provider, setProvider] = useState<ProviderKey>("github");
   const [hasResolvedPreferredProvider, setHasResolvedPreferredProvider] =
     useState(false);
@@ -469,8 +473,8 @@ export function CanvasAddServicesDialog({
               );
               toast.error(
                 payload.code === "AUTH_SESSION_REQUIRED"
-                  ? "Your session expired. Redirecting you to sign in again."
-                  : "Your Keycloak sign-in expired. Redirecting you to sign in again.",
+                  ? translateNow("Your session expired. Redirecting you to sign in again.")
+                  : translateNow("Your Keycloak sign-in expired. Redirecting you to sign in again."),
               );
               await new Promise((resolve) =>
                 window.setTimeout(resolve, keycloakRedirectDelayMs),
@@ -525,25 +529,24 @@ export function CanvasAddServicesDialog({
   return (
     <ViewportPortal>
       <div
-        className="fixed inset-0 z-[1000] grid place-items-center bg-slate-900/20 px-4 py-6 backdrop-blur-[6px] dark:bg-black/55"
+        className="fixed inset-0 z-[1000] grid place-items-center bg-slate-900/20 px-4 py-6 dark:bg-black/55"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) {
             onClose();
           }
         }}
       >
-        <div className="a8s-glass-card grid w-full max-w-3xl overflow-hidden rounded-[24px] shadow-2xl max-h-[calc(100vh-3rem)] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
+        <div className="a8s-glass-card grid w-full max-w-3xl overflow-hidden rounded-2xl max-h-[calc(100vh-3rem)] grid-rows-[auto_minmax(0,1fr)_auto_auto]">
           <div className="flex items-start justify-between gap-4 border-b border-border/60 px-6 pb-4 pt-5">
             <div className="grid gap-1">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
-                Add Services
+              <span className="text-[11px] font-semibold text-primary">
+                {t("Add Services")}
               </span>
-              <h2 className="m-0 text-xl font-extrabold tracking-[-0.03em] text-content">
-                Import Another Repository
+              <h2 className="m-0 text-xl font-semibold tracking-[-0.03em] text-content">
+                {t("Import Another Repository")}
               </h2>
               <p className="m-0 text-xs leading-relaxed text-muted">
-                Scan another repository through the backend detection flow and
-                merge its detected services into this canvas.
+                {t("Scan another repository through the backend detection flow and merge its detected services into this canvas.")}
               </p>
             </div>
 
@@ -551,7 +554,7 @@ export function CanvasAddServicesDialog({
               type="button"
               onClick={onClose}
               className="a8s-btn-glass h-9 w-9 shrink-0"
-              aria-label="Close dialog"
+              aria-label={t("Close dialog")}
             >
               <X size={16} />
             </button>
@@ -611,11 +614,11 @@ export function CanvasAddServicesDialog({
                 className={inputClassName}
               />
             </Field>
-            <Field label="Root Directory (Optional)">
+            <Field label={t("Root Directory (Optional)")}>
               <input
                 value={rootPath}
                 onChange={(event) => setRootPath(event.target.value)}
-                placeholder=". (entire repository)"
+                placeholder={t(". (entire repository)")}
                 className={inputClassName}
               />
             </Field>
@@ -624,17 +627,17 @@ export function CanvasAddServicesDialog({
 
         {message ? (
           <div
-            className={`grid gap-3 rounded-4.5 border px-4 py-3 text-[16px] leading-6 ${
+            className={`grid gap-3 rounded-4.5 border px-4 py-3 text-sm leading-6 ${
               status === "error"
                 ? "border-[color-mix(in_srgb,#ff8a7a_34%,var(--dashboard-border)_66%)] bg-[color-mix(in_srgb,#fff0ed_84%,var(--dashboard-panel)_16%)] text-[#a54336]"
                 : "border-(--dashboard-border) bg-(--dashboard-panel) text-(--dashboard-text)"
             }`}
             style={{ margin: "0 1.5rem 1rem" }}
           >
-            <span>{message}</span>
+            <span>{t(message)}</span>
             {status === "error" && errorCode ? (
-              <span className="text-base leading-5 text-current/80">
-                Sign in again to continue if the redirect did not complete.
+              <span className="text-sm leading-5 text-current/80">
+                {t("Sign in again to continue if the redirect did not complete.")}
               </span>
             ) : null}
           </div>
@@ -646,7 +649,7 @@ export function CanvasAddServicesDialog({
             onClick={onClose}
             className="a8s-btn-glass h-9.5 px-4 text-xs font-semibold"
           >
-            Cancel
+            {t("Cancel")}
           </button>
 
           <button
@@ -660,7 +663,7 @@ export function CanvasAddServicesDialog({
             ) : (
               <Plus size={15} />
             )}
-            Add Services
+            {t("Add Services")}
           </button>
         </div>
       </div>

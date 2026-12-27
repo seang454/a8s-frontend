@@ -2,23 +2,17 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { 
-  Globe, 
-  Rocket, 
-  RotateCcw,
-  MoreHorizontal,
-  Trash2,
-  ExternalLink
-} from "lucide-react";
+import { ExternalLink, Globe, Rocket, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { MonolithProjectOverviewCard } from "@/components/projects/LiveProjectDetail/MonolithProjectOverviewCard";
-import { typography } from "@/styles/typography";
+import { ActionMenu } from "@/components/ui/action-menu";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { ReleaseRow } from "@/components/projects/LiveProjectDetail/ReleaseRow";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { WebhookSettingsCard } from "@/components/projects/LiveProjectDetail/WebhookSettingsCard";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
-import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
 import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 import { removeProjectFromCachedProjects } from "@/hooks/use-projects";
@@ -40,6 +34,8 @@ import type {
   LiveMonolithProjectReleaseRecord,
   LiveMonolithWebhookRecord,
 } from "@/types/live-project";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type MonolithProjectDetailViewProps = {
   project: LiveMonolithProjectRecord;
@@ -91,6 +87,7 @@ export function MonolithProjectDetailView({
   projectId,
   mutate
 }: MonolithProjectDetailViewProps) {
+  const { t } = useDashboardI18n();
   const searchParams = useSearchParams();
   const router = useRouter();
   const activeTab = resolveActiveTab(searchParams.get("tab"));
@@ -100,7 +97,6 @@ export function MonolithProjectDetailView({
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(null);
   const [redeploying, setRedeploying] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
-  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [previewError, setPreviewError] = useState(false);
 
   useWebSocketNotifications((notification) => {
@@ -164,15 +160,6 @@ export function MonolithProjectDetailView({
     router.replace(`?${params.toString()}`);
   };
 
-  const handleCopy = async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setTimeout(() => {}, 2000);
-    } catch (err) {
-      console.error("Failed to copy", err);
-    }
-  };
-
   const handleRollback = async (release: LiveMonolithProjectReleaseRecord) => {
     setRollbackReleaseId(release.id);
     const result = await rollbackLiveMonolithRelease(projectId, release.id);
@@ -184,13 +171,13 @@ export function MonolithProjectDetailView({
           : null,
       );
       const queueText = queueItemId ? ` Queue #${queueItemId} on ${jenkinsJobName}.` : "";
-      toast.success(`Rollback queued.${queueText}`);
+      toast.success(translateNow("Rollback queued.{0}", [queueText]));
       if (mutate) {
         mutate();
       }
       router.refresh();
     } else {
-      toast.error(result.message || "Rollback failed");
+      toast.error(result.message || translateNow("Rollback failed"));
     }
     setRollbackReleaseId(null);
   };
@@ -211,7 +198,7 @@ export function MonolithProjectDetailView({
           : null,
       );
       const queueText = queueItemId ? ` Queue #${queueItemId} on ${jenkinsJobName}.` : "";
-      toast.success(`Redeploy queued.${queueText}`);
+      toast.success(translateNow("Redeploy queued.{0}", [queueText]));
 
       if (mutate) {
         mutate();
@@ -225,7 +212,7 @@ export function MonolithProjectDetailView({
 
       router.refresh();
     } else {
-      toast.error(result.message || "Redeploy failed");
+      toast.error(result.message || translateNow("Redeploy failed"));
     }
 
     setRedeploying(false);
@@ -246,11 +233,11 @@ export function MonolithProjectDetailView({
         : "";
       toast.success(`${result.data?.message || "Project removal queued."}${queueText}`);
       setRemovalModalOpen(false);
-      router.refresh();
+      router.replace("/project");
       return;
     }
 
-    toast.error(result.message || "Could not remove the project.");
+    toast.error(result.message || translateNow("Could not remove the project."));
     setRemovingProject(false);
   };
   const currentRelease =
@@ -267,262 +254,209 @@ export function MonolithProjectDetailView({
 
   return (
     <div className="grid gap-6 w-full">
-      <ProjectDetailHeader
-        projectId={projectId}
-        projectName={project.name}
-        showActionButton={false}
-        showBreadcrumbChevron={false}
-        sectionLabel={tabLabels[activeTab]}
-      />
-
       {project.maintenanceMode && (
-        <div className="p-3.5 rounded-[16px] border border-sky-500/25 bg-sky-500/10 text-base text-sky-700 dark:text-sky-300 flex items-center gap-2">
+        <div className="p-3.5 rounded-xl border border-sky-500/25 bg-sky-500/10 text-sm text-sky-700 dark:text-sky-300 flex items-center gap-2">
           <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
-          <span className="text-base">
-            <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
-            This project is under active maintenance. Some operations may be suspended.
+          <span className="text-sm">
+            <strong className="mr-2 opacity-80">{t("Maintenance Mode Active:")}</strong>
+            {t("This project is under active maintenance. Some operations may be suspended.")}
           </span>
         </div>
       )}
 
-      {activeTab !== "webhook" && (
-        <MonolithProjectOverviewCard
-          projectName={project.name}
-          status={project.status}
-          branch={project.branch || "master"}
-          deployUrl={project.deployUrl}
-          updatedAt={project.updatedAt}
-          alias={project.alias}
-          operatorNote={project.operatorNote}
-          version={versionLabel}
-          framework={project.framework}
-          actions={
-            <div className="relative">
-              <button
-                onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
-                className="a8s-btn-glass w-10 h-10 rounded-xl"
-              >
-                <MoreHorizontal className="w-4 h-4" />
-              </button>
-
-              {actionsMenuOpen && (
-                <div
-                  className="a8s-glass-panel absolute right-0 top-12 w-64 p-1.5 rounded-[18px] z-50 flex flex-col gap-0.5"
-                >
-                  <button
-                    onClick={() => {
-                      setActionsMenuOpen(false);
-                      void handleRedeploy();
-                    }}
-                    disabled={redeploying}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
-                    style={{ ...typography.bodySm }}
-                  >
-                    <Rocket className="w-4 h-4" />
-                    <span>Redeploy Application</span>
-                  </button>
-
-                  {activeTab === "overview" && (
-                    <>
-                      <button
-                        onClick={() => {
-                          setActionsMenuOpen(false);
-                          handleTabChange("versions");
-                        }}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
-                        style={{ ...typography.bodySm }}
-                      >
-                        <RotateCcw className="w-4 h-4" />
-                        <span>Rollback / Versions</span>
-                      </button>
-
-                      <div className="h-px bg-[var(--app-border)] my-1" />
-                    </>
-                  )}
-
-                  <button
-                    onClick={() => {
-                      setActionsMenuOpen(false);
-                      setRemovalModalOpen(true);
-                    }}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-500/10 text-red-500 transition-colors text-left"
-                    style={{ ...typography.bodySm }}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>Remove Project</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          }
-        />
-      )}
-
       {activeTab === "overview" && (
-        <div className="grid gap-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="a8s-glass-card rounded-[24px] overflow-hidden flex flex-col h-full">
-              <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--app-border)" }}>
-                <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
-                  Latest Deployment
-                </h3>
-              </div>
-              <div
-                className="flex-grow overflow-y-auto overflow-x-hidden"
-                style={{ maxHeight: "260px" }}
-              >
-                 {releases.length > 0 ? (
-                   releases.slice(0, 5).map((release) => (
-                     <ReleaseRow
-                       key={release.id}
-                       release={release}
-                       currentReleaseId={resolvedCurrentReleaseId}
-                       rollbackReleaseId={rollbackReleaseId}
-                       onRollback={handleRollback}
-                       statusOverride={release.id === resolvedCurrentReleaseId ? project.status : null}
-                       minimal
-                     />
-                   ))
-                 ) : (
-                   <div className="flex flex-col items-center justify-center text-center p-8 h-full" style={{ minHeight: "160px" }}>
-                     <Rocket className="w-7 h-7 opacity-30 mb-3 text-muted-foreground animate-bounce" />
-                     <p style={{ ...typography.bodySm, color: "var(--dashboard-muted)", margin: 0 }}>
-                       No deployments yet. Trigger a redeploy to build and deploy your project.
-                     </p>
-                   </div>
-                 )}
-              </div>
-            </div>
+        <>
+          <MonolithProjectOverviewCard
+            projectName={project.name}
+            status={project.status}
+            branch={project.branch || "master"}
+            deployUrl={project.deployUrl}
+            updatedAt={project.updatedAt}
+            alias={project.alias}
+            operatorNote={project.operatorNote}
+            version={versionLabel}
+            framework={project.framework}
+            runtime={`${project.framework || "Monolith"} · :${project.appPort || 3000}`}
+            autoDeploy={project.autoDeployEnabled}
+            actions={
+              <>
+                {normalizedPreviewUrl ? (
+                  <a
+                    href={normalizedPreviewUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="a8s-btn-glass h-9 px-4 text-[13px] no-underline"
+                  >
+                    {t("Open Live")}
+                    <ExternalLink size={13} />
+                  </a>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={redeploying}
+                  onClick={() => void handleRedeploy()}
+                  className="a8s-btn-primary h-9 px-4 text-[13px]"
+                  title={t("Rebuild & deploy from the latest repository commit")}
+                >
+                  {redeploying ? t("Deploying...") : t("Redeploy")}
+                </button>
+                <ActionMenu
+                  label={t("Application Actions")}
+                  items={[
+                    {
+                      key: "versions",
+                      label: t("Rollback / Versions"),
+                      icon: RotateCcw,
+                      onSelect: () => handleTabChange("versions"),
+                    },
+                    { key: "divider", separator: true },
+                    {
+                      key: "remove",
+                      label: t("Remove Project"),
+                      icon: Trash2,
+                      tone: "danger",
+                      onSelect: () => setRemovalModalOpen(true),
+                    },
+                  ]}
+                />
+              </>
+            }
+          />
 
-            {/* Vercel-like Deployment Preview Card */}
-            <div className="a8s-glass-card rounded-[24px] overflow-hidden flex flex-col h-full">
-              <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--app-border)" }}>
-                <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>
-                  Deployment Preview
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <section className="a8s-glass-card overflow-hidden rounded-2xl">
+              <div className="flex items-center justify-between gap-3 border-b border-(--app-border) px-5 py-4">
+                <h3 className="m-0 flex items-baseline gap-2 text-[15px] font-semibold text-content">
+                  {t("Recent Deployments")}
+                  <span className="text-[13px] font-medium tabular-nums text-muted">
+                    {releases.length}
+                  </span>
                 </h3>
+                {releases.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => handleTabChange("versions")}
+                    className="a8s-btn-glass h-9 px-4 text-[13px]"
+                  >
+                    {t("View all")}
+                  </button>
+                ) : null}
               </div>
-              <div className="p-5 flex-grow flex flex-col items-center justify-center" style={{ minHeight: "220px" }}>
-                {project.deployUrl && project.status !== "FAILED" ? (
-                  <div className="w-full flex flex-col gap-3">
-                    {/* Mock Browser Frame */}
-                    <div
-                      className="a8s-glass-subcard w-full rounded-[16px] overflow-hidden flex flex-col"
-                      style={{ aspectRatio: "16/10" }}
-                    >
-                      {/* Browser Header */}
-                      <div className="flex items-center gap-2 px-3 py-2 bg-[var(--glass-tray-bg)] border-b border-[var(--app-border)]">
-                        <div className="flex gap-1.5">
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#ff5f56]" />
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]" />
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#27c93f]" />
-                        </div>
-                        <div
-                          className="flex-grow mx-8 px-2.5 py-0.5 rounded-lg bg-[var(--glass-elevated-bg)] border border-[var(--glass-elevated-border)] text-sm text-[var(--app-text-muted)] text-center truncate select-all cursor-pointer hover:text-[var(--app-text)] transition-colors"
-                          onClick={() => handleCopy(normalizedPreviewUrl)}
-                        >
-                          {project.deployUrl}
-                        </div>
-                      </div>
-                      {/* Browser Content */}
-                      <div
-                        className={`relative flex-grow w-full group overflow-hidden flex items-center justify-center ${previewError ? "bg-[var(--glass-tray-bg)]" : "bg-zinc-950"}`}
-                        style={{ minHeight: "200px" }}
-                      >
-                        {!previewError ? (
-                          <>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img 
-                              src={`https://api.microlink.io/?url=${encodeURIComponent(normalizedPreviewUrl)}&screenshot=true&embed=screenshot.url&waitForTimeout=1000&waitUntil=networkidle2&viewport.width=1280&viewport.height=800`}
-                              alt="Web Preview"
-                              className="w-full h-full object-cover object-top"
-                              onError={() => setPreviewError(true)}
-                              loading="lazy"
-                            />
-                          </>
-                        ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center p-6 gap-3 text-center">
-                            <div className="a8s-glass-elevated p-4 rounded-full text-[var(--dashboard-accent)] animate-pulse">
-                              <Globe size={32} />
-                            </div>
-                            <div className="flex flex-col gap-1">
-                              <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                                {project.name}
-                              </span>
-                              <span style={{ ...typography.caption, color: "var(--dashboard-muted)", fontSize: 16 }}>
-                                Live Preview Active
-                              </span>
-                            </div>
-                          </div>
-                        )}
-                        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                          <a
-                            href={normalizedPreviewUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="a8s-btn-primary px-3 py-1.5 rounded-full text-sm flex items-center gap-1.5"
-                          >
-                            <span>Open Live</span>
-                            <ExternalLink size={12} />
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+              {releases.length > 0 ? (
+                <div className="divide-y divide-(--app-border)">
+                  {releases.slice(0, 5).map((release) => (
+                    <ReleaseRow
+                      key={release.id}
+                      release={release}
+                      currentReleaseId={resolvedCurrentReleaseId}
+                      rollbackReleaseId={rollbackReleaseId}
+                      onRollback={handleRollback}
+                      statusOverride={release.id === resolvedCurrentReleaseId ? project.status : null}
+                      minimal
+                    />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  compact
+                  icon={Rocket}
+                  title={t("No builds yet")}
+                  description={t("No deployments yet. Click Redeploy above to build and publish your application.")}
+                />
+              )}
+            </section>
+
+            <section className="a8s-glass-card overflow-hidden rounded-2xl">
+              <div className="aspect-[16/10] w-full border-b border-(--app-border) bg-(--app-surface-strong)">
+                {project.deployUrl && project.status !== "FAILED" && !previewError ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`https://api.microlink.io/?url=${encodeURIComponent(normalizedPreviewUrl)}&screenshot=true&embed=screenshot.url&waitForTimeout=1000&waitUntil=networkidle2&viewport.width=1280&viewport.height=800`}
+                    alt={t("Live Preview")}
+                    className="block size-full object-cover object-top"
+                    onError={() => setPreviewError(true)}
+                    loading="lazy"
+                  />
                 ) : (
-                  <div className="flex flex-col items-center justify-center text-center p-6 text-muted-foreground">
-                    <Globe className="w-8 h-8 opacity-40 mb-3" />
-                    <p style={{ ...typography.bodySm, color: "var(--dashboard-muted)", margin: 0 }}>
-                      {project.status === "DEPLOYING" ? "Preview will be available once deployment succeeds." : "No preview available."}
-                    </p>
-                  </div>
+                  <EmptyState
+                    className="h-full"
+                    compact
+                    icon={Globe}
+                    title={
+                      project.status === "DEPLOYING"
+                        ? t("Preview will appear once deployment completes.")
+                        : t("No live preview available yet.")
+                    }
+                    description={
+                      previewError ? t("Click Open Live to view your deployed app") : undefined
+                    }
+                  />
                 )}
               </div>
-            </div>
+              <dl className="m-0 px-5 py-1.5 text-[13px]">
+                {[
+                  { label: "Repository", value: project.repoFullName || project.repoUrl || t("Managed source") },
+                  { label: t("Custom Domain"), value: project.customDomain || t("Default platform HTTPS") },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex items-center justify-between gap-6 border-b border-(--app-border) py-3 last:border-b-0"
+                  >
+                    <dt className="shrink-0 text-muted">{row.label}</dt>
+                    <dd className="m-0 truncate font-medium text-content" title={row.value}>
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           </div>
-        </div>
+        </>
       )}
 
       {activeTab === "versions" && (
-        <div
-          className="a8s-glass-card rounded-[24px] overflow-hidden flex flex-col"
-          style={{
-            minHeight: "calc(100vh - 260px)",
-            maxHeight: "calc(100vh - 180px)",
-          }}
-        >
-          <div
-            className="flex items-center justify-between gap-4 flex-wrap"
-            style={{ padding: "18px 20px 14px", borderBottom: "1px solid var(--app-border)" }}
-          >
-            <h3 className="type-body-strong m-0" style={{ fontSize: 16 }}>Deployment History</h3>
-            {historicalReleases.length > 0 && (
-              <span
-                className="type-body-sm"
-                style={{ color: "var(--dashboard-muted)", fontSize: 16 }}
+        <>
+          <PageHeader
+            title={t("Deployment History")}
+            description={
+              historicalReleases.length > 0
+                ? t("Select a previous version below to roll back")
+                : undefined
+            }
+            actions={
+              <button
+                type="button"
+                disabled={redeploying}
+                onClick={() => void handleRedeploy()}
+                className="a8s-btn-primary h-9 px-4 text-[13px]"
               >
-                Select a previous version below to roll back
-              </span>
-            )}
-          </div>
-          <div className="flex-1 overflow-y-auto overflow-x-hidden">
-            {historicalReleases.length > 0 ? (
-              historicalReleases.map((release) => (
-                <ReleaseRow
-                  key={release.id}
-                  release={release}
-                  currentReleaseId={resolvedCurrentReleaseId}
-                  rollbackReleaseId={rollbackReleaseId}
-                  onRollback={handleRollback}
-                  statusOverride={release.id === resolvedCurrentReleaseId ? project.status : null}
-                />
-              ))
-            ) : (
-              <div className="px-5 py-8 text-center" style={{ color: "var(--dashboard-muted)", fontSize: 16 }}>
-                No previous versions yet.
+                {redeploying ? t("Deploying...") : t("Redeploy")}
+              </button>
+            }
+          />
+          <section className="a8s-glass-card overflow-hidden rounded-2xl">
+            {releases.length > 0 ? (
+              <div className="divide-y divide-(--app-border)">
+                {releases.map((release) => (
+                  <ReleaseRow
+                    key={release.id}
+                    release={release}
+                    currentReleaseId={resolvedCurrentReleaseId}
+                    rollbackReleaseId={rollbackReleaseId}
+                    onRollback={handleRollback}
+                    statusOverride={release.id === resolvedCurrentReleaseId ? project.status : null}
+                  />
+                ))}
               </div>
+            ) : (
+              <EmptyState
+                icon={Rocket}
+                title={t("No deployment versions recorded yet.")}
+                description={t("Every deployment is kept here so you can roll back to it.")}
+              />
             )}
-          </div>
-        </div>
+          </section>
+        </>
       )}
 
       {activeTab === "webhook" && (
@@ -577,7 +511,7 @@ export function MonolithProjectDetailView({
         <ProjectRemovalConfirmModal
           open={true}
           projectName={project.name}
-          description="This will remove the application from your workspace and stop all running instances."
+          description={t("This will remove the application from your workspace and stop all running instances.")}
           loading={removingProject}
           protectFromDelete={project.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}

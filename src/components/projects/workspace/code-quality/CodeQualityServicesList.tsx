@@ -1,6 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { StatStrip } from "@/components/ui/stat-strip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   ArrowDownAZ,
   ArrowRight,
@@ -8,12 +17,9 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Code2,
   Download,
-  Layers,
   RefreshCw,
   Search,
-  ShieldCheck,
   Star,
   X,
   XCircle,
@@ -36,6 +42,7 @@ import type {
   DrilldownIntent,
   QualityPerspective,
 } from "./types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type PortfolioFilters = {
   qualityGate: string | null;
@@ -115,6 +122,7 @@ function FacetSection({
   defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="border-b border-[var(--app-border)] py-3 last:border-b-0">
@@ -123,7 +131,7 @@ function FacetSection({
         onClick={() => setOpen((prev) => !prev)}
         className="flex w-full items-center justify-between text-left"
       >
-        <span className="text-xs font-bold tracking-tight text-content">{title}</span>
+        <span className="text-xs font-semibold tracking-tight text-content">{translate(title)}</span>
         {open ? (
           <ChevronDown size={14} className="text-muted" />
         ) : (
@@ -133,7 +141,7 @@ function FacetSection({
       {open ? (
         <div className="mt-2 space-y-1">
           {subtitle ? (
-            <p className="mb-2 text-[11px] leading-snug text-muted">{subtitle}</p>
+            <p className="mb-2 text-[11px] leading-snug text-muted">{translate(subtitle)}</p>
           ) : null}
           {children}
         </div>
@@ -157,12 +165,13 @@ function FacetRow({
   maxCount: number;
   onClick: () => void;
 }) {
+  const { t: translate } = useDashboardI18n();
   const widthPct = maxCount > 0 ? Math.max(count > 0 ? 8 : 0, Math.round((count / maxCount) * 100)) : 0;
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition ${
+      className={`flex w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left text-xs transition ${
         active
           ? "border border-primary/40 bg-primary/10 font-semibold text-primary"
           : "border border-transparent text-content hover:bg-[var(--app-surface-subtle)]"
@@ -170,7 +179,7 @@ function FacetRow({
     >
       <span className="flex min-w-0 items-center gap-2">
         {icon}
-        <span className="truncate">{label}</span>
+        <span className="truncate">{translate(label)}</span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
         <span className="text-[11px] font-semibold tabular-nums text-muted">{count}</span>
@@ -198,6 +207,7 @@ export function CodeQualityServicesList({
   onRefresh: () => void;
   onSelectComponent: (componentKey: string, intent?: DrilldownIntent) => void;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [search, setSearch] = useState("");
   const [perspective, setPerspective] = useState<QualityPerspective>("overall");
   const [sortBy, setSortBy] = useState<
@@ -428,18 +438,18 @@ export function CodeQualityServicesList({
   return (
     <div className="grid gap-4 lg:grid-cols-[270px_minmax(0,1fr)]">
       {/* Left Facet Sidebar (Sticky) */}
-      <aside className="a8s-glass-card h-fit max-h-[calc(100vh-8.5rem)] overflow-y-auto rounded-2xl border border-[var(--app-border)] p-4 lg:sticky lg:top-4">
+      <aside className="a8s-glass-card h-fit max-h-[calc(100vh-8.5rem)] overflow-y-auto rounded-2xl border border-[var(--app-border)] p-4 lg:sticky lg:top-[calc(var(--a8s-bar-h,0px)+16px)] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-400/35 hover:[&::-webkit-scrollbar-thumb]:bg-slate-400/55">
         <div className="mb-2 flex items-center justify-between border-b border-[var(--app-border)] pb-2.5">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-muted">
-            Filters
+          <span className="text-xs font-semibold text-muted">
+            {translate("Filters")}
           </span>
           {activeFilterCount > 0 ? (
             <button
               type="button"
               onClick={() => setFilters(EMPTY_FILTERS)}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-rose-500 hover:bg-rose-500/10"
+              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-500/10"
             >
-              <X size={12} /> Clear ({activeFilterCount})
+              <X size={12} />{" "}{translate("Clear (")}{activeFilterCount})
             </button>
           ) : null}
         </div>
@@ -447,23 +457,23 @@ export function CodeQualityServicesList({
         <FacetSection title="Quality Gate">
           <FacetRow
             active={filters.qualityGate === "OK"}
-            icon={<CheckCircle2 size={13} className="text-emerald-500" />}
-            label="Passed"
+            icon={<CheckCircle2 size={13} className="text-emerald-700 dark:text-emerald-300" />}
+            label={translate("Passed")}
             count={facetCounts.qg.OK || 0}
             maxCount={maxCount}
             onClick={() => toggleFilter("qualityGate", "OK")}
           />
           <FacetRow
             active={filters.qualityGate === "ERROR"}
-            icon={<XCircle size={13} className="text-rose-500" />}
-            label="Failed"
+            icon={<XCircle size={13} className="text-rose-700 dark:text-rose-300" />}
+            label={translate("Failed")}
             count={facetCounts.qg.ERROR || 0}
             maxCount={maxCount}
             onClick={() => toggleFilter("qualityGate", "ERROR")}
           />
         </FacetSection>
 
-        <FacetSection title="Security">
+        <FacetSection title={translate("Security")}>
           {(["A", "B", "C", "D", "E"] as const).map((grade, idx) => (
             <FacetRow
               key={grade}
@@ -479,7 +489,7 @@ export function CodeQualityServicesList({
           ))}
         </FacetSection>
 
-        <FacetSection title="Reliability">
+        <FacetSection title={translate("Reliability")}>
           {(["A", "B", "C", "D", "E"] as const).map((grade, idx) => (
             <FacetRow
               key={grade}
@@ -496,8 +506,8 @@ export function CodeQualityServicesList({
         </FacetSection>
 
         <FacetSection
-          title="Maintainability"
-          subtitle="Ratio of estimated time needed to fix maintainability issues to project size"
+          title={translate("Maintainability")}
+          subtitle={translate("Ratio of estimated time needed to fix maintainability issues to project size")}
         >
           {(["A", "B", "C", "D", "E"] as const).map((grade, idx) => (
             <FacetRow
@@ -513,8 +523,8 @@ export function CodeQualityServicesList({
         </FacetSection>
 
         <FacetSection
-          title="Security Review"
-          subtitle="Percentage of reviewed (fixed or safe) security hotspots"
+          title={translate("Security Review")}
+          subtitle={translate("Percentage of reviewed (fixed or safe) security hotspots")}
         >
           {(["A", "B", "C", "D", "E"] as const).map((grade, idx) => (
             <FacetRow
@@ -529,7 +539,7 @@ export function CodeQualityServicesList({
           ))}
         </FacetSection>
 
-        <FacetSection title="Coverage">
+        <FacetSection title={translate("Coverage")}>
           {[
             { id: "80+", label: "≥ 80%", sample: 90 },
             { id: "70-80", label: "70% - 80%", sample: 75 },
@@ -550,7 +560,7 @@ export function CodeQualityServicesList({
           ))}
         </FacetSection>
 
-        <FacetSection title="Duplications">
+        <FacetSection title={translate("Duplications")}>
           {[
             { id: "<3", label: "< 3%", sample: 1 },
             { id: "3-5", label: "3% - 5%", sample: 4 },
@@ -571,7 +581,7 @@ export function CodeQualityServicesList({
           ))}
         </FacetSection>
 
-        <FacetSection title="Size">
+        <FacetSection title={translate("Size")}>
           {[
             { id: "XS", label: "< 1k", sample: 500 },
             { id: "S", label: "1k - 10k", sample: 2500 },
@@ -591,15 +601,15 @@ export function CodeQualityServicesList({
           ))}
         </FacetSection>
 
-        <FacetSection title="Languages">
+        <FacetSection title={translate("Languages")}>
           <div className="relative mb-2">
             <Search size={12} className="pointer-events-none absolute left-2.5 top-2.5 text-muted" />
             <input
               type="text"
               value={langQuery}
               onChange={(e) => setLangQuery(e.target.value)}
-              placeholder="Search languages..."
-              className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] py-1.5 pl-7 pr-2 text-xs text-content outline-none focus:border-primary/50"
+              placeholder={translate("Search languages...")}
+              className="w-full rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] py-1.5 pl-7 pr-2 text-xs text-content outline-none focus:border-primary/50"
             />
           </div>
           {facetCounts.langs
@@ -625,12 +635,12 @@ export function CodeQualityServicesList({
               type="text"
               value={tagQuery}
               onChange={(e) => setTagQuery(e.target.value)}
-              placeholder="Search tags..."
-              className="w-full rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] py-1.5 pl-7 pr-2 text-xs text-content outline-none focus:border-primary/50"
+              placeholder={translate("Search tags...")}
+              className="w-full rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] py-1.5 pl-7 pr-2 text-xs text-content outline-none focus:border-primary/50"
             />
           </div>
           {facetCounts.tags.length === 0 ? (
-            <p className="py-1 text-center text-[11px] text-muted">0 shown</p>
+            <p className="py-1 text-center text-[11px] text-muted">{translate("0 shown")}</p>
           ) : (
             facetCounts.tags
               .filter(([t]) => t.toLowerCase().includes(tagQuery.trim().toLowerCase()))
@@ -651,76 +661,32 @@ export function CodeQualityServicesList({
       {/* Right Main Area */}
       <div className="min-w-0 space-y-4">
         {/* Portfolio KPI Summary Strip */}
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
-              <span>Quality Gates</span>
-              <ShieldCheck size={15} className="text-emerald-500" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold tabular-nums text-content">
-                {portfolioStats.passed}
-              </span>
-              <span className="text-xs font-semibold text-muted">
-                / {portfolioStats.total} passed
-              </span>
-            </div>
-            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--app-border)]">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all"
-                style={{
-                  width: `${portfolioStats.total > 0 ? Math.round((portfolioStats.passed / portfolioStats.total) * 100) : 0}%`,
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
-              <span>Open Issues</span>
-              <Layers size={15} className="text-amber-500" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold tabular-nums text-content">
-                {portfolioStats.totalIssues}
-              </span>
-              <span className="text-xs text-muted">across {portfolioStats.total} services</span>
-            </div>
-            <p className="mt-2 text-[11px] text-muted">Security · Reliability · Maintainability</p>
-          </div>
-
-          <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
-              <span>Avg Coverage</span>
-              <CoverageDonut value={portfolioStats.avgCov} size={18} />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold tabular-nums text-content">
-                {portfolioStats.avgCov !== null ? `${portfolioStats.avgCov.toFixed(1)}%` : "—"}
-              </span>
-            </div>
-            <p className="mt-2 text-[11px] text-muted">Automated test line coverage</p>
-          </div>
-
-          <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-4">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted">
-              <span>Analyzed Code</span>
-              <Code2 size={15} className="text-primary" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-extrabold tabular-nums text-content">
-                {formatLoc(portfolioStats.totalLoc)}
-              </span>
-              <span className="text-xs text-muted">Lines of Code</span>
-            </div>
-            <p className="mt-2 text-[11px] text-muted">
-              {facetCounts.langs
-                .slice(0, 3)
+        <StatStrip
+          items={[
+            {
+              label: "Quality Gates",
+              value: portfolioStats.passed,
+              hint: translate("of {0} passed", [portfolioStats.total]),
+              tone:
+                portfolioStats.total > 0 && portfolioStats.passed < portfolioStats.total
+                  ? "warning"
+                  : "default",
+            },
+            { label: translate("Open Issues"), value: portfolioStats.totalIssues.toLocaleString() },
+            {
+              label: translate("Avg Coverage"),
+              value: portfolioStats.avgCov !== null ? `${portfolioStats.avgCov.toFixed(1)}%` : "—",
+            },
+            {
+              label: translate("Lines of Code"),
+              value: formatLoc(portfolioStats.totalLoc),
+              hint: facetCounts.langs
+                .slice(0, 2)
                 .map(([l]) => formatLanguageLabel(l))
-                .join(" · ") || "Multi-language"}
-            </p>
-          </div>
-        </div>
+                .join(", "),
+            },
+          ]}
+        />
 
         {/* Toolbar */}
         <div className="a8s-glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--app-border)] p-3.5">
@@ -731,8 +697,8 @@ export function CodeQualityServicesList({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search services..."
-                className="w-full rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] py-2 pl-9 pr-3 text-xs text-content outline-none focus:border-primary/50"
+                placeholder={translate("Search services...")}
+                className="w-full rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] py-2 pl-9 pr-3 text-xs text-content outline-none focus:border-primary/50"
               />
             </div>
 
@@ -740,38 +706,42 @@ export function CodeQualityServicesList({
               <button
                 type="button"
                 onClick={() => setOnlyFavorites(false)}
-                className={`rounded-lg px-2.5 py-1 font-semibold transition ${
+                className={`rounded-full px-2.5 py-1 font-semibold transition ${
                   !onlyFavorites ? "bg-primary text-white" : "text-muted hover:text-content"
                 }`}
               >
-                All
+                {translate("All")}
               </button>
               <button
                 type="button"
                 onClick={() => setOnlyFavorites(true)}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold transition ${
                   onlyFavorites ? "bg-primary text-white" : "text-muted hover:text-content"
                 }`}
               >
-                <Star size={12} /> Favorites
+                <Star size={12} />{" "}{translate("Favorites")}
               </button>
             </div>
 
-            <select
+            <Select
               value={perspective}
-              onChange={(e) => setPerspective(e.target.value as QualityPerspective)}
-              className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-2 text-xs font-semibold text-content outline-none"
+              onValueChange={(val) => setPerspective(val as QualityPerspective)}
             >
-              <option value="overall">Perspective: Overall Status</option>
-              <option value="new">Perspective: New Code</option>
-            </select>
+              <SelectTrigger size="sm" className="font-semibold">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="overall">{translate("Perspective: Overall Status")}</SelectItem>
+                <SelectItem value="new">{translate("Perspective: New Code")}</SelectItem>
+              </SelectContent>
+            </Select>
 
             <div className="flex items-center gap-1">
-              <select
+              <Select
                 value={sortBy}
-                onChange={(e) =>
+                onValueChange={(val) =>
                   setSortBy(
-                    e.target.value as
+                    val as
                       | "name"
                       | "lastAnalysis"
                       | "ncloc"
@@ -779,18 +749,22 @@ export function CodeQualityServicesList({
                       | "coverage",
                   )
                 }
-                className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-2 text-xs font-semibold text-content outline-none"
               >
-                <option value="name">Sort: Name</option>
-                <option value="lastAnalysis">Sort: Last Analysis</option>
-                <option value="ncloc">Sort: Lines of Code</option>
-                <option value="maintainability">Sort: Maintainability</option>
-                <option value="coverage">Sort: Coverage</option>
-              </select>
+                <SelectTrigger size="sm" className="font-semibold">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="name">{translate("Sort: Name")}</SelectItem>
+                  <SelectItem value="lastAnalysis">{translate("Sort: Last Analysis")}</SelectItem>
+                  <SelectItem value="ncloc">{translate("Sort: Lines of Code")}</SelectItem>
+                  <SelectItem value="maintainability">{translate("Sort: Maintainability")}</SelectItem>
+                  <SelectItem value="coverage">{translate("Sort: Coverage")}</SelectItem>
+                </SelectContent>
+              </Select>
               <button
                 type="button"
                 onClick={() => setSortAsc((p) => !p)}
-                title={sortAsc ? "Ascending" : "Descending"}
+                title={sortAsc ? translate("Ascending") : translate("Descending")}
                 className="a8s-btn-glass h-8.5 w-8.5 justify-center p-0"
               >
                 {sortAsc ? <ArrowDownAZ size={14} /> : <ArrowUpAZ size={14} />}
@@ -799,8 +773,8 @@ export function CodeQualityServicesList({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-muted">
-              {filtered.length} service{filtered.length === 1 ? "" : "s"}
+            <span className="text-xs font-semibold text-muted">
+              {filtered.length}{" "}{translate("service")}{filtered.length === 1 ? "" : translate("s")}
             </span>
 
             <div className="relative">
@@ -809,23 +783,23 @@ export function CodeQualityServicesList({
                 onClick={() => setExportOpen((p) => !p)}
                 className="a8s-btn-glass h-8.5 px-2.5 text-xs font-semibold"
               >
-                <Download size={13} /> Export
+                <Download size={13} />{" "}{translate("Export")}
               </button>
               {exportOpen ? (
-                <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-40 rounded-xl border border-[var(--app-border)] bg-white p-1.5 shadow-xl dark:bg-[#0f172a]">
+                <div className="a8s-pop absolute right-0 top-[calc(100%+6px)] z-40 w-40 rounded-xl border border-[var(--app-border)] bg-white p-1.5 shadow-[var(--glass-panel-shadow)] dark:bg-[#0f172a]">
                   <button
                     type="button"
                     onClick={() => handleExport("csv")}
-                    className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]"
+                    className="block w-full rounded-xl px-3 py-1.5 text-left text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]"
                   >
-                    Download CSV
+                    {translate("Download CSV")}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleExport("json")}
-                    className="block w-full rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]"
+                    className="block w-full rounded-xl px-3 py-1.5 text-left text-xs font-semibold text-content hover:bg-[var(--app-surface-subtle)]"
                   >
-                    Download JSON
+                    {translate("Download JSON")}
                   </button>
                 </div>
               ) : null}
@@ -837,7 +811,7 @@ export function CodeQualityServicesList({
               disabled={loading}
               className="a8s-btn-glass h-8.5 px-2.5 text-xs font-semibold"
             >
-              <RefreshCw size={13} className={loading ? "animate-spin" : ""} /> Refresh
+              <RefreshCw size={13} className={loading ? "animate-spin" : ""} />{" "}{translate("Refresh")}
             </button>
           </div>
         </div>
@@ -846,7 +820,7 @@ export function CodeQualityServicesList({
         {filtered.length === 0 ? (
           <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-8 text-center">
             <p className="text-sm font-semibold text-content">
-              No services match the current filters.
+              {translate("No services match the current filters.")}
             </p>
             {activeFilterCount > 0 || search ? (
               <button
@@ -856,25 +830,34 @@ export function CodeQualityServicesList({
                   setSearch("");
                   setOnlyFavorites(false);
                 }}
-                className="mt-3 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-white"
+                className="mt-3 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-white"
               >
-                Reset filters
+                {translate("Reset filters")}
               </button>
             ) : null}
           </div>
         ) : (
           <div className="space-y-3">
-            {filtered.map((item) => {
+            {filtered.map((item, idx) => {
               const isFav = favorites.includes(item.key);
               const langSummary = item.langs
                 .slice(0, 3)
                 .map((l) => formatLanguageLabel(l.lang))
                 .join(", ");
+              const gateAccent =
+                item.qg === "OK"
+                  ? "border-emerald-500/40"
+                  : item.qg === "ERROR"
+                    ? "border-rose-500/40"
+                    : "";
 
               return (
-                <div
+                <motion.div
                   key={item.key}
-                  className="a8s-glass-card group rounded-2xl border border-[var(--app-border)] p-4 transition hover:border-primary/40 hover:shadow-md"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: Math.min(idx * 0.035, 0.18) }}
+                  className={`a8s-glass-card group rounded-2xl border border-[var(--app-border)] p-4 transition-all hover:border-primary/40 ${gateAccent}`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -882,23 +865,23 @@ export function CodeQualityServicesList({
                         type="button"
                         onClick={() => toggleFavorite(item.key)}
                         className="text-muted transition hover:text-amber-500"
-                        title={isFav ? "Remove favorite" : "Add favorite"}
+                        title={isFav ? translate("Remove favorite") : translate("Add favorite")}
                       >
                         <Star
                           size={15}
-                          className={isFav ? "fill-amber-400 text-amber-400" : ""}
+                          className={isFav ? "fill-amber-400 text-amber-700 dark:text-amber-300" : ""}
                         />
                       </button>
                       <button
                         type="button"
                         onClick={() => onSelectComponent(item.key, { tab: "overview" })}
-                        className="inline-flex items-center gap-1.5 truncate text-left text-[15px] font-bold text-content transition hover:text-primary"
+                        className="inline-flex items-center gap-1.5 truncate text-left text-[15px] font-semibold text-content transition hover:text-primary"
                       >
                         <span className="truncate">{item.name}</span>
                         <ArrowRight size={13} className="shrink-0 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 text-primary" />
                       </button>
                       {item.visibility ? (
-                        <span className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[10px] font-semibold capitalize text-muted">
+                        <span className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold capitalize text-muted">
                           {item.visibility}
                         </span>
                       ) : null}
@@ -908,12 +891,12 @@ export function CodeQualityServicesList({
                   </div>
 
                   <p className="mt-1.5 text-xs text-muted">
-                    Last analysis:{" "}
+                    {translate("Last analysis:")}{" "}
                     <span className="font-semibold text-content">
-                      {formatRelativeTime(item.lastAnalysisDate)}
+                      {translate(formatRelativeTime(item.lastAnalysisDate))}
                     </span>{" "}
                     · <span className="font-semibold text-content">{formatLoc(item.ncloc)}</span>{" "}
-                    Lines of Code
+                    {translate("Lines of Code")}
                     {langSummary ? ` · ${langSummary}` : ""}
                   </p>
 
@@ -931,11 +914,11 @@ export function CodeQualityServicesList({
                     >
                       <div className="flex items-center gap-2">
                         <RatingBadge value={item.secRating} size="sm" />
-                        <span className="text-sm font-bold tabular-nums text-content">
+                        <span className="text-sm font-semibold tabular-nums text-content">
                           {item.secIssues}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted">Security</span>
+                      <span className="text-[11px] text-muted">{translate("Security")}</span>
                     </button>
 
                     <button
@@ -950,11 +933,11 @@ export function CodeQualityServicesList({
                     >
                       <div className="flex items-center gap-2">
                         <RatingBadge value={item.relRating} size="sm" />
-                        <span className="text-sm font-bold tabular-nums text-content">
+                        <span className="text-sm font-semibold tabular-nums text-content">
                           {item.relIssues}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted">Reliability</span>
+                      <span className="text-[11px] text-muted">{translate("Reliability")}</span>
                     </button>
 
                     <button
@@ -969,11 +952,11 @@ export function CodeQualityServicesList({
                     >
                       <div className="flex items-center gap-2">
                         <RatingBadge value={item.maintRating} size="sm" />
-                        <span className="text-sm font-bold tabular-nums text-content">
+                        <span className="text-sm font-semibold tabular-nums text-content">
                           {item.maintIssues}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted">Maintainability</span>
+                      <span className="text-[11px] text-muted">{translate("Maintainability")}</span>
                     </button>
 
                     <button
@@ -983,11 +966,11 @@ export function CodeQualityServicesList({
                     >
                       <div className="flex items-center gap-2">
                         <RatingBadge value={item.reviewRating} size="sm" />
-                        <span className="text-sm font-bold tabular-nums text-content">
+                        <span className="text-sm font-semibold tabular-nums text-content">
                           {item.hotspotsReviewed ? `${Number(item.hotspotsReviewed).toFixed(0)}%` : "—"}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted">Hotspots Reviewed</span>
+                      <span className="text-[11px] text-muted">{translate("Hotspots Reviewed")}</span>
                     </button>
 
                     <button
@@ -1003,11 +986,11 @@ export function CodeQualityServicesList({
                     >
                       <div className="flex items-center gap-2">
                         <CoverageDonut value={item.coverage} />
-                        <span className="text-sm font-bold tabular-nums text-content">
+                        <span className="text-sm font-semibold tabular-nums text-content">
                           {item.coverage !== undefined ? `${Number(item.coverage).toFixed(1)}%` : "—"}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted">Coverage</span>
+                      <span className="text-[11px] text-muted">{translate("Coverage")}</span>
                     </button>
 
                     <button
@@ -1023,16 +1006,16 @@ export function CodeQualityServicesList({
                     >
                       <div className="flex items-center gap-2">
                         <DuplicationDot value={item.duplications} />
-                        <span className="text-sm font-bold tabular-nums text-content">
+                        <span className="text-sm font-semibold tabular-nums text-content">
                           {item.duplications !== undefined
                             ? `${Number(item.duplications).toFixed(1)}%`
                             : "—"}
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted">Duplications</span>
+                      <span className="text-[11px] text-muted">{translate("Duplications")}</span>
                     </button>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>

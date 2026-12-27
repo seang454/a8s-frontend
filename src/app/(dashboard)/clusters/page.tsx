@@ -4,20 +4,15 @@ import { ViewportPortal } from "@/components/ui/viewport-portal";
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import {
+  ArrowLeft,
   Server,
-  Plus,
   RefreshCw,
-  CheckCircle2,
   AlertTriangle,
-  Layers,
-  Globe,
-  HardDrive,
-  GitBranch,
   Trash2,
+  Unplug,
   ExternalLink,
   PlugZap,
   Loader2,
-  Square,
   Copy,
   KeyRound,
   Terminal,
@@ -30,7 +25,20 @@ import { BuyClusterModal } from "@/components/clusters/BuyClusterModal";
 import { ClusterProcessTracer } from "@/components/clusters/ClusterProcessTracer";
 import { ClusterEmailAlertsModal, type ClusterAlertTarget } from "@/components/clusters/ClusterEmailAlertsModal";
 import { WorkspaceBillingBanner } from "@/components/clusters/WorkspaceBillingBanner";
-import { borderRadius } from "@/styles/border";
+import { K8sClusterDashboard } from "@/components/clusters/K8sClusterDashboard";
+import { ClusterHealthOverviewSection } from "@/components/clusters/ClusterHealthOverviewSection";
+import {
+  enterClusterDashboard,
+  exitClusterDashboard,
+  useK8sSidebarStore,
+} from "@/lib/k8sSidebarStore";
+import type { ActionMenuItem } from "@/components/ui/action-menu";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ClusterRow, PortForwardLine } from "@/components/clusters/ClusterRow";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type ClusterItem = {
   id: string;
@@ -103,7 +111,25 @@ type ArgoCdPortForwardInfo = {
   message?: string;
 };
 
+/** "ON_PREMISE" reads as "On premise"; provider names keep their usual casing. */
+function formatClusterLabel(value: string) {
+  const known: Record<string, string> = {
+    DIGITALOCEAN: "DigitalOcean",
+    AWS: "AWS",
+    EKS: "Amazon EKS",
+    GKE: "Google GKE",
+    GCP: "Google Cloud",
+    K3S: "K3s",
+    PRODUCTION_HA: "Production HA",
+    BYOK: "BYOK",
+  };
+  if (known[value]) return known[value];
+  const words = value.replace(/_/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export default function ClustersPage() {
+  const { t } = useDashboardI18n();
   const [clusters, setClusters] = useState<ClusterItem[]>([]);
   const [freshClusters, setFreshClusters] = useState<ProvisionedClusterItem[]>([]);
   const [provisionedByClusterId, setProvisionedByClusterId] = useState<Record<string, ProvisionedClusterItem>>({});
@@ -266,15 +292,15 @@ export default function ClustersPage() {
       if (res.ok) {
         // Best-effort teardown of any cloud/on-prem VMs if this was a purchased managed cluster
         await fetch(`/api/provisioner/clusters/customer/${encodeURIComponent(clusterId)}`, { method: "DELETE" }).catch(() => {});
-        toast.success(`Cluster "${name}" removed.`);
+        toast.success(translateNow("Cluster \"{0}\" removed.", [name]));
         setClusterToDelete(null);
         fetchClusters();
       } else {
         const data = await res.json().catch(() => null);
-        toast.error(data?.message || "Failed to delete cluster.");
+        toast.error(data?.message || translateNow("Failed to delete cluster."));
       }
     } catch {
-      toast.error("Network error while deleting cluster.");
+      toast.error(translateNow("Network error while deleting cluster."));
     } finally {
       setDeletingClusterId(null);
     }
@@ -288,15 +314,15 @@ export default function ClustersPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || "Failed to start Longhorn port-forward.");
+        toast.error(data.message || translateNow("Failed to start Longhorn port-forward."));
         return;
       }
       const info = data as PortForwardInfo;
       setPortForwards((prev) => ({ ...prev, [clusterId]: info }));
-      toast.success(`Longhorn UI ready at ${info.url}`);
+      toast.success(translateNow("Longhorn UI ready at {0}", [info.url]));
       window.open(info.url, "_blank", "noopener,noreferrer");
     } catch {
-      toast.error("Network error starting Longhorn port-forward.");
+      toast.error(translateNow("Network error starting Longhorn port-forward."));
     } finally {
       setPortForwardingId(null);
     }
@@ -312,9 +338,9 @@ export default function ClustersPage() {
         delete next[clusterId];
         return next;
       });
-      toast.success("Longhorn port-forward stopped.");
+      toast.success(translateNow("Longhorn port-forward stopped."));
     } catch {
-      toast.error("Failed to stop port-forward.");
+      toast.error(translateNow("Failed to stop port-forward."));
     }
   };
 
@@ -326,15 +352,15 @@ export default function ClustersPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || "Failed to start Argo CD port-forward.");
+        toast.error(data.message || translateNow("Failed to start Argo CD port-forward."));
         return;
       }
       const info = data as ArgoCdPortForwardInfo;
       setArgoCdPortForwards((prev) => ({ ...prev, [clusterId]: info }));
-      toast.success(`Local Argo CD UI ready at ${info.url}`);
+      toast.success(translateNow("Local Argo CD UI ready at {0}", [info.url]));
       window.open(info.url, "_blank", "noopener,noreferrer");
     } catch {
-      toast.error("Network error starting Argo CD port-forward.");
+      toast.error(translateNow("Network error starting Argo CD port-forward."));
     } finally {
       setArgoCdPortForwardingId(null);
     }
@@ -350,9 +376,9 @@ export default function ClustersPage() {
         delete next[clusterId];
         return next;
       });
-      toast.success("Argo CD port-forward stopped.");
+      toast.success(translateNow("Argo CD port-forward stopped."));
     } catch {
-      toast.error("Failed to stop Argo CD port-forward.");
+      toast.error(translateNow("Failed to stop Argo CD port-forward."));
     }
   };
 
@@ -364,13 +390,13 @@ export default function ClustersPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || "Failed to start cluster bootstrap.");
+        toast.error(data.message || translateNow("Failed to start cluster bootstrap."));
         return;
       }
-      toast.success("Cluster bootstrap started! Check Logs & Process for live progress.");
+      toast.success(translateNow("Cluster bootstrap started! Check Logs & Process for live progress."));
       await fetchClusters();
     } catch {
-      toast.error("Network error starting cluster bootstrap.");
+      toast.error(translateNow("Network error starting cluster bootstrap."));
     } finally {
       setBootstrappingId(null);
     }
@@ -384,13 +410,13 @@ export default function ClustersPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || "Failed to connect cluster to Central Argo CD.");
+        toast.error(data.message || translateNow("Failed to connect cluster to Central Argo CD."));
         return;
       }
-      toast.success(data.message || "argocd-agent deployed for Central Argo CD Hub.");
+      toast.success(data.message || translateNow("argocd-agent deployed for Central Argo CD Hub."));
       fetchClusters();
     } catch {
-      toast.error("Network error connecting to Central Argo CD.");
+      toast.error(translateNow("Network error connecting to Central Argo CD."));
     } finally {
       setArgoCdLoadingId(null);
     }
@@ -404,13 +430,13 @@ export default function ClustersPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || "Failed to disconnect Argo CD agent.");
+        toast.error(data.message || translateNow("Failed to disconnect Argo CD agent."));
         return;
       }
-      toast.success(data.message || "Disconnected from Central Argo CD Hub.");
+      toast.success(data.message || translateNow("Disconnected from Central Argo CD Hub."));
       fetchClusters();
     } catch {
-      toast.error("Network error disconnecting Argo CD agent.");
+      toast.error(translateNow("Network error disconnecting Argo CD agent."));
     } finally {
       setArgoCdLoadingId(null);
     }
@@ -424,13 +450,13 @@ export default function ClustersPage() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.message || "Failed to destroy fresh cluster.");
+        toast.error(err.message || translateNow("Failed to destroy fresh cluster."));
         return;
       }
-      toast.success(`Destroying fresh cluster "${p.clusterName}"...`);
+      toast.success(translateNow("Destroying fresh cluster \"{0}\"...", [p.clusterName]));
       void fetchClusters();
     } catch {
-      toast.error("Network error destroying fresh cluster.");
+      toast.error(translateNow("Network error destroying fresh cluster."));
     } finally {
       setDestroyingFreshId(null);
     }
@@ -443,11 +469,11 @@ export default function ClustersPage() {
         cache: "no-store",
       });
       if (res.status === 404) {
-        toast.info("SSH private key is not available yet (still provisioning or custom public key was used).");
+        toast.info(translateNow("SSH private key is not available yet (still provisioning or custom public key was used)."));
         return;
       }
       if (!res.ok) {
-        toast.error("Failed to download SSH private key.");
+        toast.error(translateNow("Failed to download SSH private key."));
         return;
       }
       const keyText = await res.text();
@@ -460,9 +486,9 @@ export default function ClustersPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success("SSH private key downloaded! Run: chmod 600 <file>.pem");
+      toast.success(translateNow("SSH private key downloaded! Run: chmod 600 <file>.pem"));
     } catch {
-      toast.error("Network error downloading SSH private key.");
+      toast.error(translateNow("Network error downloading SSH private key."));
     } finally {
       setDownloadingSshId(null);
     }
@@ -471,730 +497,581 @@ export default function ClustersPage() {
   const platformFullClusters = clusters.filter((c) => c.planTierTag === "SELL");
   const importedByocClusters = clusters.filter((c) => c.planTierTag !== "SELL");
 
-  const renderConnectedClusterCard = (c: ClusterItem) => {
+  const renderConnectedCluster = (c: ClusterItem) => {
     const isActive = c.status === "ACTIVE";
-    const isWorking = c.status === "CONNECTED" || c.status === "BOOTSTRAPPING";
     const isPending = c.status === "PENDING";
+    const isWorking = c.status === "CONNECTED" || c.status === "BOOTSTRAPPING";
     const isLonghorn = c.storageProvider === "LONGHORN";
     const argoConnected = c.argocdAgentStatus === "CONNECTED";
     const argoConnecting = c.argocdAgentStatus === "CONNECTING";
-    const accentGradient = isActive
-      ? "from-emerald-500/80 via-teal-400/70 to-sky-500/60"
-      : isWorking
-        ? "from-sky-500/80 via-blue-400/70 to-indigo-400/60"
-        : isPending
-          ? "from-amber-500/80 via-orange-400/70 to-yellow-400/60"
-          : "from-rose-500/80 via-red-400/70 to-orange-400/60";
+    const needsBootstrap = c.status === "CONNECTED" || c.status === "DEGRADED";
+    const argoForward = argoCdPortForwards[c.id]?.active ? argoCdPortForwards[c.id] : null;
+    const longhornForward = portForwards[c.id]?.active ? portForwards[c.id] : null;
+
+    const status = isActive
+      ? t("Active · Ready for deployments")
+      : c.status === "CONNECTED"
+        ? t("Connected · Waiting for bootstrap")
+        : c.status === "BOOTSTRAPPING"
+          ? t("Bootstrapping · Installing tools...")
+          : isPending
+            ? t("Pending · Waiting for agent")
+            : c.status === "DEGRADED"
+              ? t("Degraded")
+              : t(c.status || "Unknown");
+
+    const menuItems: ActionMenuItem[] = [
+      ...(argoForward
+        ? []
+        : [
+            {
+              key: "argocd-ui",
+              label: t("Open Argo CD UI"),
+              icon: ExternalLink,
+              loading: argoCdPortForwardingId === c.id,
+              onSelect: () => void handleOpenArgoCdPortForward(c.id),
+            },
+          ]),
+      ...(isLonghorn && !longhornForward
+        ? [
+            {
+              key: "longhorn-ui",
+              label: t("Open Longhorn UI"),
+              icon: ExternalLink,
+              loading: portForwardingId === c.id,
+              onSelect: () => void handleOpenLonghornPortForward(c.id),
+            },
+          ]
+        : []),
+      {
+        key: "logs",
+        label: t("Logs & Process"),
+        icon: Terminal,
+        onSelect: () =>
+          openProcessModal({
+            clusterId: c.id,
+            clusterName: c.name,
+            status: c.status,
+            argocdAgentStatus: c.argocdAgentStatus,
+            provider: c.provider,
+            isFresh: false,
+          }),
+      },
+      {
+        key: "alerts",
+        label: t("Email Alerts"),
+        icon: Mail,
+        onSelect: () =>
+          setEmailAlertTarget({
+            clusterId: c.id,
+            workspaceId: c.workspaceId,
+            clusterName: c.name,
+            clusterMode:
+              c.planTierTag?.toUpperCase() === "SELL" || Boolean(provisionedByClusterId[c.id])
+                ? "FULL_BOOTSTRAPPED"
+                : "IMPORTED_BYOC",
+          }),
+      },
+      ...(provisionedByClusterId[c.id]
+        ? [
+            {
+              key: "ssh",
+              label: t("Download SSH key"),
+              icon: KeyRound,
+              loading: downloadingSshId === c.id,
+              onSelect: () => void handleDownloadSshKey(c.id, c.name),
+            },
+          ]
+        : []),
+      { key: "divider", separator: true },
+      argoConnected || argoConnecting
+        ? {
+            key: "argocd-disconnect",
+            label: t("Disconnect Argo CD"),
+            icon: Unplug,
+            loading: argoCdLoadingId === c.id,
+            onSelect: () => void handleDisconnectArgoCdAgent(c.id),
+          }
+        : {
+            key: "argocd-connect",
+            label: t("Connect Argo CD"),
+            icon: PlugZap,
+            loading: argoCdLoadingId === c.id,
+            onSelect: () => void handleConnectArgoCdAgent(c.id),
+          },
+      {
+        key: "remove",
+        label: t("Remove Cluster"),
+        icon: Trash2,
+        tone: "danger",
+        onSelect: () => setClusterToDelete(c),
+      },
+    ];
 
     return (
-      <div
+      <ClusterRow
         key={c.id}
-        className="group relative overflow-hidden a8s-glass-card rounded-[24px] p-5 sm:p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
-      >
-        {/* Top status accent strip */}
-        <div className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${accentGradient}`} />
-
-        <div className="space-y-4 pt-0.5">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="relative shrink-0 a8s-glass-elevated w-11 h-11 rounded-[14px] flex items-center justify-center text-primary">
-                <Server size={20} />
-                <span
-                  className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${
-                    isActive
-                      ? "bg-emerald-500"
-                      : isWorking
-                        ? "bg-sky-500 animate-pulse"
-                        : isPending
-                          ? "bg-amber-500 animate-pulse"
-                          : "bg-rose-500"
-                  }`}
-                />
-              </div>
-              <div className="min-w-0">
-                <h4 className="text-[15px] font-bold text-content m-0 truncate leading-tight">
-                  {c.name}
-                </h4>
-                <span
-                  className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium mt-1 ${
-                    isActive
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : isWorking
-                        ? "text-sky-600 dark:text-sky-400"
-                        : isPending
-                          ? "text-amber-600 dark:text-amber-400"
-                          : "text-rose-600 dark:text-rose-400"
-                  }`}
-                >
-                  <CheckCircle2 size={12} className="shrink-0" />
-                  <span className="truncate">
-                    {isActive
-                      ? "Active · Ready for deployments"
-                      : c.status === "CONNECTED"
-                        ? "Connected · Waiting for bootstrap"
-                        : c.status === "BOOTSTRAPPING"
-                          ? "Bootstrapping · Installing tools..."
-                          : isPending
-                            ? "Pending · Waiting for agent"
-                            : `${c.status || "UNKNOWN"}`}
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="rounded-full border border-[var(--app-border)] a8s-glass-tray text-[10px] font-bold tracking-wide px-2.5 py-1 uppercase text-muted">
-                {c.environment || "PRODUCTION"}
-              </span>
-              <button
-                type="button"
-                onClick={() => setClusterToDelete(c)}
-                className="p-1.5 rounded-full text-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/12 transition cursor-pointer"
-                title="Remove Cluster"
-              >
-                <Trash2 size={15} />
-              </button>
-            </div>
-          </div>
-
-          {/* 3-Tile Cluster Highlights */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-[14px] a8s-glass-subcard px-3 py-2.5">
-              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                <Layers size={11} className="text-primary shrink-0" />
-                Provider
-              </div>
-              <div className="mt-1 text-xs font-bold text-content font-mono truncate">
-                {c.provider || "CUSTOM"}
-              </div>
-            </div>
-
-            <div className="rounded-[14px] a8s-glass-subcard px-3 py-2.5">
-              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                <HardDrive size={11} className="text-primary shrink-0" />
-                Storage
-              </div>
-              <div
-                className={`mt-1 text-xs font-bold truncate ${
-                  isLonghorn ? "text-sky-600 dark:text-sky-400" : "text-content"
-                }`}
-                title={isLonghorn ? "Longhorn v1.13.0" : "Local Path Storage"}
-              >
-                {isLonghorn ? "Longhorn HA" : "Local Path"}
-              </div>
-            </div>
-
-            <div className="rounded-[14px] a8s-glass-subcard px-3 py-2.5">
-              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                <GitBranch size={11} className="text-primary shrink-0" />
-                Argo CD Hub
-              </div>
-              <div
-                className={`mt-1 flex items-center gap-1.5 text-xs font-bold truncate ${
-                  argoConnected
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : argoConnecting
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-muted"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                    argoConnected
-                      ? "bg-emerald-500"
-                      : argoConnecting
-                        ? "bg-amber-500 animate-pulse"
-                        : "bg-slate-400"
-                  }`}
-                />
-                <span className="truncate">
-                  {argoConnected ? "Connected" : argoConnecting ? "Connecting" : "Offline"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Network & Endpoints Box */}
-          <div className="a8s-glass-subcard rounded-[15px] px-3.5 py-2.5 text-xs divide-y divide-[var(--app-border)]/60">
-            <div className="flex items-center justify-between gap-3 py-1.5 first:pt-0.5">
-              <span className="text-[11px] font-medium text-muted shrink-0">API Endpoint</span>
+        name={c.name}
+        tag={formatClusterLabel(c.environment || "PRODUCTION")}
+        status={status}
+        tone={isActive ? "success" : isWorking ? "progress" : isPending || c.status === "DEGRADED" ? "warning" : "danger"}
+        busy={argoCdLoadingId === c.id || argoCdPortForwardingId === c.id || portForwardingId === c.id}
+        menuLabel={t("Actions for {0}", [c.name])}
+        menuItems={menuItems}
+        facts={[
+          { label: t("Provider"), value: formatClusterLabel(c.provider || "CUSTOM") },
+          { label: t("Storage"), value: isLonghorn ? "Longhorn HA" : "Local Path" },
+          {
+            label: "Argo CD",
+            value: (
               <span
-                className="font-mono text-[11.5px] text-content truncate max-w-[230px]"
-                title={c.apiServerEndpoint}
+                className={
+                  argoConnected
+                    ? "text-emerald-700 dark:text-emerald-300"
+                    : argoConnecting
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-muted"
+                }
               >
-                {c.apiServerEndpoint}
+                {argoConnected ? t("Connected") : argoConnecting ? t("Connecting") : t("Offline")}
               </span>
-            </div>
-            <div className="flex items-center justify-between gap-3 py-1.5">
-              <span className="text-[11px] font-medium text-muted shrink-0">Ingress Domain</span>
-              <span className="font-mono text-[11.5px] font-semibold text-content truncate">
-                {c.defaultIngressDomain || "seang.shop"}
-              </span>
-            </div>
-            {isLonghorn && c.defaultIngressDomain && (
-              <div className="flex items-center justify-between gap-3 py-1.5 last:pb-0.5">
-                <span className="text-[11px] font-medium text-muted shrink-0">Longhorn UI</span>
-                <a
-                  href={`http://longhorn.${c.defaultIngressDomain}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-mono text-[11.5px] text-primary hover:underline inline-flex items-center gap-1 font-semibold truncate"
-                >
-                  longhorn.{c.defaultIngressDomain}
-                  <ExternalLink size={11} className="shrink-0" />
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Unified Action Footer */}
-        <div className="space-y-2.5 pt-3 border-t border-[var(--app-border)]">
-          <div className="flex items-center gap-2 flex-wrap">
-            {(c.status === "CONNECTED" || c.status === "DEGRADED") && (
+            ),
+          },
+          {
+            label: "API endpoint",
+            mono: true,
+            value: <span title={c.apiServerEndpoint}>{c.apiServerEndpoint}</span>,
+          },
+          {
+            label: "Ingress domain",
+            mono: true,
+            value: c.defaultIngressDomain || "seang.shop",
+          },
+        ]}
+        action={
+          <>
+            {needsBootstrap ? (
               <button
                 type="button"
                 onClick={() => void handleBootstrapCluster(c.id)}
                 disabled={bootstrappingId === c.id}
-                className="px-3 py-1.5 rounded-full text-xs font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-50 inline-flex items-center gap-1.5 transition cursor-pointer"
-                style={{ backgroundImage: "var(--brand-gradient)" }}
-                title="Install Ingress, Storage, Database Operators, and Argo CD"
+                className="a8s-btn-primary h-9 px-4 text-[13px]"
+                title={t("Install Ingress, Storage, Database Operators, and Argo CD")}
               >
-                {bootstrappingId === c.id ? (
-                  <Loader2 size={12} className="animate-spin" />
-                ) : (
-                  <PlugZap size={12} />
-                )}
-                Bootstrap Cluster
+                {bootstrappingId === c.id ? <Loader2 size={14} className="animate-spin" /> : null}
+                {t("Bootstrap Cluster")}
               </button>
-            )}
-
-            {argoConnected || argoConnecting ? (
-              <button
-                onClick={() => handleDisconnectArgoCdAgent(c.id)}
-                disabled={argoCdLoadingId === c.id}
-                className="a8s-btn-warning rounded-full px-3 py-1.5 text-xs disabled:opacity-50"
-                title="Disconnect argocd-agent spoke from Central Argo CD Hub"
-              >
-                {argoCdLoadingId === c.id ? (
-                  <Loader2 size={12} className="animate-spin" />
-                ) : (
-                  <Square size={11} />
-                )}
-                Disconnect Argo CD
-              </button>
-            ) : (
-              <button
-                onClick={() => handleConnectArgoCdAgent(c.id)}
-                disabled={argoCdLoadingId === c.id}
-                className="a8s-btn-glass rounded-full px-3 py-1.5 text-xs disabled:opacity-50"
-                title="Stage 2: Deploy argocd-agent spoke and connect to Central Argo CD Hub"
-              >
-                {argoCdLoadingId === c.id ? (
-                  <Loader2 size={12} className="animate-spin" />
-                ) : (
-                  <PlugZap size={12} className="text-primary" />
-                )}
-                Connect Argo CD
-              </button>
-            )}
-
-            {argoCdPortForwards[c.id]?.active ? (
-              <>
-                <a
-                  href={argoCdPortForwards[c.id].url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 inline-flex items-center gap-1.5 transition no-underline"
-                >
-                  <ExternalLink size={12} />
-                  Argo CD {argoCdPortForwards[c.id].url}
-                </a>
-                <button
-                  onClick={() => handleStopArgoCdPortForward(c.id)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Stop Argo CD Port-Forward"
-                >
-                  <Square size={11} />
-                  Stop
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => handleOpenArgoCdPortForward(c.id)}
-                disabled={argoCdPortForwardingId === c.id}
-                className="a8s-btn-glass rounded-full px-3 py-1.5 text-xs disabled:opacity-50"
-                title="Port-forward local Argo CD UI and show admin login password"
-              >
-                {argoCdPortForwardingId === c.id ? (
-                  <Loader2 size={12} className="animate-spin" />
-                ) : (
-                  <ExternalLink size={12} className="text-primary" />
-                )}
-                Argo CD UI
-              </button>
-            )}
-
-            {isLonghorn ? (
-              portForwards[c.id]?.active ? (
-                <>
-                  <a
-                    href={portForwards[c.id].url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold border border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 inline-flex items-center gap-1.5 transition no-underline"
-                  >
-                    <ExternalLink size={12} />
-                    Longhorn {portForwards[c.id].url}
-                  </a>
-                  <button
-                    onClick={() => handleStopLonghornPortForward(c.id)}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold border border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 inline-flex items-center gap-1 transition cursor-pointer"
-                    title="Stop Port-Forward"
-                  >
-                    <Square size={11} />
-                    Stop
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => handleOpenLonghornPortForward(c.id)}
-                  disabled={portForwardingId === c.id}
-                  className="a8s-btn-glass rounded-full px-3 py-1.5 text-xs disabled:opacity-50"
-                  title="Port-forward svc/longhorn-frontend and open in browser"
-                >
-                  {portForwardingId === c.id ? (
-                    <Loader2 size={12} className="animate-spin" />
-                  ) : (
-                    <PlugZap size={12} className="text-sky-500" />
-                  )}
-                  Longhorn UI
-                </button>
-              )
             ) : null}
+            <button
+              type="button"
+              onClick={() => enterClusterDashboard(c.id, c.name, c.status === "ACTIVE" || argoConnected)}
+              className="a8s-btn-glass h-9 px-4 text-[13px]"
+              title={t("Open Kubernetes Resource Explorer for this cluster")}
+            >
+              K8s Explorer
+            </button>
+          </>
+        }
+      >
+        {argoForward ? (
+          <PortForwardLine>
+            <span className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+              <a
+                href={argoForward.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+              >
+                Argo CD UI <ExternalLink size={12} />
+              </a>
+              <span>
+                {t("Username:")}{" "}
+                <span className="font-mono text-content">{argoForward.username || "admin"}</span>
+              </span>
+              <span>
+                {t("Password:")}{" "}
+                <span className="font-mono text-content">
+                  {argoForward.password || t("(initial secret not found)")}
+                </span>
+              </span>
+            </span>
+            <span className="flex items-center gap-2">
+              {argoForward.password ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(argoForward.password || "");
+                    toast.success(translateNow("Argo CD password copied!"));
+                  }}
+                  className="a8s-btn-glass h-8 px-3 text-xs"
+                >
+                  <Copy size={12} />
+                  {t("Copy Password")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => handleStopArgoCdPortForward(c.id)}
+                className="a8s-btn-glass h-8 px-3 text-xs"
+                title={t("Stop Argo CD Port-Forward")}
+              >
+                {t("Stop")}
+              </button>
+            </span>
+          </PortForwardLine>
+        ) : null}
+        {longhornForward ? (
+          <PortForwardLine>
+            <a
+              href={longhornForward.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+            >
+              Longhorn UI <ExternalLink size={12} />
+            </a>
+            <button
+              type="button"
+              onClick={() => handleStopLonghornPortForward(c.id)}
+              className="a8s-btn-glass h-8 px-3 text-xs"
+              title={t("Stop Port-Forward")}
+            >
+              {t("Stop")}
+            </button>
+          </PortForwardLine>
+        ) : null}
+      </ClusterRow>
+    );
+  };
 
+  const renderFreshCluster = (p: ProvisionedClusterItem) => {
+    const isBusy = p.status === "PROVISIONING" || p.status === "DESTROYING";
+    const nodes = Array.isArray(p.provisionedNodes) ? p.provisionedNodes : [];
+
+    return (
+      <ClusterRow
+        key={p.id}
+        name={p.clusterName}
+        tag={t("Fresh K8s")}
+        status={
+          p.status === "RUNNING"
+            ? t("Running · Not connected to A8S")
+            : p.status === "PROVISIONING"
+              ? t("Provisioning · Creating VMs and Kubernetes")
+              : t(p.status)
+        }
+        tone={p.status === "RUNNING" ? "success" : isBusy ? "progress" : "danger"}
+        busy={destroyingFreshId === p.clusterId || downloadingSshId === p.clusterId}
+        menuLabel={t("Actions for {0}", [p.clusterName])}
+        menuItems={[
+          {
+            key: "logs",
+            label: t("Logs & Process"),
+            icon: Terminal,
+            onSelect: () =>
+              openProcessModal({
+                clusterId: p.clusterId,
+                clusterName: p.clusterName,
+                status: p.status,
+                provider: p.clusterEngine,
+                isFresh: true,
+              }),
+          },
+          {
+            key: "alerts",
+            label: t("Email Alerts"),
+            icon: Mail,
+            onSelect: () =>
+              setEmailAlertTarget({
+                clusterId: p.clusterId,
+                workspaceId: clusters[0]?.workspaceId || null,
+                clusterName: p.clusterName,
+                clusterMode: "FRESH_K8S",
+              }),
+          },
+          {
+            key: "ssh",
+            label: t("Download SSH key"),
+            icon: KeyRound,
+            loading: downloadingSshId === p.clusterId,
+            onSelect: () => void handleDownloadSshKey(p.clusterId, p.clusterName),
+          },
+          { key: "divider", separator: true },
+          {
+            key: "destroy",
+            label: t("Destroy Fresh Cluster VMs"),
+            icon: Trash2,
+            tone: "danger",
+            loading: destroyingFreshId === p.clusterId,
+            onSelect: () => void handleDestroyFreshCluster(p),
+          },
+        ]}
+        facts={[
+          { label: t("Cluster Engine"), value: `${p.clusterEngine || "K3S"} ${p.k8sVersion || "latest"}` },
+          { label: t("Nodes"), value: p.nodeCount },
+          { label: t("Topology Mode"), value: formatClusterLabel(p.topologyMode || "SINGLE") },
+          { label: t("Security"), value: formatClusterLabel(p.securityProfile || "PRODUCTION_HA") },
+          {
+            label: t("Paid until"),
+            value: p.paidUntil ? (
+              <span
+                className={
+                  p.billingStatus === "PAST_DUE" || p.billingStatus === "ARCHIVED_SUSPENDED"
+                    ? "text-rose-700 dark:text-rose-300"
+                    : p.billingStatus === "DUE_SOON"
+                      ? "text-amber-700 dark:text-amber-300"
+                      : undefined
+                }
+              >
+                {new Date(p.paidUntil).toLocaleDateString()}
+              </span>
+            ) : (
+              "—"
+            ),
+          },
+        ]}
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setFreshImportTarget({
+                provisionedClusterId: p.clusterId,
+                clusterName: p.clusterName,
+                provider: p.clusterEngine === "K3S" ? "K3S" : "KUBEADM",
+                environment: p.securityProfile === "DEV" ? "DEV" : "PRODUCTION",
+              });
+              setIsModalOpen(true);
+            }}
+            className="a8s-btn-primary h-9 px-4 text-[13px]"
+          >
+            {t("Import & Bootstrap")}
+          </button>
+        }
+      >
+        {nodes.length > 0 ? (
+          <details className="group border-t border-(--app-border) px-5 py-3 text-[13px]">
+            <summary className="cursor-pointer font-medium text-soft">
+              {t("Node IPs")} ({nodes.length})
+            </summary>
+            <ul className="m-0 mt-2.5 grid list-none gap-x-8 gap-y-1.5 p-0 sm:grid-cols-2">
+              {nodes.map((n, idx) => (
+                <li key={idx} className="flex items-center justify-between gap-3">
+                  <span className="truncate text-muted">
+                    {n.name || `node-${idx + 1}`} · {n.role || "node"}
+                  </span>
+                  <span className="font-mono text-xs text-content">
+                    {n.public_ip || n.private_ip || "pending"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </ClusterRow>
+    );
+  };
+
+  const clusterGroups = [
+    {
+      key: "platform",
+      title: t("Full Bootstrapped Platform Clusters"),
+      description: t("Platform-purchased clusters (Full + Argo CD) & imported Fresh clusters"),
+      count: platformFullClusters.length,
+      rows: platformFullClusters.map(renderConnectedCluster),
+    },
+    {
+      key: "imported",
+      title: t("Imported / BYOC Clusters"),
+      description: t("External Kubernetes clusters connected via agent or kubeconfig"),
+      count: importedByocClusters.length,
+      rows: importedByocClusters.map(renderConnectedCluster),
+    },
+    {
+      key: "fresh",
+      title: t("Fresh Kubernetes Clusters (Unmanaged)"),
+      description: t("Clean K3s/K8s clusters without agent, bootstrap tools, Argo CD, or Jenkins. Import one to promote it to Full Bootstrapped Platform Clusters."),
+      count: freshClusters.length,
+      rows: freshClusters.map(renderFreshCluster),
+    },
+  ];
+
+  const k8sSidebar = useK8sSidebarStore();
+  const activeExplorerCluster = k8sSidebar.clusterId
+    ? clusters.find((item) => item.id === k8sSidebar.clusterId) ?? null
+    : null;
+
+  if (k8sSidebar.clusterId) {
+    return (
+      <div className="grid gap-5 w-full">
+        <div className="a8s-glass-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => exitClusterDashboard(false)}
+              className="a8s-btn-glass h-9 px-3.5 text-xs font-semibold cursor-pointer"
+            >
+              <ArrowLeft size={14} />
+              {t("Back to Clusters")}
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-lg font-semibold text-content m-0 truncate">
+                  {activeExplorerCluster?.name || k8sSidebar.clusterName || "Kubernetes Cluster"}
+                </h1>
+                <span className="a8s-glass-tray rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                  {activeExplorerCluster?.planTierTag?.toUpperCase() === "SELL" ||
+                  (activeExplorerCluster && Boolean(provisionedByClusterId[activeExplorerCluster.id]))
+                    ? t("Bought Managed")
+                    : t("Imported BYOC")}
+                </span>
+              </div>
+              <p className="text-xs text-muted font-mono m-0 mt-0.5 truncate">
+                ID: {k8sSidebar.clusterId}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={fetchClusters}
+            className="a8s-btn-glass h-9 px-3.5 text-xs font-semibold cursor-pointer"
+          >
+            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+            {t("Refresh")}
+          </button>
+        </div>
+
+        {k8sSidebar.activeKind === "overview" && (
+          <ClusterHealthOverviewSection
+            cluster={{
+              id: k8sSidebar.clusterId,
+              name: activeExplorerCluster?.name || k8sSidebar.clusterName || "Kubernetes Cluster",
+              status: activeExplorerCluster?.status,
+              argocdAgentStatus: activeExplorerCluster?.argocdAgentStatus,
+              provider: activeExplorerCluster?.provider,
+              environment: activeExplorerCluster?.environment,
+              defaultIngressDomain: activeExplorerCluster?.defaultIngressDomain,
+              storageProvider: activeExplorerCluster?.storageProvider,
+              workspaceId: activeExplorerCluster?.workspaceId,
+              agentConnected: k8sSidebar.connected,
+            }}
+          />
+        )}
+
+        <K8sClusterDashboard clusterId={k8sSidebar.clusterId} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-6 w-full">
+      <WorkspaceBillingBanner />
+      <PageHeader
+        title={t("Kubernetes Infrastructure Clusters")}
+        description={t("Connect and manage external Kubernetes clusters for microservice and database deployments.")}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={fetchClusters}
+              className="a8s-btn-glass size-9 p-0"
+              aria-label={t("Refresh")}
+              title={t("Refresh")}
+            >
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+            </button>
             <button
               type="button"
               onClick={() =>
                 setEmailAlertTarget({
-                  clusterId: c.id,
-                  workspaceId: c.workspaceId,
-                  clusterName: c.name,
-                  clusterMode:
-                    c.planTierTag?.toUpperCase() === "SELL" || Boolean(provisionedByClusterId[c.id])
-                      ? "FULL_BOOTSTRAPPED"
-                      : "IMPORTED_BYOC",
+                  clusterId: null,
+                  workspaceId: clusters[0]?.workspaceId || null,
+                  clusterName: "All Workspace Clusters",
+                  clusterMode: "WORKSPACE_DEFAULT",
                 })
               }
-              className="a8s-btn-glass rounded-full px-3 py-1.5 text-xs"
-              title="Configure email alerts for this cluster"
+              className="a8s-btn-glass h-9 px-4 text-[13px]"
+              title={t("Configure default email alerts for all clusters in this workspace")}
             >
-              <Mail size={12} className="text-primary" />
-              Alerts
+              {t("Email Alerts")}
             </button>
-
             <button
               type="button"
-              onClick={() =>
-                openProcessModal({
-                  clusterId: c.id,
-                  clusterName: c.name,
-                  status: c.status,
-                  argocdAgentStatus: c.argocdAgentStatus,
-                  provider: c.provider,
-                  isFresh: false,
-                })
-              }
-              className="a8s-btn-glass rounded-full px-3 py-1.5 text-xs"
-              title="View provisioning process and live logs"
+              onClick={() => setIsModalOpen(true)}
+              className="a8s-btn-glass h-9 px-4 text-[13px]"
             >
-              <Terminal size={12} className="text-primary" />
-              Logs
+              {t("Connect Cluster")}
             </button>
+            <button
+              type="button"
+              onClick={() => setIsBuyModalOpen(true)}
+              className="a8s-btn-primary h-9 px-4 text-[13px]"
+            >
+              {t("Buy Managed Cluster")}
+            </button>
+          </>
+        }
+      />
 
-            {provisionedByClusterId[c.id] && (
-              <button
-                type="button"
-                onClick={() => void handleDownloadSshKey(c.id, c.name)}
-                disabled={downloadingSshId === c.id}
-                className="a8s-btn-glass rounded-full px-3 py-1.5 text-xs disabled:opacity-50"
-                title="Download auto-generated SSH private key (.pem)"
-              >
-                {downloadingSshId === c.id ? (
-                  <Loader2 size={12} className="animate-spin" />
-                ) : (
-                  <KeyRound size={12} className="text-primary" />
-                )}
-                SSH Key
-              </button>
-            )}
-          </div>
-        </div>
-
-        {argoCdPortForwards[c.id]?.active && (
-          <div className="a8s-glass-subcard p-3 rounded-[14px] text-[11px] font-mono flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <span className="text-muted">Argo CD Login — User: </span>
-              <span className="text-emerald-700 dark:text-emerald-300 font-semibold">{argoCdPortForwards[c.id].username || "admin"}</span>
-              <span className="text-muted mx-2">|</span>
-              <span className="text-muted">Password: </span>
-              <span className="text-amber-700 dark:text-amber-300 font-semibold">
-                {argoCdPortForwards[c.id].password || "(initial secret not found)"}
-              </span>
-            </div>
-            {argoCdPortForwards[c.id].password && (
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(argoCdPortForwards[c.id].password || "");
-                  toast.success("Argo CD password copied!");
-                }}
-                className="a8s-btn-glass px-2.5 py-1 text-[11px]"
-              >
-                <Copy size={11} />
-                Copy
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  return (
-    <div className="grid gap-6 w-full">
-      <WorkspaceBillingBanner />
-      {/* Header */}
-      <div className="a8s-glass-card rounded-[24px] p-5 sm:p-6 flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="type-title m-0 text-content" style={{ fontSize: "var(--type-size-title)" }}>
-            Kubernetes Infrastructure Clusters
-          </h1>
-          <p className="text-sm text-muted m-0 mt-1">
-            Connect and manage external Kubernetes clusters for microservice and database deployments.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            onClick={fetchClusters}
-            className="a8s-btn-glass h-10 px-4 text-sm"
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setEmailAlertTarget({
-                clusterId: null,
-                workspaceId: clusters[0]?.workspaceId || null,
-                clusterName: "All Workspace Clusters",
-                clusterMode: "WORKSPACE_DEFAULT",
-              })
-            }
-            className="a8s-btn-glass h-10 px-4 text-sm"
-            title="Configure default email alerts for all clusters in this workspace"
-          >
-            <Mail size={14} className="text-primary" />
-            Email Alerts
-          </button>
-
-          <button
-            onClick={() => setIsBuyModalOpen(true)}
-            className="a8s-btn-primary h-10 px-4.5 text-sm active:scale-[0.98]"
-          >
-            <Layers size={15} />
-            Buy Managed Cluster
-          </button>
-
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="a8s-btn-glass h-10 px-4 text-sm active:scale-[0.98]"
-          >
-            <Plus size={16} />
-            Connect Cluster
-          </button>
-        </div>
-      </div>
-
-      {/* Cluster List / 3-Section Layout */}
       {loading ? (
-        <div className="a8s-glass-card rounded-[24px] p-12 text-center text-sm text-muted">
-          Loading clusters...
+        <div role="status" aria-label={t("Loading clusters")} className="grid grid-cols-1 gap-4">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="a8s-glass-card rounded-2xl p-5">
+              <div className="flex items-center gap-3.5">
+                <Skeleton className="size-10 rounded-xl" />
+                <div className="grid flex-1 gap-2">
+                  <Skeleton className="h-4 w-44" />
+                  <Skeleton className="h-3 w-60" />
+                </div>
+                <Skeleton className="h-9 w-28" />
+              </div>
+              <Skeleton className="mt-6 h-3 w-full" />
+            </div>
+          ))}
         </div>
       ) : clusters.length === 0 && freshClusters.length === 0 ? (
-        <div className="a8s-glass-card rounded-[24px] p-12 text-center flex flex-col items-center justify-center gap-3">
-          <div className="a8s-glass-elevated w-14 h-14 rounded-[18px] flex items-center justify-center font-bold mb-1 text-primary">
-            <Server size={28} />
-          </div>
-          <h3 className="text-base font-bold text-content m-0">
-            No Kubernetes Clusters Yet
-          </h3>
-          <p className="text-xs max-w-md m-0 text-muted">
-            Buy a dedicated managed/fresh cluster or import your existing kubeconfig / agent cluster.
-          </p>
-          <button
-            onClick={() => {
-              setFreshImportTarget(null);
-              setIsModalOpen(true);
-            }}
-            className="a8s-btn-primary mt-3 px-5 py-2.5 text-xs"
-          >
-            <Plus size={16} />
-            Import Your First Cluster
-          </button>
-        </div>
+        <EmptyState
+          framed
+          icon={Server}
+          title={t("No Kubernetes Clusters Yet")}
+          description={t("Buy a dedicated managed/fresh cluster or import your existing kubeconfig / agent cluster.")}
+          action={
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setFreshImportTarget(null);
+                  setIsModalOpen(true);
+                }}
+                className="a8s-btn-primary h-9 px-4 text-[13px]"
+              >
+                {t("Import Your First Cluster")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsBuyModalOpen(true)}
+                className="a8s-btn-glass h-9 px-4 text-[13px]"
+              >
+                {t("Buy Managed Cluster")}
+              </button>
+            </>
+          }
+        />
       ) : (
-        <div className="grid gap-6">
-          {/* Side-by-Side: Left = Full Bootstrapped Platform Clusters | Right = Imported / BYOC Clusters */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-            {/* Left Side: Full Bootstrapped Platform Clusters */}
-            <section className="grid gap-4">
-              <div className="a8s-glass-card rounded-[20px] px-5 py-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-bold text-content m-0">
-                    Full Bootstrapped Platform Clusters
-                  </h2>
-                  <p className="text-[11px] text-muted m-0 mt-0.5">
-                    Platform-purchased clusters (Full + Argo CD) &amp; imported Fresh clusters
-                  </p>
+        <div className="grid grid-cols-1 gap-8">
+          {clusterGroups
+            .filter((group) => group.count > 0)
+            .map((group) => (
+              <section key={group.key} className="grid min-w-0 grid-cols-1 gap-3.5">
+                <div className="grid grid-cols-1 gap-0.5">
+                  <h3 className="m-0 flex items-baseline gap-2 text-[15px] font-semibold text-content">
+                    {group.title}
+                    <span className="text-[13px] font-medium tabular-nums text-muted">{group.count}</span>
+                  </h3>
+                  <p className="m-0 text-[13px] text-muted">{group.description}</p>
                 </div>
-                <span className="a8s-glass-elevated px-2.5 py-1 rounded-full text-xs font-bold text-primary">
-                  {platformFullClusters.length}
-                </span>
-              </div>
-
-              {platformFullClusters.length === 0 ? (
-                <div className="a8s-glass-card rounded-[24px] p-8 text-center text-xs text-muted">
-                  No full bootstrapped platform clusters yet. Buy one with <strong>Full + Argo CD</strong> or import a Fresh K8s cluster below.
-                </div>
-              ) : (
-                <div className="grid gap-4">
-                  {platformFullClusters.map((c) => renderConnectedClusterCard(c))}
-                </div>
-              )}
-            </section>
-
-            {/* Right Side: Imported / BYOC Clusters */}
-            <section className="grid gap-4">
-              <div className="a8s-glass-card rounded-[20px] px-5 py-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-bold text-content m-0">
-                    Imported / BYOC Clusters
-                  </h2>
-                  <p className="text-[11px] text-muted m-0 mt-0.5">
-                    External Kubernetes clusters connected via agent or kubeconfig
-                  </p>
-                </div>
-                <span className="a8s-glass-elevated px-2.5 py-1 rounded-full text-xs font-bold text-content">
-                  {importedByocClusters.length}
-                </span>
-              </div>
-
-              {importedByocClusters.length === 0 ? (
-                <div className="a8s-glass-card rounded-[24px] p-8 text-center text-xs text-muted">
-                  No external clusters imported yet. Click <strong>Connect Cluster</strong> to import an external cluster.
-                </div>
-              ) : (
-                <div className="grid gap-4">
-                  {importedByocClusters.map((c) => renderConnectedClusterCard(c))}
-                </div>
-              )}
-            </section>
-          </div>
-
-          {/* Separate Section: Fresh Kubernetes Clusters (Unmanaged — No Bootstrap / No Agent / No Argo CD) */}
-          <section className="grid gap-4">
-            <div className="a8s-glass-card rounded-[20px] px-5 py-3.5 flex items-center justify-between gap-3 flex-wrap">
-              <div>
-                <h2 className="text-sm font-bold text-content m-0">
-                  Fresh Kubernetes Clusters (Unmanaged)
-                </h2>
-                <p className="text-[11px] text-muted m-0 mt-0.5">
-                  Clean K3s/K8s clusters without agent, bootstrap tools, Argo CD, or Jenkins. Import one to promote it to Full Bootstrapped Platform Clusters.
-                </p>
-              </div>
-              <span className="a8s-glass-elevated px-2.5 py-1 rounded-full text-xs font-bold text-amber-600 dark:text-amber-400">
-                {freshClusters.length}
-              </span>
-            </div>
-
-            {freshClusters.length === 0 ? (
-              <div className="a8s-glass-card rounded-[24px] p-8 text-center text-xs text-muted">
-                No fresh unmanaged clusters. Choose <strong>Fresh K8s</strong> in <strong>Buy Managed Cluster</strong> to provision a clean cluster.
-              </div>
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {freshClusters.map((p) => (
-                  <div
-                    key={p.id}
-                    className="a8s-glass-card rounded-[24px] p-5 sm:p-6 flex flex-col justify-between gap-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="a8s-glass-elevated w-10 h-10 rounded-[12px] flex items-center justify-center text-amber-600 dark:text-amber-400">
-                          <Server size={20} />
-                        </div>
-                        <div>
-                          <h4 className="text-sm font-bold text-content m-0">{p.clusterName}</h4>
-                          <span
-                            className={`text-xs font-mono flex items-center gap-1 mt-0.5 ${
-                              p.status === "RUNNING"
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : p.status === "PROVISIONING" || p.status === "DESTROYING"
-                                  ? "text-sky-600 dark:text-sky-400"
-                                  : "text-rose-600 dark:text-rose-400"
-                            }`}
-                          >
-                            {p.status === "PROVISIONING" || p.status === "DESTROYING" ? (
-                              <Loader2 size={12} className="animate-spin" />
-                            ) : (
-                              <CheckCircle2 size={12} />
-                            )}
-                            {p.status === "RUNNING"
-                              ? "RUNNING · Fresh K8s (No Agent / No Argo CD)"
-                              : p.status === "PROVISIONING"
-                                ? "PROVISIONING · Creating VMs & K8s..."
-                                : p.status}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="a8s-glass-tray text-[10px] font-bold px-2.5 py-1 rounded-full uppercase text-amber-600 dark:text-amber-400">
-                        FRESH K8S
-                      </span>
-                    </div>
-
-                    <div className="a8s-glass-subcard rounded-[16px] p-3.5 text-xs space-y-1.5 font-mono text-muted">
-                      <div className="flex items-center justify-between gap-2">
-                        <span>Engine / Version:</span>
-                        <span className="text-content">{p.clusterEngine || "K3S"} · {p.k8sVersion || "latest"}</span>
-                      </div>
-                      {p.paidUntil && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span>Cluster Billing:</span>
-                          <span
-                            className={
-                              p.billingStatus === "PAST_DUE" || p.billingStatus === "ARCHIVED_SUSPENDED"
-                                ? "text-rose-500 font-bold"
-                                : p.billingStatus === "DUE_SOON"
-                                  ? "text-amber-500 font-bold"
-                                  : "text-emerald-600 dark:text-emerald-400"
-                            }
-                          >
-                            {p.billingStatus || "ACTIVE"} · until {new Date(p.paidUntil).toLocaleDateString()}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between gap-2">
-                        <span>Topology / Security:</span>
-                        <span className="text-content">{p.topologyMode || "SINGLE"} · {p.securityProfile || "PRODUCTION_HA"}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span>Nodes:</span>
-                        <span className="text-content">{p.nodeCount} VM(s)</span>
-                      </div>
-                      {Array.isArray(p.provisionedNodes) && p.provisionedNodes.length > 0 && (
-                        <div className="pt-1 border-t border-[var(--app-border)] space-y-1">
-                          <span className="block text-[11px] font-semibold">Node IPs:</span>
-                          {p.provisionedNodes.map((n, idx) => (
-                            <div key={idx} className="flex items-center justify-between gap-2 text-[11px]">
-                              <span>{n.name || `node-${idx + 1}`} ({n.role || "node"})</span>
-                              <span className="text-content">{n.public_ip || n.private_ip || "pending"}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 flex-wrap pt-3 border-t border-[var(--app-border)]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFreshImportTarget({
-                            provisionedClusterId: p.clusterId,
-                            clusterName: p.clusterName,
-                            provider: p.clusterEngine === "K3S" ? "K3S" : "KUBEADM",
-                            environment: p.securityProfile === "DEV" ? "DEV" : "PRODUCTION",
-                          });
-                          setIsModalOpen(true);
-                        }}
-                        className="a8s-btn-primary px-3.5 py-2 text-xs"
-                      >
-                        <PlugZap size={13} />
-                        Import &amp; Bootstrap to Platform
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEmailAlertTarget({
-                            clusterId: p.clusterId,
-                            workspaceId: clusters[0]?.workspaceId || null,
-                            clusterName: p.clusterName,
-                            clusterMode: "FRESH_K8S",
-                          })
-                        }
-                        className="a8s-btn-glass px-3 py-2 text-xs"
-                        title="Configure email alerts for this fresh cluster"
-                      >
-                        <Mail size={13} className="text-primary" />
-                        Email Alerts
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openProcessModal({
-                            clusterId: p.clusterId,
-                            clusterName: p.clusterName,
-                            status: p.status,
-                            provider: p.clusterEngine,
-                            isFresh: true,
-                          })
-                        }
-                        className="a8s-btn-glass px-3 py-2 text-xs"
-                        title="View provisioning process and live logs"
-                      >
-                        <Terminal size={13} className="text-primary" />
-                        Logs &amp; Process
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={downloadingSshId === p.clusterId}
-                        onClick={() => void handleDownloadSshKey(p.clusterId, p.clusterName)}
-                        className="a8s-btn-glass px-3 py-2 text-xs disabled:opacity-50"
-                        title="Download auto-generated SSH private key (.pem)"
-                      >
-                        {downloadingSshId === p.clusterId ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <KeyRound size={13} className="text-primary" />
-                        )}
-                        SSH Key (.pem)
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={destroyingFreshId === p.clusterId}
-                        onClick={() => void handleDestroyFreshCluster(p)}
-                        className="p-2 rounded-full text-rose-600 dark:text-rose-400 hover:bg-rose-500/12 transition cursor-pointer disabled:opacity-50"
-                        title="Destroy Fresh Cluster VMs"
-                      >
-                        {destroyingFreshId === p.clusterId ? (
-                          <Loader2 size={16} className="animate-spin" />
-                        ) : (
-                          <Trash2 size={16} />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+                <div className="a8s-stagger grid min-w-0 grid-cols-1 gap-3.5">{group.rows}</div>
+              </section>
+            ))}
         </div>
       )}
 
@@ -1216,7 +1093,7 @@ export default function ClustersPage() {
       {clusterToDelete && (
         <ViewportPortal>
         <div
-          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px]"
+          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/20 dark:bg-black/55"
           onClick={() => {
             if (!deletingClusterId) setClusterToDelete(null);
           }}
@@ -1225,28 +1102,28 @@ export default function ClustersPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-cluster-title"
-            className="w-full max-w-md rounded-[26px] a8s-glass-panel p-6 grid gap-5"
+            className="w-full max-w-md rounded-2xl a8s-glass-panel p-6 grid gap-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-[14px] bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
                 <AlertTriangle size={22} />
               </div>
-              <div className="grid gap-1">
+              <div className="grid grid-cols-1 gap-1">
                 <h3
                   id="delete-cluster-title"
-                  className="text-base font-bold text-content m-0"
+                  className="text-sm font-semibold text-content m-0"
                 >
-                  Remove Cluster
+                  {t("Remove Cluster")}
                 </h3>
                 <p
                   className="text-xs leading-relaxed text-muted m-0"
                 >
-                  Are you sure you want to remove{" "}
+                  {t("Are you sure you want to remove")}{" "}
                   <span className="font-semibold text-content">
                     {clusterToDelete.name}
                   </span>
-                  ? This will disconnect the cluster and trigger teardown of its agent resources.
+                  {t("? This will disconnect the cluster and trigger teardown of its agent resources.")}
                 </p>
               </div>
             </div>
@@ -1258,23 +1135,23 @@ export default function ClustersPage() {
                 onClick={() => setClusterToDelete(null)}
                 className="a8s-form-cancel-btn h-10 text-xs disabled:opacity-50"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
                 disabled={Boolean(deletingClusterId)}
                 onClick={handleConfirmDelete}
-                className="h-10 px-4 rounded-full text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+                className="h-10 px-4 rounded-full text-xs font-semibold text-white bg-rose-600 hover:bg-rose-800 transition flex items-center gap-2 disabled:opacity-60 cursor-pointer"
               >
                 {deletingClusterId ? (
                   <>
                     <Loader2 size={14} className="animate-spin" />
-                    Removing...
+                    {t("Removing...")}
                   </>
                 ) : (
                   <>
                     <Trash2 size={14} />
-                    Remove Cluster
+                    {t("Remove Cluster")}
                   </>
                 )}
               </button>
@@ -1301,19 +1178,19 @@ export default function ClustersPage() {
 
         return (
           <ViewportPortal>
-            <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/25 dark:bg-black/60 backdrop-blur-[6px] p-4">
-              <div className="relative w-full max-w-[80vw] max-h-[88vh] overflow-hidden rounded-[26px] a8s-glass-panel p-6 flex flex-col gap-4">
+            <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/25 dark:bg-black/60 p-4">
+              <div className="relative w-full max-w-[80vw] max-h-[88vh] overflow-hidden rounded-2xl a8s-glass-panel p-6 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="a8s-glass-elevated w-9 h-9 rounded-full flex items-center justify-center text-primary">
+                    <div className="a8s-glass-elevated w-9 h-9 rounded-xl flex items-center justify-center text-primary">
                       <Terminal size={16} />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-content m-0">
-                        {selectedProcessTarget.clusterName} — Logs &amp; Process
+                      <h3 className="text-sm font-semibold text-content m-0">
+                        {selectedProcessTarget.clusterName}{" "}{t("— Logs & Process")}
                       </h3>
                       <p className="text-[11px] font-mono text-muted m-0">
-                        Status: {clusterStatus} {selectedProcessTarget.provider ? `· ${selectedProcessTarget.provider}` : ""}
+                        {t("Status:")}{" "}{t(clusterStatus)} {selectedProcessTarget.provider ? `· ${selectedProcessTarget.provider}` : ""}
                       </p>
                     </div>
                   </div>
@@ -1324,13 +1201,13 @@ export default function ClustersPage() {
                       className="a8s-btn-glass px-3 py-1.5 text-xs"
                     >
                       <RefreshCw size={13} className={loadingProcessJobs ? "animate-spin" : ""} />
-                      Refresh
+                      {t("Refresh")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedProcessTarget(null)}
                       className="a8s-form-close-btn"
-                      aria-label="Close"
+                      aria-label={t("Close")}
                     >
                       <X size={16} />
                     </button>
@@ -1339,6 +1216,7 @@ export default function ClustersPage() {
 
                 <div className="flex-1 overflow-y-auto pr-1">
                   <ClusterProcessTracer
+                    clusterId={selectedProcessTarget.clusterId}
                     clusterName={selectedProcessTarget.clusterName}
                     clusterStatus={clusterStatus}
                     provisionStatus={prov?.status}

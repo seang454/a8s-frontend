@@ -1,3 +1,5 @@
+"use client";
+
 import { CalendarDays, GitBranch, GitCommitHorizontal } from "lucide-react";
 import Image from "next/image";
 import { getPublicAssetUrl } from "@/lib/assets";
@@ -5,6 +7,7 @@ import { DeploymentActionButton } from "@/components/deployments/DeploymentActio
 import { DeploymentDetailStrip } from "@/components/deployments/DeploymentDetailStrip";
 import type { FlattenedDeployment } from "@/data/deployments/deployment-data";
 import { getResponsiveTitleTypography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function DeploymentSummaryCard({
   deployment,
@@ -25,6 +28,7 @@ export function DeploymentSummaryCard({
   projectHref: string;
   rollbackHref: string;
 }) {
+  const { t } = useDashboardI18n();
   const summaryTitleTypography = getResponsiveTitleTypography(960, {
     fontSize: {
       mobile: 22,
@@ -42,8 +46,8 @@ export function DeploymentSummaryCard({
         gridTemplateColumns: "minmax(0, 1.05fr) minmax(220px, 0.85fr)",
         border: "1px solid var(--dashboard-border)",
         background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+          "var(--dashboard-panel)",
+        boxShadow: "none",
       }}
     >
       <div className="grid gap-3.5">
@@ -53,7 +57,7 @@ export function DeploymentSummaryCard({
               color: "var(--dashboard-accent)",
             }}
           >
-            Project deployment
+            {t("Project deployment")}
           </p>
           <span className="type-body-sm"
             style={{
@@ -76,7 +80,7 @@ export function DeploymentSummaryCard({
             rel={deployment.url ? "noreferrer" : undefined}
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 16,
+              fontSize: 14,
             }}
           >
             {domain}
@@ -101,14 +105,14 @@ export function DeploymentSummaryCard({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Status
+              {t("Status")}
             </span>
             <span className="type-body-strong"
               style={{
                 color: healthTone === "success" ? "#8bdd8b" : "var(--dashboard-accent)",
               }}
             >
-              {healthStatusLabel}
+              {t(healthStatusLabel)}
             </span>
           </div>
           <div className="grid gap-1.5">
@@ -117,14 +121,14 @@ export function DeploymentSummaryCard({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Healthy
+              {t("Healthy")}
             </span>
             <span className="type-body-strong"
               style={{
                 color: healthTone === "success" ? "#8bdd8b" : "var(--dashboard-accent)",
               }}
             >
-              {healthLabel}
+              {t(healthLabel)}
             </span>
           </div>
         </div>
@@ -142,7 +146,7 @@ export function DeploymentSummaryCard({
             style={{
               border: "1px solid color-mix(in srgb, var(--dashboard-border) 85%, white 15%)",
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 90%, var(--dashboard-panel) 10%) 100%)",
+                "var(--dashboard-panel)",
             }}
           >
             <Image className="object-cover"
@@ -159,8 +163,8 @@ export function DeploymentSummaryCard({
 
         <div className="flex items-center justify-end gap-2 flex-wrap"
         >
-          <DeploymentActionButton label="Redeploy" href={projectHref} tone="secondary" />
-          <DeploymentActionButton label="Rolling Back" href={rollbackHref} tone="primary" />
+          <DeploymentActionButton label={t("Redeploy")} href={projectHref} tone="secondary" />
+          <DeploymentActionButton label={t("Rolling Back")} href={rollbackHref} tone="primary" />
         </div>
       </div>
     </article>

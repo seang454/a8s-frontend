@@ -4,11 +4,13 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2, LogIn, UserPlus, XCircle } from "lucide-react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const AUTH_REGISTER_URL =
   process.env.NEXT_PUBLIC_AUTH_REGISTER_URL || "https://auth.seang.shop/register";
 
 function AcceptInvitationContent() {
+  const { t } = useDashboardI18n();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") || "";
   const [status, setStatus] = useState<"loading" | "auth_required" | "success" | "error">("loading");
@@ -58,63 +60,63 @@ function AcceptInvitationContent() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-md a8s-glass-card rounded-[24px] p-8 text-center space-y-4">
+      <div className="w-full max-w-md a8s-glass-card rounded-2xl p-8 text-center space-y-4">
         {status === "loading" && (
           <>
             <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
-            <h1 className="text-lg font-bold text-content">Joining Workspace...</h1>
-            <p className="text-sm text-muted">{message}</p>
+            <h1 className="text-lg font-semibold text-content">{t("Joining Workspace...")}</h1>
+            <p className="text-sm text-muted">{t(message)}</p>
           </>
         )}
         {status === "auth_required" && (
           <>
             <LogIn className="h-10 w-10 text-primary mx-auto" />
-            <h1 className="text-lg font-bold text-content">Sign In to Join Workspace</h1>
-            <p className="text-sm text-soft">{message}</p>
+            <h1 className="text-lg font-semibold text-content">{t("Sign In to Join Workspace")}</h1>
+            <p className="text-sm text-soft">{t(message)}</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <Link
                 href={signInHref}
-                className="a8s-btn-primary px-5 py-2.5 text-sm no-underline"
+                className="a8s-btn-primary px-4 py-2 text-[13px] no-underline"
               >
                 <LogIn className="h-4 w-4" />
-                Log In
+                {t("Log In")}
               </Link>
               <a
                 href={AUTH_REGISTER_URL}
-                className="a8s-btn-glass px-5 py-2.5 text-sm no-underline"
+                className="a8s-btn-glass px-4 py-2 text-[13px] no-underline"
               >
                 <UserPlus className="h-4 w-4" />
-                Create Account
+                {t("Create Account")}
               </a>
             </div>
             <p className="text-xs text-muted pt-1">
-              After creating an account and signing in, your invitation will be accepted automatically.
+              {t("After creating an account and signing in, your invitation will be accepted automatically.")}
             </p>
           </>
         )}
         {status === "success" && (
           <>
-            <CheckCircle2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400 mx-auto" />
-            <h1 className="text-lg font-bold text-content">Welcome to {workspaceName}</h1>
-            <p className="text-sm text-soft">{message}</p>
+            <CheckCircle2 className="h-10 w-10 text-emerald-700 dark:text-emerald-300 mx-auto" />
+            <h1 className="text-lg font-semibold text-content">{t("Welcome to")}{" "}{workspaceName}</h1>
+            <p className="text-sm text-soft">{t(message)}</p>
             <Link
               href="/team"
-              className="a8s-btn-primary px-5 py-2.5 text-sm no-underline"
+              className="a8s-btn-primary px-4 py-2 text-[13px] no-underline"
             >
-              Open Workspace Team
+              {t("Open Workspace Team")}
             </Link>
           </>
         )}
         {status === "error" && (
           <>
-            <XCircle className="h-10 w-10 text-red-600 dark:text-red-400 mx-auto" />
-            <h1 className="text-lg font-bold text-content">Invitation Error</h1>
-            <p className="text-sm text-red-600 dark:text-red-300">{message}</p>
+            <XCircle className="h-10 w-10 text-rose-700 dark:text-rose-300 mx-auto" />
+            <h1 className="text-lg font-semibold text-content">{t("Invitation Error")}</h1>
+            <p className="text-sm text-rose-700 dark:text-rose-300">{t(message)}</p>
             <Link
               href="/"
-              className="a8s-btn-glass px-5 py-2 text-sm no-underline"
+              className="a8s-btn-glass px-4 py-2 text-[13px] no-underline"
             >
-              Back to Dashboard
+              {t("Back to Dashboard")}
             </Link>
           </>
         )}
@@ -124,8 +126,9 @@ function AcceptInvitationContent() {
 }
 
 export default function AcceptInvitationPage() {
+  const { t } = useDashboardI18n();
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm">Loading invitation...</div>}>
+    <Suspense fallback={<div className="p-10 text-center text-sm">{t("Loading invitation...")}</div>}>
       <AcceptInvitationContent />
     </Suspense>
   );

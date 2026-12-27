@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Check,
-  Globe,
-  Link2,
-  LoaderCircle,
-  Plus,
-  Rocket,
-} from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   syncLiveMonolithProject,
@@ -22,13 +15,10 @@ import type {
 } from "@/types/live-project";
 import { updateLiveMicroserviceDomains } from "@/lib/live-project-client";
 import {
+  DetailField,
   EmptySection,
-  WorkspaceSectionHeader,
-  WorkspaceSurface,
-  actionButtonStyle,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { DomainEndpointList } from "@/components/projects/workspace/ProjectDomains/DomainEndpointList";
-import { DomainSummaryMetrics } from "@/components/projects/workspace/ProjectDomains/DomainSummaryMetrics";
 import { MicroserviceDomainTable } from "@/components/projects/workspace/ProjectDomains/MicroserviceDomainTable";
 import {
   looksLikeDomainHost,
@@ -37,8 +27,11 @@ import {
   normalizePlatformSubdomainLabel,
 } from "@/components/projects/workspace/ProjectDomains/MicroserviceDomainShared";
 import type { DomainEndpointRecord } from "@/components/projects/workspace/ProjectDomains/DomainTypes";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
+import { PageHeader } from "@/components/ui/page-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Field, SettingsList, SettingsSection } from "@/components/ui/settings-section";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type MicroserviceDomainDraft = {
   customDomain: string;
@@ -249,6 +242,7 @@ function ProjectDomainsSectionContent({
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
+  const { t } = useDashboardI18n();
   const monolithProject = monolithDetail?.project || null;
   const [domainOverrideState, setDomainOverrideState] =
     useState<MonolithDomainOverrideState | null>(null);
@@ -506,7 +500,7 @@ function ProjectDomainsSectionContent({
     setHostInput("");
     setTargetInput("");
     setShowAddDomainForm(false);
-    toast.success("Custom domain added to the local preview list.");
+    toast.success(translateNow("Custom domain added to the local preview list."));
   }
 
   async function handleCopy(value: string, key: string) {
@@ -521,7 +515,7 @@ function ProjectDomainsSectionContent({
         copyTimeoutRef.current = null;
       }, 1400);
     } catch {
-      toast.error("Could not copy that value.");
+      toast.error(translateNow("Could not copy that value."));
     }
   }
 
@@ -639,7 +633,7 @@ function ProjectDomainsSectionContent({
 
   function handleRemoveDomain(domainId: string) {
     setSavedDomains((current) => current.filter((domain) => domain.id !== domainId));
-    toast.success("Custom domain removed from the local preview list.");
+    toast.success(translateNow("Custom domain removed from the local preview list."));
   }
 
   async function handleSaveMicroserviceDomains() {
@@ -660,409 +654,35 @@ function ProjectDomainsSectionContent({
 
     if (!result.ok || !result.data || result.data.kind !== "microservices") {
       setMicroserviceMutationStatus("error");
-      toast.error(result.message || "Could not update the microservice domains.");
+      toast.error(result.message || translateNow("Could not update the microservice domains."));
       return;
     }
 
     setMicroserviceProjectOverride(result.data.project);
     setMicroserviceDomainDrafts(buildMicroserviceDomainDrafts(result.data.project));
     setMicroserviceMutationStatus("success");
-    toast.success("Custom domains saved. A fresh deployment has been queued.");
+    toast.success(translateNow("Custom domains saved. A fresh deployment has been queued."));
   }
 
   if (domains.length === 0 && !databaseDeployments.length && !monolithDetail && !activeMicroserviceProject) {
     return (
       <EmptySection
-        title="No domains available"
+        title={t("No domains available")}
         body="This project has no endpoint information yet."
       />
     );
   }
 
-  const namespace =
-    databaseDeployments[0]?.namespace ||
-    activeMicroserviceProject?.readiness?.namespace ||
-    activeMicroserviceProject?.workspaceNamespace ||
-    "Pending";
-  const mode = isDatabaseProject ? "Database" : monolithDetail ? "Web" : "Microservices";
-  const modeHelper = isDatabaseProject
-    ? `TLS ${databaseDeployments[0]?.connectionTlsEnabled ? "required" : "optional"}`
-    : activeMicroserviceProject
-      ? "Each exposed service can have its own domain."
-      : "Browser-facing endpoints.";
+  const domainFeedback = domainActionError || domainValidationMessage || domainOperationMessage;
+  const domainFeedbackIsError = Boolean(domainActionError || domainValidationMessage);
 
-  return (
-    <WorkspaceSurface className="grid gap-4" padding="16px">
-      <WorkspaceSectionHeader
-        title={activeMicroserviceProject ? "Domains" : "Project domains and endpoints"}
-        description={
-          activeMicroserviceProject
-            ? "Manage public service URLs and custom domains."
-            : "Review current endpoints and attach extra custom domains."
-        }
-      />
-
-      {activeMicroserviceProject ? null : (
-        <DomainSummaryMetrics
-          endpointCount={domains.length}
-          namespace={namespace}
-          mode={mode}
-          modeHelper={modeHelper}
+  if (activeMicroserviceProject) {
+    return (
+      <div className="grid grid-cols-1 gap-6">
+        <PageHeader
+          title="Domains"
+          description={t("Manage public service URLs and custom domains.")}
         />
-      )}
-
-      {monolithProject ? (
-        <div
-          className="grid gap-3"
-          style={{
-            padding: "16px",
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background: "var(--dashboard-panel)",
-          }}
-        >
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="grid gap-1">
-              <strong
-                style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}
-              >
-                Domain name
-              </strong>
-              <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                Choose an A8S platform name or connect a domain you own with CNAME.
-              </span>
-            </div>
-          </div>
-
-          <div
-            role="radiogroup"
-            aria-label="Domain mode"
-            className="grid gap-2"
-            style={{
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
-            }}
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={effectiveDomainMode === "generated"}
-              onClick={() => {
-                setDomainModeState({
-                  projectId: monolithProject.id,
-                  value: "generated",
-                });
-                setDomainActionError(null);
-              }}
-              disabled={savingDomain}
-              className="grid gap-1 border-0 text-left"
-              style={{
-                padding: "12px",
-                borderRadius: borderRadius.lg,
-                border:
-                  effectiveDomainMode === "generated"
-                    ? "1px solid var(--dashboard-accent)"
-                    : "1px solid var(--dashboard-border)",
-                background:
-                  effectiveDomainMode === "generated"
-                    ? "var(--dashboard-accent-soft)"
-                    : "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-text)",
-                cursor: savingDomain ? "not-allowed" : "pointer",
-              }}
-            >
-              <span
-                className="inline-flex items-center justify-between gap-2"
-                style={{ ...typography.bodyStrong }}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Globe size={15} />
-                  A8S platform domain
-                </span>
-                {effectiveDomainMode === "generated" ? <Check size={15} /> : null}
-              </span>
-              <span
-                style={{
-                  ...typography.caption,
-                  color: "var(--dashboard-muted)",
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {generatedDomainHost}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={effectiveDomainMode === "cname"}
-              onClick={() => {
-                setDomainModeState({
-                  projectId: monolithProject.id,
-                  value: "cname",
-                });
-                setDomainDraftState({
-                  projectId: monolithProject.id,
-                  value:
-                    currentCustomDomain && !currentCustomDomainIsPlatform
-                      ? currentCustomDomain
-                      : effectiveDomainDraft,
-                });
-                setDomainActionError(null);
-              }}
-              disabled={savingDomain}
-              className="grid gap-1 border-0 text-left"
-              style={{
-                padding: "12px",
-                borderRadius: borderRadius.lg,
-                border:
-                  effectiveDomainMode === "cname"
-                    ? "1px solid var(--dashboard-accent)"
-                    : "1px solid var(--dashboard-border)",
-                background:
-                  effectiveDomainMode === "cname"
-                    ? "var(--dashboard-accent-soft)"
-                    : "var(--dashboard-panel-soft)",
-                color: "var(--dashboard-text)",
-                cursor: savingDomain ? "not-allowed" : "pointer",
-              }}
-            >
-              <span
-                className="inline-flex items-center justify-between gap-2"
-                style={{ ...typography.bodyStrong }}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Link2 size={15} />
-                  Own domain (CNAME)
-                </span>
-                {effectiveDomainMode === "cname" ? <Check size={15} /> : null}
-              </span>
-              <span
-                style={{
-                  ...typography.caption,
-                  color: "var(--dashboard-muted)",
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {ownDomainPreview}
-              </span>
-            </button>
-          </div>
-
-          {effectiveDomainMode === "generated" ? (
-            <div className="grid gap-3">
-              <label className="grid gap-1.5">
-                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Platform name
-                </span>
-                <div
-                  className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-                >
-                  <input
-                    value={effectivePlatformLabelDraft}
-                    onChange={(event) =>
-                      setPlatformDomainDraftState({
-                        projectId: monolithProject.id,
-                        value: event.target.value,
-                      })
-                    }
-                    placeholder="tochratana"
-                    disabled={savingDomain}
-                    style={{
-                      minHeight: 40,
-                      padding: "0 12px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel-soft)",
-                      color: "var(--dashboard-text)",
-                      outline: "none",
-                      ...typography.bodySm,
-                    }}
-                  />
-                  <span
-                    style={{
-                      minHeight: 40,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      padding: "0 12px",
-                      borderRadius: borderRadius.lg,
-                      border: "1px solid var(--dashboard-border)",
-                      background: "var(--dashboard-panel-soft)",
-                      color: "var(--dashboard-muted-strong)",
-                      overflowWrap: "anywhere",
-                      wordBreak: "break-word",
-                      ...typography.bodySm,
-                    }}
-                  >
-                    .{platformDomainRoot}
-                  </span>
-                </div>
-              </label>
-
-              <div
-                className="grid gap-1"
-                style={{
-                  padding: "12px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                }}
-              >
-                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Preview
-                </span>
-                <strong
-                  style={{
-                    ...typography.bodySm,
-                    color: "var(--dashboard-text)",
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {generatedDomainHost}
-                </strong>
-              </div>
-            </div>
-          ) : (
-            <div className="grid gap-3">
-              <label className="grid gap-1.5">
-                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                  Own domain
-                </span>
-                <input
-                  value={effectiveDomainDraft}
-                  onChange={(event) =>
-                    setDomainDraftState({
-                      projectId: monolithProject.id,
-                      value: event.target.value,
-                    })
-                  }
-                  placeholder="app.example.com"
-                  disabled={savingDomain}
-                  style={{
-                    minHeight: 40,
-                    padding: "0 12px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel-soft)",
-                    color: "var(--dashboard-text)",
-                    outline: "none",
-                    ...typography.bodySm,
-                  }}
-                />
-              </label>
-
-              <div
-                className="grid gap-2"
-                style={{
-                  gridTemplateColumns:
-                    "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
-                }}
-              >
-                <div
-                  className="grid gap-1"
-                  style={{
-                    padding: "12px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel-soft)",
-                  }}
-                >
-                  <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                    DNS name
-                  </span>
-                  <strong
-                    style={{
-                      ...typography.bodySm,
-                      color: "var(--dashboard-text)",
-                      overflowWrap: "anywhere",
-                      fontFamily:
-                        'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-                    }}
-                  >
-                    {ownDomainPreview}
-                  </strong>
-                </div>
-                <div
-                  className="grid gap-1"
-                  style={{
-                    padding: "12px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel-soft)",
-                  }}
-                >
-                  <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                    DNS type
-                  </span>
-                  <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                    {domainRecordType}
-                  </strong>
-                </div>
-                <div
-                  className="grid gap-1"
-                  style={{
-                    padding: "12px",
-                    borderRadius: borderRadius.lg,
-                    border: "1px solid var(--dashboard-border)",
-                    background: "var(--dashboard-panel-soft)",
-                  }}
-                >
-                  <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                    Target
-                  </span>
-                  <strong
-                    style={{
-                      ...typography.bodySm,
-                      color: "var(--dashboard-text)",
-                      overflowWrap: "anywhere",
-                      fontFamily:
-                        'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-                    }}
-                  >
-                    {domainRecordValue}
-                  </strong>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {domainActionError || domainValidationMessage || domainOperationMessage ? (
-            <p
-              style={{
-                ...typography.bodySm,
-                color: domainActionError || domainValidationMessage
-                  ? "var(--dashboard-danger, #ef4444)"
-                  : "var(--dashboard-muted-strong)",
-                margin: 0,
-              }}
-            >
-              {domainActionError || domainValidationMessage || domainOperationMessage}
-            </p>
-          ) : null}
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => void handleSaveMonolithDomain(true)}
-              disabled={!canSaveDomain}
-              style={{
-                ...actionButtonStyle("accent"),
-                opacity: !canSaveDomain ? 0.7 : 1,
-                cursor: !canSaveDomain ? "not-allowed" : "pointer",
-              }}
-            >
-              {savingDomain && savingDomainWithRedeploy ? (
-                <LoaderCircle size={14} className="animate-spin" />
-              ) : (
-                <Rocket size={14} />
-              )}
-              Save & redeploy
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {activeMicroserviceProject ? (
         <MicroserviceDomainTable
           project={activeMicroserviceProject}
           drafts={microserviceDomainDrafts}
@@ -1081,105 +701,212 @@ function ProjectDomainsSectionContent({
           copiedField={copiedField}
           onCopy={handleCopy}
         />
-      ) : (
-        <>
-          <DomainEndpointList
-            domains={domains}
-            projectId={projectId}
-            isDatabaseProject={isDatabaseProject}
-            copiedField={copiedField}
-            onCopy={handleCopy}
-            onRemoveDomain={handleRemoveDomain}
-          />
+      </div>
+    );
+  }
 
-          {!monolithProject ? (
-            <div
-              className="grid gap-3"
-              style={{
-                padding: "16px",
-                borderRadius: borderRadius.lg,
-                border: "1px solid var(--dashboard-border)",
-                background: "var(--dashboard-panel-soft)",
-              }}
-            >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="grid gap-1">
-                  <strong style={{ color: "var(--dashboard-text)", ...typography.bodyStrong }}>
-                    Custom domains
-                  </strong>
-                  <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)" }}>
-                    Add extra domains for local preview and workspace tracking.
-                  </span>
-                </div>
+  return (
+    <div className="grid grid-cols-1 gap-6">
+      <PageHeader
+        title={t("Project domains and endpoints")}
+        description={
+          isDatabaseProject
+            ? t(
+                databaseDeployments[0]?.connectionTlsEnabled
+                  ? "Where this database accepts connections. TLS is required."
+                  : "Where this database accepts connections. TLS is optional.",
+              )
+            : t("Where people reach this project, and the domain it answers on.")
+        }
+      />
+
+      <SettingsList>
+        <SettingsSection
+          title={t("Endpoints")}
+          description={t("Public addresses available right now.")}
+        >
+          {domains.length > 0 ? (
+            <DomainEndpointList
+              domains={domains}
+              projectId={projectId}
+              isDatabaseProject={isDatabaseProject}
+              copiedField={copiedField}
+              onCopy={handleCopy}
+              onRemoveDomain={handleRemoveDomain}
+            />
+          ) : (
+            <p className="m-0 text-[13px] text-muted">
+              {t("No public address yet. It appears here after the first successful deployment.")}
+            </p>
+          )}
+        </SettingsSection>
+
+        {monolithProject ? (
+          <SettingsSection
+            title={t("Domain name")}
+            description={t("Choose an A8S platform name or connect a domain you own with CNAME.")}
+          >
+            <div className="grid grid-cols-1 gap-5">
+              <SegmentedControl
+                label={t("Domain mode")}
+                value={effectiveDomainMode}
+                onChange={(mode) => {
+                  setDomainModeState({
+                    projectId: monolithProject.id,
+                    value: mode,
+                  });
+                  if (mode === "cname") {
+                    setDomainDraftState({
+                      projectId: monolithProject.id,
+                      value:
+                        currentCustomDomain && !currentCustomDomainIsPlatform
+                          ? currentCustomDomain
+                          : effectiveDomainDraft,
+                    });
+                  }
+                  setDomainActionError(null);
+                }}
+                options={[
+                  { value: "generated", label: t("A8S platform domain"), disabled: savingDomain },
+                  { value: "cname", label: t("Own domain (CNAME)"), disabled: savingDomain },
+                ]}
+                className="justify-self-start"
+              />
+
+              {effectiveDomainMode === "generated" ? (
+                <Field
+                  label={t("Platform name")}
+                  htmlFor="platform-domain"
+                  hint={
+                    <>
+                      {t("Preview")}:{" "}
+                      <span className="font-mono text-content [overflow-wrap:anywhere]">
+                        {generatedDomainHost}
+                      </span>
+                    </>
+                  }
+                >
+                  <div className="flex max-w-lg items-center gap-2.5">
+                    <input
+                      id="platform-domain"
+                      className="a8s-form-input min-w-0 flex-1"
+                      value={effectivePlatformLabelDraft}
+                      onChange={(event) =>
+                        setPlatformDomainDraftState({
+                          projectId: monolithProject.id,
+                          value: event.target.value,
+                        })
+                      }
+                      placeholder="my-app"
+                      disabled={savingDomain}
+                    />
+                    <span className="shrink-0 text-[13px] text-muted">.{platformDomainRoot}</span>
+                  </div>
+                </Field>
+              ) : (
+                <>
+                  <Field label={t("Own domain")} htmlFor="own-domain" className="max-w-lg">
+                    <input
+                      id="own-domain"
+                      className="a8s-form-input"
+                      value={effectiveDomainDraft}
+                      onChange={(event) =>
+                        setDomainDraftState({
+                          projectId: monolithProject.id,
+                          value: event.target.value,
+                        })
+                      }
+                      placeholder="app.example.com"
+                      disabled={savingDomain}
+                    />
+                  </Field>
+                  <div className="grid grid-cols-1 gap-3">
+                    <p className="m-0 text-[13px] text-muted">
+                      {t("Add this record at your DNS provider, then save.")}
+                    </p>
+                    <div className="grid gap-x-6 gap-y-4 border-y border-(--app-border) py-4 sm:grid-cols-[90px_minmax(0,1fr)_minmax(0,1fr)]">
+                      <DetailField label={t("DNS type")} value={domainRecordType} />
+                      <DetailField label={t("DNS name")} value={ownDomainPreview} monospace />
+                      <DetailField label={t("Target")} value={domainRecordValue} monospace />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {domainFeedback ? (
+                <p
+                  role={domainFeedbackIsError ? "alert" : "status"}
+                  className={`m-0 text-[13px] ${
+                    domainFeedbackIsError ? "text-rose-700 dark:text-rose-300" : "text-soft"
+                  }`}
+                >
+                  {t(domainFeedback)}
+                </p>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => void handleSaveMonolithDomain(true)}
+                disabled={!canSaveDomain}
+                className="a8s-btn-primary h-9 justify-self-start px-4 text-[13px]"
+              >
+                {savingDomain && savingDomainWithRedeploy ? (
+                  <LoaderCircle size={14} className="animate-spin" />
+                ) : null}
+                {t("Save & redeploy")}
+              </button>
+            </div>
+          </SettingsSection>
+        ) : (
+          <SettingsSection
+            title={t("Custom domains")}
+            description={t("Add extra domains for local preview and workspace tracking.")}
+            actions={
+              <button
+                type="button"
+                onClick={() => setShowAddDomainForm((current) => !current)}
+                className="a8s-btn-glass h-9 px-4 text-[13px]"
+              >
+                {showAddDomainForm ? t("Close") : t("Add domain")}
+              </button>
+            }
+          >
+            {showAddDomainForm ? (
+              <div className="grid items-end gap-x-5 gap-y-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <Field label={t("Domain host")} htmlFor="custom-domain-host">
+                  <input
+                    id="custom-domain-host"
+                    className="a8s-form-input"
+                    value={hostInput}
+                    onChange={(event) => setHostInput(event.target.value)}
+                    placeholder="app.example.com"
+                  />
+                </Field>
+                <Field label={t("Target")} htmlFor="custom-domain-target">
+                  <input
+                    id="custom-domain-target"
+                    className="a8s-form-input"
+                    value={targetInput}
+                    onChange={(event) => setTargetInput(event.target.value)}
+                    placeholder="https://service.seang.shop"
+                  />
+                </Field>
                 <button
                   type="button"
-                  onClick={() => setShowAddDomainForm((current) => !current)}
-                  style={actionButtonStyle("accent")}
+                  onClick={handleAddDomain}
+                  className="a8s-btn-primary h-9 px-5 text-[13px]"
                 >
-                  <Plus size={14} />
-                  {showAddDomainForm ? "Close" : "Add domain"}
+                  {t("Add")}
                 </button>
               </div>
-
-              {showAddDomainForm ? (
-                <div
-                  className="grid gap-3"
-                  style={{
-                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
-                  }}
-                >
-                  <label className="grid gap-1.5">
-                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      Domain host
-                    </span>
-                    <input
-                      value={hostInput}
-                      onChange={(event) => setHostInput(event.target.value)}
-                      placeholder="app.example.com"
-                      style={{
-                        minHeight: 40,
-                        padding: "0 12px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        outline: "none",
-                        ...typography.bodySm,
-                      }}
-                    />
-                  </label>
-                  <label className="grid gap-1.5">
-                    <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                      Target
-                    </span>
-                    <input
-                      value={targetInput}
-                      onChange={(event) => setTargetInput(event.target.value)}
-                      placeholder="https://service.seang.shop"
-                      style={{
-                        minHeight: 40,
-                        padding: "0 12px",
-                        borderRadius: borderRadius.lg,
-                        border: "1px solid var(--dashboard-border)",
-                        background: "var(--dashboard-panel)",
-                        color: "var(--dashboard-text)",
-                        outline: "none",
-                        ...typography.bodySm,
-                      }}
-                    />
-                  </label>
-                  <div className="flex items-end">
-                    <button type="button" onClick={handleAddDomain} style={actionButtonStyle("accent")}>
-                      <Plus size={14} />
-                      Add
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </>
-      )}
-    </WorkspaceSurface>
+            ) : (
+              <p className="m-0 text-[13px] text-muted">
+                {t("Domains you add are listed with the endpoints above.")}
+              </p>
+            )}
+          </SettingsSection>
+        )}
+      </SettingsList>
+    </div>
   );
 }

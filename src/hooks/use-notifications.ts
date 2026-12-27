@@ -226,9 +226,9 @@ export function useNotifications(preferences?: NotificationPreferenceState) {
 
           const newNotification: NotificationEvent = {
             id: payload.id || Math.random().toString(36).substr(2, 9),
-            title: payload.type?.replace(/_/g, ' ') || "Notification",
-            body: payload.message || "",
-            tone: data.tone || "info",
+            title: payload.title || payload.type?.replace(/_/g, ' ') || "Notification",
+            body: payload.body || payload.message || "",
+            tone: data.tone || (payload.tone === "WARNING" || payload.tone === "ERROR" ? "alert" : "info"),
             when: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric' }) + " · " + (data.trigger || "System"),
             projectName: data.projectName,
             trigger: data.trigger,

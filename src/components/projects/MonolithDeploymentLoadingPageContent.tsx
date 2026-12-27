@@ -1,22 +1,27 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
+  GitBranch,
   LoaderCircle,
+  Search,
   Sparkles,
   Square,
+  Terminal,
 } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
 import { getMonolithZipFile } from "@/lib/monolith-zip-file-cache";
 import {
-  buildJenkinsQueueWsUrl,
+  buildJenkinsQueueSseUrl,
   buildJenkinsSseUrl,
   normalizeMonolithDeployResponse,
   parseStreamMessage,
@@ -27,6 +32,10 @@ import {
 import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-import-selectors";
 import {
   selectProjectSetupMonolithBranch,
+  selectProjectSetupMonolithRootDirectory,
+  selectProjectSetupMonolithEnableCodeQuality,
+  selectProjectSetupMonolithEnableVulnerabilityScan,
+  selectProjectSetupMonolithEnableSecurityReport,
   selectProjectSetupMonolithDeployment,
   selectProjectSetupMonolithEnvFileContent,
   selectProjectSetupMonolithEnvVars,
@@ -109,6 +118,7 @@ import type {
   MonolithDeployResponse,
 } from "@/types/monolith-deployment";
 import type { MonolithEnvVarDraft } from "@/store/slices/project-setup-slice";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const monolithFlowSteps = [
   { number: 1, label: "Import" },
@@ -210,19 +220,8 @@ function detectJenkinsBuildFailure(chunk: string | null | undefined) {
     return "Jenkins reported a pipeline error.";
   }
 
-  const trivyCriticalMatch = content.match(
-    /Total:\s*\d+\s*\(CRITICAL:\s*(\d+)\)/i,
-  );
-  if (trivyCriticalMatch) {
-    const criticalCount = Number.parseInt(trivyCriticalMatch[1] || "0", 10);
-    if (Number.isFinite(criticalCount) && criticalCount > 0) {
-      const noun = criticalCount === 1 ? "vulnerability" : "vulnerabilities";
-      return `Deployment blocked by Trivy security gate: ${criticalCount} CRITICAL ${noun} detected.`;
-    }
-  }
-
-  if (/trivy/i.test(content) && /critical/i.test(content) && /vulnerabilities?/i.test(content)) {
-    return "Deployment blocked by Trivy security gate due to CRITICAL vulnerabilities.";
+  if (/deployment blocked by .*security gate/i.test(content)) {
+    return "Deployment blocked by security gate due to CRITICAL vulnerabilities.";
   }
 
   if (/script returned exit code\s+\d+/i.test(content)) {
@@ -245,6 +244,7 @@ export function MonolithDeploymentLoadingPageContent({
   queueItemId: number | null;
   repositoryLabel: string | null;
 }) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
@@ -252,6 +252,10 @@ export function MonolithDeploymentLoadingPageContent({
   const targetClusterId = useAppSelector(selectProjectSetupTargetClusterId);
   const targetClusterName = useAppSelector(selectProjectSetupTargetClusterName);
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
+  const monolithRootDirectory = useAppSelector(selectProjectSetupMonolithRootDirectory);
+  const enableCodeQuality = useAppSelector(selectProjectSetupMonolithEnableCodeQuality);
+  const enableVulnerabilityScan = useAppSelector(selectProjectSetupMonolithEnableVulnerabilityScan);
+  const enableSecurityReport = useAppSelector(selectProjectSetupMonolithEnableSecurityReport);
   const envFileContent = useAppSelector(selectProjectSetupMonolithEnvFileContent);
   const envVars = useAppSelector(selectProjectSetupMonolithEnvVars);
   const monolithSourceType = useAppSelector(selectProjectSetupMonolithSourceType);
@@ -266,6 +270,9 @@ export function MonolithDeploymentLoadingPageContent({
   const sseFallbackStartedRef = useRef(false);
   const submitStartedRef = useRef(false);
   const streamFailureHintRef = useRef<string | null>(null);
+  const [logSearch, setLogSearch] = useState("");
+  const [logFilter, setLogFilter] = useState<"all" | "error" | "warn" | "success">("all");
+  const [copiedLogs, setCopiedLogs] = useState(false);
 
   const selectedRepositoryLabel =
     selectedRepository?.fullName || selectedRepository?.name || null;
@@ -295,8 +302,18 @@ export function MonolithDeploymentLoadingPageContent({
       streamLogContainerRef.current.scrollHeight;
   }, [deployment.streamOutput]);
 
+  const sseReconnectAttemptsRef = useRef(0);
+  const sseReconnectTimerRef = useRef<number | null>(null);
+  const unmountedRef = useRef(false);
+
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
+      if (sseReconnectTimerRef.current) {
+        window.clearTimeout(sseReconnectTimerRef.current);
+        sseReconnectTimerRef.current = null;
+      }
       if (wsStreamRef.current) {
         wsStreamRef.current.close(1000, "Page cleanup");
         wsStreamRef.current = null;
@@ -467,27 +484,50 @@ export function MonolithDeploymentLoadingPageContent({
 
     function startSseFallbackStream(
       jobName: string,
-      buildNumber: number,
+      buildNumber: number | null,
       responsePayload: MonolithDeployResponse,
+      queueIdForReconnect?: number | null,
     ) {
-      if (typeof window === "undefined" || sseStreamRef.current) {
+      if (typeof window === "undefined" || sseStreamRef.current || unmountedRef.current) {
         return;
       }
 
-      const eventSource = new EventSource(buildJenkinsSseUrl(jobName, buildNumber));
+      const rawSseUrl =
+        buildNumber !== null && buildNumber > 0
+          ? buildJenkinsSseUrl(jobName, buildNumber)
+          : queueIdForReconnect !== null && queueIdForReconnect !== undefined
+            ? buildJenkinsQueueSseUrl(jobName, queueIdForReconnect)
+            : null;
+      if (!rawSseUrl) {
+        return;
+      }
+
+      const sseEndpoint = new URL(rawSseUrl);
+      if (responsePayload.projectId) {
+        sseEndpoint.searchParams.set("projectId", responsePayload.projectId);
+      }
+
+      const eventSource = new EventSource(sseEndpoint.toString());
       sseStreamRef.current = eventSource;
+      let resolvedBuild: number | null = buildNumber;
+      let replaceOnFirstLog = buildNumber !== null && buildNumber > 0;
+
       updateStreamState({
         isStreamingLogs: true,
-        phase: "streaming",
+        phase: resolvedBuild ? "streaming" : "queued",
         streamError: null,
-        streamStatus: `WebSocket disconnected. Continuing via SSE for Jenkins build #${buildNumber}...`,
+        streamStatus: resolvedBuild
+          ? `Streaming Jenkins build #${resolvedBuild}...`
+          : "Reconnected to Jenkins queue...",
       });
 
       eventSource.addEventListener("open", (event: Event) => {
+        sseReconnectAttemptsRef.current = 0;
         const message = parseStreamMessage(
           (event as MessageEvent<string>).data || "",
         );
-        if (typeof message?.build === "number") {
+        if (typeof message?.build === "number" && message.build > 0) {
+          resolvedBuild = message.build;
           updateStreamState({ currentBuildNumber: message.build });
         }
         if (typeof message?.job === "string" && message.job.trim()) {
@@ -496,16 +536,41 @@ export function MonolithDeploymentLoadingPageContent({
       });
 
       eventSource.addEventListener("log", (event: Event) => {
-        const message = parseStreamMessage(
-          (event as MessageEvent<string>).data || "",
-        );
-        if (message?.chunk) {
-          notePotentialBuildFailure(message.chunk);
-          dispatch(appendProjectSetupMonolithStreamOutput(message.chunk));
+        sseReconnectAttemptsRef.current = 0;
+        const raw = (event as MessageEvent<string>).data || "";
+        const parsed = parseStreamMessage(raw) as (JenkinsStreamMessage & {
+          text?: string;
+          buildNumber?: number;
+        }) | null;
+        const buildNum =
+          typeof parsed?.buildNumber === "number" && parsed.buildNumber > 0
+            ? parsed.buildNumber
+            : typeof parsed?.build === "number" && parsed.build > 0
+              ? parsed.build
+              : null;
+        if (buildNum !== null && buildNum !== resolvedBuild) {
+          resolvedBuild = buildNum;
+          updateStreamState({
+            currentBuildNumber: buildNum,
+            phase: "streaming",
+            streamStatus: `Streaming Jenkins build #${buildNum}...`,
+          });
+        }
+        const rawChunk = parsed?.text || parsed?.chunk || "";
+        const chunkText = rawChunk ? sanitizeJenkinsConsoleText(rawChunk) : "";
+        if (chunkText) {
+          notePotentialBuildFailure(chunkText);
+          if (replaceOnFirstLog) {
+            replaceOnFirstLog = false;
+            updateStreamState({ streamOutput: chunkText });
+          } else {
+            dispatch(appendProjectSetupMonolithStreamOutput(chunkText));
+          }
         }
       });
 
       eventSource.addEventListener("queued", (event: Event) => {
+        sseReconnectAttemptsRef.current = 0;
         const message = parseStreamMessage(
           (event as MessageEvent<string>).data || "",
         );
@@ -517,49 +582,107 @@ export function MonolithDeploymentLoadingPageContent({
         }
       });
 
-      eventSource.addEventListener("done", (event: Event) => {
+      eventSource.addEventListener("status", (event: Event) => {
+        sseReconnectAttemptsRef.current = 0;
         const message = parseStreamMessage(
           (event as MessageEvent<string>).data || "",
         );
-        handleBuildStreamDone(message, responsePayload);
+        updateStreamState({
+          phase: resolvedBuild ? "streaming" : "queued",
+          streamStatus: message?.message || "Waiting for Jenkins executor...",
+        });
+      });
+
+      eventSource.addEventListener("heartbeat", () => {
+        sseReconnectAttemptsRef.current = 0;
+        updateStreamState({
+          phase: resolvedBuild ? "streaming" : "queued",
+          streamStatus: resolvedBuild
+            ? `Streaming Jenkins build #${resolvedBuild}...`
+            : "Waiting for Jenkins executor...",
+        });
+      });
+
+      const handleComplete = (event: Event) => {
+        const raw = (event as MessageEvent<string>).data || "";
+        const parsed = parseStreamMessage(raw) as (JenkinsStreamMessage & {
+          buildNumber?: number;
+        }) | null;
+        if (
+          parsed &&
+          typeof parsed.buildNumber === "number" &&
+          parsed.buildNumber > 0 &&
+          typeof parsed.build !== "number"
+        ) {
+          parsed.build = parsed.buildNumber;
+        }
+        handleBuildStreamDone(parsed, responsePayload);
         if (sseStreamRef.current === eventSource) {
           eventSource.close();
           sseStreamRef.current = null;
         }
-      });
+      };
+
+      eventSource.addEventListener("done", handleComplete);
+      eventSource.addEventListener("complete", handleComplete);
 
       eventSource.addEventListener("error", (event: Event) => {
-        if (streamDoneRef.current) {
-          if (sseStreamRef.current === eventSource) {
-            eventSource.close();
-            sseStreamRef.current = null;
-          }
+        if (sseStreamRef.current === eventSource) {
+          eventSource.close();
+          sseStreamRef.current = null;
+        }
+        if (streamDoneRef.current || unmountedRef.current) {
           return;
         }
 
-        const message = parseStreamMessage(
-          (event as MessageEvent<string>).data || "",
-        );
+        const rawData = (event as MessageEvent<string>).data || "";
+        const message = rawData ? parseStreamMessage(rawData) : null;
         const failedBuild = /jenkins build failed/i.test(
           [message?.message, message?.detail].filter(Boolean).join(" "),
         );
+
+        if (!rawData && !failedBuild) {
+          const nextAttempt = sseReconnectAttemptsRef.current + 1;
+          sseReconnectAttemptsRef.current = nextAttempt;
+          const maxReconnectAttempts = 20;
+          if (nextAttempt <= maxReconnectAttempts) {
+            const retryDelayMs = Math.min(2000 + nextAttempt * 1000, 6000);
+            updateStreamState({
+              isStreamingLogs: true,
+              phase: resolvedBuild ? "streaming" : "queued",
+              streamError: null,
+              streamStatus: resolvedBuild
+                ? `Stream paused — reconnecting to Jenkins build #${resolvedBuild} (${nextAttempt}/${maxReconnectAttempts})...`
+                : `Stream paused — reconnecting to Jenkins (${nextAttempt}/${maxReconnectAttempts})...`,
+            });
+            if (sseReconnectTimerRef.current) {
+              window.clearTimeout(sseReconnectTimerRef.current);
+            }
+            sseReconnectTimerRef.current = window.setTimeout(() => {
+              sseReconnectTimerRef.current = null;
+              startSseFallbackStream(
+                jobName,
+                resolvedBuild,
+                responsePayload,
+                queueIdForReconnect,
+              );
+            }, retryDelayMs);
+            return;
+          }
+        }
 
         updateStreamState({
           isStreamingLogs: false,
           message: failedBuild
             ? `Deployment failed for ${responsePayload.name}.`
-            : message?.message || "Live Jenkins streaming failed.",
+            : message?.message || "Live Jenkins streaming disconnected.",
           phase: "error",
           streamError:
             message?.detail ||
             message?.message ||
-            "SSE stream failed. Please run deployment again.",
-          streamStatus: failedBuild ? "Build failed." : "Stream failed.",
+            "Lost connection to live log stream after multiple retries. Jenkins may still be running.",
+          streamStatus: failedBuild ? "Build failed." : "Stream disconnected.",
         });
-        if (sseStreamRef.current === eventSource) {
-          eventSource.close();
-          sseStreamRef.current = null;
-        }
       });
     }
 
@@ -585,166 +708,179 @@ export function MonolithDeploymentLoadingPageContent({
         streamStatus: `Deployment queued (#${queueItemId}). Waiting for Jenkins build...`,
       });
 
-      let streamToken: string;
-      let wsBaseUrl: string;
-      try {
-        const streamAuth = await resolveJenkinsWsToken();
-        streamToken = streamAuth.token;
-        wsBaseUrl = streamAuth.wsBaseUrl;
-      } catch (error) {
-        updateStreamState({
-          isStreamingLogs: false,
-          message: "Could not open live Jenkins logs.",
-          phase: "error",
-          streamError:
-            error instanceof Error
-              ? error.message
-              : "Could not resolve Jenkins stream credentials.",
-          streamStatus: "Stream failed.",
-        });
+      if (typeof window === "undefined") {
         return;
       }
 
-      const socket = new WebSocket(
-        buildJenkinsQueueWsUrl(wsBaseUrl, normalizedJobName, queueItemId, streamToken),
+      const queueSseEndpoint = new URL(
+        buildJenkinsQueueSseUrl(normalizedJobName, queueItemId),
       );
-      wsStreamRef.current = socket;
+      if (responsePayload.projectId) {
+        queueSseEndpoint.searchParams.set("projectId", responsePayload.projectId);
+      }
+      const eventSource = new EventSource(queueSseEndpoint.toString());
+      sseStreamRef.current = eventSource;
       let activeBuildNumber: number | null = null;
 
-      socket.onmessage = (event: MessageEvent<string>) => {
-        const message = parseStreamMessage(event.data) as JenkinsStreamMessage | null;
-
-        if (!message) {
-          dispatch(
-            appendProjectSetupMonolithStreamOutput(
-              sanitizeJenkinsConsoleText(event.data),
-            ),
-          );
-          return;
+      const handleLogPayload = (raw: string) => {
+        const parsed = parseStreamMessage(raw) as (JenkinsStreamMessage & {
+          text?: string;
+          buildNumber?: number;
+        }) | null;
+        const buildNum =
+          typeof parsed?.buildNumber === "number" && parsed.buildNumber > 0
+            ? parsed.buildNumber
+            : typeof parsed?.build === "number" && parsed.build > 0
+              ? parsed.build
+              : null;
+        if (buildNum !== null && buildNum !== activeBuildNumber) {
+          activeBuildNumber = buildNum;
+          updateStreamState({
+            currentBuildNumber: buildNum,
+            phase: "streaming",
+            streamStatus: `Streaming Jenkins build #${buildNum}...`,
+          });
         }
-
-        switch (message.type) {
-          case "queued":
-            if (typeof message.queueItemId === "number") {
-              updateStreamState({ currentQueueItem: message.queueItemId });
-            }
-            updateStreamState({
-              phase: "queued",
-              streamStatus: message.message || "Still waiting in Jenkins queue...",
-            });
-            return;
-          case "open":
-            if (typeof message.build === "number") {
-              activeBuildNumber = message.build;
-              updateStreamState({
-                currentBuildNumber: message.build,
-                phase: "streaming",
-                streamStatus: `Streaming Jenkins build #${message.build}...`,
-              });
-            } else {
-              updateStreamState({
-                phase: "streaming",
-                streamStatus: "Streaming Jenkins logs...",
-              });
-            }
-            return;
-          case "log":
-            if (message.chunk) {
-              notePotentialBuildFailure(message.chunk);
-              dispatch(appendProjectSetupMonolithStreamOutput(message.chunk));
-            }
-            return;
-          case "heartbeat":
-            updateStreamState({
-              phase: "streaming",
-              streamStatus: activeBuildNumber
-                ? `Streaming Jenkins build #${activeBuildNumber}...`
-                : "Streaming Jenkins logs...",
-            });
-            return;
-          case "done":
-            handleBuildStreamDone(message, responsePayload);
-            if (wsStreamRef.current === socket) {
-              wsStreamRef.current = null;
-            }
-            socket.close(1000, "Log stream completed");
-            return;
-          case "error":
-            streamDoneRef.current = true;
-            const failedBuild = /jenkins build failed/i.test(
-              [message.message, message.detail].filter(Boolean).join(" "),
-            );
-            updateStreamState({
-              isStreamingLogs: false,
-              message: failedBuild
-                ? `Deployment failed for ${responsePayload.name}.`
-                : "Live Jenkins streaming failed.",
-              phase: "error",
-              streamError:
-                message.detail || message.message || "WebSocket stream failed.",
-              streamStatus: failedBuild ? "Build failed." : "Stream failed.",
-            });
-            if (wsStreamRef.current === socket) {
-              wsStreamRef.current = null;
-            }
-            socket.close(1011, "Log stream failed");
-            return;
-          default:
-            return;
+        const rawChunk = parsed?.text || parsed?.chunk || "";
+        const chunkText = rawChunk ? sanitizeJenkinsConsoleText(rawChunk) : "";
+        if (chunkText) {
+          notePotentialBuildFailure(chunkText);
+          dispatch(appendProjectSetupMonolithStreamOutput(chunkText));
         }
       };
 
-      socket.onerror = () => {
+      const handleCompletePayload = (raw: string) => {
+        const parsed = parseStreamMessage(raw) as (JenkinsStreamMessage & {
+          buildNumber?: number;
+        }) | null;
+        if (
+          parsed &&
+          typeof parsed.buildNumber === "number" &&
+          parsed.buildNumber > 0 &&
+          typeof parsed.build !== "number"
+        ) {
+          parsed.build = parsed.buildNumber;
+        }
+        handleBuildStreamDone(parsed, responsePayload);
+        if (sseStreamRef.current === eventSource) {
+          eventSource.close();
+          sseStreamRef.current = null;
+        }
+      };
+
+      eventSource.addEventListener("queued", (event: Event) => {
+        const message = parseStreamMessage(
+          (event as MessageEvent<string>).data || "",
+        );
+        if (typeof message?.queueItemId === "number") {
+          updateStreamState({ currentQueueItem: message.queueItemId });
+        }
+        updateStreamState({
+          phase: "queued",
+          streamStatus: message?.message || "Still waiting in Jenkins queue...",
+        });
+      });
+
+      eventSource.addEventListener("status", (event: Event) => {
+        const message = parseStreamMessage(
+          (event as MessageEvent<string>).data || "",
+        );
+        updateStreamState({
+          phase: "queued",
+          streamStatus: message?.message || "Still waiting in Jenkins queue...",
+        });
+      });
+
+      eventSource.addEventListener("open", (event: Event) => {
+        const message = parseStreamMessage(
+          (event as MessageEvent<string>).data || "",
+        );
+        if (typeof message?.job === "string" && message.job.trim()) {
+          updateStreamState({ currentStreamJobName: message.job.trim() });
+        }
+        if (typeof message?.build === "number") {
+          activeBuildNumber = message.build;
+          updateStreamState({
+            currentBuildNumber: message.build,
+            phase: "streaming",
+            streamStatus: `Streaming Jenkins build #${message.build}...`,
+          });
+        } else {
+          updateStreamState({
+            phase: "streaming",
+            streamStatus: "Streaming Jenkins logs...",
+          });
+        }
+      });
+
+      eventSource.addEventListener("log", (event: Event) => {
+        handleLogPayload((event as MessageEvent<string>).data || "");
+      });
+
+      eventSource.addEventListener("heartbeat", () => {
+        updateStreamState({
+          phase: activeBuildNumber ? "streaming" : "queued",
+          streamStatus: activeBuildNumber
+            ? `Streaming Jenkins build #${activeBuildNumber}...`
+            : `Deployment queued (#${queueItemId}). Waiting for Jenkins build...`,
+        });
+      });
+
+      eventSource.addEventListener("done", (event: Event) => {
+        handleCompletePayload((event as MessageEvent<string>).data || "");
+      });
+
+      eventSource.addEventListener("complete", (event: Event) => {
+        handleCompletePayload((event as MessageEvent<string>).data || "");
+      });
+
+      eventSource.addEventListener("error", (event: Event) => {
         if (streamDoneRef.current) {
+          if (sseStreamRef.current === eventSource) {
+            eventSource.close();
+            sseStreamRef.current = null;
+          }
           return;
         }
 
-        if (activeBuildNumber && !sseFallbackStartedRef.current) {
+        const rawData = (event as MessageEvent<string>).data || "";
+        const message = rawData ? parseStreamMessage(rawData) : null;
+
+        if (!rawData && !sseFallbackStartedRef.current) {
           sseFallbackStartedRef.current = true;
+          if (sseStreamRef.current === eventSource) {
+            eventSource.close();
+            sseStreamRef.current = null;
+          }
           startSseFallbackStream(
             normalizedJobName,
             activeBuildNumber,
             responsePayload,
+            queueItemId,
           );
           return;
         }
 
+        const failedBuild = /jenkins build failed/i.test(
+          [message?.message, message?.detail].filter(Boolean).join(" "),
+        );
         updateStreamState({
           isStreamingLogs: false,
-          message: "Live Jenkins streaming failed.",
+          message: failedBuild
+            ? `Deployment failed for ${responsePayload.name}.`
+            : message?.message || "Live Jenkins streaming failed.",
           phase: "error",
           streamError:
-            "WebSocket stream failed before Jenkins build number was resolved.",
-          streamStatus: "Stream failed.",
+            message?.detail ||
+            message?.message ||
+            "SSE stream failed before Jenkins build completed.",
+          streamStatus: failedBuild ? "Build failed." : "Stream failed.",
         });
-      };
-
-      socket.onclose = () => {
-        if (wsStreamRef.current === socket) {
-          wsStreamRef.current = null;
+        if (sseStreamRef.current === eventSource) {
+          eventSource.close();
+          sseStreamRef.current = null;
         }
-
-        if (streamDoneRef.current || sseStreamRef.current) {
-          return;
-        }
-
-        if (activeBuildNumber && !sseFallbackStartedRef.current) {
-          sseFallbackStartedRef.current = true;
-          startSseFallbackStream(
-            normalizedJobName,
-            activeBuildNumber,
-            responsePayload,
-          );
-          return;
-        }
-
-        updateStreamState({
-          isStreamingLogs: false,
-          message: "Live Jenkins streaming closed unexpectedly.",
-          phase: "error",
-          streamStatus: "Stream closed.",
-        });
-      };
+      });
     }
 
     async function deployMonolith() {
@@ -816,6 +952,10 @@ export function MonolithDeploymentLoadingPageContent({
               projectName: resolvedProjectName,
               repoFullName: repositoryLabel,
               repoUrl: repositoryUrl,
+              rootDirectory: monolithRootDirectory.trim() || ".",
+              enableSonarQubeScan: enableCodeQuality,
+              enableTrivyScan: enableVulnerabilityScan,
+              uploadDefectDojo: enableSecurityReport,
               targetClusterId: targetClusterId || undefined,
               targetClusterName: targetClusterId
                 ? targetClusterId.startsWith("cluster-")
@@ -936,9 +1076,88 @@ export function MonolithDeploymentLoadingPageContent({
         ? "Deployment completed"
         : "Deploying monolith";
 
+  const deploymentSteps = [
+    "Queued in Jenkins",
+    "Building & Scanning",
+    "Deploying to Cluster",
+  ];
+  const activeStepIndex = useMemo(() => {
+    if (deployment.phase === "success") return 3;
+    const output = (deployment.streamOutput || "").toLowerCase();
+    if (
+      output.includes("update-gitops") ||
+      output.includes("gitops") ||
+      output.includes("argocd") ||
+      output.includes("deploying to") ||
+      output.includes("helm")
+    ) {
+      return 2;
+    }
+    if (deployment.phase === "streaming" || deployment.currentBuildNumber || output.length > 0) {
+      return 1;
+    }
+    return 0;
+  }, [deployment.phase, deployment.streamOutput, deployment.currentBuildNumber]);
+
+  const allLogEntries = useMemo(
+    () => toEnterpriseLogEntries(deployment.streamOutput),
+    [deployment.streamOutput],
+  );
+
+  const logLevelCounts = useMemo(() => {
+    let error = 0;
+    let warn = 0;
+    let success = 0;
+    for (const entry of allLogEntries) {
+      if (entry.level === "error") error++;
+      else if (entry.level === "warn") warn++;
+      else if (entry.level === "success") success++;
+    }
+    return { all: allLogEntries.length, error, warn, success };
+  }, [allLogEntries]);
+
+  const filteredLogEntries = useMemo(() => {
+    const q = logSearch.trim().toLowerCase();
+    return allLogEntries.filter((entry) => {
+      if (logFilter !== "all" && entry.level !== logFilter) return false;
+      if (q && !entry.message.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [allLogEntries, logFilter, logSearch]);
+
+  const handleCopyLogs = async () => {
+    if (!deployment.streamOutput) return;
+    try {
+      await navigator.clipboard.writeText(deployment.streamOutput);
+      setCopiedLogs(true);
+      window.setTimeout(() => setCopiedLogs(false), 1800);
+    } catch {
+      // Ignore clipboard permission failure
+    }
+  };
+
+  const handleStopLogs = () => {
+    if (wsStreamRef.current) {
+      wsStreamRef.current.close(1000, "Stopped by user");
+      wsStreamRef.current = null;
+    }
+    if (sseStreamRef.current) {
+      sseStreamRef.current.close();
+      sseStreamRef.current = null;
+    }
+    dispatch(
+      updateProjectSetupMonolithDeployment({
+        isStreamingLogs: false,
+        message: "Log stream stopped.",
+        phase: deployment.phase === "success" ? "success" : "error",
+        streamStatus: "Stream stopped.",
+      }),
+    );
+  };
+
   return (
     <section
-      className="grid w-full gap-6"
+      className="grid w-full gap-5"
       style={{
         minHeight: "calc(100vh - 150px)",
       }}
@@ -946,243 +1165,457 @@ export function MonolithDeploymentLoadingPageContent({
       <SetupFlowHeader
         backHref="/project/new/setup?architecture=monolith"
         title="Deploy Monolith"
-        description="The repository is locked in. We’re submitting the deployment and streaming the live Jenkins output."
+        description={t("The repository is locked in. We’re submitting the deployment and streaming the live Jenkins output.")}
         currentStep={3}
         steps={monolithFlowSteps}
       />
 
       <article
-        className="a8s-glass-card grid w-full gap-5 rounded-[24px]"
+        className="grid w-full gap-5 rounded-2xl border border-(--dashboard-border)"
         style={{
-          width: "min(100%, 860px)",
+          width: "min(100%, 1140px)",
           margin: "0 auto",
           padding: "24px",
+          background:
+            "var(--dashboard-panel)",
         }}
       >
-        <div className="grid justify-items-center gap-4 text-center">
-          <span
-            className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-full"
-            style={{
-              minHeight: 34,
-              padding: "0 12px",
-              color:
-                deployment.phase === "error"
-                  ? "#ef4444"
-                  : deployment.phase === "success"
-                    ? "#10b981"
-                    : "var(--dashboard-accent)",
-            }}
-          >
-            {deployment.phase === "error" ? (
-              <AlertTriangle size={14} />
-            ) : deployment.phase === "success" ? (
-              <CheckCircle2 size={14} />
-            ) : (
-              <Sparkles size={14} />
-            )}
-            {statusTitle}
-          </span>
-
-          <div className="grid gap-2 justify-items-center">
+        {/* Top Standard Header Bar (Matches Microservice Deploy UI) */}
+        <header className="flex items-start justify-between gap-4 flex-wrap border-b border-(--dashboard-border-soft) pb-4">
+          <div className="flex items-start gap-3.5 min-w-0">
             <span
-              className="inline-flex items-center justify-center"
+              className="mt-0.5 inline-flex shrink-0 items-center justify-center rounded-xl border"
               style={{
-                width: 60,
-                height: 60,
-                borderRadius: borderRadius.circle,
+                width: 42,
+                height: 42,
+                borderColor:
+                  deployment.phase === "error"
+                    ? "color-mix(in srgb, #e11d48 35%, var(--dashboard-border) 65%)"
+                    : deployment.phase === "success"
+                      ? "color-mix(in srgb, #10b981 35%, var(--dashboard-border) 65%)"
+                      : "var(--dashboard-border)",
                 background:
                   deployment.phase === "error"
-                    ? "rgb(239 68 68 / 0.14)"
-                    : "var(--dashboard-accent-soft)",
+                    ? "color-mix(in srgb, #e11d48 12%, var(--dashboard-panel) 88%)"
+                    : deployment.phase === "success"
+                      ? "color-mix(in srgb, #10b981 12%, var(--dashboard-panel) 88%)"
+                      : "var(--dashboard-accent-soft)",
                 color:
                   deployment.phase === "error"
-                    ? "#ef4444"
-                    : "var(--dashboard-accent)",
+                    ? "#e11d48"
+                    : deployment.phase === "success"
+                      ? "#10b981"
+                      : "var(--dashboard-accent)",
               }}
             >
               {deployment.phase === "error" ? (
-                <AlertTriangle size={26} />
+                <AlertTriangle size={20} />
               ) : isBusy ? (
-                <LoaderCircle size={26} className="animate-spin" />
+                <LoaderCircle size={20} className="animate-spin" />
               ) : (
-                <CheckCircle2 size={26} />
+                <CheckCircle2 size={20} />
               )}
             </span>
 
-            <div className="grid gap-1.5">
-              <h1
-                style={{
-                  ...typography.title,
-                  margin: 0,
-                  color: "var(--dashboard-text)",
-                  fontSize: "clamp(32px, 4vw, 48px)",
-                }}
-              >
-                {statusTitle}
-              </h1>
+            <div className="grid gap-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1
+                  style={{
+                    ...typography.title,
+                    margin: 0,
+                    color: "var(--dashboard-text)",
+                    fontSize: "clamp(20px, 2vw, 26px)",
+                    lineHeight: 1.2,
+                    letterSpacing: "-0.02em",
+                  }}
+                >
+                  {resolvedProjectName || t(statusTitle)}
+                </h1>
+
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                  style={{
+                    borderColor:
+                      deployment.phase === "error"
+                        ? "color-mix(in srgb, #e11d48 35%, var(--dashboard-border) 65%)"
+                        : deployment.phase === "success"
+                          ? "color-mix(in srgb, #10b981 35%, var(--dashboard-border) 65%)"
+                          : "var(--dashboard-border)",
+                    background:
+                      deployment.phase === "error"
+                        ? "color-mix(in srgb, #e11d48 10%, var(--dashboard-panel) 90%)"
+                        : deployment.phase === "success"
+                          ? "color-mix(in srgb, #10b981 10%, var(--dashboard-panel) 90%)"
+                          : "color-mix(in srgb, var(--dashboard-accent) 10%, var(--dashboard-panel) 90%)",
+                    color:
+                      deployment.phase === "error"
+                        ? "#e11d48"
+                        : deployment.phase === "success"
+                          ? "#10b981"
+                          : "var(--dashboard-accent)",
+                  }}
+                >
+                  {deployment.phase === "error" ? (
+                    <AlertTriangle size={11} />
+                  ) : deployment.phase === "success" ? (
+                    <CheckCircle2 size={11} />
+                  ) : (
+                    <Sparkles size={11} />
+                  )}
+                  {t(statusTitle)}
+                </span>
+
+                {deployment.currentBuildNumber ? (
+                  <span
+                    className="inline-flex items-center rounded-full border border-(--dashboard-border) px-2.5 py-0.5 text-[11px] font-mono"
+                    style={{
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    Build #{deployment.currentBuildNumber}
+                  </span>
+                ) : deployment.currentQueueItem ? (
+                  <span
+                    className="inline-flex items-center rounded-full border border-(--dashboard-border) px-2.5 py-0.5 text-[11px] font-mono"
+                    style={{
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    {t("Queue #")}{deployment.currentQueueItem}
+                  </span>
+                ) : null}
+
+                {repositoryLabel ? (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full border border-(--dashboard-border) px-2.5 py-0.5 text-[11px]"
+                    style={{
+                      background: "var(--dashboard-panel)",
+                      color: "var(--dashboard-muted)",
+                    }}
+                  >
+                    <GitBranch size={11} />
+                    {t(repositoryLabel)} · {branchValue}
+                  </span>
+                ) : null}
+              </div>
+
               <p
                 style={{
-                  ...typography.body,
+                  ...typography.bodySm,
                   margin: 0,
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {deployment.streamStatus || defaultMonolithStreamStatus}
+                {t(deployment.streamStatus) || t(defaultMonolithStreamStatus)}
               </p>
             </div>
           </div>
 
-          <div
-            className="flex items-center justify-center gap-2 flex-wrap"
-            style={{
-              color: "var(--dashboard-muted)",
-              ...typography.bodySm,
-            }}
-          >
-            <span>{resolvedProjectName}</span>
-            <span>·</span>
-            <span>{repositoryLabel}</span>
-            <span>·</span>
-            <span>{branchValue}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            {deployment.isStreamingLogs ? (
+              <button
+                type="button"
+                onClick={handleStopLogs}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-(--dashboard-border) px-3 text-xs font-medium transition hover:opacity-85"
+                style={{
+                  background: "var(--dashboard-panel)",
+                  color: "var(--dashboard-text)",
+                }}
+              >
+                <Square size={12} />
+                {t("Stop logs")}
+              </button>
+            ) : null}
+
+            <Link
+              href="/project/new/setup?architecture=monolith"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-(--dashboard-border) px-3 text-xs font-medium no-underline transition hover:opacity-85"
+              style={{
+                background: "var(--dashboard-panel)",
+                color: "var(--dashboard-text)",
+              }}
+            >
+              <ArrowLeft size={14} />
+              {t("Back to form")}
+            </Link>
           </div>
+        </header>
+
+        {/* Horizontal 3-Stage Pipeline Bar */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {deploymentSteps.map((stepLabel, idx) => {
+            const isDone = activeStepIndex > idx;
+            const isActive = activeStepIndex === idx && deployment.phase !== "error";
+            const isFailed = activeStepIndex === idx && deployment.phase === "error";
+            return (
+              <div
+                key={stepLabel}
+                className="flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium transition-colors"
+                style={{
+                  borderColor: isFailed
+                    ? "color-mix(in srgb, #e11d48 40%, var(--dashboard-border) 60%)"
+                    : isActive
+                      ? "var(--dashboard-accent)"
+                      : isDone
+                        ? "color-mix(in srgb, #10b981 40%, var(--dashboard-border) 60%)"
+                        : "var(--dashboard-border)",
+                  background: isFailed
+                    ? "color-mix(in srgb, #e11d48 8%, var(--dashboard-panel) 92%)"
+                    : isActive
+                      ? "color-mix(in srgb, var(--dashboard-accent) 8%, var(--dashboard-panel) 92%)"
+                      : isDone
+                        ? "color-mix(in srgb, #10b981 8%, var(--dashboard-panel) 92%)"
+                        : "var(--dashboard-panel)",
+                  color: isFailed
+                    ? "#e11d48"
+                    : isActive
+                      ? "var(--dashboard-accent)"
+                      : isDone
+                        ? "#10b981"
+                        : "var(--dashboard-muted)",
+                }}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                    style={{
+                      background: isFailed
+                        ? "rgba(225, 29, 72, 0.16)"
+                        : isDone
+                          ? "rgba(16, 185, 129, 0.16)"
+                          : isActive
+                            ? "color-mix(in srgb, var(--dashboard-accent) 16%, transparent)"
+                            : "var(--dashboard-panel-soft)",
+                    }}
+                  >
+                    {isFailed ? (
+                      <AlertTriangle size={12} />
+                    ) : isDone ? (
+                      <Check size={12} />
+                    ) : isActive ? (
+                      <LoaderCircle size={12} className="animate-spin" />
+                    ) : (
+                      idx + 1
+                    )}
+                  </span>
+                  <span className="truncate">{t(stepLabel)}</span>
+                </div>
+                <span className="text-[11px] opacity-75">
+                  {isFailed ? t("Failed") : isDone ? t("Done") : isActive ? t("Running") : t("Pending")}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
+        {deployment.streamError ? (
+          <div
+            className="flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs"
+            style={{
+              borderColor:
+                "color-mix(in srgb, #e11d48 35%, var(--dashboard-border) 65%)",
+              background:
+                "color-mix(in srgb, #e11d48 10%, var(--dashboard-panel) 90%)",
+              color: "#e11d48",
+            }}
+          >
+            <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+            <div className="grid gap-0.5">
+              <strong className="font-semibold">{t("Deployment update")}</strong>
+              <span>{t(deployment.streamError)}</span>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Standard Terminal Log Console */}
         <div
-          className="grid gap-3"
+          className="rounded-xl border"
           style={{
-            paddingTop: 6,
-            borderTop: "1px solid var(--dashboard-border-soft)",
+            borderColor: "#1e293b",
+            background: "#0b1120",
+            margin: 0,
           }}
         >
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="grid gap-1">
-              <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                Streaming logs
-              </strong>
-              <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                The backend is rendering Helm values, applying the release, and streaming deployment progress in real time.
-              </span>
+          <div
+            className="flex items-center justify-between gap-3 flex-wrap rounded-t-xl border-b px-4 py-2.5"
+            style={{
+              borderColor: "#1e293b",
+              background: "#0f172a",
+            }}
+          >
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+              </div>
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
+                <Terminal size={13} className="text-sky-700 dark:text-sky-300" />
+                <span>{t("Build Logs")}</span>
+                {isBusy ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                    {t("Live")}
+                  </span>
+                ) : null}
+                {deployment.currentStreamJobName ? (
+                  <span className="rounded-full border border-slate-700/80 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                    {deployment.currentStreamJobName}
+                  </span>
+                ) : null}
+              </div>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {deployment.currentStreamJobName ? (
-                <span
-                  className="a8s-glass-tray type-caption rounded-full px-2.5 py-1"
-                  style={{
-                    color: "var(--dashboard-muted-strong)",
-                  }}
+              <div className="relative">
+                <Search
+                  size={12}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-soft"
+                />
+                <input
+                  type="text"
+                  value={logSearch}
+                  onChange={(event) => setLogSearch(event.target.value)}
+                  placeholder={t("Filter logs...")}
+                  className="h-7 w-40 rounded-full border border-slate-800 bg-slate-900/90 pl-7 pr-2 text-[11px] text-slate-200 placeholder:text-slate-500 focus:border-sky-500/60 focus:outline-none sm:w-48"
+                />
+              </div>
+
+              <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/90 p-0.5">
+                {(
+                  [
+                    { key: "all", label: "All", count: logLevelCounts.all, activeClass: "bg-slate-700 text-white" },
+                    { key: "error", label: "Error", count: logLevelCounts.error, activeClass: "bg-rose-500/25 text-rose-300 border border-rose-500/40" },
+                    { key: "warn", label: "Warning", count: logLevelCounts.warn, activeClass: "bg-amber-500/25 text-amber-300 border border-amber-500/40" },
+                    { key: "success", label: "Success", count: logLevelCounts.success, activeClass: "bg-emerald-500/25 text-emerald-300 border border-emerald-500/40" },
+                  ] as const
+                ).map((item) => {
+                  const isActiveFilter = logFilter === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setLogFilter(item.key)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-medium transition ${
+                        isActiveFilter
+                          ? item.activeClass
+                          : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                      }`}
+                    >
+                      <span>{t(item.label)}</span>
+                      <span className="rounded-full bg-black/25 px-1 font-mono text-[11px] opacity-85">
+                        {item.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {deployment.streamOutput ? (
+                <button
+                  type="button"
+                  onClick={handleCopyLogs}
+                  className="inline-flex h-7 items-center gap-1 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
                 >
-                  Job: {deployment.currentStreamJobName}
-                </span>
-              ) : null}
-              {deployment.currentQueueItem ? (
-                <span
-                  className="a8s-glass-tray type-caption rounded-full px-2.5 py-1"
-                  style={{
-                    color: "var(--dashboard-muted-strong)",
-                  }}
-                >
-                  Queue: {deployment.currentQueueItem}
-                </span>
-              ) : null}
-              {deployment.currentBuildNumber ? (
-                <span
-                  className="a8s-glass-tray type-caption rounded-full px-2.5 py-1"
-                  style={{
-                    color: "var(--dashboard-muted-strong)",
-                  }}
-                >
-                  Build: {deployment.currentBuildNumber}
-                </span>
+                  {copiedLogs ? (
+                    <>
+                      <Check size={12} className="text-emerald-700 dark:text-emerald-300" />
+                      {t("Copied")}
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={12} />
+                      {t("Copy")}
+                    </>
+                  )}
+                </button>
               ) : null}
             </div>
           </div>
 
-          {deployment.streamError ? (
-            <div
-              className="a8s-glass-subcard grid gap-1 rounded-[14px] ring-1 ring-red-500/30"
-              style={{
-                padding: "10px 12px",
-              }}
-            >
-              <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                {deployment.streamError}
-              </span>
-            </div>
-          ) : null}
-
           <div
             ref={streamLogContainerRef}
-            className="m-0 overflow-hidden rounded-[14px] border border-(--app-border)"
-            style={{
-              height: 320,
-            }}
+            className="overflow-hidden rounded-b-xl"
+            style={{ height: 460 }}
           >
             {deployment.streamOutput ? (
-              <EnterpriseLogViewer
-                entries={toEnterpriseLogEntries(deployment.streamOutput)}
-                height={320}
-                showSource={false}
-                showTimestamps
-                wrapText
-              />
+              filteredLogEntries.length > 0 ? (
+                <EnterpriseLogViewer
+                  entries={filteredLogEntries}
+                  height={460}
+                  showSource={false}
+                  showTimestamps
+                  wrapText
+                />
+              ) : (
+                <div
+                  className="grid h-full place-items-center px-6 text-center text-xs text-slate-400"
+                  style={{
+                    background: "#0b1120",
+                    fontFamily:
+                      "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
+                  }}
+                >
+                  {t("No {0} log lines matched", [logFilter === "warn" ? "warning" : logFilter])}
+                  {logSearch.trim() ? ` "${logSearch.trim()}"` : ""}.
+                </div>
+              )
             ) : (
               <div
-                className="grid h-full place-items-center font-mono"
+                className="grid h-full place-items-center px-6 text-center"
                 style={{
-                  background: "#090b0e",
-                  color: "#cbd5e1",
-                  fontSize: 15,
+                  background:
+                    "#0f1315",
+                  color: "#94a3b8",
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, monospace",
                 }}
               >
-                Waiting for Jenkins log output...
+                <div className="grid justify-items-center gap-2">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/90 px-3.5 py-1.5 text-xs text-slate-300">
+                    {deployment.phase === "error" ? (
+                      <>
+                        <AlertTriangle size={13} className="text-rose-700 dark:text-rose-300" />
+                        <span>{t("Deployment stopped before log output began")}</span>
+                      </>
+                    ) : (
+                      <>
+                        <LoaderCircle size={13} className="animate-spin text-sky-700 dark:text-sky-300" />
+                        <span>{t("Waiting for the first deployment log line...")}</span>
+                      </>
+                    )}
+                  </div>
+                  <span className="text-xs text-soft">
+                    {deployment.phase === "error"
+                      ? t(deployment.streamError) || t("Check the deployment error message above and try again from the form.")
+                      : t("Jenkins logs will stream here automatically as soon as the build starts.")}
+                  </span>
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <Link
-            href="/project/new/setup?architecture=monolith"
-            className="a8s-btn-glass min-h-10 px-3.5 no-underline"
+        {/* Compact Status Footer */}
+        <footer className="flex items-center justify-between gap-3 flex-wrap text-xs">
+          <span style={{ color: "var(--dashboard-muted)" }}>
+            {t("Streaming via Jenkins · Auto-redirects when deployment is ready")}
+          </span>
+          <span
+            className="inline-flex items-center gap-2 rounded-full border border-(--dashboard-border) px-3 py-1"
             style={{
-              ...typography.bodySm,
+              background: "var(--dashboard-panel)",
+              color: "var(--dashboard-muted)",
             }}
           >
-            <ArrowLeft size={15} />
-            Back to form
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (wsStreamRef.current) {
-                wsStreamRef.current.close(1000, "Stopped by user");
-                wsStreamRef.current = null;
-              }
-              if (sseStreamRef.current) {
-                sseStreamRef.current.close();
-                sseStreamRef.current = null;
-              }
-              dispatch(
-                updateProjectSetupMonolithDeployment({
-                  isStreamingLogs: false,
-                  message: "Log stream stopped.",
-                  phase: deployment.phase === "success" ? "success" : "error",
-                  streamStatus: "Stream stopped.",
-                }),
-              );
-            }}
-            disabled={!deployment.isStreamingLogs}
-            className="a8s-btn-glass min-h-10 px-3.5 disabled:cursor-not-allowed disabled:opacity-55"
-            style={{
-              ...typography.bodySm,
-            }}
-          >
-            <Square size={13} />
-            Stop logs
-          </button>
-        </div>
+            {isBusy ? (
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500" />
+            ) : null}
+            {deployment.message || t(deployment.streamStatus) || t(defaultMonolithStreamStatus)}
+          </span>
+        </footer>
       </article>
     </section>
   );

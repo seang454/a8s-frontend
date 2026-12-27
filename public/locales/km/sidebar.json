@@ -6,195 +6,195 @@
     "workspaceSuffix": "Workspace"
   },
   "aria": {
-    "openSidebar": "បើក dashboard sidebar",
-    "closeSidebar": "បិទ dashboard sidebar",
-    "dashboardSections": "ផ្នែកនានានៃ Dashboard",
-    "openAccountMenu": "បើក account menu"
+    "openSidebar": "បើកម៉ឺនុយ",
+    "closeSidebar": "បិទម៉ឺនុយ",
+    "dashboardSections": "ម៉ឺនុយ Dashboard",
+    "openAccountMenu": "បើកម៉ឺនុយគណនី"
   },
   "search": {
     "title": "ស្វែងរក",
-    "placeholder": "ស្វែងរកក្នុង workspace",
-    "ariaLabel": "ស្វែងរកក្នុង workspace"
+    "placeholder": "ស្វែងរក...",
+    "ariaLabel": "ស្វែងរកក្នុង Workspace"
   },
   "navigation": {
     "sections": {
       "workspace": "Workspace",
-      "security": "Security",
-      "observability": "Observability",
-      "support": "Support",
-      "settings": "Settings",
-      "project": "Project",
-      "platform": "Platform"
+      "security": "សុវត្ថិភាព",
+      "observability": "ការតាមដាន",
+      "support": "ជំនួយ",
+      "settings": "ការកំណត់",
+      "project": "គម្រោង",
+      "platform": "ប្រព័ន្ធ"
     },
     "workspaceItems": {
-      "projects": "Projects",
+      "projects": "គម្រោង",
       "deployments": "Deployments",
-      "imageScanner": "Image Scanner",
+      "imageScanner": "ស្កេន Image",
       "logs": "Logs",
-      "monitoring": "Monitoring",
-      "guide": "Guide",
+      "monitoring": "តាមដានប្រព័ន្ធ",
+      "guide": "ការណែនាំ",
       "notification": "ការជូនដំណឹង",
-      "settings": "Settings"
+      "settings": "ការកំណត់"
     },
     "projectItems": {
-      "overview": "Overview",
-      "connection": "Connection",
-      "backups": "Backups",
-      "operations": "Operations",
-      "metrics": "Analytics",
+      "overview": "ទិដ្ឋភាពទូទៅ",
+      "connection": "ការភ្ជាប់",
+      "backups": "Backup",
+      "operations": "ប្រតិបត្តិការ",
+      "metrics": "ទិន្នន័យវិភាគ",
       "deployments": "Deployments",
-      "versions": "Versions",
-      "architecture": "Architecture",
+      "versions": "កំណែ",
+      "architecture": "រចនាសម្ព័ន្ធ",
       "webhook": "Webhook",
       "console": "Console",
       "logs": "Logs",
-      "analytics": "Analytics",
+      "analytics": "ទិន្នន័យវិភាគ",
       "testingKit": "Testing Kit",
       "environmentVariables": "Environment Variables",
       "domains": "Domains",
-      "settings": "Settings"
+      "settings": "ការកំណត់"
     }
   },
   "account": {
     "account": "គណនី",
-    "profile": "Profile",
-    "settings": "Settings",
-    "theme": "Theme",
-    "lightMode": "Light mode",
-    "darkMode": "Dark mode",
-    "light": "Light",
-    "dark": "Dark",
+    "profile": "ប្រវត្តិរូប",
+    "settings": "ការកំណត់",
+    "theme": "រូបរាង",
+    "lightMode": "របៀបភ្លឺ",
+    "darkMode": "របៀបងងឹត",
+    "light": "ភ្លឺ",
+    "dark": "ងងឹត",
     "language": "ភាសា",
     "english": "English",
-    "khmer": "ភាសាខ្មែរ",
-    "signOut": "Sign out",
+    "khmer": "ខ្មែរ",
+    "signOut": "ចាកចេញ",
     "signingOut": "កំពុងចាកចេញ..."
   },
   "pages": {
     "newProject": {
       "eyebrow": "Workspace",
-      "title": "Project ថ្មី",
-      "description": "ជ្រើសរើស architecture និងបន្តរៀបចំ deployment flow របស់អ្នក។"
+      "title": "គម្រោងថ្មី",
+      "description": "ជ្រើសរើសរចនាសម្ព័ន្ធ ហើយបន្តរៀបចំការ Deploy របស់អ្នក។"
     },
     "projectDeployments": {
-      "eyebrow": "Project",
+      "eyebrow": "គម្រោង",
       "title": "Deployments",
-      "description": "រាល់ deployment versions និងប្រវត្តិនៃការ release សម្រាប់ project នេះ។"
+      "description": "កំណែ Deployment និងប្រវត្តិ Release ទាំងអស់របស់គម្រោងនេះ។"
     },
     "projectVersions": {
-      "eyebrow": "Project",
-      "title": "Versions",
-      "description": "Release versions, rollback options និង rollout history សម្រាប់ project នេះ។"
+      "eyebrow": "គម្រោង",
+      "title": "កំណែ",
+      "description": "កំណែ Release, ជម្រើស Rollback និងប្រវត្តិ Rollout របស់គម្រោងនេះ។"
     },
     "projectArchitecture": {
-      "eyebrow": "Project",
-      "title": "Architecture",
-      "description": "Service structure, relationships និងការផ្លាស់ប្តូរដែលត្រៀមរួចសម្រាប់ rollout ក្នុង microservice project នេះ។"
+      "eyebrow": "គម្រោង",
+      "title": "រចនាសម្ព័ន្ធ",
+      "description": "សេវា ទំនាក់ទំនង និងការផ្លាស់ប្តូរដែលរួចរាល់សម្រាប់ Rollout។"
     },
     "projectWebhook": {
-      "eyebrow": "Project",
+      "eyebrow": "គម្រោង",
       "title": "Webhook",
-      "description": "Webhook endpoint, trigger mode, branch rules និង deployment automation។"
+      "description": "Webhook endpoint, របៀប Trigger, លក្ខខណ្ឌ Branch និងការ Deploy ស្វ័យប្រវត្តិ។"
     },
     "projectConnection": {
-      "eyebrow": "Project",
-      "title": "Connection",
-      "description": "Hostname, credentials និងព័ត៌មានសម្រាប់ភ្ជាប់ទៅ database deployment បច្ចុប្បន្ន។"
+      "eyebrow": "គម្រោង",
+      "title": "ការភ្ជាប់",
+      "description": "Hostname, Credential និងព័ត៌មានសម្រាប់ភ្ជាប់ទៅ Database។"
     },
     "projectBackups": {
-      "eyebrow": "Project",
-      "title": "Backups",
-      "description": "ប្រវត្តិ backup, សកម្មភាព restore និងឯកសារដែលអាចទាញយកសម្រាប់ database នេះ។"
+      "eyebrow": "គម្រោង",
+      "title": "Backup",
+      "description": "ប្រវត្តិ Backup, ការ Restore និងឯកសារដែលអាចទាញយកបាន។"
     },
     "projectOperations": {
-      "eyebrow": "Project",
-      "title": "Operations",
-      "description": "Sizing changes, restart, password rotation, upgrades និង clone workflows។"
+      "eyebrow": "គម្រោង",
+      "title": "ប្រតិបត្តិការ",
+      "description": "ប្តូរទំហំ, Restart, ប្តូរពាក្យសម្ងាត់, ដំឡើងកំណែ និង Clone។"
     },
     "projectMetrics": {
-      "eyebrow": "Project",
-      "title": "Analytics",
-      "description": "ស្ថានភាព pod, requested resources និង quota usage សម្រាប់ database deployment បច្ចុប្បន្ន។"
+      "eyebrow": "គម្រោង",
+      "title": "ទិន្នន័យវិភាគ",
+      "description": "ស្ថានភាព Pod, ធនធានដែលបានស្នើ និងការប្រើកូតារបស់ Database។"
     },
     "projectLogs": {
-      "eyebrow": "Project",
+      "eyebrow": "គម្រោង",
       "title": "Logs",
-      "description": "ប្រវត្តិសកម្មភាព release, deployment status messages និង service readiness សម្រាប់ project នេះ។"
+      "description": "សកម្មភាព Release, ស្ថានភាព Deployment និងភាពរួចរាល់របស់សេវា។"
     },
     "projectAnalytics": {
-      "eyebrow": "Project",
-      "title": "Analytics",
-      "description": "មាត្រដ្ឋានសង្ខេប និងសញ្ញាការចែកចាយសម្រាប់ project បច្ចុប្បន្ន។"
+      "eyebrow": "គម្រោង",
+      "title": "ទិន្នន័យវិភាគ",
+      "description": "Metric សង្ខេប និងសញ្ញានៃការ Deploy របស់គម្រោងនេះ។"
     },
     "projectTestingKit": {
-      "eyebrow": "Project",
+      "eyebrow": "គម្រោង",
       "title": "Testing Kit",
-      "description": "Run load tests, review benchmark history, and export reports for this project."
+      "description": "សាកល្បងបន្ទុក មើលប្រវត្តិសាកល្បង និងនាំចេញរបាយការណ៍។"
     },
     "projectEnvironmentVariables": {
-      "eyebrow": "Platform",
+      "eyebrow": "ប្រព័ន្ធ",
       "title": "Environment Variables",
-      "description": "Saved service variables, grouped by microservice, with import and edit controls."
+      "description": "Variable ដែលបានរក្សាទុកតាមសេវា អាចនាំចូល និងកែសម្រួលបាន។"
     },
     "projectDomains": {
-      "eyebrow": "Platform",
+      "eyebrow": "ប្រព័ន្ធ",
       "title": "Domains",
-      "description": "Public endpoints, deployment URLs និង connection targets សម្រាប់ project នេះ។"
+      "description": "Endpoint សាធារណៈ, Deployment URL និងគោលដៅភ្ជាប់របស់គម្រោងនេះ។"
     },
     "projectSettings": {
-      "eyebrow": "Platform",
-      "title": "Settings",
-      "description": "ព័ត៌មានសង្ខេបអំពី metadata, repository និង platform configuration របស់ project។"
+      "eyebrow": "ប្រព័ន្ធ",
+      "title": "ការកំណត់",
+      "description": "ព័ត៌មានគម្រោង, Repository និងការកំណត់ប្រព័ន្ធ។"
     },
     "profile": {
-      "eyebrow": "Account",
-      "title": "Profile",
-      "description": "អត្តសញ្ញាណ ព័ត៌មានលម្អិតផ្ទាល់ខ្លួន និងទិដ្ឋភាពទូទៅនៃការចូលប្រើប្រាស់។"
+      "eyebrow": "គណនី",
+      "title": "ប្រវត្តិរូប",
+      "description": "អត្តសញ្ញាណ ព័ត៌មានផ្ទាល់ខ្លួន និងការចូលប្រើរបស់អ្នក។"
     },
     "settings": {
-      "eyebrow": "Preferences",
-      "title": "Settings",
-      "description": "Alerts, interface mood និង workspace preferences។"
+      "eyebrow": "ចំណូលចិត្ត",
+      "title": "ការកំណត់",
+      "description": "ការជូនដំណឹង រូបរាង និងចំណូលចិត្តរបស់ Workspace។"
     },
     "deployments": {
-      "eyebrow": "Projects",
+      "eyebrow": "គម្រោង",
       "title": "Deployments",
-      "description": "រាល់ project នីមួយៗមានប្រវត្តិ deployment, previews និង production rollouts រៀងៗខ្លួន។"
+      "description": "ប្រវត្តិ Deployment, Preview និង Production របស់គម្រោងនីមួយៗ។"
     },
     "logs": {
-      "eyebrow": "Observability",
+      "eyebrow": "ការតាមដាន",
       "title": "Logs",
-      "description": "Inspect build streams, deployment output, and recent execution traces."
+      "description": "មើល Build log, លទ្ធផល Deployment និងដំណើរការថ្មីៗ។"
     },
     "monitoring": {
-      "eyebrow": "Observability",
-      "title": "Monitoring",
-      "description": "Track health, rollout status, and live project readiness across the workspace."
+      "eyebrow": "ការតាមដាន",
+      "title": "តាមដានប្រព័ន្ធ",
+      "description": "តាមដានសុខភាព, Rollout និងភាពរួចរាល់របស់គម្រោងក្នុង Workspace ទាំងមូល។"
     },
     "guide": {
-      "eyebrow": "Support",
-      "title": "Guide",
-      "description": "Shortcuts and practical steps for moving through A8S with less guesswork."
+      "eyebrow": "ជំនួយ",
+      "title": "ការណែនាំ",
+      "description": "ផ្លូវកាត់ និងជំហានងាយៗសម្រាប់ប្រើ A8S។"
     },
     "notifications": {
-      "eyebrow": "Settings",
-      "title": "Notifications",
-      "description": "Manage alert preferences and review recent platform activity."
+      "eyebrow": "ការកំណត់",
+      "title": "ការជូនដំណឹង",
+      "description": "គ្រប់គ្រងការជូនដំណឹង និងមើលសកម្មភាពថ្មីៗ។"
     },
     "imageScanner": {
-      "eyebrow": "Security",
-      "title": "Image Scanner",
-      "description": "Scan container images, review vulnerabilities, and stage deployment settings."
+      "eyebrow": "សុវត្ថិភាព",
+      "title": "ស្កេន Image",
+      "description": "ស្កេន Container image ពិនិត្យភាពងាយរងគ្រោះ និងរៀបចំការ Deploy។"
     },
     "projectOverview": {
-      "eyebrow": "Project",
-      "title": "Overview",
-      "description": "Deployment, domains, checks, observability និង analytics សម្រាប់ project បច្ចុប្បន្ន។"
+      "eyebrow": "គម្រោង",
+      "title": "ទិដ្ឋភាពទូទៅ",
+      "description": "Deployment, Domain, ការពិនិត្យ និងទិន្នន័យតាមដានរបស់គម្រោងនេះ។"
     },
     "default": {
       "eyebrow": "Workspace",
-      "title": "Projects",
-      "description": "Project navigation, ការស្វែងរក និងឧបករណ៍សម្រាប់បង្កើត project យ៉ាងរហ័ស។"
+      "title": "គម្រោង",
+      "description": "មើល ស្វែងរក និងបង្កើតគម្រោងបានយ៉ាងរហ័ស។"
     }
   }
 }

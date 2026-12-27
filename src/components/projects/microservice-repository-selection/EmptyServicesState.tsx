@@ -1,6 +1,9 @@
+"use client";
+
 import { FolderSearch2, LoaderCircle } from "lucide-react";
 import type { CanvasImportMode } from "@/types/project-canvas";
 import { ScanStatus } from "@/types/micro-import-content";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 interface EmptyServicesStateProps {
   scanStatus: ScanStatus;
@@ -17,6 +20,7 @@ export function EmptyServicesState({
   onQuickScan,
   canQuickScan = false,
 }: EmptyServicesStateProps) {
+  const { t } = useDashboardI18n();
   const isLoading = scanStatus === "loading";
 
   const title = isLoading
@@ -38,9 +42,9 @@ export function EmptyServicesState({
         : "Run a batch scan to detect and merge services from all selected repositories.";
 
   return (
-    <div className="a8s-glass-subcard grid min-h-[290px] place-items-center rounded-[18px] border-dashed p-8 text-center">
+    <div className="a8s-glass-subcard grid min-h-[290px] place-items-center rounded-xl border-dashed p-8 text-center">
       <div className="grid max-w-sm justify-items-center gap-3">
-        <span className="grid h-13 w-13 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <span className="grid h-13 w-13 place-items-center rounded-xl bg-primary/10 text-primary">
           {isLoading ? (
             <LoaderCircle size={24} className="animate-spin" />
           ) : (
@@ -48,9 +52,9 @@ export function EmptyServicesState({
           )}
         </span>
         <div className="grid gap-1">
-          <span className="text-[16px] font-bold text-content">{title}</span>
+          <span className="text-sm font-semibold text-content">{t(title)}</span>
           <span className="text-[13px] leading-relaxed text-muted">
-            {description}
+            {t(description)}
           </span>
         </div>
         {!isLoading && onQuickScan ? (
@@ -61,7 +65,7 @@ export function EmptyServicesState({
             className="a8s-btn-primary mt-1 h-9 px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FolderSearch2 size={14} />
-            {importMode === "mono-repo" ? "Start Scan Now" : "Scan All Repos"}
+            {importMode === "mono-repo" ? t("Start Scan Now") : t("Scan All Repos")}
           </button>
         ) : null}
       </div>

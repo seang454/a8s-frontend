@@ -4,6 +4,7 @@ import { LockKeyhole, X } from "lucide-react";
 import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 import { useState } from "react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type AccessLevel = "public" | "private";
 
@@ -24,15 +25,16 @@ export function PrivateRepositoryAccessModal({
   onClose,
   onConfirm,
 }: PrivateRepositoryAccessModalProps) {
+  const { t } = useDashboardI18n();
   const [selected, setSelected] = useState<AccessLevel>("public");
 
   if (!open) return null;
 
   return (
     <ViewportPortal>
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-slate-900/20 dark:bg-black/55 p-4">
       <div
-        className="relative w-[min(100%,440px)] overflow-hidden rounded-[26px] a8s-glass-panel flex flex-col"
+        className="relative w-[min(100%,440px)] overflow-hidden rounded-2xl a8s-glass-panel flex flex-col"
       >
         <FormGridBackdrop />
         {/* Header */}
@@ -42,7 +44,7 @@ export function PrivateRepositoryAccessModal({
         >
           <div className="flex items-center gap-3">
             <span
-              className="grid h-10 w-10 min-w-10 place-items-center rounded-2xl shrink-0"
+              className="grid h-10 w-10 min-w-10 place-items-center rounded-xl shrink-0"
               style={{
                 background: "rgb(var(--primary-rgb) / 0.12)",
                 color: "var(--primary)",
@@ -52,17 +54,17 @@ export function PrivateRepositoryAccessModal({
               <LockKeyhole size={18} />
             </span>
             <div>
-              <p className="m-0 text-[16px] font-bold text-(--dashboard-text)">
-                Repository access
+              <p className="m-0 text-sm font-semibold text-(--dashboard-text)">
+                {t("Repository access")}
               </p>
               <p className="m-0 text-xs leading-5 text-(--dashboard-muted)">
-                Choose what {providerLabel} repositories A8S can read.
+                {t("Choose what")}{" "}{t(providerLabel)}{" "}{t("repositories A8S can read.")}
               </p>
             </div>
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t("Close")}
             onClick={onClose}
             disabled={busy}
             className="a8s-form-close-btn shrink-0 disabled:opacity-50"
@@ -102,10 +104,10 @@ export function PrivateRepositoryAccessModal({
               />
               <div>
                 <p className="m-0 text-sm font-semibold text-(--dashboard-text)">
-                  {label}
+                  {t(label)}
                 </p>
                 <p className="m-0 text-xs leading-5 text-(--dashboard-muted) mt-0.5">
-                  {description}
+                  {t(description)}
                 </p>
               </div>
             </label>
@@ -123,7 +125,7 @@ export function PrivateRepositoryAccessModal({
             disabled={busy}
             className="a8s-form-cancel-btn disabled:opacity-50"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -131,7 +133,7 @@ export function PrivateRepositoryAccessModal({
             disabled={busy}
             className="a8s-form-submit-btn disabled:opacity-50"
           >
-            {mode === "change" ? "Save changes" : "Connect"}
+            {mode === "change" ? t("Save changes") : t("Connect")}
           </button>
         </div>
       </div>

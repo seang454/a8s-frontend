@@ -5,6 +5,8 @@ import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { DashboardText } from "@/components/DashboardText";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type DeploymentRemovalConfirmModalProps = {
   open: boolean;
@@ -23,6 +25,7 @@ export function DeploymentRemovalConfirmModal({
   onCancel,
   onConfirm,
 }: DeploymentRemovalConfirmModalProps) {
+  const { t } = useDashboardI18n();
   const [confirmationName, setConfirmationName] = useState("");
   const confirmationMatches = confirmationName.trim() === deploymentName.trim();
 
@@ -61,7 +64,7 @@ export function DeploymentRemovalConfirmModal({
   return (
     <ViewportPortal>
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="deployment-removal-title"
@@ -72,7 +75,7 @@ export function DeploymentRemovalConfirmModal({
       }}
     >
       <div
-        className="grid gap-4 w-full a8s-glass-panel rounded-[26px]"
+        className="grid gap-4 w-full a8s-glass-panel rounded-2xl"
         onClick={(event) => event.stopPropagation()}
         style={{
           width: "min(100%, 460px)",
@@ -86,8 +89,8 @@ export function DeploymentRemovalConfirmModal({
               width: 42,
               height: 42,
               borderRadius: borderRadius.lg,
-              background: "color-mix(in srgb, #ef4444 14%, var(--dashboard-panel) 86%)",
-              color: "#f87171",
+              background: "color-mix(in srgb, #e11d48 14%, var(--dashboard-panel) 86%)",
+              color: "#fb7185",
             }}
           >
             <AlertTriangle size={20} />
@@ -100,10 +103,10 @@ export function DeploymentRemovalConfirmModal({
                 ...typography.bodyStrong,
                 margin: 0,
                 color: "var(--dashboard-text)",
-                fontSize: 18,
+                fontSize: 16,
               }}
             >
-              Delete deployment
+              {t("Delete deployment")}
             </h2>
             <p
               style={{
@@ -112,7 +115,7 @@ export function DeploymentRemovalConfirmModal({
                 color: "var(--dashboard-muted)",
               }}
             >
-              {description}
+              {t(description)}
             </p>
             <p
               style={{
@@ -121,7 +124,14 @@ export function DeploymentRemovalConfirmModal({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Type <strong style={{ color: "var(--dashboard-text)" }}>{deploymentName}</strong> to confirm deployment deletion.
+              <DashboardText
+                text={t("Type {0} to confirm deployment deletion.")}
+                values={[
+                  <strong key="name" style={{ color: "var(--dashboard-text)" }}>
+                    {deploymentName}
+                  </strong>,
+                ]}
+              />
             </p>
           </div>
         </div>
@@ -134,7 +144,7 @@ export function DeploymentRemovalConfirmModal({
               fontWeight: 600,
             }}
           >
-            Deployment name
+            {t("Deployment name")}
           </span>
           <input
             type="text"
@@ -146,7 +156,7 @@ export function DeploymentRemovalConfirmModal({
             autoCapitalize="off"
             autoCorrect="off"
             placeholder={deploymentName}
-            aria-label="Type the deployment name to confirm deletion"
+            aria-label={t("Type the deployment name to confirm deletion")}
             style={{
               minHeight: 46,
               padding: "0 14px",
@@ -156,7 +166,7 @@ export function DeploymentRemovalConfirmModal({
                   ? "var(--dashboard-border)"
                   : confirmationMatches
                     ? "color-mix(in srgb, #22c55e 35%, var(--dashboard-border) 65%)"
-                    : "color-mix(in srgb, #ef4444 35%, var(--dashboard-border) 65%)"
+                    : "color-mix(in srgb, #e11d48 35%, var(--dashboard-border) 65%)"
               }`,
               background: "var(--dashboard-panel)",
               color: "var(--dashboard-text)",
@@ -168,10 +178,10 @@ export function DeploymentRemovalConfirmModal({
             <span
               style={{
                 ...typography.bodySm,
-                color: "#f87171",
+                color: "#fb7185",
               }}
             >
-              The typed name must match exactly before deletion is enabled.
+              {t("The typed name must match exactly before deletion is enabled.")}
             </span>
           ) : null}
         </label>
@@ -194,7 +204,7 @@ export function DeploymentRemovalConfirmModal({
               ...typography.bodySm,
             }}
           >
-            Cancel
+            {t("Cancel")}
           </button>
 
           <button
@@ -210,8 +220,8 @@ export function DeploymentRemovalConfirmModal({
               minHeight: 42,
               padding: "0 16px",
               borderRadius: borderRadius.lg,
-              border: "1px solid color-mix(in srgb, #ef4444 26%, transparent)",
-              background: "linear-gradient(180deg, #ef4444 0%, #dc2626 100%)",
+              border: "1px solid color-mix(in srgb, #e11d48 26%, transparent)",
+              background: "#c7362e",
               color: "#fff",
               cursor: loading || !confirmationMatches ? "not-allowed" : "pointer",
               opacity: loading || !confirmationMatches ? 0.8 : 1,
@@ -219,7 +229,7 @@ export function DeploymentRemovalConfirmModal({
             }}
           >
             {loading ? <LoaderCircle size={16} className="animate-spin" /> : null}
-            {loading ? "Deleting..." : "Delete deployment"}
+            {loading ? t("Deleting...") : t("Delete deployment")}
           </button>
         </div>
       </div>

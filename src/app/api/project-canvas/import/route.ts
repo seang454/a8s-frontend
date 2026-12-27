@@ -517,6 +517,7 @@ export async function POST(request: Request) {
     if (
       backendResponse.status !== 404
       && backendResponse.status !== 405
+      && backendResponse.status !== 500
       && backendResponse.status !== 501
       && backendResponse.status !== 502
       && backendResponse.status !== 503

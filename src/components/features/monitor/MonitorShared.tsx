@@ -751,7 +751,7 @@ export function MonitorPreviewBoard({
             [
               "Admin Portal Unreachable",
               "admin · sin · 0/1 healthy",
-              "#ef4444",
+              "#e11d48",
             ],
             [
               "Webhook Latency SLO Breach",

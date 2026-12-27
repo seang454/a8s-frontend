@@ -1,15 +1,13 @@
 "use client";
 
 import { ViewportPortal } from "@/components/ui/viewport-portal";
-import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
+import { SettingsRow, SettingsSection } from "@/components/ui/settings-section";
+import { Switch } from "@/components/ui/switch";
 
 import { useEffect, useState, useMemo } from "react";
 import {
   type AlertConfigRow,
-  AlertChannelCard,
-  AlertConfigCard,
-  EmptyChannelState,
-  SettingSection,
+  AlertChannelRow,
   createGoogleAlertRow,
   createTelegramAlertRow,
 } from "@/components/settings/settings-sections/SettingsShared";
@@ -19,13 +17,7 @@ import {
   type UserAlertConfig,
 } from "@/lib/alerts-client";
 import { toast } from "sonner";
-import {
-  Mail,
-  MessageCircleMore,
-  ToggleLeft,
-  ToggleRight,
-  X,
-} from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
@@ -33,6 +25,8 @@ import {
   updateProjectAlertConfig,
   updateUserAlertConfig,
 } from "@/store/slices/alerts-slice";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type AlertSettingsSectionProps = {
   baseUserId: string;
@@ -43,6 +37,7 @@ export function AlertSettingsSection({
   baseUserId,
   projectOptions,
 }: AlertSettingsSectionProps) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const { channels, projectConfigs, userConfig } = useAppSelector((state) => state.alerts);
   const [selectedProjectForModal, setSelectedProjectForModal] = useState<string | null>(null);
@@ -158,14 +153,14 @@ export function AlertSettingsSection({
         })
       );
 
-      toast.success("Settings saved successfully");
+      toast.success(translateNow("Settings saved successfully"));
       setIsAlertEditing(false);
       setLocalGoogle(null);
       setLocalTelegram(null);
       dispatch(fetchAlertSettings());
     } catch (error) {
       console.error("Failed to save alert settings", error);
-      toast.error("Failed to save settings");
+      toast.error(translateNow("Failed to save settings"));
     }
   };
 
@@ -179,7 +174,7 @@ export function AlertSettingsSection({
         updateProjectAlertConfig({ id, updates: { [field]: value } }),
       ).unwrap();
     } catch {
-      toast.error("Failed to update project notification settings");
+      toast.error(translateNow("Failed to update project notification settings"));
     }
   };
 
@@ -193,282 +188,240 @@ export function AlertSettingsSection({
         updateUserAlertConfig({ [field]: value }),
       ).unwrap();
     } catch {
-      toast.error("Failed to update global notification settings");
+      toast.error(translateNow("Failed to update global notification settings"));
     }
   };
 
+  const stopEditing = () => {
+    setIsAlertEditing(false);
+    setLocalGoogle(null);
+    setLocalTelegram(null);
+  };
+
+  const groups = [
+    {
+      key: "google",
+      title: t("Email"),
+      description: t("Sent through a Google account."),
+      empty: t("No email alerts yet."),
+      addLabel: t("Add email alert"),
+      alerts: googleAlerts,
+      synced: syncedGoogle,
+      setLocal: setLocalGoogle,
+      createRow: createGoogleAlertRow,
+      credentialLabel: "Email or app credential",
+      secondaryCredentialLabel: undefined,
+    },
+    {
+      key: "telegram",
+      title: "Telegram",
+      description: t("Sent by your bot to a chat or group."),
+      empty: t("No Telegram alerts yet."),
+      addLabel: t("Add Telegram alert"),
+      alerts: telegramAlerts,
+      synced: syncedTelegram,
+      setLocal: setLocalTelegram,
+      createRow: createTelegramAlertRow,
+      credentialLabel: "Chat ID",
+      secondaryCredentialLabel: "Bot token",
+    },
+  ];
+
+  const hasAlerts = googleAlerts.length > 0 || telegramAlerts.length > 0;
+
   return (
     <>
-    <SettingSection
-      title="Alert Setting"
-      description="Configure as many alert rows as you need. Keep each channel simple with a name, credential, and project target."
-    >
-      <div className="grid gap-4.5 items-start">
-        <AlertChannelCard
-          title="Google"
-          icon={Mail}
-          onAdd={() => {
-            const current = localGoogle ?? syncedGoogle;
-            setLocalGoogle([
-              ...current,
-              createGoogleAlertRow(baseUserId, "", current.length + 1),
-            ]);
-            startEditing();
-          }}
-        >
-          {googleAlerts.length === 0 ? (
-            <EmptyChannelState
-              channel="Google"
-              onAdd={() => {
-                setLocalGoogle([createGoogleAlertRow(baseUserId, "", 1)]);
-                startEditing();
-              }}
-            />
-          ) : (
-            googleAlerts.map((alert) => (
-              <AlertConfigCard
-                key={alert.id}
-                name={alert.name}
-                credential={alert.credential}
-                project={alert.project}
-                projectOptions={projectOptions}
-                isEditable={isAlertEditing}
-                credentialPlaceholder="Email or app credential"
-                onNameChange={(value) => {
-                  setLocalGoogle((current) =>
-                    (current ?? syncedGoogle).map((item) =>
-                      item.id === alert.id ? { ...item, name: value } : item,
-                    ),
-                  );
-                }}
-                onCredentialChange={(value) => {
-                  setLocalGoogle((current) =>
-                    (current ?? syncedGoogle).map((item) =>
-                      item.id === alert.id
-                        ? { ...item, credential: value }
-                        : item,
-                    ),
-                  );
-                }}
-                onProjectChange={(value) => {
-                  setLocalGoogle((current) =>
-                    (current ?? syncedGoogle).map((item) =>
-                      item.id === alert.id ? { ...item, project: value } : item,
-                    ),
-                  );
-                }}
-                onDelete={() => {
-                  setLocalGoogle((current) =>
-                    (current ?? syncedGoogle).filter((item) => item.id !== alert.id),
-                  );
-                  startEditing();
-                }}
-                onOpenSettings={() => setSelectedProjectForModal(alert.project || "WORKSPACE_GLOBAL")}
-              />
-            ))
-          )}
-        </AlertChannelCard>
-
-        <AlertChannelCard
-          title="Telegram"
-          icon={MessageCircleMore}
-          onAdd={() => {
-            const current = localTelegram ?? syncedTelegram;
-            setLocalTelegram([
-              ...current,
-              createTelegramAlertRow(baseUserId, "", current.length + 1),
-            ]);
-            startEditing();
-          }}
-        >
-          {telegramAlerts.length === 0 ? (
-            <EmptyChannelState
-              channel="Telegram"
-              onAdd={() => {
-                setLocalTelegram([createTelegramAlertRow(baseUserId, "", 1)]);
-                startEditing();
-              }}
-            />
-          ) : (
-            telegramAlerts.map((alert) => (
-              <AlertConfigCard
-                key={alert.id}
-                name={alert.name}
-                credential={alert.credential}
-                secondaryCredential={alert.secondaryCredential ?? ""}
-                project={alert.project}
-                projectOptions={projectOptions}
-                isEditable={isAlertEditing}
-                credentialPlaceholder="Chat ID"
-                secondaryCredentialPlaceholder="Bot token"
-                onNameChange={(value) => {
-                  setLocalTelegram((current) =>
-                    (current ?? syncedTelegram).map((item) =>
-                      item.id === alert.id ? { ...item, name: value } : item,
-                    ),
-                  );
-                }}
-                onCredentialChange={(value) => {
-                  setLocalTelegram((current) =>
-                    (current ?? syncedTelegram).map((item) =>
-                      item.id === alert.id
-                        ? { ...item, credential: value }
-                        : item,
-                    ),
-                  );
-                }}
-                onSecondaryCredentialChange={(value) => {
-                  setLocalTelegram((current) =>
-                    (current ?? syncedTelegram).map((item) =>
-                      item.id === alert.id
-                        ? { ...item, secondaryCredential: value }
-                        : item,
-                    ),
-                  );
-                }}
-                onProjectChange={(value) => {
-                  setLocalTelegram((current) =>
-                    (current ?? syncedTelegram).map((item) =>
-                      item.id === alert.id ? { ...item, project: value } : item,
-                    ),
-                  );
-                }}
-                onDelete={() => {
-                  setLocalTelegram((current) =>
-                    (current ?? syncedTelegram).filter((item) => item.id !== alert.id),
-                  );
-                  startEditing();
-                }}
-                onOpenSettings={() => setSelectedProjectForModal(alert.project || "WORKSPACE_GLOBAL")}
-              />
-            ))
-          )}
-        </AlertChannelCard>
-
-      </div>
-
-      <div className="flex justify-end">
-        <div className="grid gap-2.5 w-[min(100%,320px)]">
-          <button
-            className="a8s-btn-primary min-h-10.5 inline-flex items-center justify-center cursor-pointer type-button rounded-full"
-            type="button"
-            onClick={handleSave}
-            style={{
-              padding: "0 16px",
-            }}
-          >
-            {isAlertEditing ? "Save" : "Edit"}
-          </button>
-        </div>
-      </div>
-    </SettingSection>
-
-    {selectedProjectForModal && (
-      <ViewportPortal>
-      <div 
-        className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4"
-        onClick={() => setSelectedProjectForModal(null)}
-      >
-        <div 
-          className="relative overflow-hidden a8s-glass-panel w-full max-w-md p-6 grid gap-6 rounded-[26px]"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <FormGridBackdrop />
-          <div className="relative z-10 flex items-center justify-between">
-            <h3 className="type-body-strong m-0" style={{ fontSize: 20 }}>
-              Alert Triggers for {selectedProjectForModal === "WORKSPACE_GLOBAL" ? "Workspace" : selectedProjectForModal}
-            </h3>
+      <SettingsSection
+        title={t("Alert channels")}
+        description={t("Where A8S sends you news about backups, scans and deployments.")}
+        actions={
+          isAlertEditing ? (
+            <>
+              <button
+                type="button"
+                onClick={() => void handleSave()}
+                className="a8s-btn-primary h-9 px-4 text-[13px]"
+              >
+                {t("Save")}
+              </button>
+              <button
+                type="button"
+                onClick={stopEditing}
+                className="a8s-btn-glass h-9 px-4 text-[13px]"
+              >
+                {t("Cancel")}
+              </button>
+            </>
+          ) : hasAlerts ? (
             <button
-              onClick={() => setSelectedProjectForModal(null)}
-              className="a8s-form-close-btn w-8 h-8 flex items-center justify-center rounded-full cursor-pointer"
-              style={{ color: "var(--dashboard-muted)" }}
+              type="button"
+              onClick={() => void handleSave()}
+              className="a8s-btn-glass h-9 px-4 text-[13px]"
             >
-              <X size={18} />
+              {t("Edit")}
             </button>
-          </div>
-          
-          <div className="relative z-10 grid gap-3">
-            {selectedProjectForModal === "WORKSPACE_GLOBAL" ? (
-              <>
-                <div
-                  className="a8s-glass-subcard flex items-center justify-between p-3.5 rounded-[14px]"
-                >
-                  <span className="type-body-sm font-medium">Security Scans (Global)</span>
-                  <button
-                    onClick={() => handleToggleGlobal("globalSecurityAlertsEnabled", !userConfig?.globalSecurityAlertsEnabled)}
-                    className="cursor-pointer bg-transparent border-none"
-                  >
-                    {userConfig?.globalSecurityAlertsEnabled ? (
-                      <ToggleRight className="text-dashboard-accent" size={24} />
-                    ) : (
-                      <ToggleLeft className="text-dashboard-muted" size={24} />
-                    )}
-                  </button>
-                </div>
-              </>
-            ) : (() => {
-              // find the config for this project
-              const config = projectConfigs.find((c) => c.projectName === selectedProjectForModal || c.projectId === selectedProjectForModal) || {
-                projectId: selectedProjectForModal,
-                projectName: selectedProjectForModal,
-                telegramEnabled: false,
-                emailEnabled: false,
-                backupAlertsEnabled: true,
-                securityAlertsEnabled: false,
-              };
+          ) : null
+        }
+      >
+        {groups.map((group) => (
+          <SettingsRow
+            key={group.key}
+            title={group.title}
+            description={group.alerts.length === 0 ? group.empty : group.description}
+            control={
+              <button
+                type="button"
+                aria-label={group.addLabel}
+                onClick={() => {
+                  // Enter edit mode first: it copies the saved rows, and the new
+                  // row has to land on top of that copy.
+                  startEditing();
+                  group.setLocal([
+                    ...group.alerts,
+                    group.createRow(baseUserId, "", group.alerts.length + 1),
+                  ]);
+                }}
+                className="a8s-btn-glass h-9 px-3.5 text-[13px]"
+              >
+                <Plus size={14} />
+                {t("Add")}
+              </button>
+            }
+          >
+            {group.alerts.length > 0 ? (
+              <ul className="m-0 list-none p-0">
+                {group.alerts.map((alert) => (
+                  <AlertChannelRow
+                    key={alert.id}
+                    alert={alert}
+                    projectOptions={projectOptions}
+                    isEditable={isAlertEditing}
+                    credentialLabel={group.credentialLabel}
+                    secondaryCredentialLabel={group.secondaryCredentialLabel}
+                    onChange={(patch) =>
+                      group.setLocal((current) =>
+                        (current ?? group.synced).map((item) =>
+                          item.id === alert.id ? { ...item, ...patch } : item,
+                        ),
+                      )
+                    }
+                    onDelete={() => {
+                      group.setLocal((current) =>
+                        (current ?? group.synced).filter((item) => item.id !== alert.id),
+                      );
+                    }}
+                    onOpenSettings={() =>
+                      setSelectedProjectForModal(alert.project || "WORKSPACE_GLOBAL")
+                    }
+                  />
+                ))}
+              </ul>
+            ) : null}
+          </SettingsRow>
+        ))}
+      </SettingsSection>
 
-              return (
-                <>
-                  <div
-                    className="a8s-glass-subcard flex items-center justify-between p-3.5 rounded-[14px]"
-                  >
-                    <span className="type-body-sm font-medium">Backups</span>
-                    <button
-                      onClick={() =>
-                        handleToggleProject(
-                          config.projectId || config.projectName!,
-                          "backupAlertsEnabled",
-                          !config.backupAlertsEnabled,
-                        )
-                      }
-                      className="cursor-pointer bg-transparent border-none"
-                    >
-                      {config.backupAlertsEnabled ? (
-                        <ToggleRight className="text-dashboard-accent" size={24} />
-                      ) : (
-                        <ToggleLeft className="text-dashboard-muted" size={24} />
-                      )}
-                    </button>
-                  </div>
-                  <div
-                    className="a8s-glass-subcard flex items-center justify-between p-3.5 rounded-[14px]"
-                  >
-                    <span className="type-body-sm font-medium">Security Scans</span>
-                    <button
-                      onClick={() =>
-                        handleToggleProject(
-                          config.projectId || config.projectName!,
-                          "securityAlertsEnabled",
-                          !config.securityAlertsEnabled,
-                        )
-                      }
-                      className="cursor-pointer bg-transparent border-none"
-                    >
-                      {config.securityAlertsEnabled ? (
-                        <ToggleRight className="text-dashboard-accent" size={24} />
-                      ) : (
-                        <ToggleLeft className="text-dashboard-muted" size={24} />
-                      )}
-                    </button>
-                  </div>
-                </>
-              );
-            })()}
+      {selectedProjectForModal && (
+        <ViewportPortal>
+          <div
+            className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 p-4 dark:bg-black/55"
+            onClick={() => setSelectedProjectForModal(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="alert-triggers-title"
+              className="a8s-glass-panel grid w-full max-w-md gap-5 rounded-2xl p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="grid grid-cols-1 gap-0.5">
+                  <h3 id="alert-triggers-title" className="m-0 text-base font-semibold text-content">
+                    {t("Alert triggers")}
+                  </h3>
+                  <p className="m-0 text-[13px] text-muted">
+                    {selectedProjectForModal === "WORKSPACE_GLOBAL"
+                      ? t("All projects")
+                      : selectedProjectForModal}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={t("Close")}
+                  onClick={() => setSelectedProjectForModal(null)}
+                  className="a8s-form-close-btn"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div>
+                {selectedProjectForModal === "WORKSPACE_GLOBAL" ? (
+                  <SettingsRow
+                    title={t("Security Scans (Global)")}
+                    control={
+                      <Switch
+                        aria-label={t("Security Scans (Global)")}
+                        checked={Boolean(userConfig?.globalSecurityAlertsEnabled)}
+                        onCheckedChange={(checked) =>
+                          void handleToggleGlobal("globalSecurityAlertsEnabled", checked)
+                        }
+                      />
+                    }
+                  />
+                ) : (() => {
+                  // find the config for this project
+                  const config = projectConfigs.find((c) => c.projectName === selectedProjectForModal || c.projectId === selectedProjectForModal) || {
+                    projectId: selectedProjectForModal,
+                    projectName: selectedProjectForModal,
+                    telegramEnabled: false,
+                    emailEnabled: false,
+                    backupAlertsEnabled: true,
+                    securityAlertsEnabled: false,
+                  };
+
+                  return (
+                    <>
+                      <SettingsRow
+                        title={t("Backups")}
+                        control={
+                          <Switch
+                            aria-label={t("Backups")}
+                            checked={Boolean(config.backupAlertsEnabled)}
+                            onCheckedChange={(checked) =>
+                              void handleToggleProject(
+                                config.projectId || config.projectName!,
+                                "backupAlertsEnabled",
+                                checked,
+                              )
+                            }
+                          />
+                        }
+                      />
+                      <SettingsRow
+                        title={t("Security Scans")}
+                        control={
+                          <Switch
+                            aria-label={t("Security Scans")}
+                            checked={Boolean(config.securityAlertsEnabled)}
+                            onCheckedChange={(checked) =>
+                              void handleToggleProject(
+                                config.projectId || config.projectName!,
+                                "securityAlertsEnabled",
+                                checked,
+                              )
+                            }
+                          />
+                        }
+                      />
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      </ViewportPortal>
-    )}
+        </ViewportPortal>
+      )}
     </>
   );
 }

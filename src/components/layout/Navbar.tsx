@@ -295,7 +295,7 @@ export function Navbar({
       ? "min(88vw, 1020px)"
       : "min(80vw, 1460px)";
   const navGlassBlur = "blur(14px) saturate(150%)";
-  const dropdownGlassBlur = "blur(14px) saturate(150%)";
+  const dropdownGlassBlur = "var(--frost-panel-blur)";
   const navHoverBackgroundStrong = "var(--glass-tray-bg)";
   const navGlassBorder = "var(--glass-card-border)";
   const navBrandBorder = "var(--glass-card-border)";
@@ -310,7 +310,7 @@ export function Navbar({
   const navLinkActiveShadow = "var(--glass-elevated-shadow)";
   const navPillBackground = "var(--glass-card-bg)";
 
-  const dropdownGlassBackground = "var(--glass-panel-bg)";
+  const dropdownGlassBackground = "var(--frost-panel-bg)";
   const profileMenuWidth = useCompactNavbar ? 272 : 296;
   const sessionProfileDisplayName =
     session?.user.name

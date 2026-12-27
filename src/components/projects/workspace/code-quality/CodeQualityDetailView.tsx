@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from "react";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Activity,
   ArrowLeft,
   BarChart3,
@@ -29,6 +36,7 @@ import type {
   CodeQualityDetailTabId,
   DrilldownIntent,
 } from "./types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const DETAIL_TABS: Array<{
   id: CodeQualityDetailTabId;
@@ -66,6 +74,7 @@ export function CodeQualityDetailView({
   onChangeTab: (tab: CodeQualityDetailTabId) => void;
   onSelectIssueKey?: (issueKey: string | null) => void;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [refreshTick, setRefreshTick] = useState(0);
   const [issueFilters, setIssueFilters] = useState<Record<string, string>>(
     initialIntent?.issueFilters || {},
@@ -114,7 +123,7 @@ export function CodeQualityDetailView({
   return (
     <div className="space-y-4">
       {/* Top Service Context Header (Sticky) */}
-      <div className="a8s-glass-card sticky top-0 z-20 rounded-2xl border border-[var(--app-border)] bg-white/92 p-4 shadow-sm backdrop-blur-md dark:bg-[#0f172a]/92">
+      <div className="a8s-frost-toolbar sticky top-[calc(var(--a8s-bar-h,0px)+8px)] z-20 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {components.length > 1 ? (
@@ -123,30 +132,34 @@ export function CodeQualityDetailView({
                 onClick={onBackToList}
                 className="a8s-btn-glass h-8.5 px-3 text-xs font-semibold"
               >
-                <ArrowLeft size={13} /> All Services
+                <ArrowLeft size={13} />{" "}{translate("All Services")}
               </button>
             ) : null}
 
             {/* Service Switcher Dropdown */}
             {components.length > 1 ? (
-              <select
+              <Select
                 value={selectedComponent.key}
-                onChange={(e) => onSelectComponent(e.target.value)}
-                className="h-8.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 text-xs font-bold text-content outline-none focus:border-primary/50"
+                onValueChange={(val) => onSelectComponent(val)}
               >
-                {components.map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger size="sm" className="font-semibold">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {components.map((c) => (
+                    <SelectItem key={c.key} value={c.key}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             ) : (
-              <span className="text-sm font-extrabold text-content">
+              <span className="text-sm font-semibold text-content">
                 {selectedComponent.name}
               </span>
             )}
 
-            <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-content">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-content">
               <GitBranch size={12} className="text-primary" /> main
             </span>
 
@@ -155,17 +168,17 @@ export function CodeQualityDetailView({
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted">
             <span>
-              <strong className="text-content">{formatLoc(ncloc)}</strong> Lines of Code
+              <strong className="text-content">{formatLoc(ncloc)}</strong>{" "}{translate("Lines of Code")}
             </span>
             <span>·</span>
-            <span>{formatRelativeTime(selectedComponent.lastAnalysisDate)}</span>
+            <span>{translate(formatRelativeTime(selectedComponent.lastAnalysisDate))}</span>
 
             <button
               type="button"
               onClick={() => setInfoOpen(true)}
               className="a8s-btn-glass h-8 px-2.5 text-xs font-semibold"
             >
-              <Info size={13} /> Project Info
+              <Info size={13} />{" "}{translate("Project Info")}
             </button>
 
             <button
@@ -173,7 +186,7 @@ export function CodeQualityDetailView({
               onClick={() => setRefreshTick((t) => t + 1)}
               className="a8s-btn-glass h-8 px-2.5 text-xs font-semibold"
             >
-              <RefreshCw size={13} /> Refresh
+              <RefreshCw size={13} />{" "}{translate("Refresh")}
             </button>
           </div>
         </div>
@@ -188,17 +201,17 @@ export function CodeQualityDetailView({
                 key={t.id}
                 type="button"
                 onClick={() => onChangeTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
                   active
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-primary text-white "
                     : "text-muted hover:bg-[var(--app-surface-subtle)] hover:text-content"
                 }`}
               >
                 <Icon size={14} />
-                <span>{t.label}</span>
+                <span>{translate(t.label)}</span>
                 {t.id === "issues" && totalOpenIssues > 0 ? (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                       active
                         ? "bg-white/20 text-white"
                         : "bg-[var(--app-surface-subtle)] text-muted"
@@ -209,10 +222,10 @@ export function CodeQualityDetailView({
                 ) : null}
                 {t.id === "hotspots" && hotspotsCount > 0 ? (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                       active
                         ? "bg-white/20 text-white"
-                        : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
                     }`}
                   >
                     {hotspotsCount}
@@ -274,15 +287,15 @@ export function CodeQualityDetailView({
       {/* Project Information Modal */}
       {infoOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4"
           onClick={() => setInfoOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border border-[var(--app-border)] bg-white p-5 shadow-2xl dark:bg-[#0f172a]"
+            className="w-full max-w-lg rounded-2xl border border-[var(--app-border)] bg-white p-5 dark:bg-[#0f172a]"
           >
             <div className="flex items-center justify-between border-b border-[var(--app-border)] pb-3">
-              <h3 className="text-sm font-bold text-content">Service Quality Information</h3>
+              <h3 className="text-sm font-semibold text-content">{translate("Service Quality Information")}</h3>
               <button
                 type="button"
                 onClick={() => setInfoOpen(false)}
@@ -293,8 +306,8 @@ export function CodeQualityDetailView({
             </div>
             <div className="mt-4 space-y-3 text-xs">
               <div className="flex justify-between">
-                <span className="text-muted">Component Name</span>
-                <span className="font-bold text-content">{selectedComponent.name}</span>
+                <span className="text-muted">{translate("Component Name")}</span>
+                <span className="font-semibold text-content">{selectedComponent.name}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted">Component Key</span>
@@ -307,20 +320,20 @@ export function CodeQualityDetailView({
                       setCopiedKey(true);
                       window.setTimeout(() => setCopiedKey(false), 1500);
                     }}
-                    className="rounded-md border border-[var(--app-border)] p-1 text-muted hover:text-content"
-                    title="Copy component key"
+                    className="rounded-full border border-[var(--app-border)] p-1 text-muted hover:text-content"
+                    title={translate("Copy component key")}
                   >
-                    {copiedKey ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+                    {copiedKey ? <Check size={12} className="text-emerald-700 dark:text-emerald-300" /> : <Copy size={12} />}
                   </button>
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Lines of Code</span>
-                <span className="font-bold text-content">{formatLoc(ncloc)}</span>
+                <span className="text-muted">{translate("Lines of Code")}</span>
+                <span className="font-semibold text-content">{formatLoc(ncloc)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Quality Gate</span>
-                <span className="font-bold text-content">
+                <span className="font-semibold text-content">
                   {String(
                     ((infoData?.qualityGate as Record<string, unknown> | undefined)?.name) ||
                       "Platform Default",
@@ -328,9 +341,9 @@ export function CodeQualityDetailView({
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Last Analysis</span>
+                <span className="text-muted">{translate("Last Analysis")}</span>
                 <span className="font-semibold text-content">
-                  {formatRelativeTime(selectedComponent.lastAnalysisDate)}
+                  {translate(formatRelativeTime(selectedComponent.lastAnalysisDate))}
                 </span>
               </div>
             </div>

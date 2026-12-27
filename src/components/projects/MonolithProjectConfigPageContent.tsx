@@ -4,15 +4,20 @@ import { type ChangeEvent, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
+  Check,
+  Code2,
   FileArchive,
   FileText,
   FolderGit2,
+  FolderOpen,
   GitBranch,
   KeyRound,
   LockKeyhole,
   LoaderCircle,
   Plus,
+  Rocket,
+  ShieldAlert,
+  ShieldCheck,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -27,6 +32,10 @@ import {
   selectProjectSetupMonolithEnvFileName,
   selectProjectSetupMonolithEnvVars,
   selectProjectSetupMonolithBranch,
+  selectProjectSetupMonolithRootDirectory,
+  selectProjectSetupMonolithEnableCodeQuality,
+  selectProjectSetupMonolithEnableVulnerabilityScan,
+  selectProjectSetupMonolithEnableSecurityReport,
   selectProjectSetupMonolithSourceType,
   selectProjectSetupMonolithZipFileName,
   selectProjectSetupMonolithZipSourceName,
@@ -38,17 +47,22 @@ import {
   setProjectSetupMonolithEnvFile,
   setProjectSetupMonolithEnvVars,
   setProjectSetupMonolithBranch,
+  setProjectSetupMonolithRootDirectory,
+  setProjectSetupMonolithEnableCodeQuality,
+  setProjectSetupMonolithEnableVulnerabilityScan,
+  setProjectSetupMonolithEnableSecurityReport,
   setProjectSetupProjectName,
   type MonolithEnvVarDraft,
 } from "@/store/slices/project-setup-slice";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const inputStyle = {
   minHeight: 48,
   width: "100%",
   padding: "0 14px",
-  borderRadius: 14,
+  borderRadius: 16,
   border: "1px solid var(--form-input-border)",
   background: "var(--form-input-bg)",
   color: "var(--app-text)",
@@ -96,12 +110,17 @@ function validateMonolithEnvVars(envVars: MonolithEnvVarDraft[]) {
 }
 
 export function MonolithProjectConfigPageContent() {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const selectedRepository = useAppSelector(selectRepoImportSelectedRepository);
   const projectName = useAppSelector(selectProjectSetupProjectName);
   const monolithBranch = useAppSelector(selectProjectSetupMonolithBranch);
+  const monolithRootDirectory = useAppSelector(selectProjectSetupMonolithRootDirectory);
+  const enableCodeQuality = useAppSelector(selectProjectSetupMonolithEnableCodeQuality);
+  const enableVulnerabilityScan = useAppSelector(selectProjectSetupMonolithEnableVulnerabilityScan);
+  const enableSecurityReport = useAppSelector(selectProjectSetupMonolithEnableSecurityReport);
   const monolithSourceType = useAppSelector(selectProjectSetupMonolithSourceType);
   const zipFileName = useAppSelector(selectProjectSetupMonolithZipFileName);
   const zipSourceName = useAppSelector(selectProjectSetupMonolithZipSourceName);
@@ -195,14 +214,14 @@ export function MonolithProjectConfigPageContent() {
         <article className="grid gap-5 w-full">
           <SetupFlowHeader
             backHref="/project/new/import?architecture=monolith"
-            title="Configure Monolith"
-            description="Choose a repository first, then come back here to confirm branch, name, and port."
+            title={t("Configure Monolith")}
+            description={t("Choose a repository first, then come back here to confirm branch, name, and port.")}
             currentStep={2}
             steps={monolithFlowSteps}
           />
 
           <div
-            className="a8s-glass-card grid gap-3 justify-items-center text-center rounded-[24px]"
+            className="a8s-glass-card grid gap-3 justify-items-center text-center rounded-2xl"
             style={{
               padding: "28px 22px",
             }}
@@ -221,20 +240,20 @@ export function MonolithProjectConfigPageContent() {
             </span>
             <div className="grid gap-1.5">
               <h2 style={{ ...typography.subtitle, margin: 0, color: "var(--dashboard-text)" }}>
-                No source imported yet
+                {t("No source imported yet")}
               </h2>
               <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-                Go back to the import step, select a repository or ZIP file, then continue to this form.
+                {t("Go back to the import step, select a repository or ZIP file, then continue to this form.")}
               </p>
             </div>
             <Link
               href="/project/new/import?architecture=monolith"
-              className="a8s-btn-primary min-h-10.5 px-4 no-underline"
+              className="a8s-btn-primary min-h-9 px-4 no-underline"
               style={{
                 ...typography.bodyStrong,
               }}
             >
-              Back to import
+              {t("Back to import")}
             </Link>
           </div>
         </article>
@@ -247,62 +266,57 @@ export function MonolithProjectConfigPageContent() {
       <article className="grid gap-5 w-full">
           <SetupFlowHeader
             backHref="/project/new/import?architecture=monolith"
-            title="Configure Monolith"
-          description="Review the imported source, set the project name, then continue to deployment."
+            title={t("Configure Monolith")}
+          description={t("Review the imported source, set the project name, then continue to deployment.")}
           currentStep={2}
           steps={monolithFlowSteps}
         />
 
-        <div className="a8s-glass-card flex items-center justify-between gap-3 flex-wrap rounded-[20px] px-5 py-3.5">
+        <div className="a8s-glass-card flex items-center justify-between gap-3 flex-wrap rounded-2xl px-5 py-3.5">
           <div>
-            <div className="text-xs font-bold text-content">Deployment Target Cluster</div>
+            <div className="text-xs font-semibold text-content">{t("Deployment Target Cluster")}</div>
             <div className="text-[11px] text-muted">
-              Choose A8S Shared Quota or any of your Bought / Imported clusters before deploying.
+              {t("Choose A8S Shared Quota or any of your Bought / Imported clusters before deploying.")}
             </div>
           </div>
           <TargetClusterSelector variant="compact" workloadKind="monolith" />
         </div>
 
         <div
-          className="a8s-glass-card grid gap-5 rounded-[24px]"
+          className="a8s-glass-card grid gap-6 rounded-2xl"
           style={{
-            padding: "22px",
+            padding: "24px",
           }}
         >
-          <div className="grid gap-2">
-            <span
-              style={{
-                ...typography.caption,
-                color: "var(--dashboard-muted)",
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-              }}
-            >
-              Select
-            </span>
-            <div
-              className="grid gap-3"
-              style={{
-                gridTemplateColumns: "minmax(0, 1fr)",
-              }}
-            >
-              <div
-                className="a8s-glass-subcard flex items-center gap-3 rounded-[16px]"
+          {/* Row 1: Source & Branch */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid gap-1.5">
+              <span
                 style={{
-                  minHeight: 56,
-                  padding: "0 16px",
+                  ...typography.caption,
+                  color: "var(--dashboard-muted)",
+                  letterSpacing: 0,
+                }}
+              >
+                {isZipSource ? t("Imported Archive") : t("Repository Source")}
+              </span>
+              <div
+                className="a8s-glass-subcard flex items-center gap-3 rounded-xl"
+                style={{
+                  minHeight: 52,
+                  padding: "0 14px",
                 }}
               >
                 <span
-                  className="a8s-glass-elevated inline-flex items-center justify-center rounded-full"
+                  className="a8s-glass-elevated inline-flex items-center justify-center rounded-xl"
                   style={{
-                    width: 34,
-                    height: 34,
+                    width: 32,
+                    height: 32,
                     color: "var(--dashboard-text)",
                     flexShrink: 0,
                   }}
                 >
-                  {isZipSource ? <FileArchive size={16} /> : <FolderGit2 size={16} />}
+                  {isZipSource ? <FileArchive size={15} /> : <FolderGit2 size={15} />}
                 </span>
                 <span
                   style={{
@@ -313,44 +327,43 @@ export function MonolithProjectConfigPageContent() {
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {sourceLabel}
+                  {t(sourceLabel)}
                 </span>
               </div>
+            </div>
 
-              {isZipSource ? (
-                <label className="grid gap-1.5">
-                  <span
-                    style={{
-                      ...typography.caption,
-                      color: "var(--dashboard-muted)",
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Source type
-                  </span>
-                  <div
-                    className="flex items-center gap-2.5"
-                    style={{
-                      ...inputStyle,
-                      minHeight: 56,
-                      padding: "0 16px",
-                    }}
-                  >
-                    <FileArchive size={16} style={{ color: "var(--dashboard-muted)" }} />
-                    <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                      ZIP file
-                    </span>
-                  </div>
-                </label>
-              ) : (
-                <label className="grid gap-1.5">
+            {isZipSource ? (
+              <div className="grid gap-1.5">
                 <span
                   style={{
                     ...typography.caption,
                     color: "var(--dashboard-muted)",
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
+                    letterSpacing: 0,
+                  }}
+                >
+                  {t("Source Type")}
+                </span>
+                <div
+                  className="flex items-center gap-2.5"
+                  style={{
+                    ...inputStyle,
+                    minHeight: 52,
+                    padding: "0 14px",
+                  }}
+                >
+                  <FileArchive size={15} style={{ color: "var(--dashboard-muted)" }} />
+                  <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
+                    {t("ZIP file archive")}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <label className="grid gap-1.5">
+                <span
+                  style={{
+                    ...typography.caption,
+                    color: "var(--dashboard-muted)",
+                    letterSpacing: 0,
                   }}
                 >
                   Branch
@@ -359,11 +372,11 @@ export function MonolithProjectConfigPageContent() {
                   className="flex items-center gap-2.5"
                   style={{
                     ...inputStyle,
-                    minHeight: 56,
-                    padding: "0 16px",
+                    minHeight: 52,
+                    padding: "0 14px",
                   }}
                 >
-                  <GitBranch size={16} style={{ color: "var(--dashboard-muted)" }} />
+                  <GitBranch size={15} style={{ color: "var(--dashboard-muted)" }} />
                   <input
                     type="text"
                     className="a8s-bare-input"
@@ -384,27 +397,26 @@ export function MonolithProjectConfigPageContent() {
                   />
                 </div>
               </label>
-              )}
-            </div>
+            )}
           </div>
 
-          <div
-            className="grid gap-4"
-            style={{
-              gridTemplateColumns: "minmax(0, 1fr)",
-            }}
-          >
+          {/* Row 2: Project Name & Root Directory (Start Folder) */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <label className="grid gap-1.5">
-              <span
-                style={{
-                  ...typography.caption,
-                  color: "var(--dashboard-muted)",
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                }}
-              >
-                Project name
-              </span>
+              <div className="flex items-center justify-between">
+                <span
+                  style={{
+                    ...typography.caption,
+                    color: "var(--dashboard-muted)",
+                    letterSpacing: 0,
+                  }}
+                >
+                  {t("Project Name *")}
+                </span>
+                <span className="text-[11px] font-mono text-(--dashboard-muted)">
+                  {(projectName || resolvedProjectName).length}/32
+                </span>
+              </div>
               <input
                 type="text"
                 value={projectName}
@@ -415,10 +427,153 @@ export function MonolithProjectConfigPageContent() {
                 }}
                 style={{
                   ...inputStyle,
-                  minHeight: 58,
+                  minHeight: 52,
                 }}
               />
+              <span className="text-[11px] text-(--dashboard-muted)">
+                {t("Lowercase letters, numbers, and hyphens. Used for your live HTTPS subdomain.")}
+              </span>
             </label>
+
+            <label className="grid gap-1.5">
+              <span
+                style={{
+                  ...typography.caption,
+                  color: "var(--dashboard-muted)",
+                  letterSpacing: 0,
+                }}
+              >
+                {t("Root Directory (Optional)")}
+              </span>
+              <div
+                className="flex items-center gap-2.5"
+                style={{
+                  ...inputStyle,
+                  minHeight: 52,
+                  padding: "0 14px",
+                }}
+              >
+                <FolderOpen size={15} style={{ color: "var(--dashboard-muted)", flexShrink: 0 }} />
+                <input
+                  type="text"
+                  className="a8s-bare-input"
+                  value={monolithRootDirectory}
+                  placeholder="."
+                  onChange={(event) => {
+                    dispatch(setProjectSetupMonolithRootDirectory(event.target.value));
+                  }}
+                  style={{
+                    width: "100%",
+                    border: "none",
+                    outline: "none",
+                    background: "transparent",
+                    color: "var(--dashboard-text)",
+                    padding: 0,
+                    ...typography.bodySm,
+                  }}
+                />
+              </div>
+              <span className="text-[11px] text-(--dashboard-muted)">
+                {t("Leave blank or")}{" "}<code className="font-mono">.</code>{" "}{t("to build from repo root, or enter a subfolder (e.g.")}{" "}<code className="font-mono">apps/web</code>, <code className="font-mono">frontend</code>).
+              </span>
+            </label>
+          </div>
+
+          {/* Row 3: Pipeline Quality & Security Checks */}
+          <div className="grid gap-2.5 border-t border-(--dashboard-border-soft) pt-4">
+            <div className="grid gap-0.5">
+              <span
+                style={{
+                  ...typography.caption,
+                  color: "var(--dashboard-muted)",
+                  letterSpacing: 0,
+                }}
+              >
+                {t("Pipeline Checks")}
+              </span>
+              <span className="text-xs text-(--dashboard-muted)">
+                {t("Choose which automated quality and security stages run during this deployment.")}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {[
+                {
+                  id: "code-quality",
+                  label: "Code Quality Analysis",
+                  description: "Static source code scan, bugs & code smell metrics",
+                  checked: enableCodeQuality,
+                  icon: Code2,
+                  onToggle: () =>
+                    dispatch(setProjectSetupMonolithEnableCodeQuality(!enableCodeQuality)),
+                },
+                {
+                  id: "vuln-scan",
+                  label: "Container Vulnerability Scan",
+                  description: "Scan built container image for OS & package CVEs",
+                  checked: enableVulnerabilityScan,
+                  icon: ShieldAlert,
+                  onToggle: () =>
+                    dispatch(
+                      setProjectSetupMonolithEnableVulnerabilityScan(!enableVulnerabilityScan),
+                    ),
+                },
+                {
+                  id: "security-report",
+                  label: "Security Report Publishing",
+                  description: "Publish vulnerability findings to workspace Security Report",
+                  checked: enableSecurityReport,
+                  icon: ShieldCheck,
+                  onToggle: () =>
+                    dispatch(
+                      setProjectSetupMonolithEnableSecurityReport(!enableSecurityReport),
+                    ),
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={item.checked}
+                    onClick={item.onToggle}
+                    className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                      item.checked
+                        ? "border-(--dashboard-accent)/40 bg-(--dashboard-accent-soft)/40"
+                        : "border-(--dashboard-border-soft) bg-(--form-input-bg)/60 opacity-80 hover:opacity-100"
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
+                        item.checked
+                          ? "border-(--dashboard-accent) bg-(--dashboard-accent) text-white"
+                          : "border-(--app-border-strong) bg-transparent"
+                      }`}
+                    >
+                      {item.checked ? <Check size={12} strokeWidth={3} /> : null}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[13px] font-semibold text-(--dashboard-text)">
+                        <Icon size={14} className="shrink-0 text-(--dashboard-accent)" />
+                        <span className="truncate">{t(item.label)}</span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-snug text-(--dashboard-muted)">
+                        {t(item.description)}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className="grid gap-4 border-t border-(--dashboard-border-soft) pt-4"
+            style={{
+              gridTemplateColumns: "minmax(0, 1fr)",
+            }}
+          >
 
             <div
               className="grid gap-3"
@@ -432,8 +587,7 @@ export function MonolithProjectConfigPageContent() {
                     style={{
                       ...typography.caption,
                       color: "var(--dashboard-muted)",
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
+                      letterSpacing: 0,
                     }}
                   >
                     Environment
@@ -444,7 +598,7 @@ export function MonolithProjectConfigPageContent() {
                       color: "var(--dashboard-text)",
                     }}
                   >
-                    Runtime variables
+                    {t("Runtime variables")}
                   </strong>
                 </div>
 
@@ -486,18 +640,18 @@ export function MonolithProjectConfigPageContent() {
                   }}
                 />
                 <label
-                  className="a8s-btn-glass min-h-10 px-3"
+                  className="a8s-btn-glass min-h-9 px-3"
                   htmlFor="monolith-config-env-file"
                   style={{
                     ...typography.bodyStrong,
                   }}
                 >
                   <Upload size={15} />
-                  {hasEnvFileContent ? "Replace .env" : "Upload .env"}
+                  {hasEnvFileContent ? t("Replace .env") : t("Upload .env")}
                 </label>
 
                 <button
-                  className="a8s-btn-glass min-h-10 px-3"
+                  className="a8s-btn-glass min-h-9 px-3"
                   type="button"
                   onClick={addEnvVar}
                   style={{
@@ -505,12 +659,12 @@ export function MonolithProjectConfigPageContent() {
                   }}
                 >
                   <Plus size={15} />
-                  Add variable
+                  {t("Add variable")}
                 </button>
 
                 {hasEnvFileContent ? (
                   <button
-                    className="a8s-btn-glass min-h-10 px-3 text-red-500 ring-1 ring-red-500/25"
+                    className="a8s-btn-glass min-h-9 px-3 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/25"
                     type="button"
                     onClick={() => {
                       dispatch(clearProjectSetupMonolithEnvFile());
@@ -521,7 +675,7 @@ export function MonolithProjectConfigPageContent() {
                     }}
                   >
                     <Trash2 size={15} />
-                    Clear file
+                    {t("Clear file")}
                   </button>
                 ) : null}
               </div>
@@ -529,7 +683,7 @@ export function MonolithProjectConfigPageContent() {
               {hasEnvFileContent ? (
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
-                    className="a8s-glass-tray inline-flex items-center justify-center rounded-[10px]"
+                    className="a8s-glass-tray inline-flex items-center justify-center rounded-xl"
                     style={{
                       width: 30,
                       height: 30,
@@ -539,14 +693,14 @@ export function MonolithProjectConfigPageContent() {
                     <FileText size={15} />
                   </span>
                   <span style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-                    {envFileName || ".env content"} - {envFileLineCount} lines
+                    {envFileName || t(".env content")} - {envFileLineCount}{" "}{t("lines")}
                   </span>
                 </div>
               ) : null}
 
               {envFileError || envValidationMessage ? (
-                <span style={{ ...typography.bodySm, color: "#ff6b6b" }}>
-                  {envFileError || envValidationMessage}
+                <span style={{ ...typography.bodySm, color: "var(--danger-fg)" }}>
+                  {t(envFileError) || t(envValidationMessage)}
                 </span>
               ) : null}
 
@@ -566,11 +720,10 @@ export function MonolithProjectConfigPageContent() {
                           style={{
                             ...typography.caption,
                             color: "var(--dashboard-muted)",
-                            letterSpacing: "0.08em",
-                            textTransform: "uppercase",
+                            letterSpacing: 0,
                           }}
                         >
-                          Name
+                          {t("Name")}
                         </span>
                         <div className="relative">
                           <KeyRound
@@ -606,11 +759,10 @@ export function MonolithProjectConfigPageContent() {
                             style={{
                               ...typography.caption,
                               color: "var(--dashboard-muted)",
-                              letterSpacing: "0.08em",
-                              textTransform: "uppercase",
+                              letterSpacing: 0,
                             }}
                           >
-                            Value
+                            {t("Value")}
                           </span>
                           <input
                             type="text"
@@ -629,11 +781,11 @@ export function MonolithProjectConfigPageContent() {
                         <button
                           aria-label={
                             envVar.secret
-                              ? `Store ${envVar.name || `environment variable ${index + 1}`} as plain environment variable`
-                              : `Store ${envVar.name || `environment variable ${index + 1}`} as secret`
+                              ? t("Store {0} as plain environment variable", [envVar.name || `environment variable ${index + 1}`])
+                              : t("Store {0} as secret", [envVar.name || `environment variable ${index + 1}`])
                           }
-                          title={envVar.secret ? "Stored as secret" : "Store as secret"}
-                          className={`min-h-11 min-w-11 inline-flex items-center justify-center rounded-[12px] cursor-pointer transition-colors ${
+                          title={envVar.secret ? t("Stored as secret") : t("Store as secret")}
+                          className={`min-h-11 min-w-11 inline-flex items-center justify-center rounded-full cursor-pointer transition-colors ${
                             envVar.secret
                               ? "a8s-glass-elevated ring-1 ring-(--primary)/40 text-(--dashboard-accent)"
                               : "a8s-glass-tray text-(--dashboard-muted)"
@@ -645,9 +797,9 @@ export function MonolithProjectConfigPageContent() {
                         </button>
 
                         <button
-                          aria-label={`Remove environment variable ${index + 1}`}
-                          title="Remove variable"
-                          className="a8s-glass-tray min-h-11 min-w-11 inline-flex items-center justify-center rounded-[12px] text-red-500 ring-1 ring-red-500/20 cursor-pointer transition-colors"
+                          aria-label={t("Remove environment variable {0}", [index + 1])}
+                          title={t("Remove variable")}
+                          className="a8s-glass-tray min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/20 cursor-pointer transition-colors"
                           type="button"
                           onClick={() => removeEnvVar(envVar.id)}
                         >
@@ -670,7 +822,7 @@ export function MonolithProjectConfigPageContent() {
             }}
           >
             <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-              {resolvedProjectName || sourceLabel || "Monolith source"}
+              {resolvedProjectName || t(sourceLabel) || t("Monolith source")}
             </span>
 
             <button
@@ -686,7 +838,7 @@ export function MonolithProjectConfigPageContent() {
                   router.push("/project/new/deploy?architecture=monolith");
                 });
               }}
-              className="a8s-btn-primary min-h-10.5 px-4 disabled:cursor-not-allowed disabled:opacity-65"
+              className="a8s-btn-primary min-h-9 px-4 disabled:cursor-not-allowed disabled:opacity-65"
               style={{
                 ...typography.bodyStrong,
               }}
@@ -694,12 +846,12 @@ export function MonolithProjectConfigPageContent() {
               {isPending ? (
                 <>
                   <LoaderCircle size={16} className="animate-spin" />
-                  Routing...
+                  {t("Deploying...")}
                 </>
               ) : (
                 <>
-                  Continue
-                  <ArrowRight size={16} />
+                  <Rocket size={15} />
+                  Deploy
                 </>
               )}
             </button>

@@ -95,6 +95,7 @@ export function MicroserviceDeploymentReadinessWatcher({
     const currentProjectName = projectName;
     let cancelled = false;
     let attempts = 0;
+    let emptyServiceChecks = 0;
     const maxAttempts = 100;
     const currentRepositoryLabel = repositoryLabel?.trim() || null;
 
@@ -116,6 +117,24 @@ export function MicroserviceDeploymentReadinessWatcher({
               currentRepositoryLabel,
             );
             return;
+          }
+
+          // If Jenkins build already finished with SUCCESS but readiness reports 0/0 services
+          // (e.g. brand-new project before Argo CD registers pods), don't stall for 5 minutes.
+          const isZeroOfZero =
+            typeof readiness?.message === "string" && readiness.message.startsWith("0/0");
+          if (buildCompletedForQueue && phase === "success" && isZeroOfZero) {
+            emptyServiceChecks += 1;
+            if (emptyServiceChecks >= 3) {
+              onProjectReady(
+                currentProjectId,
+                currentProjectName,
+                currentRepositoryLabel,
+              );
+              return;
+            }
+          } else {
+            emptyServiceChecks = 0;
           }
 
           if (!buildCompletedForQueue) {

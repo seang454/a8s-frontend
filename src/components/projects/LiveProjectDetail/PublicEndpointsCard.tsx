@@ -4,6 +4,7 @@ import { Check, Copy, ExternalLink } from "lucide-react";
 import { typography } from "@/styles/typography";
 import type { LiveMicroserviceProjectPublicUrlRecord } from "@/types/live-project";
 import { normalizeWebTarget } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function PublicEndpointsCard({
   entries,
@@ -16,13 +17,14 @@ export function PublicEndpointsCard({
   onCopy: (value: string, field: string) => void | Promise<void>;
   status: string | null;
 }) {
+  const { t } = useDashboardI18n();
   if (!entries.length) {
     return null;
   }
 
   return (
     <article
-      className="a8s-glass-card rounded-[24px] grid gap-3.5 p-5 h-full"
+      className="a8s-glass-card rounded-2xl grid gap-3.5 p-5 h-full"
       style={{
         alignContent: "start",
       }}
@@ -32,10 +34,10 @@ export function PublicEndpointsCard({
           className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
-          Public Endpoints
+          {t("Public Endpoints")}
         </h3>
       </div>
 
@@ -47,7 +49,7 @@ export function PublicEndpointsCard({
           return (
             <div
               key={`${entry.serviceName}:${entry.url || "pending"}`}
-              className="a8s-glass-subcard rounded-[16px] grid gap-1.5"
+              className="a8s-glass-subcard rounded-xl grid gap-1.5"
               style={{
                 padding: "13px 14px",
               }}
@@ -68,7 +70,7 @@ export function PublicEndpointsCard({
                       color: "var(--dashboard-accent)",
                     }}
                   >
-                    Primary
+                    {t("Primary")}
                   </span>
                 ) : null}
               </div>
@@ -78,7 +80,7 @@ export function PublicEndpointsCard({
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {entry.serviceType || "public"}
+                {entry.serviceType || t("public")}
               </span>
               <div className="flex items-center justify-between gap-2 flex-wrap">
                  {
@@ -89,7 +91,7 @@ export function PublicEndpointsCard({
                       color: "var(--dashboard-text)",
                     }}
                   >
-                    Pending...
+                    {t("Pending...")}
                   </span>
                 ) : status !== "FAILED" && href ? (
                   <a
@@ -112,7 +114,7 @@ export function PublicEndpointsCard({
                       color: "var(--dashboard-text)",
                     }}
                   >
-                    No public url available
+                    {t("No public url available")}
                   </span>
                 )
               }
@@ -123,9 +125,9 @@ export function PublicEndpointsCard({
                       href={href}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
-                      aria-label={`Open ${entry.serviceName}`}
-                      title={`Open ${entry.serviceName}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
+                      aria-label={t("Open {0}", [entry.serviceName])}
+                      title={t("Open {0}", [entry.serviceName])}
                     >
                       <ExternalLink size={16} />
                     </a>
@@ -135,7 +137,7 @@ export function PublicEndpointsCard({
                     <button
                       type="button"
                       onClick={() => void onCopy(entry.url!, copyKey)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent hover:bg-[var(--glass-tray-bg)] transition-colors cursor-pointer shrink-0"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent hover:bg-[var(--glass-tray-bg)] transition-colors cursor-pointer shrink-0"
                       style={{
                         color:
                           copiedField === copyKey
@@ -144,13 +146,13 @@ export function PublicEndpointsCard({
                       }}
                       aria-label={
                         copiedField === copyKey
-                          ? "Copied"
-                          : `Copy ${entry.serviceName}`
+                          ? t("Copied")
+                          : t("Copy {0}", [entry.serviceName])
                       }
                       title={
                         copiedField === copyKey
-                          ? "Copied"
-                          : `Copy ${entry.serviceName}`
+                          ? t("Copied")
+                          : t("Copy {0}", [entry.serviceName])
                       }
                     >
                       {copiedField === copyKey ? (

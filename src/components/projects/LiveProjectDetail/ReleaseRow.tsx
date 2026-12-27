@@ -1,11 +1,13 @@
 "use client";
 
-import { LoaderCircle, RotateCcw, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
-import { typography } from "@/styles/typography";
 import { getLiveMonolithProjectStatusPalette } from "@/lib/live-project-client";
 import type { LiveMonolithProjectReleaseRecord } from "@/types/live-project";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
   if (release.versionTag) {
@@ -13,6 +15,9 @@ function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
   }
   if (release.versionName) {
     return release.versionName;
+  }
+  if (typeof release.buildNumber === "number") {
+    return `Build #${release.buildNumber}`;
   }
   if (typeof release.versionNumber === "number") {
     return `v1.0.${release.versionNumber}`;
@@ -48,9 +53,21 @@ export function ReleaseRow({
   minimal?: boolean;
   statusOverride?: string | null;
 }) {
-  const status = getLiveMonolithProjectStatusPalette(statusOverride || release.status);
-  const normalizedReleaseStatus = (statusOverride || release.status || "").trim().toUpperCase();
-  const isFailedStatus = normalizedReleaseStatus === "FAILED";
+  const { t } = useDashboardI18n();
+  const status = getLiveMonolithProjectStatusPalette(
+    statusOverride || release.status,
+  );
+  const normalizedReleaseStatus = (statusOverride || release.status || "")
+    .trim()
+    .toUpperCase();
+  const isSuccessStatus =
+    normalizedReleaseStatus === "DEPLOYED" ||
+    normalizedReleaseStatus === "SUCCESS" ||
+    normalizedReleaseStatus === "READY";
+  const isFailedStatus =
+    normalizedReleaseStatus === "FAILED" ||
+    normalizedReleaseStatus === "ERROR" ||
+    normalizedReleaseStatus === "CANCELED";
   const isCurrentRelease = currentReleaseId === release.id;
   const rollbackUnavailableReason = getRollbackUnavailableReason(
     release,
@@ -59,192 +76,81 @@ export function ReleaseRow({
   const canRollback = rollbackUnavailableReason === null;
   const rollbackBusy = rollbackReleaseId === release.id;
 
-  /* ─── Minimal variant: overview card ─── */
-  if (minimal) {
-    return (
-      <div
-        className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0 transition-colors hover:bg-[var(--glass-tray-bg)]/40"
-        style={{ borderColor: "var(--app-border)" }}
-      >
-        {/* Label + "Current" pill */}
-        <div className="flex-grow min-w-0 flex flex-wrap items-center gap-2 overflow-hidden">
-          <span
-            className="truncate font-medium"
-            style={{ fontSize: 16, color: "var(--dashboard-text)" }}
-          >
-            {resolveReleaseLabel(release)}
-          </span>
-          {isCurrentRelease && (
-            <span
-              className="shrink-0 text-base font-semibold px-1.5 py-0.5 rounded-full"
-              style={{
-                background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)",
-                color: "var(--dashboard-accent)",
-              }}
-            >
-              Current
-            </span>
-          )}
-        </div>
+  const logsHref = release.projectId
+    ? `/project/${release.projectId}/logs`
+    : null;
 
-        {/* Timestamp */}
-        {release.createdAt && (
-          <span
-            className="shrink-0"
-            style={{ fontSize: 16, color: "var(--dashboard-muted)" }}
-          >
-            {formatDetailedDeploymentTimestamp(release.createdAt)}
-          </span>
-        )}
-
-        <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
-          {/* Status badge */}
-          <span
-          className="shrink-0 inline-flex items-center justify-center"
-          style={{
-            height: 20,
-            padding: "0 7px",
-            borderRadius: 999,
-            border: `1px solid ${status.border}`,
-            background: status.background,
-            color: status.text,
-            fontSize: 16,
-            fontWeight: 600,
-            whiteSpace: "nowrap",
-          }}
-        >
-          {status.label}
-        </span>
-        </div>
-      </div>
-    );
-  }
-
-  /* ─── Full variant: versions tab ─── */
-  const metaParts = [
-    release.branch ? `Branch ${release.branch}` : null,
-    release.triggerType || null,
-    release.appPort ? `Port ${release.appPort}` : null,
-    release.buildNumber ? `Build #${release.buildNumber}` : null,
+  const details = [
+    release.createdAt ? formatDetailedDeploymentTimestamp(release.createdAt) : null,
+    release.branch,
+    release.framework,
+    release.appPort && !minimal ? `:${release.appPort}` : null,
+    release.triggerType && !minimal ? release.triggerType.toLowerCase() : null,
   ].filter(Boolean);
 
   return (
-    <div
-      className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 border-b last:border-b-0 transition-colors hover:bg-[var(--glass-tray-bg)]/40"
-      style={{ borderColor: "var(--app-border)" }}
-    >
-      {/* Left: label + meta */}
-      <div className="flex-grow min-w-0 grid gap-0.5 overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="font-semibold truncate"
-            style={{ ...typography.bodySm, color: "var(--dashboard-text)", fontSize: 16 }}
-          >
-            {resolveReleaseLabel(release)}
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+      <div className="grid min-w-0 flex-[1_1_260px] gap-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+          <span className="truncate text-[13.5px] font-medium text-content">
+            {t(resolveReleaseLabel(release))}
           </span>
-          {isCurrentRelease && (
-            <span
-              className="text-base font-medium px-1.5 py-0.5 rounded-full shrink-0"
-              style={{
-                background: "color-mix(in srgb, var(--dashboard-accent) 15%, transparent)",
-                color: "var(--dashboard-accent)",
-              }}
-            >
-              Current
-            </span>
-          )}
-        </div>
-
-        <div
-          className="flex items-center gap-1.5 flex-wrap"
-          style={{ fontSize: 16, color: "var(--dashboard-muted)" }}
-        >
-          {metaParts.map((part, i) => (
-            <span key={i} className="flex items-center gap-1.5">
-              {i > 0 && <span className="opacity-30">·</span>}
-              {part}
-            </span>
-          ))}
-          {release.createdAt && (
-            <>
-              {metaParts.length > 0 && <span className="opacity-30">·</span>}
-              <span>{formatDetailedDeploymentTimestamp(release.createdAt)}</span>
-            </>
-          )}
-        </div>
-
-        {release.statusMessage ? (
           <span
-            className="truncate"
-            style={{
-              fontSize: 16,
-              color: isFailedStatus ? "#f87171" : "var(--dashboard-muted-strong)",
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium"
+            style={{ color: status.text }}
+          >
+            {isSuccessStatus || isFailedStatus ? (
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+            ) : (
+              <LoaderCircle size={12} className="animate-spin" />
+            )}
+            {t(status.label)}
+          </span>
+          {isCurrentRelease ? (
+            <span className="rounded-full bg-(--app-surface-strong) px-2 py-0.5 text-[11px] font-medium text-soft">
+              {t("Latest")}
+            </span>
+          ) : null}
+        </div>
+        <span className="truncate text-[13px] tabular-nums text-muted">{details.join(" · ")}</span>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        {!minimal && !isCurrentRelease ? (
+          <button
+            type="button"
+            disabled={rollbackBusy}
+            onClick={() => {
+              if (!canRollback) {
+                toast.info(rollbackUnavailableReason || translateNow("Rollback unavailable."));
+                return;
+              }
+              onRollback(release);
             }}
-            title={release.statusMessage}
+            className={`a8s-btn-glass h-9 px-4 text-[13px] ${canRollback ? "" : "opacity-50"}`}
+            title={t(rollbackUnavailableReason) || t("Roll back to this version")}
           >
-            {release.statusMessage}
-          </span>
+            {rollbackBusy ? <LoaderCircle size={14} className="animate-spin" /> : null}
+            Rollback
+          </button>
         ) : null}
-
-        {release.url && (
+        {logsHref ? (
+          <Link href={logsHref} className="a8s-btn-glass h-9 px-4 text-[13px] no-underline">
+            {t("Build Logs")}
+          </Link>
+        ) : null}
+        {!minimal && release.url && !isFailedStatus ? (
           <a
             href={release.url}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1 hover:underline w-fit max-w-full"
-            style={{ fontSize: 16, color: "var(--dashboard-accent)", textDecoration: "none" }}
+            className="a8s-btn-glass size-9 p-0 no-underline"
+            aria-label={t("Open live deployment")}
+            title={t("Open live deployment")}
           >
-            <ExternalLink size={10} className="shrink-0" />
-            <span className="truncate">{release.url}</span>
+            <ExternalLink size={14} />
           </a>
-        )}
-      </div>
-
-      <div className="flex items-center gap-3 self-start sm:self-auto shrink-0 mt-2 sm:mt-0 flex-wrap">
-        {/* Status badge */}
-        <span
-        className="inline-flex items-center justify-center shrink-0"
-        style={{
-          height: 22,
-          padding: "0 8px",
-          borderRadius: 999,
-          border: `1px solid ${status.border}`,
-          background: status.background,
-          color: status.text,
-          fontSize: 16,
-          fontWeight: 600,
-          whiteSpace: "nowrap",
-        }}
-      >
-        {status.label}
-      </span>
-
-      {/* Rollback button */}
-      <button
-        type="button"
-        onClick={() => {
-          if (rollbackUnavailableReason) {
-            toast.info(rollbackUnavailableReason);
-            return;
-          }
-          onRollback(release);
-        }}
-        disabled={rollbackBusy}
-        aria-disabled={!canRollback || rollbackBusy}
-        title={rollbackUnavailableReason || "Roll back to this release"}
-        className="a8s-btn-glass h-8 px-2.5 rounded-[10px] text-sm shrink-0"
-        style={{
-          cursor: rollbackBusy ? "progress" : canRollback ? "pointer" : "not-allowed",
-          opacity: rollbackBusy || !canRollback ? 0.5 : 1,
-        }}
-      >
-        {rollbackBusy ? (
-          <LoaderCircle size={11} className="animate-spin" />
-        ) : (
-          <RotateCcw size={11} />
-        )}
-        Roll back
-      </button>
+        ) : null}
       </div>
     </div>
   );

@@ -1378,7 +1378,7 @@ export function ArtifactFeaturePageContent() {
                     {(["user", "admin"] as const).map((role) => {
                       const value = row[role];
                       const isAllowed = value === "Yes" || value === "បាន";
-                      const accent = isAllowed ? "#22c55e" : "#f87171";
+                      const accent = isAllowed ? "#22c55e" : "#fb7185";
 
                       return (
                         <td

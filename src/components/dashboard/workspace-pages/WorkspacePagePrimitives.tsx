@@ -3,24 +3,25 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { borderRadius } from "@/styles/border";
+import { PageHeader } from "@/components/ui/page-header";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function workspaceSurfaceStyle(): CSSProperties {
   return {
-    borderRadius: 24,
+    borderRadius: 16,
     border: "1px solid var(--glass-card-border)",
     background: "var(--glass-card-bg)",
     boxShadow: "var(--glass-card-shadow)",
-    backdropFilter: "blur(14px) saturate(150%)",
-    WebkitBackdropFilter: "blur(14px) saturate(150%)",
   };
 }
 
 export function workspacePageTitleStyle(): CSSProperties {
   return {
     color: "var(--dashboard-text)",
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "var(--font-weight-bold)",
-    lineHeight: 1.45,
+    lineHeight: 1.3,
+    letterSpacing: "-0.01em",
   };
 }
 
@@ -33,29 +34,9 @@ export function WorkspacePageHeader({
   description: string;
   actions?: ReactNode;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <div
-      className="a8s-glass-card flex flex-wrap items-center justify-between gap-4 rounded-[24px]"
-      style={{ marginTop: "20px", padding: "20px 24px" }}
-    >
-      <div className="grid gap-2 min-w-0" style={{ flex: "1 1 320px" }}>
-        <h2 className="type-body-strong m-0" style={workspacePageTitleStyle()}>
-          {title}
-        </h2>
-        <p
-          className="type-body m-0"
-          style={{
-            color: "var(--dashboard-muted)",
-            maxWidth: 760,
-          }}
-        >
-          {description}
-        </p>
-      </div>
-      {actions ? (
-        <div className="flex flex-wrap items-center gap-2.5">{actions}</div>
-      ) : null}
-    </div>
+    <PageHeader title={t(title)} description={t(description)} actions={actions} />
   );
 }
 
@@ -72,42 +53,32 @@ export function WorkspaceMetricCard({
   icon?: LucideIcon;
   compact?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div
-      className="grid gap-2"
+      className="grid grid-cols-1 gap-2"
       style={{
         ...workspaceSurfaceStyle(),
         padding: compact ? "12px 14px" : "16px 18px",
       }}
     >
-      {Icon ? (
-        <span
-          className="inline-flex items-center justify-center a8s-glass-elevated"
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 12,
-            color: tone,
-          }}
-        >
-          <Icon size={compact ? 14 : 16} />
-        </span>
-      ) : null}
       <span
-        className="type-caption uppercase"
+        className="type-caption flex items-center justify-between gap-2"
         style={{
           color: "var(--dashboard-muted)",
-          letterSpacing: "0.08em",
+          letterSpacing: 0,
         }}
       >
-        {label}
+        {t(label)}
+        {Icon ? <Icon size={14} aria-hidden="true" /> : null}
       </span>
       <span
         className="type-title"
         style={{
           color: tone,
-          fontSize: compact ? 22 : 34,
-          lineHeight: 1,
+          fontSize: compact ? 20 : 26,
+          lineHeight: 1.1,
+          fontVariantNumeric: "tabular-nums",
           letterSpacing: 0,
         }}
       >

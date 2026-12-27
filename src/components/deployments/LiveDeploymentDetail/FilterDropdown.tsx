@@ -1,6 +1,9 @@
+"use client";
+
 import { OpenFilter } from "@/types/live-deployment";
 import { ChevronDown, Search } from "lucide-react";
 import { borderRadius } from "@/styles/border";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function FilterDropdown({
   badge,
@@ -19,6 +22,7 @@ export function FilterDropdown({
   onToggle: (id: Exclude<OpenFilter, null>) => void;
   value: string;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div className="relative">
       <button
@@ -26,7 +30,7 @@ export function FilterDropdown({
         onClick={() => onToggle(id)}
         className={`min-h-11 w-full flex items-center justify-between gap-3 cursor-pointer transition ${isOpen ? "a8s-glass-elevated" : "a8s-btn-glass"}`}
         style={{
-          borderRadius: 14,
+          borderRadius: 9999,
           padding: "0 14px",
           color: "var(--app-text)",
         }}
@@ -57,7 +61,7 @@ export function FilterDropdown({
                 lineHeight: 1,
               }}
             >
-              {badge}
+              {t(badge)}
             </span>
           ) : null}
           <ChevronDown size={16} color="var(--dashboard-muted)" />
@@ -66,10 +70,10 @@ export function FilterDropdown({
 
       {isOpen ? (
         <div
-          className="absolute left-0 z-30 w-[min(280px,100%)] min-w-full p-2.5 a8s-glass-panel"
+          className="a8s-pop absolute left-0 z-30 w-[min(280px,100%)] min-w-full p-2.5 a8s-glass-panel"
           style={{
             top: "calc(100% + 8px)",
-            borderRadius: 18,
+            borderRadius: 16,
           }}
         >
           {children}

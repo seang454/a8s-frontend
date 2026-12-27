@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ArrowUpRight,
   ChevronDown,
@@ -15,6 +17,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { ProjectOverviewMetric } from "@/components/projects/ProjectOverviewMetric";
 import { ProjectToolbarButton } from "@/components/projects/ProjectToolbarButton";
 import { getResponsiveTitleTypography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectOverviewDeploymentCard({
   project,
@@ -25,6 +28,7 @@ export function ProjectOverviewDeploymentCard({
   productionDeployment: ProjectDeployment;
   repoUrl: string;
 }) {
+  const { t } = useDashboardI18n();
   const { theme } = useTheme();
   const isLightTheme = theme === "light";
   const status = getStatusPalette(productionDeployment.status);
@@ -40,7 +44,7 @@ export function ProjectOverviewDeploymentCard({
   });
 
   return (
-    <article className="a8s-glass-card grid gap-0 rounded-[24px] overflow-hidden"
+    <article className="a8s-glass-card grid gap-0 rounded-2xl overflow-hidden"
       style={{
       }}
     >
@@ -53,7 +57,7 @@ export function ProjectOverviewDeploymentCard({
         <h2 className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
           Production Deployment
@@ -64,7 +68,7 @@ export function ProjectOverviewDeploymentCard({
           <ProjectToolbarButton icon={GitBranch} label="Repository" href={repoUrl} external />
           <ProjectToolbarButton
             icon={ArrowUpRight}
-            label="Visit"
+            label={t("Visit")}
             href={productionDeployment.url}
             tone="ghost"
             external
@@ -82,7 +86,7 @@ export function ProjectOverviewDeploymentCard({
           style={{
             border: "1px solid var(--dashboard-border)",
             background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, var(--dashboard-panel) 12%) 100%)",
+              "var(--dashboard-panel)",
           }}
         >
           <Image className="object-cover"
@@ -138,7 +142,7 @@ export function ProjectOverviewDeploymentCard({
               style={{
                 width: "fit-content",
                 color: "var(--dashboard-text)",
-                fontSize: 16,
+                fontSize: 14,
               }}
             >
               {project.domain}
@@ -151,9 +155,9 @@ export function ProjectOverviewDeploymentCard({
               gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
             }}
           >
-            <ProjectOverviewMetric label="Status" value={status.label} />
+            <ProjectOverviewMetric label={t("Status")} value={status.label} />
             <ProjectOverviewMetric
-              label="Created"
+              label={t("Created")}
               value={`${productionDeployment.createdAt} by ${project.author}`}
             />
           </div>
@@ -164,12 +168,12 @@ export function ProjectOverviewDeploymentCard({
                 color: "var(--dashboard-muted)",
               }}
             >
-              Source
+              {t("Source")}
             </span>
             <div className="inline-flex items-center gap-2.5 type-body-strong"
               style={{
                 color: "var(--dashboard-text)",
-                fontSize: 16,
+                fontSize: 14,
               }}
             >
               <GitBranch size={17} />
@@ -181,7 +185,7 @@ export function ProjectOverviewDeploymentCard({
               }}
             >
               <GitCommitHorizontal size={17} />
-              {productionDeployment.commit} {productionDeployment.message}
+              {productionDeployment.commit} {t(productionDeployment.message)}
             </div>
           </div>
         </div>
@@ -205,10 +209,10 @@ export function ProjectOverviewDeploymentCard({
             <span className="type-body-strong"
               style={{
                 color: "var(--dashboard-text)",
-                fontSize: 16,
+                fontSize: 14,
               }}
             >
-              Deployment Settings
+              {t("Deployment Settings")}
             </span>
             <span className="min-h-8 rounded-full inline-flex items-center justify-center type-body-sm weight-bold"
               style={{
@@ -219,7 +223,7 @@ export function ProjectOverviewDeploymentCard({
                 lineHeight: 1,
               }}
             >
-              4 Recommendations
+              {t("4 Recommendations")}
             </span>
           </span>
           <ChevronDown size={16} color="var(--dashboard-muted)" />
@@ -235,7 +239,7 @@ export function ProjectOverviewDeploymentCard({
               color: "var(--dashboard-muted)",
             }}
           >
-            To update your Production Deployment, push to the {productionDeployment.branch} branch.
+            {t("To update your Production Deployment, push to the")}{" "}{productionDeployment.branch} branch.
           </p>
 
           <div className="flex items-center gap-2.5 flex-wrap"
@@ -247,7 +251,7 @@ export function ProjectOverviewDeploymentCard({
                 border: "1px solid var(--dashboard-border)",
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
-                fontSize: 16,
+                fontSize: 14,
               }}
             >
               <Rows3 size={15} />

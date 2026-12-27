@@ -85,7 +85,7 @@ const QUOTA_WARNING_THRESHOLD = 80;
 const QUOTA_CRITICAL_THRESHOLD = 95;
 
 function quotaSeverityColor(pct: number, baseColor: string) {
-  if (pct >= QUOTA_CRITICAL_THRESHOLD) return "#ef4444";
+  if (pct >= QUOTA_CRITICAL_THRESHOLD) return "#e11d48";
   if (pct >= QUOTA_WARNING_THRESHOLD) return "#f59e0b";
   return baseColor;
 }
@@ -114,10 +114,11 @@ function chartPoints(points: MonitoringMetricPoint[], fallback: number) {
 }
 
 import { getGrafanaDashboardUrl } from "@/lib/monitoring-client";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function projectStatusTone(project: MonitoringProjectMetrics) {
   if (project.failedPods > 0 || project.pendingPods > 0) {
-    return { color: "#f87171", label: "Needs attention", alert: true } as const;
+    return { color: "#fb7185", label: "Needs attention", alert: true } as const;
   }
   if (project.totalPods > 0 && project.runningPods >= project.totalPods) {
     return { color: "#22c55e", label: "Healthy", alert: false } as const;
@@ -187,13 +188,14 @@ function PanelHeader({
   title: string;
   subtitle?: string;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div className="mb-4">
-      <h3 className="text-base font-medium" style={{ color: "var(--dashboard-text)" }}>
-        {title}
+      <h3 className="text-sm font-medium" style={{ color: "var(--dashboard-text)" }}>
+        {t(title)}
       </h3>
       {subtitle && (
-        <p className="text-base text-neutral-500 dark:text-neutral-400 mt-0.5">{subtitle}</p>
+        <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">{t(subtitle)}</p>
       )}
     </div>
   );
@@ -375,10 +377,11 @@ function ChartPanel({
   kind: SparkKind;
   loading?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const data = chartPoints(points, currentValue);
   return (
     <div
-      className="relative overflow-hidden group transition-all hover:translate-y-0.5"
+      className="relative overflow-hidden group transition-all"
       style={{
         ...workspaceSurfaceStyle(),
         padding: "18px",
@@ -387,47 +390,35 @@ function ChartPanel({
         flexDirection: "column",
       }}
     >
-      {/* Decorative background gradient */}
-      <div
-        className="absolute inset-0 opacity-[0.04] dark:opacity-[0.08] pointer-events-none group-hover:opacity-[0.07] dark:group-hover:opacity-[0.12] transition-opacity"
-        style={{
-          background: `radial-gradient(circle at 100% 0%, ${color}, transparent 80%)`,
-        }}
-      />
-
       <div className="relative z-10 flex flex-col h-full">
         {/* Header: Icon + Label + Caption */}
         <div className="flex items-center justify-between mb-auto">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="inline-flex items-center justify-center w-8 h-8 rounded-lg shrink-0 shadow-sm"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-xl shrink-0"
               style={{
-                background: `linear-gradient(135deg, ${color}30, ${color}10)`,
+                background: `${color}18`,
                 color,
-                border: `1px solid ${color}40`,
-              }}
+                              }}
             >
               <Icon size={16} strokeWidth={2.5} />
             </span>
             <div className="min-w-0">
-              <p className="text-base font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 leading-none">
-                {label}
+              <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400 leading-none">
+                {t(label)}
               </p>
             </div>
           </div>
-          <span className="text-base font-medium text-neutral-400 dark:text-neutral-500 whitespace-nowrap">
-            {caption}
+          <span className="text-sm font-medium text-neutral-400 dark:text-neutral-500 whitespace-nowrap">
+            {t(caption)}
           </span>
         </div>
 
         {/* Value: Large and Prominent */}
         <div className="mt-4 mb-2 flex items-baseline gap-2">
           <h4
-            className="text-3xl font-extrabold tracking-tight tabular-nums"
-            style={{ 
-              color,
-              filter: `drop-shadow(0 0 12px ${color}20)`
-            }}
+            className="text-3xl font-semibold tracking-tight tabular-nums"
+            style={{ color: "var(--dashboard-text)" }}
           >
             {loading ? "…" : value}
           </h4>
@@ -435,7 +426,6 @@ function ChartPanel({
 
         {/* Chart: Pinned to bottom */}
         <div className="h-14 mt-auto -mx-2 -mb-2 relative">
-          <div className="absolute inset-0 bg-linear-to-t from-transparent to-transparent z-10 pointer-events-none" />
           <Sparkline points={data} color={color} kind={kind} />
         </div>
       </div>
@@ -458,6 +448,7 @@ interface QuotaInfo {
 }
 
 function QuotaCard({ quota, loading }: { quota: QuotaInfo; loading?: boolean }) {
+  const { t } = useDashboardI18n();
   const pct = quotaPercent(quota.used, quota.total);
   const resolvedColor = quotaSeverityColor(pct, quota.color);
   const severity = quotaSeverityLabel(pct);
@@ -473,22 +464,22 @@ function QuotaCard({ quota, loading }: { quota: QuotaInfo; loading?: boolean }) 
         ...(isWarning && !loading
           ? {
               borderColor: isCritical
-                ? "rgba(239, 68, 68, 0.35)"
+                ? "rgba(225, 29, 72, 0.35)"
                 : "rgba(245, 158, 11, 0.3)",
               boxShadow: isCritical
-                ? "0 0 16px rgba(239, 68, 68, 0.08)"
-                : "0 0 12px rgba(245, 158, 11, 0.06)",
+                ? "none"
+                : "none",
             }
           : {}),
       }}
     >
       <div className="flex items-center justify-between">
-        <p className="text-base font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1.5">
-          {quota.label}
+        <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400 mb-1.5">
+          {t(quota.label)}
         </p>
         {!loading && severity && (
           <span
-            className="inline-flex items-center gap-1 text-base font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full"
+            className="inline-flex items-center gap-1 text-sm font-semibold px-1.5 py-0.5 rounded-full"
             style={{
               color: resolvedColor,
               background: `color-mix(in srgb, ${resolvedColor} 12%, transparent)`,
@@ -502,12 +493,12 @@ function QuotaCard({ quota, loading }: { quota: QuotaInfo; loading?: boolean }) 
       </div>
       <div className="flex items-baseline justify-between mb-2">
         <span
-          className="text-base font-medium tabular-nums"
+          className="text-sm font-medium tabular-nums"
           style={{ color: resolvedColor }}
         >
           {loading ? "…" : quota.value}
         </span>
-        <span className="text-base text-neutral-400">/ {loading ? "…" : quota.limit}</span>
+        <span className="text-sm text-neutral-400">/ {loading ? "…" : quota.limit}</span>
       </div>
       <div className="h-1 rounded-full bg-[var(--glass-tray-bg)] overflow-hidden mb-1">
         <div
@@ -516,12 +507,12 @@ function QuotaCard({ quota, loading }: { quota: QuotaInfo; loading?: boolean }) 
             width: `${loading ? 0 : pct}%`,
             background: resolvedColor,
             ...(isCritical && !loading
-              ? { boxShadow: `0 0 6px ${resolvedColor}` }
+              ? { boxShadow: "none" }
               : {}),
           }}
         />
       </div>
-      <p className="text-base text-neutral-400 text-right">
+      <p className="text-sm text-neutral-400 text-right">
         {loading ? "…" : formatPercent(pct)}
       </p>
     </div>
@@ -541,6 +532,7 @@ export function MonitoringOverviewCards({
   loading: boolean;
   detailsLoading?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const metrics = overview?.namespaceMetrics;
   const totalPods = safeNumber(metrics?.totalPods);
   const runningPods = safeNumber(metrics?.runningPods);
@@ -554,7 +546,7 @@ export function MonitoringOverviewCards({
       : runningPods >= totalPods
         ? "Healthy"
         : "Attention";
-  const healthColor = healthLabel === "Attention" ? "#f87171" : "#22c55e";
+  const healthColor = healthLabel === "Attention" ? "#fb7185" : "#22c55e";
 
   const cards = [
     {
@@ -595,7 +587,7 @@ export function MonitoringOverviewCards({
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div className="a8s-stagger grid grid-cols-2 md:grid-cols-4 gap-3">
       {cards.map((card) => (
         <div
           key={card.label}
@@ -606,13 +598,13 @@ export function MonitoringOverviewCards({
             padding: "14px",
           }}
         >
-          <div className="flex items-center gap-1.5 text-base font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+          <div className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400">
             {card.label === "Health" ? (
               <StatusDot color={card.color} />
             ) : (
               <card.icon size={12} className="text-neutral-400" />
             )}
-            {card.label}
+            {t(card.label)}
           </div>
           <p
             className="text-xl font-medium leading-none tabular-nums"
@@ -620,7 +612,7 @@ export function MonitoringOverviewCards({
           >
             {card.value}
           </p>
-          <p className="text-base text-neutral-400">{card.sub}</p>
+          <p className="text-sm text-neutral-400">{t(card.sub)}</p>
         </div>
       ))}
     </div>
@@ -640,6 +632,7 @@ export function MonitoringClusterList({
   loading: boolean;
   error: string | null;
 }) {
+  const { t } = useDashboardI18n();
   const updatedLabel = overview?.generatedAt
     ? `Updated ${new Date(overview.generatedAt).toLocaleTimeString()}`
     : "No metrics yet";
@@ -648,18 +641,18 @@ export function MonitoringClusterList({
     <Panel>
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-base font-medium" style={{ color: "var(--dashboard-text)" }}>
-            Multi-cluster health
+          <h3 className="text-sm font-medium" style={{ color: "var(--dashboard-text)" }}>
+            {t("Multi-cluster health")}
           </h3>
-          <p className="text-base text-neutral-500 dark:text-neutral-400 mt-0.5">
+          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">
             Namespace: {overview?.namespace ?? "—"}
           </p>
         </div>
         <span
-          className="text-base"
-          style={{ color: error ? "#f87171" : undefined }}
+          className="text-sm"
+          style={{ color: error ? "#fb7185" : undefined }}
         >
-          {error ?? (loading ? "Refreshing…" : updatedLabel)}
+          {t(error) ?? (loading ? t("Refreshing…") : t(updatedLabel))}
         </span>
       </div>
 
@@ -667,34 +660,34 @@ export function MonitoringClusterList({
         {(overview?.clusters ?? []).map((cluster) => (
           <div
             key={cluster.cluster}
-            className="a8s-glass-subcard rounded-[14px] p-3"
+            className="a8s-glass-subcard rounded-xl p-3"
           >
             <div className="flex items-center gap-2 mb-3">
-              <Activity size={13} className="text-blue-400 shrink-0" />
-              <span className="text-base font-medium truncate" style={{ color: "var(--dashboard-text)" }}>
+              <Activity size={13} className="text-sky-700 dark:text-sky-300 shrink-0" />
+              <span className="text-sm font-medium truncate" style={{ color: "var(--dashboard-text)" }}>
                 {cluster.cluster}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <p className="text-base font-medium tabular-nums" style={{ color: "var(--dashboard-text)" }}>
+                <p className="text-sm font-medium tabular-nums" style={{ color: "var(--dashboard-text)" }}>
                   {compactNumber(cluster.upTargets)}
                 </p>
-                <p className="text-base text-neutral-500 dark:text-neutral-400">Targets up</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">{t("Targets up")}</p>
               </div>
               <div>
-                <p className="text-base font-medium tabular-nums" style={{ color: "var(--dashboard-text)" }}>
+                <p className="text-sm font-medium tabular-nums" style={{ color: "var(--dashboard-text)" }}>
                   {compactNumber(cluster.nodes)}
                 </p>
-                <p className="text-base text-neutral-500 dark:text-neutral-400">Nodes</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Nodes</p>
               </div>
             </div>
           </div>
         ))}
 
         {!loading && !error && (overview?.clusters.length ?? 0) === 0 && (
-          <p className="text-base text-neutral-400 col-span-full">
-            No cluster metrics returned yet.
+          <p className="text-sm text-neutral-400 col-span-full">
+            {t("No cluster metrics returned yet.")}
           </p>
         )}
       </div>
@@ -715,6 +708,7 @@ export function MonitoringNamespaceSummary({
   loading: boolean;
   detailsLoading?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const metrics: MonitoringNamespaceMetrics | null =
     overview?.namespaceMetrics ?? null;
   const totalPods = safeNumber(metrics?.totalPods);
@@ -786,49 +780,49 @@ export function MonitoringNamespaceSummary({
   return (
     <>
       <Panel>
-        <h3 className="text-base font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
-          Resource quotas
+        <h3 className="text-sm font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
+          {t("Resource quotas")}
         </h3>
-        <p className="text-base text-neutral-500 dark:text-neutral-400 mb-3">
-          Requests and limits configured for this workspace namespace.
+        <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-3">
+          {t("Requests and limits configured for this workspace namespace.")}
         </p>
 
         {warningQuotas.length > 0 && (
           <div
-            className="flex items-start gap-3 rounded-lg p-3 mb-4"
+            className="flex items-start gap-3 rounded-xl p-3 mb-4"
             style={{
               background: hasCritical
-                ? "color-mix(in srgb, #ef4444 8%, var(--dashboard-panel) 92%)"
+                ? "color-mix(in srgb, #e11d48 8%, var(--dashboard-panel) 92%)"
                 : "color-mix(in srgb, #f59e0b 8%, var(--dashboard-panel) 92%)",
-              border: `1px solid ${hasCritical ? "rgba(239, 68, 68, 0.25)" : "rgba(245, 158, 11, 0.25)"}`,
+              border: `1px solid ${hasCritical ? "rgba(225, 29, 72, 0.25)" : "rgba(245, 158, 11, 0.25)"}`,
             }}
           >
             <AlertTriangle
               size={16}
               className="shrink-0 mt-0.5"
-              style={{ color: hasCritical ? "#ef4444" : "#f59e0b" }}
+              style={{ color: hasCritical ? "#e11d48" : "#f59e0b" }}
             />
             <div className="min-w-0">
               <p
-                className="text-base font-semibold mb-0.5"
+                className="text-sm font-semibold mb-0.5"
                 style={{ color: hasCritical ? "#fca5a5" : "#fbbf24" }}
               >
                 {hasFull
-                  ? "Resource quota exceeded"
+                  ? t("Resource quota exceeded")
                   : hasCritical
-                    ? "Resource quota critically high"
-                    : "Resource quota warning"}
+                    ? t("Resource quota critically high")
+                    : t("Resource quota warning")}
               </p>
-              <p className="text-base text-neutral-400 leading-relaxed">
+              <p className="text-sm text-neutral-400 leading-relaxed">
                 {hasFull
-                  ? `${fullQuotas.map((q) => q.label).join(", ")} ${fullQuotas.length === 1 ? "has" : "have"} reached the limit. You cannot deploy additional services until resources are freed or limits are increased.`
-                  : `${warningQuotas.map((q) => `${q.label} (${formatPercent(quotaPercent(q.used, q.total))})`).join(", ")} ${warningQuotas.length === 1 ? "is" : "are"} approaching ${warningQuotas.length === 1 ? "its" : "their"} limit. Consider freeing resources or increasing quota limits.`}
+                  ? t("{0} {1} reached the limit. You cannot deploy additional services until resources are freed or limits are increased.", [fullQuotas.map((q) => q.label).join(", "), fullQuotas.length === 1 ? "has" : "have"])
+                  : t("{0} {1} approaching {2} limit. Consider freeing resources or increasing quota limits.", [warningQuotas.map((q) => `${q.label} (${formatPercent(quotaPercent(q.used, q.total))})`).join(", "), warningQuotas.length === 1 ? "is" : "are", warningQuotas.length === 1 ? "its" : "their"])}
               </p>
             </div>
           </div>
         )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        <div className="a8s-stagger grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           {quotas.map((quota) => (
             <QuotaCard key={quota.label} quota={quota} loading={loading} />
           ))}
@@ -840,15 +834,15 @@ export function MonitoringNamespaceSummary({
       <div className="flex items-start justify-between gap-3 mb-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
-              Namespace metrics
+            <h3 className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
+              {t("Namespace metrics")}
             </h3>
             {overview?.clusters && overview.clusters.length > 0 && (
               <div className="flex items-center gap-1.5 ml-1">
                 {overview.clusters.map((c) => (
                   <span
                     key={c.cluster}
-                    className="a8s-glass-tray inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider text-muted"
+                    className="a8s-glass-tray inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold text-muted"
                   >
                     {c.cluster}
                   </span>
@@ -856,17 +850,17 @@ export function MonitoringNamespaceSummary({
               </div>
             )}
           </div>
-          <p className="text-base text-neutral-500 dark:text-neutral-400 mt-1">
-            Real-time workload and resource utilization across the workspace.
+          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
+            {t("Real-time workload and resource utilization across the workspace.")}
           </p>
         </div>
         <a
           href={getGrafanaDashboardUrl(overview?.namespace, "workspace-overview")}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 text-base font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 border border-neutral-200 dark:border-neutral-800 rounded-lg px-3 h-8 shrink-0 no-underline transition-all hover:shadow-sm hover:border-neutral-300 dark:hover:border-neutral-700"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 border border-neutral-200 dark:border-neutral-800 rounded-full px-3 h-8 shrink-0 no-underline transition-all hover:border-neutral-300 dark:hover:border-neutral-700"
         >
-          Open Grafana
+          {t("Open Grafana")}
           <ExternalLink size={12} />
         </a>
       </div>
@@ -875,13 +869,13 @@ export function MonitoringNamespaceSummary({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <ChartPanel
           icon={ShieldCheck}
-          label="Workload health"
+          label={t("Workload health")}
           value={
             loading
               ? "…"
               : `${compactNumber(runningPods)} / ${compactNumber(totalPods)}`
           }
-          caption="Running pods"
+          caption={t("Running pods")}
           points={namespaceSeries(overview, "runningPods")}
           currentValue={runningPods}
           color="#22c55e"
@@ -890,9 +884,9 @@ export function MonitoringNamespaceSummary({
         />
         <ChartPanel
           icon={Cpu}
-          label="CPU usage"
+          label={t("CPU usage")}
           value={loading || detailsLoading ? "…" : formatCpu(metrics?.cpuCores)}
-          caption="Current namespace load"
+          caption={t("Current namespace load")}
           points={namespaceSeries(overview, "cpuCores")}
           currentValue={safeNumber(metrics?.cpuCores)}
           color="#378ADD"
@@ -901,16 +895,16 @@ export function MonitoringNamespaceSummary({
         />
         <ChartPanel
           icon={RotateCcw}
-          label="Restarts 1h"
+          label={t("Restarts 1h")}
           value={
             loading || detailsLoading
               ? "…"
               : compactNumber(metrics?.restartsLastHour, 1)
           }
-          caption="Container restarts"
+          caption={t("Container restarts")}
           points={namespaceSeries(overview, "restartsLastHour")}
           currentValue={restarts}
-          color={restarts > 0 ? "#f87171" : "#22c55e"}
+          color={restarts > 0 ? "#fb7185" : "#22c55e"}
           kind="line"
           loading={loading || detailsLoading}
         />
@@ -922,7 +916,7 @@ export function MonitoringNamespaceSummary({
               ? "…"
               : formatBytes(metrics?.memoryBytes)
           }
-          caption="Active memory"
+          caption={t("Active memory")}
           points={namespaceSeries(overview, "memoryBytes")}
           currentValue={safeNumber(metrics?.memoryBytes)}
           color="#b877d9"
@@ -931,11 +925,11 @@ export function MonitoringNamespaceSummary({
         />
         <ChartPanel
           icon={Network}
-          label="Network in"
+          label={t("Network in")}
           value={
             loading || detailsLoading ? "…" : `${formatBytes(receiveRate)}/s`
           }
-          caption="Receive rate"
+          caption={t("Receive rate")}
           points={namespaceSeries(overview, "networkReceiveBytesPerSecond")}
           currentValue={receiveRate}
           color="#60a5fa"
@@ -944,11 +938,11 @@ export function MonitoringNamespaceSummary({
         />
         <ChartPanel
           icon={Network}
-          label="Network out"
+          label={t("Network out")}
           value={
             loading || detailsLoading ? "…" : `${formatBytes(transmitRate)}/s`
           }
-          caption="Transmit rate"
+          caption={t("Transmit rate")}
           points={namespaceSeries(overview, "networkTransmitBytesPerSecond")}
           currentValue={transmitRate}
           color="#f2cc0c"
@@ -976,19 +970,19 @@ function ProjectMetricCell({
   color: string;
   percent: number;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div
-      className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-3 transition-all hover:border-neutral-300 dark:hover:border-neutral-700"
+      className="border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 transition-all hover:border-neutral-300 dark:hover:border-neutral-700"
       style={{
         background: "color-mix(in srgb, var(--dashboard-panel) 25%, transparent)",
-        backdropFilter: "blur(4px)",
       }}
     >
-      <p className="text-base font-bold uppercase tracking-widest text-neutral-500 dark:text-neutral-400 mb-1.5">
-        {label}
+      <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400 mb-1.5">
+        {t(label)}
       </p>
       <p
-        className="text-lg font-bold tabular-nums leading-none mb-2"
+        className="text-lg font-semibold tabular-nums leading-none mb-2"
         style={{ color }}
       >
         {value}
@@ -1014,24 +1008,25 @@ export function MonitoringProjectList({
   overview: MonitoringOverviewRecord | null;
   loading: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const projects = overview?.projects ?? [];
 
   return (
     <Panel>
       <PanelHeader
-        title="Project metrics"
-        subtitle="CPU, memory, pods, and restarts grouped by project."
+        title={t("Project metrics")}
+        subtitle={t("CPU, memory, pods, and restarts grouped by project.")}
       />
 
       {loading && (
-        <div className="flex items-center justify-center py-10 text-base text-neutral-400">
-          Loading projects…
+        <div className="flex items-center justify-center py-10 text-sm text-neutral-400">
+          {t("Loading projects…")}
         </div>
       )}
 
       {!loading && projects.length === 0 && (
-        <div className="flex items-center justify-center py-10 text-base text-neutral-400">
-          No projects found.
+        <div className="flex items-center justify-center py-10 text-sm text-neutral-400">
+          {t("No projects found.")}
         </div>
       )}
 
@@ -1064,7 +1059,7 @@ export function MonitoringProjectList({
           return (
             <div
               key={project.id}
-              className="transition-all hover:shadow-md"
+              className="transition-all"
               style={{
                 ...workspaceSurfaceStyle(),
                 padding: "16px",
@@ -1073,7 +1068,6 @@ export function MonitoringProjectList({
                       borderColor: "rgba(248,113,113,0.3)",
                       background: "rgba(248,113,113,0.02)",
                       boxShadow: "none",
-                      backdropFilter: "none",
                     }
                   : {}),
               }}
@@ -1082,9 +1076,9 @@ export function MonitoringProjectList({
               <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
                 <div className="flex items-center gap-3">
                   <div
-                    className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 shadow-sm"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                     style={{ 
-                      background: `linear-gradient(135deg, ${iconColor}20, ${iconColor}08)`, 
+                      background: `${iconColor}18`, 
                       color: iconColor,
                       border: `1px solid ${iconColor}30`
                     }}
@@ -1092,35 +1086,35 @@ export function MonitoringProjectList({
                     <kindConfig.icon size={20} strokeWidth={2.5} />
                   </div>
                   <div>
-                    <p className="text-base font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                    <p className="text-sm font-semibold" style={{ color: "var(--dashboard-text)" }}>
                       {project.name}
                     </p>
-                    <p className="text-base font-bold uppercase tracking-wider text-neutral-400 mt-0.5">
-                      {kindConfig.label} · {project.namespace}
+                    <p className="text-sm font-semibold text-neutral-400 mt-0.5">
+                      {t(kindConfig.label)} · {project.namespace}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <div
-                    className="flex items-center gap-1.5 text-base font-bold uppercase tracking-wider"
+                    className="flex items-center gap-1.5 text-sm font-semibold"
                     style={{ color: tone.color }}
                   >
                     <StatusDot color={tone.color} />
-                    {tone.label}
+                    {t(tone.label)}
                   </div>
                   <Link
                     href={`/project/${project.id}/analytics`}
-                    className="a8s-btn-glass text-xs uppercase tracking-wide px-3 h-8 no-underline"
+                    className="a8s-btn-glass text-xs px-3 h-8 no-underline"
                   >
-                    View
+                    {t("View")}
                     <ArrowRight size={12} />
                   </Link>
                 </div>
               </div>
 
               {/* Metric cells */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="a8s-stagger grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <ProjectMetricCell
                   label="Pods"
                   value={`${project.runningPods} / ${project.totalPods}`}
@@ -1140,9 +1134,9 @@ export function MonitoringProjectList({
                   percent={memPercent}
                 />
                 <ProjectMetricCell
-                  label="Restarts 1h"
+                  label={t("Restarts 1h")}
                   value={compactNumber(project.restartsLastHour)}
-                  color={project.restartsLastHour > 0 ? "#f87171" : "#22c55e"}
+                  color={project.restartsLastHour > 0 ? "#fb7185" : "#22c55e"}
                   percent={restartPercent}
                 />
               </div>
@@ -1173,6 +1167,7 @@ function HeroMetricCard({
   loading?: boolean;
   kind?: SparkKind;
 }) {
+  const { t } = useDashboardI18n();
   const data = points.map((p) => ({ time: p.timestamp, value: p.value }));
   const gradientId = `hero-${label.replace(/\s+/g, "-").toLowerCase()}`;
 
@@ -1184,8 +1179,8 @@ function HeroMetricCard({
         padding: "20px",
       }}
     >
-      <p className="text-base font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-400 z-10 relative">
-        {label}
+      <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400 z-10 relative">
+        {t(label)}
       </p>
 
       <p
@@ -1260,13 +1255,14 @@ export function MonitoringHeroMetrics({
   loading: boolean;
   detailsLoading?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const metrics: MonitoringNamespaceMetrics | null =
     overview?.namespaceMetrics ?? null;
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="a8s-stagger grid grid-cols-2 lg:grid-cols-4 gap-3">
       <HeroMetricCard
-        label="Pod count"
+        label={t("Pod count")}
         value={compactNumber(metrics?.runningPods)}
         points={namespaceSeries(overview, "runningPods")}
         color="#22c55e"
@@ -1274,7 +1270,7 @@ export function MonitoringHeroMetrics({
         kind="bar"
       />
       <HeroMetricCard
-        label="CPU usage"
+        label={t("CPU usage")}
         value={formatCpu(metrics?.cpuCores)}
         points={namespaceSeries(overview, "cpuCores")}
         color="#378ADD"
@@ -1282,7 +1278,7 @@ export function MonitoringHeroMetrics({
         kind="area"
       />
       <HeroMetricCard
-        label="Memory usage"
+        label={t("Memory usage")}
         value={formatBytes(metrics?.memoryBytes)}
         points={namespaceSeries(overview, "memoryBytes")}
         color="#b877d9"
@@ -1290,7 +1286,7 @@ export function MonitoringHeroMetrics({
         kind="area"
       />
       <HeroMetricCard
-        label="Network in"
+        label={t("Network in")}
         value={`${formatBytes(metrics?.networkReceiveBytesPerSecond)}/s`}
         points={namespaceSeries(overview, "networkReceiveBytesPerSecond")}
         color="#f2cc0c"

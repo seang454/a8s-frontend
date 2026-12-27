@@ -27,6 +27,9 @@ import type {
   ProviderKey,
   RepositoryListItem,
 } from "@/store/slices/repo-import-slice";
+import { ActivePill } from "@/components/ui/active-pill";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 export type RepositoryBrowserProps = {
   activeState: {
@@ -65,14 +68,14 @@ const RepositorySkeleton = ({ limit = 5 }: { limit?: number }) => (
     {[...Array(limit)].map((_, i) => (
       <div 
         key={i} 
-        className="flex h-[62px] w-full items-center gap-4 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-2.5 shadow-sm"
+        className="flex h-[62px] w-full items-center gap-4 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-2.5"
       >
-        <div className="h-8 w-8 shrink-0 animate-pulse rounded-lg bg-(--dashboard-border) opacity-40" />
+        <div className="h-8 w-8 shrink-0 a8s-skeleton rounded-xl" />
         <div className="flex flex-1 flex-col gap-1.5">
-          <div className="h-4 w-32 animate-pulse rounded bg-(--dashboard-border) opacity-30" />
-          <div className="h-3 w-20 animate-pulse rounded bg-(--dashboard-border) opacity-20" />
+          <div className="h-4 w-32 a8s-skeleton rounded-full" />
+          <div className="h-3 w-20 a8s-skeleton rounded-full" />
         </div>
-        <div className="hidden h-9 w-24 animate-pulse rounded-xl bg-(--dashboard-border) opacity-30 sm:block" />
+        <div className="hidden h-9 w-24 a8s-skeleton rounded-full sm:block" />
       </div>
     ))}
   </div>
@@ -99,6 +102,7 @@ export function RepositoryBrowser({
   hideFooterActions = false,
   importModeLabel = { added: "Added", add: "Add" },
 }: RepositoryBrowserProps) {
+  const { t } = useDashboardI18n();
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "az" | "za">("newest");
   const [visibilityFilter, setVisibilityFilter] = useState<"all" | "public" | "private">("all");
   const [currentPage, setCurrentPage] = useState(1);
@@ -189,7 +193,7 @@ export function RepositoryBrowser({
 
   useEffect(() => {
     if (isError && activeState.message) {
-      toast.error(`${providerLabel} Connection Error`, {
+      toast.error(translateNow("{0} Connection Error", [providerLabel]), {
         description: activeState.message,
         id: `error-${provider}`,
       });
@@ -204,15 +208,15 @@ export function RepositoryBrowser({
       {provider && (
         <div className="flex flex-wrap items-center justify-between gap-2.5 px-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted mr-1">
-              {providerLabel}
+            <span className="text-[11px] font-semibold text-muted mr-1">
+              {t(providerLabel)}
             </span>
 
             {/* Visibility Filter Pills */}
             <div
               className="inline-flex items-center gap-0.5 rounded-full border border-[var(--app-border)] a8s-glass-tray p-0.5"
               role="group"
-              aria-label="Filter repositories by visibility"
+              aria-label={t("Filter repositories by visibility")}
             >
               {(
                 [
@@ -227,14 +231,13 @@ export function RepositoryBrowser({
                     key={tab.key}
                     type="button"
                     onClick={() => setVisibilityFilter(tab.key)}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                      active
-                        ? "bg-primary text-white shadow-xs"
-                        : "text-muted hover:text-content"
+                    className={`relative isolate inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-[color,scale] duration-200 active:scale-[0.98] cursor-pointer ${
+                      active ? "text-white" : "text-muted hover:text-content"
                     }`}
                   >
-                    <span>{tab.label}</span>
-                    <span className={`text-[10px] ${active ? "opacity-85" : "opacity-65"}`}>
+                    {active ? <ActivePill layoutId="repository-browser-1" /> : null}
+                    <span>{t(tab.label)}</span>
+                    <span className={`text-[11px] ${active ? "opacity-85" : "opacity-65"}`}>
                       {tab.count}
                     </span>
                   </button>
@@ -246,7 +249,7 @@ export function RepositoryBrowser({
             <div
               className="inline-flex items-center gap-0.5 rounded-full border border-[var(--app-border)] a8s-glass-tray p-0.5"
               role="group"
-              aria-label="Sort repositories"
+              aria-label={t("Sort repositories")}
             >
               {(
                 [
@@ -263,14 +266,13 @@ export function RepositoryBrowser({
                     key={opt.key}
                     type="button"
                     onClick={() => setSortBy(opt.key)}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                      active
-                        ? "bg-primary text-white shadow-xs"
-                        : "text-muted hover:text-content"
+                    className={`relative isolate inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-[color,scale] duration-200 active:scale-[0.98] cursor-pointer ${
+                      active ? "text-white" : "text-muted hover:text-content"
                     }`}
                   >
+                    {active ? <ActivePill layoutId="repository-browser-2" /> : null}
                     <Icon size={11} />
-                    <span>{opt.label}</span>
+                    <span>{t(opt.label)}</span>
                   </button>
                 );
               })}
@@ -283,13 +285,13 @@ export function RepositoryBrowser({
                 disabled={isSyncingRepositories}
                 onClick={onSyncRepositories}
                 className="a8s-btn-glass h-8 px-3.5 text-xs font-semibold disabled:opacity-55 cursor-pointer"
-                title={`Sync latest ${providerLabel} repositories`}
+                title={t("Sync latest {0} repositories", [providerLabel])}
               >
                 <RefreshCw
                   size={13}
                   className={`text-primary ${isSyncingRepositories ? "animate-spin" : ""}`}
                 />
-                {isSyncingRepositories ? "Syncing..." : "Refresh"}
+                {isSyncingRepositories ? t("Syncing...") : t("Refresh")}
               </button>
             )}
             {onRefresh && (
@@ -299,7 +301,7 @@ export function RepositoryBrowser({
                 className="a8s-btn-glass h-8 px-3.5 text-xs font-semibold"
               >
                 <Settings size={13} className="text-primary" />
-                Configure
+                {t("Configure")}
               </button>
             )}
             {onDisconnect && (
@@ -308,7 +310,7 @@ export function RepositoryBrowser({
                 onClick={onDisconnect}
                 className="a8s-btn-glass h-8 px-3.5 text-xs font-semibold text-muted hover:text-rose-600 dark:hover:text-rose-400"
               >
-                Disconnect
+                {t("Disconnect")}
               </button>
             )}
           </div>
@@ -318,18 +320,18 @@ export function RepositoryBrowser({
 
       {/* Empty State / No Repos Found */}
       {isReady && !isSearching && visibleRepositories.length === 0 && (
-        <div className="a8s-glass-subcard grid justify-items-center gap-4 rounded-[20px] px-6 py-12 text-center">
-          <div className="a8s-glass-elevated grid h-12 w-12 place-items-center rounded-[14px] text-primary">
+        <div className="a8s-glass-subcard grid justify-items-center gap-4 rounded-xl px-6 py-12 text-center">
+          <div className="a8s-glass-elevated grid h-12 w-12 place-items-center rounded-xl text-primary">
             <FolderGit2 size={24} />
           </div>
           <div className="grid gap-1.5">
-            <strong className="text-[15px] font-bold text-content">
-              No repositories found
+            <strong className="text-[15px] font-semibold text-content">
+              {t("No repositories found")}
             </strong>
             <p className="max-w-[360px] text-[13px] leading-relaxed text-muted m-0">
               {deferredSearchValue.trim()
-                ? `No repositories matching "${deferredSearchValue}" were found in your authorized list.`
-                : "You haven't authorized any repositories yet, or your list is empty."}
+                ? t("No repositories matching \"{0}\" were found in your authorized list.", [deferredSearchValue])
+                : t("You haven't authorized any repositories yet, or your list is empty.")}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -337,18 +339,18 @@ export function RepositoryBrowser({
               <button
                 type="button"
                 onClick={onRefresh}
-                className="a8s-btn-glass h-9.5 px-5 text-[13px]"
+                className="a8s-btn-glass h-9.5 px-4 text-[13px]"
               >
-                Refresh List
+                {t("Refresh List")}
               </button>
             )}
             <button
               type="button"
               onClick={() => onConnectProvider("private")}
-              className="a8s-btn-primary h-9.5 px-5 text-[13px]"
+              className="a8s-btn-primary h-9.5 px-4 text-[13px]"
             >
               <Plus size={15} />
-              Connect {providerLabel} Repositories
+              {t("Connect")}{" "}{t(providerLabel)}{" "}{t("Repositories")}
             </button>
           </div>
         </div>
@@ -364,7 +366,7 @@ export function RepositoryBrowser({
             }}
           >
             {showInitialLoading ? (
-              <div className="animate-in fade-in duration-500">
+              <div className="animate-in fade-in duration-200">
                 <RepositorySkeleton limit={Math.min(pageSize, 5)} />
               </div>
             ) : (
@@ -380,18 +382,18 @@ export function RepositoryBrowser({
                 return (
                   <div
                     key={key}
-                    className={`group relative grid items-center gap-3 rounded-[16px] border px-4 py-2.5 transition-all md:grid-cols-[minmax(0,1fr)_auto] ${
+                    className={`group relative grid items-center gap-3 rounded-xl border px-4 py-2.5 transition-all md:grid-cols-[minmax(0,1fr)_auto] ${
                       isSelected ? "a8s-card-selected" : "a8s-glass-subcard hover:border-primary/40"
                     } ${isPendingImport ? "opacity-70 grayscale-[0.5]" : ""}`}
                   >
                     {isPendingImport && (
-                      <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[16px] bg-(--dashboard-panel-soft)/40 backdrop-blur-[1px]">
+                      <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-(--dashboard-panel-soft)/40">
                         <LoaderCircle size={22} className="animate-spin text-primary" />
                       </div>
                     )}
                     <div className="grid min-w-0 gap-1">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className={`grid h-8.5 w-8.5 shrink-0 place-items-center rounded-[10px] transition-colors ${
+                        <div className={`grid h-8.5 w-8.5 shrink-0 place-items-center rounded-xl transition-colors ${
                           isSelected ? "bg-primary text-white" : "a8s-glass-elevated text-primary"
                         }`}>
                           <FolderGit2 size={15} />
@@ -399,10 +401,10 @@ export function RepositoryBrowser({
                         <div className="grid min-w-0 gap-0.5">
                           <div className="flex items-center gap-2">
                             <strong
-                              className="truncate text-sm font-bold text-content"
-                              title={repositoryLabel}
+                              className="truncate text-sm font-semibold text-content"
+                              title={t(repositoryLabel)}
                             >
-                              {repositoryLabel}
+                              {t(repositoryLabel)}
                             </strong>
                             {repository.privateRepo ? (
                               <LockKeyhole size={12} className="text-muted shrink-0" />
@@ -416,7 +418,7 @@ export function RepositoryBrowser({
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 text-xs text-muted hover:text-primary transition-colors no-underline w-fit"
                           >
-                            View on {providerLabel}
+                            {t("View on")}{" "}{t(providerLabel)}
                             <ArrowUpRight size={11} />
                           </a>
                         </div>
@@ -447,7 +449,7 @@ export function RepositoryBrowser({
                         onClick={() => onRepositoryAction(repository)}
                         className={`inline-flex h-8.5 min-w-[96px] items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-all cursor-pointer ${
                           isSelected
-                            ? "border border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                            ? "border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                             : "a8s-btn-glass hover:border-primary/50"
                         }`}
                       >
@@ -472,7 +474,7 @@ export function RepositoryBrowser({
             )}
 
             {isLoadingMoreRepositories && (
-              <div className="mt-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <div className="mt-2">
                 <RepositorySkeleton limit={2} />
               </div>
             )}
@@ -484,16 +486,16 @@ export function RepositoryBrowser({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2 px-1">
               <div className="flex items-center gap-2.5 text-xs text-muted">
                 <span>
-                  Showing{" "}
+                  {t("Showing")}{" "}
                   <strong className="text-content font-semibold">
                     {(safeCurrentPage - 1) * pageSize + 1}–{Math.min(safeCurrentPage * pageSize, totalFilteredCount)}
                   </strong>{" "}
-                  of <strong className="text-content font-semibold">{totalFilteredCount}</strong>
+                  {t("of")}{" "}<strong className="text-content font-semibold">{totalFilteredCount}</strong>
                 </span>
                 <div
                   className="inline-flex items-center gap-0.5 rounded-full border border-[var(--app-border)] a8s-glass-tray p-0.5"
                   role="group"
-                  aria-label="Repositories per page"
+                  aria-label={t("Repositories per page")}
                 >
                   {([10, 25, 50] as const).map((size) => {
                     const active = pageSize === size;
@@ -502,12 +504,11 @@ export function RepositoryBrowser({
                         key={size}
                         type="button"
                         onClick={() => setPageSize(size)}
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-                          active
-                            ? "bg-primary text-white shadow-xs"
-                            : "text-muted hover:text-content"
+                        className={`relative isolate rounded-full px-2 py-0.5 text-[11px] font-semibold transition-[color,scale] duration-200 active:scale-[0.98] cursor-pointer ${
+                          active ? "text-white" : "text-muted hover:text-content"
                         }`}
                       >
+                        {active ? <ActivePill layoutId="repository-browser-3" /> : null}
                         {size}
                       </button>
                     );
@@ -516,16 +517,16 @@ export function RepositoryBrowser({
               </div>
 
               {totalPages > 1 && (
-                <div className="flex items-center gap-1" role="navigation" aria-label="Repository pagination">
+                <div className="flex items-center gap-1" role="navigation" aria-label={t("Repository pagination")}>
                   <button
                     type="button"
                     disabled={safeCurrentPage <= 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     className="a8s-btn-glass inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="Previous page"
+                    aria-label={t("Previous page")}
                   >
                     <ChevronLeft size={14} />
-                    Prev
+                    {t("Prev")}
                   </button>
 
                   {pageNumbers.map((item) =>
@@ -537,7 +538,7 @@ export function RepositoryBrowser({
                         aria-current={item === safeCurrentPage ? "page" : undefined}
                         className={`inline-flex h-8 min-w-[32px] items-center justify-center rounded-full px-2 text-xs font-semibold transition cursor-pointer ${
                           item === safeCurrentPage
-                            ? "bg-primary text-white shadow-sm"
+                            ? "bg-primary text-white "
                             : "a8s-btn-glass text-muted hover:text-content"
                         }`}
                       >
@@ -555,9 +556,9 @@ export function RepositoryBrowser({
                     disabled={safeCurrentPage >= totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     className="a8s-btn-glass inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                    aria-label="Next page"
+                    aria-label={t("Next page")}
                   >
-                    Next
+                    {t("Next")}
                     <ChevronRight size={14} />
                   </button>
                 </div>

@@ -19,6 +19,8 @@ import { toast } from "sonner";
 import type { LiveDefectDojoDashboardAccessRecord } from "@/types/live-project";
 import { buildCycloneDxSbom } from "../api";
 import type { DependencyRiskRow, RiskAcceptanceRecord } from "../types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 const EXPORT_FORMATS = [
   { value: "pdf", label: "Executive PDF Report" },
@@ -42,6 +44,7 @@ export function RiskAndExportTab({
   dependencies: DependencyRiskRow[];
   access: LiveDefectDojoDashboardAccessRecord | null;
 }) {
+  const { t } = useDashboardI18n();
   const [downloading, setDownloading] = useState<ExportFormat | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export function RiskAndExportTab({
         { method: "GET", cache: "no-store" },
       );
       if (!res.ok) {
-        toast.error("Could not generate the security report yet.");
+        toast.error(translateNow("Could not generate the security report yet."));
         return;
       }
       const blob = await res.blob();
@@ -78,9 +81,9 @@ export function RiskAndExportTab({
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      toast.success(`Downloaded ${format.toUpperCase()} report.`);
+      toast.success(translateNow("Downloaded {0} report.", [format.toUpperCase()]));
     } catch {
-      toast.error("Failed to download security report.");
+      toast.error(translateNow("Failed to download security report."));
     } finally {
       setDownloading(null);
     }
@@ -99,7 +102,7 @@ export function RiskAndExportTab({
     a.click();
     a.remove();
     window.URL.revokeObjectURL(url);
-    toast.success("Downloaded CycloneDX SBOM.");
+    toast.success(translateNow("Downloaded CycloneDX SBOM."));
   };
 
   return (
@@ -107,16 +110,15 @@ export function RiskAndExportTab({
       {/* SLA Policy & Report Exports */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Export Center */}
-        <div className="grid gap-3 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4 shadow-sm lg:col-span-7">
+        <div className="grid gap-3 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4 lg:col-span-7">
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="h-4 w-4 text-(--dashboard-accent)" />
             <h3 className="text-sm font-semibold text-(--dashboard-text)">
-              Compliance & Executive Exports
+              {t("Compliance & Executive Exports")}
             </h3>
           </div>
           <p className="text-xs text-(--dashboard-muted)">
-            Download audit-ready security summaries, raw findings, or a CycloneDX Software Bill of
-            Materials (SBOM).
+            {t("Download audit-ready security summaries, raw findings, or a CycloneDX Software Bill of Materials (SBOM).")}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {EXPORT_FORMATS.map((fmt) => (
@@ -125,9 +127,9 @@ export function RiskAndExportTab({
                 type="button"
                 disabled={Boolean(downloading)}
                 onClick={() => void handleExport(fmt.value)}
-                className="flex items-center justify-between rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3.5 py-2.5 text-xs font-medium text-(--dashboard-text) transition hover:border-(--dashboard-accent) disabled:opacity-50"
+                className="flex items-center justify-between rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3.5 py-2.5 text-xs font-medium text-(--dashboard-text) transition hover:border-(--dashboard-accent) disabled:opacity-50"
               >
-                <span>{fmt.label}</span>
+                <span>{t(fmt.label)}</span>
                 <Download className="h-3.5 w-3.5 text-(--dashboard-muted)" />
               </button>
             ))}
@@ -135,7 +137,7 @@ export function RiskAndExportTab({
               type="button"
               onClick={handleDownloadSbom}
               disabled={dependencies.length === 0}
-              className="flex items-center justify-between rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3.5 py-2.5 text-xs font-medium text-(--dashboard-text) transition hover:border-(--dashboard-accent) disabled:opacity-50 sm:col-span-2"
+              className="flex items-center justify-between rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3.5 py-2.5 text-xs font-medium text-(--dashboard-text) transition hover:border-(--dashboard-accent) disabled:opacity-50 sm:col-span-2"
             >
               <span>CycloneDX 1.5 SBOM (.cdx.json)</span>
               <Download className="h-3.5 w-3.5 text-(--dashboard-muted)" />
@@ -144,19 +146,19 @@ export function RiskAndExportTab({
         </div>
 
         {/* SLA Policy Summary */}
-        <div className="grid gap-3 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4 shadow-sm lg:col-span-5">
+        <div className="grid gap-3 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4 lg:col-span-5">
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-(--dashboard-accent)" />
             <h3 className="text-sm font-semibold text-(--dashboard-text)">
-              Remediation SLA Policy
+              {t("Remediation SLA Policy")}
             </h3>
           </div>
           <div className="grid gap-2 text-xs">
             {[
-              { sev: "Critical", days: "7 days", cls: "text-rose-600 dark:text-rose-400" },
-              { sev: "High", days: "30 days", cls: "text-orange-600 dark:text-orange-400" },
-              { sev: "Medium", days: "90 days", cls: "text-amber-600 dark:text-amber-400" },
-              { sev: "Low", days: "180 days", cls: "text-sky-600 dark:text-sky-400" },
+              { sev: "Critical", days: "7 days", cls: "text-rose-700 dark:text-rose-300" },
+              { sev: "High", days: "30 days", cls: "text-amber-700 dark:text-amber-300" },
+              { sev: "Medium", days: "90 days", cls: "text-amber-700 dark:text-amber-300" },
+              { sev: "Low", days: "180 days", cls: "text-sky-700 dark:text-sky-300" },
             ].map((row) => (
               <div
                 key={row.sev}
@@ -171,22 +173,22 @@ export function RiskAndExportTab({
       </div>
 
       {/* Active Risk Acceptances */}
-      <div className="rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4 shadow-sm">
+      <div className="rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-amber-500" />
+            <ShieldCheck className="h-4 w-4 text-amber-700 dark:text-amber-300" />
             <h3 className="text-sm font-semibold text-(--dashboard-text)">
-              Active Risk Acceptances
+              {t("Active Risk Acceptances")}
             </h3>
           </div>
           <span className="text-xs text-(--dashboard-muted)">
-            {riskAcceptances.length} record{riskAcceptances.length === 1 ? "" : "s"}
+            {riskAcceptances.length}{" "}{t("record")}{riskAcceptances.length === 1 ? "" : t("s")}
           </span>
         </div>
 
         {riskAcceptances.length === 0 ? (
           <p className="rounded-xl border border-dashed border-(--dashboard-border) py-6 text-center text-xs text-(--dashboard-muted)">
-            No active risk acceptances for this workspace.
+            {t("No active risk acceptances for this workspace.")}
           </p>
         ) : (
           <div className="grid gap-2.5">
@@ -202,12 +204,12 @@ export function RiskAndExportTab({
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="rounded-md border border-(--dashboard-border) bg-(--dashboard-panel) px-2 py-0.5 text-[11px]">
-                    {ra.findingCount} finding{ra.findingCount === 1 ? "" : "s"}
+                  <span className="rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2 py-0.5 text-[11px]">
+                    {ra.findingCount}{" "}{t("finding")}{ra.findingCount === 1 ? "" : t("s")}
                   </span>
                   {ra.expirationDate && (
                     <span className="font-medium text-amber-700 dark:text-amber-300">
-                      Expires {ra.expirationDate.slice(0, 10)}
+                      {t("Expires")}{" "}{ra.expirationDate.slice(0, 10)}
                     </span>
                   )}
                 </div>
@@ -219,12 +221,12 @@ export function RiskAndExportTab({
 
       {/* Isolated External Security Console Credentials (optional) */}
       {access?.available && (
-        <div className="rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4 shadow-sm">
+        <div className="rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-(--dashboard-accent)" />
               <h3 className="text-sm font-semibold text-(--dashboard-text)">
-                Isolated External Security Console
+                {t("Isolated External Security Console")}
               </h3>
             </div>
             {access.dashboardUrl && (
@@ -232,9 +234,9 @@ export function RiskAndExportTab({
                 href={access.dashboardUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-(--dashboard-accent)"
+                className="inline-flex items-center gap-1.5 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-(--dashboard-accent)"
               >
-                Open Console <ExternalLink className="h-3.5 w-3.5" />
+                {t("Open Console")}{" "}<ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
           </div>
@@ -250,7 +252,7 @@ export function RiskAndExportTab({
                   onClick={() => void handleCopy(access.username!, "user")}
                   className="text-(--dashboard-muted) hover:text-(--dashboard-text)"
                 >
-                  {copied === "user" ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied === "user" ? <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
               </div>
             )}
@@ -275,7 +277,7 @@ export function RiskAndExportTab({
                     onClick={() => void handleCopy(access.password!, "pass")}
                     className="text-(--dashboard-muted) hover:text-(--dashboard-text)"
                   >
-                    {copied === "pass" ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied === "pass" ? <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
                   </button>
                 </div>
               </div>

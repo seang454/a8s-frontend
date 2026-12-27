@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Database } from "lucide-react";
 
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 export function GlobalBackupWatcher() {
   const deployments = useAppSelector(selectDatabaseDeployments);
@@ -41,17 +42,17 @@ export function GlobalBackupWatcher() {
 
       if (["RUNNING", "STARTING", "PENDING"].includes(status.toUpperCase())) {
         if (!existingTid) {
-          const tid = toast.loading(`Backup starting for ${projectName}`, {
-            description: `Preparing the autonomous backup for ${databaseName}...`,
+          const tid = toast.loading(translateNow("Backup starting for {0}", [projectName]), {
+            description: translateNow("Preparing the autonomous backup for {0}...", [databaseName]),
             icon: <Database className="w-4 h-4 text-accent" />,
           });
           activeToastIdsRef.current[deploymentId] = tid;
         }
       } else if (["SUCCEEDED", "COMPLETED"].includes(status.toUpperCase())) {
-        toast.success(`Backup successful for ${projectName}`, {
+        toast.success(translateNow("Backup successful for {0}", [projectName]), {
           id: existingTid,
-          description: notification.message || `The autonomous backup was completed successfully.`,
-          icon: <Database className="w-4 h-4 text-green-500" />,
+          description: notification.message || translateNow("The autonomous backup was completed successfully."),
+          icon: <Database className="w-4 h-4 text-emerald-700 dark:text-emerald-300" />,
           duration: 8000,
         });
         delete activeToastIdsRef.current[deploymentId];
@@ -61,10 +62,10 @@ export function GlobalBackupWatcher() {
            void dispatch(loadDatabaseBackupSettings(deploymentId, { silent: true, force: true, targetType }));
         }
       } else if (["FAILED", "ERROR"].includes(status.toUpperCase())) {
-        toast.error(`Backup failed for ${projectName}`, {
+        toast.error(translateNow("Backup failed for {0}", [projectName]), {
           id: existingTid,
-          description: notification.message || `The autonomous backup encountered an error.`,
-          icon: <Database className="w-4 h-4 text-red-500" />,
+          description: notification.message || translateNow("The autonomous backup encountered an error."),
+          icon: <Database className="w-4 h-4 text-rose-700 dark:text-rose-300" />,
           duration: 10000,
         });
         delete activeToastIdsRef.current[deploymentId];

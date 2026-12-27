@@ -1,4 +1,7 @@
+"use client";
+
 import { getResponsiveTitleTypography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectOverviewMetric({
   label,
@@ -7,6 +10,7 @@ export function ProjectOverviewMetric({
   label: string;
   value: string;
 }) {
+  const { t } = useDashboardI18n();
   const metricTitleTypography = getResponsiveTitleTypography(960, {
     fontSize: {
       mobile: 18,
@@ -26,7 +30,7 @@ export function ProjectOverviewMetric({
           color: "var(--dashboard-muted)",
         }}
       >
-        {label}
+        {t(label)}
       </span>
       <span className="type-title"
         style={{

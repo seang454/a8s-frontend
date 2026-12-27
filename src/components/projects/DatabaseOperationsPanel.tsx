@@ -33,6 +33,7 @@ import type {
   DatabaseDeploymentRecord,
   DatabaseDeploymentSizeProfile,
 } from "@/types/database-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type DatabaseOperationsPanelProps = {
   deployment: DatabaseDeploymentRecord | null;
@@ -88,6 +89,7 @@ function ThemedSelect({
   disabled?: boolean;
   placeholder?: string;
 }) {
+  const { t } = useDashboardI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const selectedOption = options.find((option) => option.value === value);
@@ -128,7 +130,7 @@ function ThemedSelect({
             whiteSpace: "nowrap",
           }}
         >
-          {selectedOption?.label || placeholder}
+          {t(selectedOption?.label) || t(placeholder)}
         </span>
         <ChevronDown
           size={15}
@@ -136,7 +138,7 @@ function ThemedSelect({
           style={{
             flexShrink: 0,
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 140ms ease",
+            transition: "transform 180ms ease-out",
           }}
         />
       </button>
@@ -145,7 +147,7 @@ function ThemedSelect({
         <div
           role="listbox"
           tabIndex={-1}
-          className="a8s-glass-panel a8s-dropdown-scroll rounded-[16px]"
+          className="a8s-glass-panel a8s-dropdown-scroll rounded-2xl"
           style={{
             position: "absolute",
             top: "calc(100% + 6px)",
@@ -173,7 +175,7 @@ function ThemedSelect({
                   onChange(option.value);
                   setOpen(false);
                 }}
-                className="w-full text-left rounded-[10px] transition-colors hover:bg-[var(--glass-tray-bg)]"
+                className="w-full text-left rounded-xl transition-colors hover:bg-[var(--glass-tray-bg)]"
                 style={{
                   ...typography.bodySm,
                   minHeight: 34,
@@ -189,7 +191,7 @@ function ThemedSelect({
                   opacity: option.disabled ? 0.55 : 1,
                 }}
               >
-                {option.label}
+                {t(option.label)}
               </button>
             );
           })}
@@ -203,8 +205,7 @@ function fieldLabelStyle() {
   return {
     ...typography.caption,
     color: "var(--dashboard-muted)",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.08em",
+    letterSpacing: 0,
   };
 }
 
@@ -235,8 +236,9 @@ function OperationSection({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <section className="a8s-glass-card rounded-[24px]">
+    <section className="a8s-glass-card rounded-2xl">
       <button
         type="button"
         onClick={onToggle}
@@ -251,7 +253,7 @@ function OperationSection({
       >
         <div className="flex items-start gap-3">
             <div
-              className="a8s-glass-elevated rounded-[12px] inline-flex items-center justify-center"
+              className="a8s-glass-elevated rounded-xl inline-flex items-center justify-center"
               style={{
                 width: 34,
                 height: 34,
@@ -263,10 +265,10 @@ function OperationSection({
 
           <div className="grid gap-1">
             <span style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-              {title}
+              {t(title)}
             </span>
             <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-              {description}
+              {t(description)}
             </span>
           </div>
         </div>
@@ -276,7 +278,7 @@ function OperationSection({
           style={{
             flexShrink: 0,
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 160ms ease",
+            transition: "transform 180ms ease-out",
           }}
         />
       </button>
@@ -301,6 +303,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
   deployment,
   onRefresh,
 }: DatabaseOperationsPanelProps) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const errorToastIdRef = useRef<string | number | null>(null);
@@ -627,27 +630,27 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
     >
       <div className="grid gap-3">
         <div
-          className="a8s-glass-tray rounded-[16px] px-4 py-3 flex gap-5 flex-wrap"
+          className="a8s-glass-tray rounded-xl px-4 py-3 flex gap-5 flex-wrap"
           style={{
             color: "var(--dashboard-muted)",
           }}
         >
           <div className="flex items-center gap-2">
-            <span style={fieldLabelStyle()}>Current size</span>
+            <span style={fieldLabelStyle()}>{t("Current size")}</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-              {currentSizeLabel}
+              {t(currentSizeLabel)}
             </strong>
           </div>
           <div className="flex items-center gap-2">
-            <span style={fieldLabelStyle()}>Current version</span>
+            <span style={fieldLabelStyle()}>{t("Current version")}</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-              {deployment?.version || "Unknown"}
+              {deployment?.version || t("Unknown")}
             </strong>
           </div>
           <div className="flex items-center gap-2">
             <span style={fieldLabelStyle()}>Network policy</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-              {networkPolicyEnabled ? "Enabled" : "Disabled"}
+              {networkPolicyEnabled ? t("Enabled") : t("Disabled")}
             </strong>
           </div>
         </div>
@@ -656,8 +659,8 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
       <div className="grid gap-4">
         <OperationSection
           icon={<ServerCog size={16} color="var(--dashboard-text)" />}
-          title="Edit deployment"
-          description="Adjust the deployment profile and traffic policy."
+          title={t("Edit deployment")}
+          description={t("Adjust the deployment profile and traffic policy.")}
           open={openSection === "edit"}
           onToggle={() =>
             setOpenSection((current) => (current === "edit" ? null : "edit"))
@@ -668,7 +671,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
           >
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Size profile</label>
+              <label style={fieldLabelStyle()}>{t("Size profile")}</label>
               <ThemedSelect
                 value={sizeProfile}
                 onChange={(nextValue) =>
@@ -679,7 +682,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               />
             </div>
             <label
-              className="a8s-glass-subcard rounded-[14px] inline-flex items-center gap-3 px-3.5"
+              className="a8s-glass-subcard rounded-full inline-flex items-center gap-3 px-3.5"
               style={{
                 ...typography.bodySm,
                 minHeight: 42,
@@ -711,15 +714,15 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               ) : (
                 <Save size={14} />
               )}
-              {savingEdit ? "Saving..." : "Save changes"}
+              {savingEdit ? t("Saving...") : t("Save changes")}
             </button>
           </div>
         </OperationSection>
 
         <OperationSection
           icon={<Rocket size={16} color="var(--dashboard-text)" />}
-          title="Version upgrade"
-          description="Upgrade only to supported newer versions for this engine."
+          title={t("Version upgrade")}
+          description={t("Upgrade only to supported newer versions for this engine.")}
           open={openSection === "upgrade"}
           onToggle={() =>
             setOpenSection((current) => (current === "upgrade" ? null : "upgrade"))
@@ -730,7 +733,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
           >
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Target version</label>
+              <label style={fieldLabelStyle()}>{t("Target version")}</label>
               <ThemedSelect
                 value={versionDraft}
                 onChange={setVersionDraft}
@@ -758,7 +761,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               }}
             >
               {upgrading ? <LoaderCircle size={14} className="animate-spin" /> : <Rocket size={14} />}
-              {upgrading ? "Upgrading..." : "Upgrade"}
+              {upgrading ? t("Upgrading...") : t("Upgrade")}
             </button>
           </div>
           <span
@@ -768,16 +771,16 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             }}
           >
             {upgradeableVersions.length > 0
-              ? `Current version ${deployment?.version}. Only supported newer versions in the allowed scope are available here.`
-              : `Current version ${deployment?.version || "unknown"}. Downgrades and PostgreSQL major upgrades are blocked.`}
+              ? t("Current version {0}. Only supported newer versions in the allowed scope are available here.", [deployment?.version])
+              : t("Current version {0}. Downgrades and PostgreSQL major upgrades are blocked.", [deployment?.version || "unknown"])}
             {versionScopeSummary ? ` ${versionScopeSummary}` : ""}
           </span>
         </OperationSection>
 
         <OperationSection
           icon={<KeyRound size={16} color="var(--dashboard-text)" />}
-          title="Password rotation"
-          description="Rotate the application password and sync the deployment secret."
+          title={t("Password rotation")}
+          description={t("Rotate the application password and sync the deployment secret.")}
           open={openSection === "password"}
           onToggle={() =>
             setOpenSection((current) => (current === "password" ? null : "password"))
@@ -788,11 +791,11 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}
           >
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>New password</label>
+              <label style={fieldLabelStyle()}>{t("New password")}</label>
               <input
                 value={passwordDraft}
                 onChange={(event) => setPasswordDraft(event.target.value)}
-                placeholder="Leave empty to auto-generate"
+                placeholder={t("Leave empty to auto-generate")}
                 className="a8s-form-input"
                 style={fieldStyle()}
                 disabled={operationsDisabled || rotating}
@@ -810,18 +813,18 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               ) : (
                 <KeyRound size={14} />
               )}
-              {rotating ? "Rotating..." : "Rotate password"}
+              {rotating ? t("Rotating...") : t("Rotate password")}
             </button>
           </div>
           {rotatedPassword ? (
             <div
-              className="a8s-glass-subcard rounded-[16px]"
+              className="a8s-glass-subcard rounded-xl"
               style={{
                 padding: "12px 14px",
               }}
             >
               <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
-                New password
+                {t("New password")}
               </span>
               <div
                 style={{
@@ -840,8 +843,8 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
 
         <OperationSection
           icon={<ArchiveRestore size={16} color="var(--dashboard-text)" />}
-          title="Clone from backup"
-          description="Create a new single database deployment from a completed backup run."
+          title={t("Clone from backup")}
+          description={t("Create a new single database deployment from a completed backup run.")}
           open={openSection === "clone"}
           onToggle={() =>
             setOpenSection((current) => (current === "clone" ? null : "clone"))
@@ -849,7 +852,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
         >
           <div className="grid gap-3.5">
             <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Source backup</label>
+              <label style={fieldLabelStyle()}>{t("Source backup")}</label>
               <ThemedSelect
                 value={cloneRunId}
                 onChange={setCloneRunId}
@@ -872,7 +875,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               />
             </div>
             <div className="grid gap-1.5">
-              <span style={fieldLabelStyle()}>Target identity</span>
+              <span style={fieldLabelStyle()}>{t("Target identity")}</span>
               <div
                 className="grid gap-2"
                 style={{
@@ -881,33 +884,33 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
                 }}
               >
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>New project name</label>
+                  <label style={fieldLabelStyle()}>{t("New project name")}</label>
                   <input
                     value={cloneProjectName}
                     onChange={(event) => setCloneProjectName(event.target.value)}
-                    placeholder="New project name"
+                    placeholder={t("New project name")}
                     className="a8s-form-input"
                     style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Database name</label>
+                  <label style={fieldLabelStyle()}>{t("Database name")}</label>
                   <input
                     value={cloneDatabaseName}
                     onChange={(event) => setCloneDatabaseName(event.target.value)}
-                    placeholder="Database name"
+                    placeholder={t("Database name")}
                     className="a8s-form-input"
                     style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Username</label>
+                  <label style={fieldLabelStyle()}>{t("Username")}</label>
                   <input
                     value={cloneUsername}
                     onChange={(event) => setCloneUsername(event.target.value)}
-                    placeholder="Username"
+                    placeholder={t("Username")}
                     className="a8s-form-input"
                     style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
@@ -916,7 +919,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               </div>
             </div>
             <div className="grid gap-1.5">
-              <span style={fieldLabelStyle()}>Deployment options</span>
+              <span style={fieldLabelStyle()}>{t("Deployment options")}</span>
               <div
                 className="grid gap-2"
                 style={{
@@ -925,7 +928,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
                 }}
               >
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Version</label>
+                  <label style={fieldLabelStyle()}>{t("Version")}</label>
                   <ThemedSelect
                     value={cloneVersion}
                     onChange={setCloneVersion}
@@ -943,7 +946,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Size profile</label>
+                  <label style={fieldLabelStyle()}>{t("Size profile")}</label>
                   <ThemedSelect
                     value={cloneSizeProfile}
                     onChange={(nextValue) =>
@@ -954,11 +957,11 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <label style={fieldLabelStyle()}>Password override</label>
+                  <label style={fieldLabelStyle()}>{t("Password override")}</label>
                   <input
                     value={clonePassword}
                     onChange={(event) => setClonePassword(event.target.value)}
-                    placeholder="Optional password override"
+                    placeholder={t("Optional password override")}
                     className="a8s-form-input"
                     style={fieldStyle()}
                     disabled={operationsDisabled || cloning}
@@ -976,7 +979,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
               !cloneRunId ||
               !cloneProjectName.trim()
             }
-            className="a8s-btn-primary inline-flex min-h-10 items-center justify-center gap-2"
+            className="a8s-btn-primary inline-flex min-h-9 items-center justify-center gap-2"
             style={primaryButtonStyle(
               operationsDisabled || cloning || !cloneRunId || !cloneProjectName.trim(),
             )}
@@ -986,7 +989,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             ) : (
               <ArchiveRestore size={14} />
             )}
-            {cloning ? "Cloning..." : "Clone from backup"}
+            {cloning ? t("Cloning...") : t("Clone from backup")}
           </button>
         </OperationSection>
       </div>

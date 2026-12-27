@@ -63,6 +63,8 @@ import {
   toCanvasSelectedRepository,
   type ActiveProviderState,
 } from "@/components/projects/microservice-repository-selection/selection-helpers";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 function isProviderKey(value: string | null | undefined): value is ProviderKey {
   return value === "github" || value === "gitlab";
@@ -134,6 +136,7 @@ async function loadProviderState(
 }
 
 export function MicroserviceRepositorySelectionPageContent() {
+  const { t } = useDashboardI18n();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -420,8 +423,8 @@ export function MicroserviceRepositorySelectionPageContent() {
 
     async function refreshAfterGithubInstall() {
       if (setupAction === "install" || setupAction === "update") {
-        toast.success("Connected repository successfully.", {
-          description: "Refreshing your GitHub repository list...",
+        toast.success(translateNow("Connected repository successfully."), {
+          description: translateNow("Refreshing your GitHub repository list..."),
         });
       }
 
@@ -572,11 +575,11 @@ export function MicroserviceRepositorySelectionPageContent() {
       void mutateProviderState(nextState, { revalidate: false });
       if (nextState.status === "ready") {
         toast.success(
-          `Synced ${nextState.repositories.length} ${getRepositoryProviderLabel(provider)} repositories.`,
+          translateNow("Synced {0} {1} repositories.", [nextState.repositories.length, getRepositoryProviderLabel(provider)]),
         );
       }
     } catch {
-      toast.error(`Failed to refresh ${getRepositoryProviderLabel(provider)} repositories.`);
+      toast.error(translateNow("Failed to refresh {0} repositories.", [getRepositoryProviderLabel(provider)]));
     } finally {
       setIsSyncingRepositories(false);
     }
@@ -585,7 +588,7 @@ export function MicroserviceRepositorySelectionPageContent() {
   const handleDisconnectProvider = useCallback(async () => {
     try {
       const confirmMessage = `Are you sure you want to disconnect ${getRepositoryProviderLabel(provider)}? This will remove your access to these repositories until you connect again.`;
-      if (!window.confirm(confirmMessage)) {
+      if (!window.confirm(translateNow(confirmMessage))) {
         return;
       }
 
@@ -599,14 +602,14 @@ export function MicroserviceRepositorySelectionPageContent() {
         throw new Error(payload?.message || `Failed to disconnect ${getRepositoryProviderLabel(provider)}.`);
       }
 
-      toast.success(`Successfully disconnected ${getRepositoryProviderLabel(provider)}.`);
+      toast.success(translateNow("Successfully disconnected {0}.", [getRepositoryProviderLabel(provider)]));
       setSelectedRepositories([]);
       setActiveState(emptyProviderState);
       setVisibleLimit(initialRepositoryLimit);
       setActiveInstallationId(null);
     } catch (err) {
       console.error("Disconnect error:", err);
-      toast.error(err instanceof Error ? err.message : "Failed to disconnect provider.");
+      toast.error(err instanceof Error ? err.message : translateNow("Failed to disconnect provider."));
       setActiveState((current) => ({ ...current, status: "ready" }));
     }
   }, [provider, setActiveInstallationId]);
@@ -898,11 +901,11 @@ export function MicroserviceRepositorySelectionPageContent() {
     return (
       <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
         <div className="grid gap-3 text-center">
-          <span className="text-base font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
-            Preparing Setup
+          <span className="text-sm font-semibold text-(--dashboard-accent)">
+            {t("Preparing Setup")}
           </span>
-          <span className="text-[16px] text-(--dashboard-muted)">
-            Loading your repository selection flow...
+          <span className="text-sm text-(--dashboard-muted)">
+            {t("Loading your repository selection flow...")}
           </span>
         </div>
       </section>
@@ -914,20 +917,20 @@ export function MicroserviceRepositorySelectionPageContent() {
       {isRouting && (
         <ViewportPortal>
         <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/35">
-          <div className="a8s-glass-panel grid place-items-center gap-4 rounded-[24px] p-8">
+          <div className="a8s-glass-panel grid place-items-center gap-4 rounded-2xl p-8">
             <LoaderCircle
               size={40}
               className="animate-spin text-(--dashboard-accent)"
             />
             <span className="text-lg font-semibold text-(--dashboard-text)">
-              Preparing your import...
+              {t("Preparing your import...")}
             </span>
           </div>
         </div>
         </ViewportPortal>
       )}
       <article className="grid w-full gap-5">
-        <div className="a8s-glass-card rounded-[24px] p-6 grid gap-4">
+        <div className="a8s-glass-card rounded-2xl p-6 grid gap-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Link
@@ -946,11 +949,10 @@ export function MicroserviceRepositorySelectionPageContent() {
                     letterSpacing: "-0.025em",
                   }}
                 >
-                  Import Repositories
+                  {t("Import Repositories")}
                 </h1>
-                <p className="m-0 text-sm text-muted">
-                  Start the microservice workspace with either one mono repo or
-                  a selected set of repos.
+                <p className="m-0 mt-1 text-[13px] text-muted">
+                  {t("Start the microservice workspace with either one mono repo or a selected set of repos.")}
                 </p>
               </div>
             </div>
@@ -958,13 +960,13 @@ export function MicroserviceRepositorySelectionPageContent() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/project/new/import?source=local"
-                className="a8s-btn-glass h-9 px-4 text-xs font-semibold uppercase tracking-[0.06em] no-underline"
+                className="a8s-btn-glass h-9 px-4 text-xs font-semibold no-underline"
               >
-                Import Zip
+                {t("Import Zip")}
               </Link>
-              <span className="a8s-glass-elevated inline-flex h-9 w-fit items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-bold uppercase tracking-[0.06em] text-primary">
+              <span className="a8s-glass-elevated inline-flex h-9 w-fit items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-primary">
                 <Sparkles size={13} />
-                Step 2 of 4
+                {t("Step 2 of 4")}
               </span>
             </div>
           </div>
@@ -975,7 +977,7 @@ export function MicroserviceRepositorySelectionPageContent() {
           />
         </div>
 
-        <div className="a8s-glass-card rounded-[24px] p-5 grid gap-4 w-full">
+        <div className="a8s-glass-card rounded-2xl p-5 grid gap-4 w-full">
           <MicroserviceRepositoryToolbar
             importMode={importMode}
             provider={provider}
@@ -1036,14 +1038,14 @@ export function MicroserviceRepositorySelectionPageContent() {
 
           {activeState.status === "connect-required" && (
             <div
-              className="a8s-glass-card grid gap-3.5 rounded-[24px]"
+              className="a8s-glass-card grid gap-3.5 rounded-2xl"
               style={{
                 padding: "20px 18px",
               }}
             >
               <div className="grid gap-2">
                 <span
-                  className="a8s-glass-elevated inline-flex h-10.5 w-10.5 items-center justify-center rounded-[14px]"
+                  className="a8s-glass-elevated inline-flex h-10.5 w-10.5 items-center justify-center rounded-xl"
                   style={{
                     color: "var(--dashboard-accent)",
                   }}
@@ -1052,12 +1054,12 @@ export function MicroserviceRepositorySelectionPageContent() {
                 </span>
 
                 <div className="grid gap-1.25">
-                  <strong className="text-[16px] font-semibold text-(--dashboard-text)">
-                    Connect {getRepositoryProviderLabel(provider)}
+                  <strong className="text-sm font-semibold text-(--dashboard-text)">
+                    {t("Connect")}{" "}{t(getRepositoryProviderLabel(provider))}
                   </strong>
-                  <span className="text-[16px] leading-6 text-(--dashboard-muted)">
-                    {activeState.message ||
-                      `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                  <span className="text-sm leading-6 text-(--dashboard-muted)">
+                    {t(activeState.message) ||
+                      t("Connect {0} first, then we’ll load repositories here automatically.", [getRepositoryProviderLabel(provider)])}
                   </span>
                 </div>
               </div>
@@ -1068,9 +1070,9 @@ export function MicroserviceRepositorySelectionPageContent() {
                   handleConnectProvider("private");
                 }}
                 disabled={isProviderConnecting}
-                className="a8s-btn-primary min-h-10.5 px-4 text-base disabled:cursor-wait disabled:opacity-80"
+                className="a8s-btn-primary min-h-9 px-4 text-[13px] disabled:cursor-wait disabled:opacity-80"
               >
-                Connect {getRepositoryProviderLabel(provider)}
+                {t("Connect")}{" "}{t(getRepositoryProviderLabel(provider))}
               </button>
             </div>
           )}

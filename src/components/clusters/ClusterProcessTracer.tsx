@@ -9,10 +9,15 @@ import {
   Layers,
   Loader2,
   PlugZap,
+  Radio,
   Rocket,
   XCircle,
   Clock,
 } from "lucide-react";
+import { toast } from "sonner";
+import { ActivePill } from "@/components/ui/active-pill";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 export type TracerJob = {
   id: string;
@@ -32,6 +37,7 @@ export type TracerNode = {
 };
 
 export type ClusterProcessTracerProps = {
+  clusterId?: string;
   clusterName: string;
   clusterStatus?: string;
   provisionStatus?: string;
@@ -95,21 +101,21 @@ function stateColors(state: StepVisualState) {
     case "done":
       return {
         border: "border-emerald-500/40",
-        badge: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+        badge: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
         stroke: "#10b981",
         label: "DONE",
       };
     case "running":
       return {
-        border: "border-sky-500/50 shadow-[0_0_0_3px_rgba(14,165,233,0.12)]",
-        badge: "bg-sky-500/15 text-sky-600 dark:text-sky-400",
-        stroke: "#0ea5e9",
+        border: "border-primary/50",
+        badge: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+        stroke: "var(--primary)",
         label: "RUNNING",
       };
     case "failed":
       return {
-        border: "border-rose-500/55 shadow-[0_0_0_3px_rgba(244,63,94,0.12)]",
-        badge: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
+        border: "border-rose-500/55",
+        badge: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
         stroke: "#f43f5e",
         label: "FAILED",
       };
@@ -179,6 +185,7 @@ function splitLogsByStage(rawLogs?: string): Record<StageLogId, string> {
 }
 
 export function ClusterProcessTracer({
+  clusterId,
   clusterName,
   clusterStatus = "PENDING",
   provisionStatus,
@@ -195,6 +202,7 @@ export function ClusterProcessTracer({
   bootstrapping = false,
   connectingArgoCd = false,
 }: ClusterProcessTracerProps) {
+  const { t: translate } = useDashboardI18n();
   const createJob = useMemo(
     () => jobs.find((j) => j.action === "CREATE") || jobs[0],
     [jobs]
@@ -310,6 +318,72 @@ export function ClusterProcessTracer({
     };
   }, [argocdAgentStatus, clusterName, clusterStatus, createJob, isFresh, jobs.length, nodes, provider, provisionStatus]);
 
+  const [testingGrpc, setTestingGrpc] = useState(false);
+  const [grpcResult, setGrpcResult] = useState<{
+    reachable: boolean;
+    host: string;
+    port: number;
+    latencyMs?: number;
+    error?: string;
+  } | null>(null);
+
+  const handleTestThanosGrpc = async () => {
+    const detectedIp = nodes.find((n) => n.public_ip || n.private_ip);
+    let targetHost = detectedIp?.public_ip || detectedIp?.private_ip || "";
+
+    if (!targetHost && clusterId) {
+      try {
+        const statusRes = await fetch(`/api/clusters/${encodeURIComponent(clusterId)}/agent-status`);
+        const statusData = await statusRes.json().catch(() => ({}));
+        const ep = String(statusData?.data?.apiServerEndpoint || statusData?.apiServerEndpoint || "").trim();
+        if (ep) {
+          const parsedHost = ep.replace(/^https?:\/\//i, "").split("/")[0].split(":")[0].trim();
+          const isInternal =
+            !parsedHost ||
+            parsedHost.endsWith(".svc") ||
+            parsedHost.endsWith(".local") ||
+            parsedHost === "localhost" ||
+            parsedHost === "127.0.0.1";
+          if (!isInternal) {
+            targetHost = parsedHost;
+          }
+        }
+      } catch {
+        // Fallback to manual prompt below
+      }
+    }
+
+    if (!targetHost && typeof window !== "undefined") {
+      targetHost = window.prompt("Enter cluster public IP or hostname to test Thanos gRPC (port 30901):")?.trim() || "";
+    }
+    if (!targetHost) {
+      toast.error(translateNow("No cluster IP/hostname provided to test port 30901."));
+      return;
+    }
+
+    setTestingGrpc(true);
+    setGrpcResult(null);
+    try {
+      const res = await fetch("/api/clusters/test-thanos-grpc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ host: targetHost, port: 30901 }),
+      });
+      const data = await res.json();
+      setGrpcResult(data);
+      if (data.reachable) {
+        toast.success(translateNow("Thanos gRPC reachable at {0}:30901 ({1}ms)", [data.host, data.latencyMs]));
+      } else {
+        toast.error(translateNow("Port 30901 unreachable on {0}: {1}", [targetHost, data.error || "Open TCP 30901"]));
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Test failed";
+      toast.error(translateNow("Failed to test Thanos gRPC: {0}", [msg]));
+    } finally {
+      setTestingGrpc(false);
+    }
+  };
+
   const stepIcon = (id: string) => {
     switch (id) {
       case "order":
@@ -326,9 +400,9 @@ export function ClusterProcessTracer({
   };
 
   const stateIcon = (st: StepVisualState) => {
-    if (st === "done") return <CheckCircle2 size={14} className="text-emerald-500 shrink-0" />;
-    if (st === "running") return <Loader2 size={14} className="text-sky-500 animate-spin shrink-0" />;
-    if (st === "failed") return <XCircle size={14} className="text-rose-500 shrink-0" />;
+    if (st === "done") return <CheckCircle2 size={14} className="text-emerald-700 dark:text-emerald-300 shrink-0" />;
+    if (st === "running") return <Loader2 size={14} className="text-sky-700 dark:text-sky-300 animate-spin shrink-0" />;
+    if (st === "failed") return <XCircle size={14} className="text-rose-700 dark:text-rose-300 shrink-0" />;
     return <Clock size={14} className="text-muted shrink-0" />;
   };
 
@@ -343,7 +417,7 @@ export function ClusterProcessTracer({
             <div className="space-y-3">
               {/* Workflow Node-Graph Canvas */}
               <div
-                className="rounded-[20px] border border-[var(--app-border)] p-4 overflow-x-auto"
+                className="rounded-2xl border border-[var(--app-border)] p-4 overflow-x-auto"
                 style={{
                   backgroundImage:
                     "radial-gradient(rgb(148 163 184 / 0.28) 1px, transparent 1px)",
@@ -362,8 +436,8 @@ export function ClusterProcessTracer({
                       <React.Fragment key={stepId}>
                         <Stepper.Item step={stepId} className="list-none">
                           <div className="flex flex-col items-start gap-1.5">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase a8s-glass-elevated text-muted">
-                              {idx === 0 ? "Start" : idx === arr.length - 1 ? "Finish" : `Step ${idx + 1}`}
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold a8s-glass-elevated text-muted">
+                              {idx === 0 ? translate("Start") : idx === arr.length - 1 ? translate("Finish") : translate("Step {0}", [idx + 1])}
                             </span>
                             <Stepper.Trigger
                               type="button"
@@ -371,27 +445,27 @@ export function ClusterProcessTracer({
                                 void stepper.goTo(stepId);
                                 setSelectedLogTab(stepId);
                               }}
-                              className={`w-[196px] text-left rounded-[16px] border bg-[var(--app-surface)]/95 backdrop-blur-md p-3 transition-all cursor-pointer ${
+                              className={`w-[196px] text-left rounded-xl border bg-[var(--app-surface)]/95 p-3 transition-all cursor-pointer ${
                                 colors.border
                               } ${
                                 isSelected
-                                  ? "ring-2 ring-primary/45 -translate-y-0.5 shadow-lg"
-                                  : "hover:-translate-y-0.5"
+                                  ? "ring-2 ring-primary/45 -translate-y-0.5 "
+                                  : ""
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2 mb-2">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   {stepIcon(stepId)}
-                                  <Stepper.Title className="text-xs font-bold text-content truncate">
-                                    {stepDef.title}
+                                  <Stepper.Title className="text-xs font-semibold text-content truncate">
+                                    {translate(stepDef.title)}
                                   </Stepper.Title>
                                 </div>
-                                <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${colors.badge}`}>
-                                  {colors.label}
+                                <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${colors.badge}`}>
+                                  {translate(colors.label)}
                                 </span>
                               </div>
 
-                              <div className="rounded-[10px] bg-black/[0.03] dark:bg-white/[0.04] border border-[var(--app-border)] px-2.5 py-2 space-y-1 text-[11px]">
+                              <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-[var(--app-border)] px-2.5 py-2 space-y-1 text-[11px]">
                                 {rows.map((r) => (
                                   <div key={r.k} className="flex items-center justify-between gap-2">
                                     <span className="text-muted flex items-center gap-1">
@@ -429,21 +503,21 @@ export function ClusterProcessTracer({
               </div>
 
               {/* Active Step Inspector */}
-              <div className="a8s-glass-subcard rounded-[16px] p-3.5 flex items-start justify-between gap-3 flex-wrap text-xs">
+              <div className="a8s-glass-subcard rounded-xl p-3.5 flex items-start justify-between gap-3 flex-wrap text-xs">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     {stateIcon(activeState)}
-                    <span className="font-bold text-content">
-                      {stepper.current.title}
+                    <span className="font-semibold text-content">
+                      {translate(stepper.current.title)}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${stateColors(activeState).badge}`}>
-                      {stateColors(activeState).label}
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${stateColors(activeState).badge}`}>
+                      {translate(stateColors(activeState).label)}
                     </span>
                   </div>
-                  <p className="text-muted m-0">{stepper.current.description}</p>
+                  <p className="text-muted m-0">{translate(stepper.current.description)}</p>
                   {activeState === "failed" && createJob?.errorMessage && (
-                    <p className="text-rose-600 dark:text-rose-400 font-mono m-0 pt-1">
-                      Error: {createJob.errorMessage}
+                    <p className="text-rose-700 dark:text-rose-300 font-mono m-0 pt-1">
+                      {translate("Error:")}{" "}{translate(createJob.errorMessage)}
                     </p>
                   )}
                 </div>
@@ -453,11 +527,11 @@ export function ClusterProcessTracer({
                       type="button"
                       disabled={bootstrapping || clusterStatus === "BOOTSTRAPPING"}
                       onClick={() => void onBootstrap()}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
                       title={
                         agentConnected === false
-                          ? "Requires a8s-agent connected inside the cluster"
-                          : "Run idempotent cluster bootstrap"
+                          ? translate("Requires a8s-agent connected inside the cluster")
+                          : translate("Run idempotent cluster bootstrap")
                       }
                     >
                       {bootstrapping || clusterStatus === "BOOTSTRAPPING" ? (
@@ -466,9 +540,9 @@ export function ClusterProcessTracer({
                         <Rocket className="h-3 w-3" />
                       )}
                       {isFresh
-                        ? "Optional Bootstrap (Fresh)"
+                        ? translate("Optional Bootstrap (Fresh)")
                         : clusterStatus === "ACTIVE"
-                        ? "Re-Bootstrap Cluster"
+                        ? translate("Re-Bootstrap Cluster")
                         : "Bootstrap Cluster"}
                     </button>
                   )}
@@ -484,9 +558,35 @@ export function ClusterProcessTracer({
                       ) : (
                         <PlugZap className="h-3 w-3 text-primary" />
                       )}
-                      {argocdAgentStatus === "CONNECTED" ? "Reconnect Argo CD" : "Connect Argo CD"}
+                      {argocdAgentStatus === "CONNECTED" ? translate("Reconnect Argo CD") : translate("Connect Argo CD")}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    disabled={testingGrpc}
+                    onClick={() => void handleTestThanosGrpc()}
+                    className="a8s-btn-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-content disabled:opacity-50"
+                    title={translate("Test TCP connectivity to Thanos Sidecar gRPC (NodePort 30901)")}
+                  >
+                    {testingGrpc ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Radio
+                        className={`h-3 w-3 ${
+                          grpcResult
+                            ? grpcResult.reachable
+                              ? "text-emerald-700 dark:text-emerald-300"
+                              : "text-rose-700 dark:text-rose-300"
+                            : "text-primary"
+                        }`}
+                      />
+                    )}
+                    {grpcResult
+                      ? grpcResult.reachable
+                        ? translate("gRPC 30901 OK ({0}ms)", [grpcResult.latencyMs])
+                        : translate("gRPC 30901 Blocked")
+                      : translate("Test gRPC (30901)")}
+                  </button>
                   {nodes.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {nodes.map((n, i) => (
@@ -509,8 +609,8 @@ export function ClusterProcessTracer({
       {/* Full Real-Time Raw Logs (Always Visible) */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-          <span className="font-bold text-content uppercase tracking-wider text-[11px]">
-            Real-Time Execution Logs
+          <span className="font-semibold text-content text-[11px]">
+            {translate("Real-Time Execution Logs")}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -518,14 +618,14 @@ export function ClusterProcessTracer({
               onClick={() => setFollowLive((v) => !v)}
               className={`px-3 py-1 rounded-full text-xs font-semibold border transition cursor-pointer ${
                 followLive
-                  ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                   : "border-[var(--app-border)] text-muted hover:text-content"
               }`}
             >
-              {followLive ? "Auto-Scroll: ON" : "Auto-Scroll: OFF"}
+              {followLive ? translate("Auto-Scroll: ON") : translate("Auto-Scroll: OFF")}
             </button>
             <span className="text-muted font-mono text-[11px]">
-              {jobs.length > 0 ? `${jobs.length} job(s)` : agentLogs.length > 0 ? `${agentLogs.length} agent line(s)` : "No jobs"}
+              {jobs.length > 0 ? translate("{0} job(s)", [jobs.length]) : agentLogs.length > 0 ? translate("{0} agent line(s)", [agentLogs.length]) : translate("No jobs")}
             </span>
           </div>
         </div>
@@ -540,26 +640,27 @@ export function ClusterProcessTracer({
                 key={tab.id}
                 type="button"
                 onClick={() => setSelectedLogTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                  active ? "a8s-pill-active" : "text-muted hover:text-content"
+                className={`relative isolate inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-[color,scale] duration-200 active:scale-[0.98] cursor-pointer ${
+                  active ? "text-white" : "text-muted hover:text-content"
                 }`}
               >
+                {active ? <ActivePill layoutId="cluster-process-tracer-1" /> : null}
                 {st === "failed" && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
                 {st === "running" && <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />}
                 {st === "done" && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
-                {tab.label}
+                {translate(tab.label)}
               </button>
             );
           })}
         </div>
 
         {loadingJobs && jobs.length === 0 ? (
-          <div className="a8s-glass-subcard rounded-[16px] p-6 text-center text-xs text-muted">
-            Loading live provisioning logs...
+          <div className="a8s-glass-subcard rounded-xl p-6 text-center text-xs text-muted">
+            {translate("Loading live provisioning logs...")}
           </div>
         ) : jobs.length === 0 && agentLogs.length === 0 ? (
-          <div className="a8s-glass-subcard rounded-[16px] p-4 text-xs text-muted">
-            No OpenTofu / Provisioner job logs recorded yet.
+          <div className="a8s-glass-subcard rounded-xl p-4 text-xs text-muted">
+            {translate("No OpenTofu / Provisioner job logs recorded yet.")}
           </div>
         ) : (
           <div className="space-y-3">
@@ -574,20 +675,20 @@ export function ClusterProcessTracer({
                       : `No logs for "${stageLogTabs.find((t) => t.id === selectedLogTab)?.label}" yet.`);
 
               return (
-              <div key={job.id} className="a8s-glass-subcard rounded-[16px] p-4 space-y-2">
+              <div key={job.id} className="a8s-glass-subcard rounded-xl p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-content">{job.action}</span>
+                    <span className="font-semibold text-content">{job.action}</span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                         job.status === "SUCCEEDED"
-                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                           : job.status === "FAILED"
-                            ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                            : "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+                            ? "bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                            : "bg-sky-500/10 text-sky-700 dark:text-sky-300"
                       }`}
                     >
-                      {job.status}
+                      {translate(job.status)}
                     </span>
                   </div>
                   {job.startedAt && (
@@ -597,13 +698,13 @@ export function ClusterProcessTracer({
                   )}
                 </div>
                 {job.errorMessage && (
-                  <div className="rounded-[12px] border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs font-mono text-rose-600 dark:text-rose-400">
-                    {job.errorMessage}
+                  <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs font-mono text-rose-700 dark:text-rose-300">
+                    {translate(job.errorMessage)}
                   </div>
                 )}
                 <pre
                   ref={idx === 0 ? logContainerRef : undefined}
-                  className="rounded-[14px] bg-[#0d1015] border border-white/10 p-3 text-[11px] leading-relaxed font-mono text-emerald-300 overflow-x-auto max-h-96 whitespace-pre-wrap break-words m-0"
+                  className="rounded-xl bg-[#0d1015] border border-white/10 p-3 text-[11px] leading-relaxed font-mono text-emerald-300 overflow-x-auto max-h-96 whitespace-pre-wrap break-words m-0"
                 >
                   {displayedLog}
                 </pre>
@@ -612,9 +713,9 @@ export function ClusterProcessTracer({
             })}
 
             {agentLogs.length > 0 && (selectedLogTab === "all" || selectedLogTab === "agent") && (
-              <div className="a8s-glass-subcard rounded-[16px] p-4 space-y-2">
-                <span className="text-xs font-bold text-content">Agent Telemetry Logs (Bootstrap &amp; Argo CD)</span>
-                <pre className="rounded-[14px] bg-[#0d1015] border border-white/10 p-3 text-[11px] leading-relaxed font-mono text-emerald-300 overflow-x-auto max-h-72 whitespace-pre-wrap break-words m-0">
+              <div className="a8s-glass-subcard rounded-xl p-4 space-y-2">
+                <span className="text-xs font-semibold text-content">{translate("Agent Telemetry Logs (Bootstrap & Argo CD)")}</span>
+                <pre className="rounded-xl bg-[#0d1015] border border-white/10 p-3 text-[11px] leading-relaxed font-mono text-emerald-300 overflow-x-auto max-h-72 whitespace-pre-wrap break-words m-0">
                   {agentLogs.join("\n")}
                 </pre>
               </div>

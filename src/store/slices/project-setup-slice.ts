@@ -52,6 +52,10 @@ type ProjectSetupState = {
   entrypoint: string;
   draftState: ProjectSetupDraftState;
   monolithBranch: string;
+  monolithRootDirectory: string;
+  monolithEnableCodeQuality: boolean;
+  monolithEnableVulnerabilityScan: boolean;
+  monolithEnableSecurityReport: boolean;
   monolithDeployment: MonolithDeploymentState;
   monolithEnvFileContent: string;
   monolithEnvFileName: string | null;
@@ -159,6 +163,10 @@ const initialState: ProjectSetupState = {
   entrypoint: "",
   draftState: "idle",
   monolithBranch: "",
+  monolithRootDirectory: ".",
+  monolithEnableCodeQuality: true,
+  monolithEnableVulnerabilityScan: true,
+  monolithEnableSecurityReport: true,
   monolithDeployment: createInitialMonolithDeploymentState(),
   monolithEnvFileContent: "",
   monolithEnvFileName: null,
@@ -189,6 +197,28 @@ const projectSetupSlice = createSlice({
     },
     setProjectSetupMonolithBranch(state, action: PayloadAction<string>) {
       state.monolithBranch = action.payload;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithRootDirectory(state, action: PayloadAction<string>) {
+      state.monolithRootDirectory = action.payload;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithEnableCodeQuality(state, action: PayloadAction<boolean>) {
+      state.monolithEnableCodeQuality = action.payload;
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithEnableVulnerabilityScan(state, action: PayloadAction<boolean>) {
+      state.monolithEnableVulnerabilityScan = action.payload;
+      if (!action.payload) {
+        state.monolithEnableSecurityReport = false;
+      }
+      state.monolithDeployment = createInitialMonolithDeploymentState();
+    },
+    setProjectSetupMonolithEnableSecurityReport(state, action: PayloadAction<boolean>) {
+      state.monolithEnableSecurityReport = action.payload;
+      if (action.payload) {
+        state.monolithEnableVulnerabilityScan = true;
+      }
       state.monolithDeployment = createInitialMonolithDeploymentState();
     },
     setProjectSetupMonolithGitSource(state) {
@@ -319,6 +349,10 @@ export const {
   setProjectSetupDraftState,
   setProjectSetupEntrypoint,
   setProjectSetupMonolithBranch,
+  setProjectSetupMonolithRootDirectory,
+  setProjectSetupMonolithEnableCodeQuality,
+  setProjectSetupMonolithEnableVulnerabilityScan,
+  setProjectSetupMonolithEnableSecurityReport,
   setProjectSetupMonolithEnvFile,
   setProjectSetupMonolithEnvVars,
   setProjectSetupMonolithGitSource,

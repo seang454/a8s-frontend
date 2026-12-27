@@ -1,9 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, Plus, X, Send, Loader2, Bell, CheckCircle2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ViewportPortal } from "@/components/ui/viewport-portal";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 export type ClusterAlertTarget = {
   clusterId?: string | null;
@@ -38,14 +47,26 @@ const DEFAULT_FORM: AlertSettingsForm = {
   isClusterOverride: false,
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const COOLDOWN_OPTIONS = [
+  { value: 5, label: "5 minutes" },
+  { value: 15, label: "15 minutes (Recommended)" },
+  { value: 30, label: "30 minutes" },
+  { value: 60, label: "60 minutes" },
+];
+
 type ClusterEmailAlertsModalProps = {
   target: ClusterAlertTarget | null;
   onClose: () => void;
 };
 
 export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsModalProps) {
+  const { t } = useDashboardI18n();
   const [form, setForm] = useState<AlertSettingsForm>(DEFAULT_FORM);
   const [emailInput, setEmailInput] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -97,16 +118,23 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
     if (!target) return;
     setScope(target.clusterId ? "CLUSTER" : "WORKSPACE");
     setEmailInput("");
+    setEmailError(null);
     void loadSettings();
   }, [target, loadSettings]);
 
   if (!target) return null;
 
+  // Say it at the field and take the person there, not in a corner toast.
+  const showEmailError = (message: string) => {
+    setEmailError(message);
+    emailInputRef.current?.focus();
+  };
+
   const addEmail = () => {
     const trimmed = emailInput.trim().toLowerCase();
     if (!trimmed) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      toast.error("Please enter a valid email address.");
+    if (!EMAIL_PATTERN.test(trimmed)) {
+      showEmailError("Please enter a valid email address.");
       return;
     }
     if (!form.recipientEmails.includes(trimmed)) {
@@ -127,13 +155,17 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
 
   const handleSave = async () => {
     const pending = emailInput.trim().toLowerCase();
-    let emails = [...form.recipientEmails];
-    if (pending && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pending) && !emails.includes(pending)) {
+    const emails = [...form.recipientEmails];
+    if (pending && !EMAIL_PATTERN.test(pending)) {
+      showEmailError("Please enter a valid email address.");
+      return;
+    }
+    if (pending && !emails.includes(pending)) {
       emails.push(pending);
       setEmailInput("");
     }
     if (form.emailEnabled && emails.length === 0) {
-      toast.error("Add at least one recipient email address when Email Alerts are enabled.");
+      showEmailError("Add at least one recipient email address when Email Alerts are enabled.");
       return;
     }
 
@@ -160,7 +192,7 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || "Failed to save email alert settings.");
+        toast.error(data.message || translateNow("Failed to save email alert settings."));
         return;
       }
       setForm((prev) => ({
@@ -170,12 +202,12 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
       }));
       toast.success(
         saveAsCluster
-          ? `Saved email alerts for ${target.clusterName}.`
-          : "Saved workspace default email alerts for all clusters."
+          ? translateNow("Saved email alerts for {0}.", [target.clusterName])
+          : translateNow("Saved workspace default email alerts for all clusters.")
       );
       onClose();
     } catch {
-      toast.error("Failed to save email alert settings.");
+      toast.error(translateNow("Failed to save email alert settings."));
     } finally {
       setSaving(false);
     }
@@ -190,13 +222,13 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
         { method: "DELETE" }
       );
       if (!res.ok) {
-        toast.error("Failed to reset cluster override.");
+        toast.error(translateNow("Failed to reset cluster override."));
         return;
       }
-      toast.success("Reverted cluster to Workspace Default email alerts.");
+      toast.success(translateNow("Reverted cluster to Workspace Default email alerts."));
       await loadSettings();
     } catch {
-      toast.error("Failed to reset cluster override.");
+      toast.error(translateNow("Failed to reset cluster override."));
     } finally {
       setSaving(false);
     }
@@ -204,10 +236,15 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
 
   const handleSendTest = async () => {
     const testRecipient = emailInput.trim() || form.recipientEmails[0];
-    if (!testRecipient || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testRecipient)) {
-      toast.error("Enter or add a valid email address first to send a test alert.");
+    if (!testRecipient) {
+      showEmailError("Enter an email address to send the test to.");
       return;
     }
+    if (!EMAIL_PATTERN.test(testRecipient)) {
+      showEmailError("Please enter a valid email address.");
+      return;
+    }
+    setEmailError(null);
     setTesting(true);
     try {
       const res = await fetch("/api/notifications/cluster-alerts/test-email", {
@@ -221,16 +258,21 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || "Failed to send test email.");
+        toast.error(data.message || translateNow("Failed to send test email."));
         return;
       }
-      toast.success(`Test alert email sent to ${testRecipient}!`);
+      toast.success(translateNow("Test alert email sent to {0}!", [testRecipient]));
     } catch {
-      toast.error("Failed to send test email.");
+      toast.error(translateNow("Failed to send test email."));
     } finally {
       setTesting(false);
     }
   };
+
+  // A saved value outside the presets still has to show in the field.
+  const cooldownOptions = COOLDOWN_OPTIONS.some((option) => option.value === form.cooldownMinutes)
+    ? COOLDOWN_OPTIONS
+    : [...COOLDOWN_OPTIONS, { value: form.cooldownMinutes, label: "{0} minutes" }];
 
   const modeLabel =
     target.clusterMode === "FULL_BOOTSTRAPPED"
@@ -243,24 +285,24 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
 
   return (
     <ViewportPortal>
-      <div className="fixed inset-0 z-[1050] flex items-center justify-center bg-slate-900/25 dark:bg-black/60 backdrop-blur-[6px] p-4">
-        <div className="relative w-full max-w-xl max-h-[90vh] overflow-hidden rounded-[26px] a8s-glass-panel a8s-dot-grid-surface p-6 flex flex-col gap-5">
+      <div className="fixed inset-0 z-[1050] flex items-center justify-center bg-slate-900/25 dark:bg-black/60 p-4">
+        <div className="relative w-full max-w-xl max-h-[90vh] overflow-hidden rounded-2xl a8s-glass-panel p-6 flex flex-col gap-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="a8s-glass-elevated w-10 h-10 rounded-full flex items-center justify-center text-primary shrink-0">
+              <div className="a8s-glass-elevated w-10 h-10 rounded-xl flex items-center justify-center text-primary shrink-0">
                 <Mail size={18} />
               </div>
               <div>
-                <h3 className="text-[18px] font-bold text-content m-0">
-                  Email Alerts — {target.clusterName}
+                <h3 className="text-sm font-semibold text-content m-0">
+                  {t("Email Alerts —")}{" "}{target.clusterName}
                 </h3>
                 <p className="text-[13px] text-muted m-0 mt-0.5">
-                  {modeLabel} · Centralized email delivery via A8S Notification Service
+                  {t(modeLabel)}{" "}{t("· Centralized email delivery via A8S Notification Service")}
                 </p>
               </div>
             </div>
-            <button type="button" onClick={onClose} className="a8s-form-close-btn" aria-label="Close">
+            <button type="button" onClick={onClose} className="a8s-form-close-btn" aria-label={t("Close")}>
               <X size={16} />
             </button>
           </div>
@@ -268,13 +310,13 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
           {loading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-xs text-muted">
               <Loader2 size={16} className="animate-spin text-primary" />
-              Loading email alert settings...
+              {t("Loading email alert settings...")}
             </div>
           ) : (
             <div className="flex-1 overflow-y-auto pr-1 space-y-4">
               {/* Scope selector when opened from a specific cluster */}
               {hasCluster && (
-                <div className="a8s-glass-subcard rounded-[16px] p-3 flex items-center justify-between gap-2 flex-wrap">
+                <div className="a8s-glass-subcard rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -285,7 +327,7 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
                           : "text-muted hover:text-content"
                       }`}
                     >
-                      This Cluster Only
+                      {t("This Cluster Only")}
                     </button>
                     <button
                       type="button"
@@ -296,7 +338,7 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
                           : "text-muted hover:text-content"
                       }`}
                     >
-                      Workspace Default (All Clusters)
+                      {t("Workspace Default (All Clusters)")}
                     </button>
                   </div>
                   {form.isClusterOverride && (
@@ -307,20 +349,20 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-muted hover:text-content cursor-pointer"
                     >
                       <RotateCcw size={12} />
-                      Reset to Default
+                      {t("Reset to Default")}
                     </button>
                   )}
                 </div>
               )}
 
               {/* Master toggle */}
-              <label className="a8s-glass-subcard rounded-[16px] p-3.5 flex items-center justify-between gap-3 cursor-pointer">
+              <label className="a8s-glass-subcard rounded-xl p-3.5 flex items-center justify-between gap-3 cursor-pointer">
                 <div className="flex items-center gap-2.5">
                   <Bell size={16} className="text-primary" />
                   <div>
-                    <div className="text-sm font-bold text-content">Enable Email Alerts</div>
+                    <div className="text-sm font-semibold text-content">{t("Enable Email Alerts")}</div>
                     <div className="text-[13px] text-muted">
-                      Receive instant alerts for Full Bootstrapped, Fresh, and Imported / BYOC clusters
+                      {t("Receive instant alerts for Full Bootstrapped, Fresh, and Imported / BYOC clusters")}
                     </div>
                   </div>
                 </div>
@@ -334,20 +376,27 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
 
               {/* Recipient Emails */}
               <div className="space-y-2">
-                <label className="block text-xs font-bold text-content">Recipient Email(s)</label>
+                <label htmlFor="cluster-alert-email" className="block text-xs font-semibold text-content">{t("Recipient Email(s)")}</label>
                 <div className="flex items-center gap-2">
                   <input
+                    id="cluster-alert-email"
+                    ref={emailInputRef}
                     type="email"
                     value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
+                    onChange={(e) => {
+                      setEmailInput(e.target.value);
+                      setEmailError(null);
+                    }}
+                    aria-invalid={emailError ? true : undefined}
+                    aria-describedby={emailError ? "cluster-alert-email-error" : undefined}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         addEmail();
                       }
                     }}
-                    placeholder="you@company.com (press Enter or Add)"
-                    className="a8s-form-input flex-1 text-xs"
+                    placeholder={t("you@company.com (press Enter or Add)")}
+                    className={`a8s-form-input flex-1 text-xs ${emailError ? "!border-rose-500" : ""}`}
                   />
                   <button
                     type="button"
@@ -355,9 +404,18 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
                     className="a8s-btn-glass px-3 py-2 text-xs shrink-0"
                   >
                     <Plus size={13} />
-                    Add
+                    {t("Add")}
                   </button>
                 </div>
+                {emailError ? (
+                  <p
+                    id="cluster-alert-email-error"
+                    role="alert"
+                    className="m-0 text-xs text-rose-700 dark:text-rose-300"
+                  >
+                    {t(emailError)}
+                  </p>
+                ) : null}
 
                 {form.recipientEmails.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -371,7 +429,7 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
                           type="button"
                           onClick={() => removeEmail(email)}
                           className="text-muted hover:text-rose-500 cursor-pointer"
-                          aria-label={`Remove ${email}`}
+                          aria-label={t("Remove {0}", [email])}
                         >
                           <X size={11} />
                         </button>
@@ -382,8 +440,8 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
               </div>
 
               {/* Alert Triggers */}
-              <div className="a8s-glass-subcard rounded-[16px] p-4 space-y-3">
-                <div className="text-sm font-bold text-content mb-1">Alert Triggers</div>
+              <div className="a8s-glass-subcard rounded-xl p-4 space-y-3">
+                <div className="text-sm font-semibold text-content mb-1">{t("Alert Triggers")}</div>
                 {[
                   {
                     key: "alertOnDisconnect" as const,
@@ -413,8 +471,8 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
                 ].map((item) => (
                   <label key={item.key} className="flex items-start justify-between gap-3 cursor-pointer">
                     <div>
-                      <div className="text-sm font-medium text-content">{item.label}</div>
-                      <div className="text-[13px] text-muted">{item.desc}</div>
+                      <div className="text-sm font-medium text-content">{t(item.label)}</div>
+                      <div className="text-[13px] text-muted">{t(item.desc)}</div>
                     </div>
                     <input
                       type="checkbox"
@@ -428,28 +486,33 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
 
               {/* Cooldown & Recovery */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="a8s-glass-subcard rounded-[16px] p-3.5">
-                  <label className="block text-xs font-bold text-content mb-1.5">
-                    Anti-Spam Cooldown
+                <div className="a8s-glass-subcard rounded-xl p-3.5">
+                  <label htmlFor="cluster-alert-cooldown" className="block text-xs font-semibold text-content mb-1.5">
+                    {t("Anti-Spam Cooldown")}
                   </label>
-                  <select
-                    value={form.cooldownMinutes}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, cooldownMinutes: Number(e.target.value) }))
+                  <Select
+                    value={String(form.cooldownMinutes)}
+                    onValueChange={(value) =>
+                      setForm((prev) => ({ ...prev, cooldownMinutes: Number(value) }))
                     }
-                    className="a8s-form-input w-full text-xs"
                   >
-                    <option value={5}>5 minutes</option>
-                    <option value={15}>15 minutes (Recommended)</option>
-                    <option value={30}>30 minutes</option>
-                    <option value={60}>60 minutes</option>
-                  </select>
+                    <SelectTrigger id="cluster-alert-cooldown" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cooldownOptions.map((option) => (
+                        <SelectItem key={option.value} value={String(option.value)}>
+                          {t(option.label, [option.value])}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                <label className="a8s-glass-subcard rounded-[16px] p-3.5 flex items-center justify-between gap-2 cursor-pointer">
+                <label className="a8s-glass-subcard rounded-xl p-3.5 flex items-center justify-between gap-2 cursor-pointer">
                   <div>
-                    <div className="text-xs font-bold text-content">Send Resolved Email</div>
-                    <div className="text-[11px] text-muted">Notify when issue recovers</div>
+                    <div className="text-xs font-semibold text-content">{t("Send Resolved Email")}</div>
+                    <div className="text-[11px] text-muted">{t("Notify when issue recovers")}</div>
                   </div>
                   <input
                     type="checkbox"
@@ -473,21 +536,21 @@ export function ClusterEmailAlertsModal({ target, onClose }: ClusterEmailAlertsM
               className="a8s-btn-glass px-4 py-2 text-[13px] disabled:opacity-50"
             >
               {testing ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} className="text-primary" />}
-              Send Test Email
+              {t("Send Test Email")}
             </button>
 
             <div className="flex items-center gap-2">
               <button type="button" onClick={onClose} className="a8s-btn-glass px-4 py-2 text-[13px]">
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
                 onClick={() => void handleSave()}
                 disabled={saving || loading}
-                className="a8s-btn-primary px-4.5 py-2 text-[13px] disabled:opacity-50"
+                className="a8s-btn-primary px-4 py-2 text-[13px] disabled:opacity-50"
               >
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
-                Save Alert Settings
+                {t("Save Alert Settings")}
               </button>
             </div>
           </div>

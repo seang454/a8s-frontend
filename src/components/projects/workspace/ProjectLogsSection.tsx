@@ -33,8 +33,10 @@ import {
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
-import { MultiStepLoader } from "@/components/ui/multi-step-loader";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LogLinesSkeleton } from "@/components/logs/LogLinesSkeleton";
 import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type LogEntry = {
   id: string;
@@ -42,11 +44,6 @@ type LogEntry = {
   level: "info" | "warn" | "error" | "success";
   source: string;
   message: string;
-};
-
-type EntryState = {
-  templateSignature: string;
-  entries: LogEntry[];
 };
 
 type KubernetesPodRecord = {
@@ -117,11 +114,11 @@ function isKubernetesPodSummaryRecord(
 function levelTone(level: LogEntry["level"]) {
   switch (level) {
     case "warn":
-      return "#f3b23c";
+      return "var(--warning-fg)";
     case "error":
-      return "#ff6b6b";
+      return "var(--danger-fg)";
     case "success":
-      return "#45d0bd";
+      return "var(--success-fg)";
     default:
       return "var(--dashboard-muted-strong)";
   }
@@ -420,104 +417,6 @@ async function fetchNamespacePods(
   }
 }
 
-function buildLogTemplates({
-  databaseDeployments,
-  monolithDetail,
-  microserviceProject,
-}: {
-  databaseDeployments: DatabaseDeploymentRecord[];
-  monolithDetail: LiveMonolithProjectDetailRecord | null;
-  microserviceProject: LiveMicroserviceProjectRecord | null;
-}) {
-  if (databaseDeployments.length > 0) {
-    const latest = databaseDeployments[0];
-    return [
-      [
-        "",
-        "info",
-        `Accepted connection for ${latest.databaseName} on ${latest.serviceHost || "pending-host"}:${latest.servicePort || "pending-port"}`,
-      ],
-      [
-        "",
-        "success",
-        `SELECT count(*) FROM ${latest.databaseName}.health_checks completed in 12ms`,
-      ],
-      ["", "info", `Client authenticated as ${latest.username}`],
-      ["", "warn", `Credential fetch requested for ${latest.releaseName}`],
-      ["", "success", `INSERT batch committed on ${latest.releaseName}`],
-      [
-        "",
-        "info",
-        `Network policy ${latest.networkPolicyEnabled ? "verified" : "not enabled"} for runtime namespace`,
-      ],
-    ] as const;
-  }
-
-  if (monolithDetail) {
-    const latestRelease = monolithDetail.releases[0] || null;
-    return [
-      [
-        "ingress",
-        "info",
-        `Traffic routed to ${monolithDetail.project.deployUrl || "pending-url"}`,
-      ],
-      [
-        "build",
-        "success",
-        `Release ${latestRelease?.versionTag || latestRelease?.versionName || latestRelease?.appName || "pending"} passed smoke checks`,
-      ],
-      [
-        "webhook",
-        "info",
-        `Webhook trigger received for branch ${monolithDetail.project.branch || "main"}`,
-      ],
-      [
-        "deploy",
-        "warn",
-        `Rollout status ${latestRelease?.status || "PENDING"} on port ${latestRelease?.appPort || monolithDetail.project.appPort || "pending"}`,
-      ],
-      ["runtime", "success", "Application health endpoint returned 200 OK"],
-      [
-        "release",
-        "info",
-        `Auto deploy ${monolithDetail.project.autoDeployEnabled ? "enabled" : "disabled"}`,
-      ],
-    ] as const;
-  }
-
-  if (microserviceProject) {
-    return microserviceProject.services.flatMap((service) => [
-      [service.name, "info", `Dispatching request to ${service.name}`],
-      [
-        service.name,
-        "success",
-        `Service ${service.name} responded in ${12 + service.name.length}ms`,
-      ],
-      [
-        service.name,
-        "warn",
-        `Dependency graph includes ${service.dependsOn.length} linked service(s)`,
-      ],
-    ]) as ReadonlyArray<readonly [string, LogEntry["level"], string]>;
-  }
-
-  return [] as const;
-}
-
-function buildSeedEntries(
-  templates: ReadonlyArray<readonly [string, LogEntry["level"], string]>,
-) {
-  return templates
-    .slice(0, Math.min(templates.length, 4))
-    .map(([source, level, message], idx) => ({
-      id: `seed-${idx}`,
-      timestamp: new Date(Date.now() - (4 - idx) * 15000).toLocaleTimeString(),
-      source,
-      level,
-      message: sanitizeLogText(message),
-    }));
-}
-
 function parseDatabaseStatusLogs(
   statusLog: string | null | undefined,
 ): LogEntry[] {
@@ -529,7 +428,7 @@ function parseDatabaseStatusLogs(
     .map((line) => {
       // Format is usually "[HH:mm:ss] message"
       const match = line.match(/^\[([\d:]+)\]\s*(.*)$/);
-      const timestamp = match ? match[1] : new Date().toLocaleTimeString();
+      const timestamp = match ? match[1] : "";
       const message = match ? match[2] : line;
 
       return {
@@ -738,37 +637,12 @@ export function ProjectLogsSection({
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
-  const templates = useMemo(
-    () =>
-      buildLogTemplates({
-        databaseDeployments,
-        monolithDetail,
-        microserviceProject,
-      }),
-    [databaseDeployments, monolithDetail, microserviceProject],
-  );
-  const templateSignature = useMemo(
-    () =>
-      templates
-        .map(
-          ([source, level, message]) =>
-            `${source}\u001f${level}\u001f${message}`,
-        )
-        .join("\u001e"),
-    [templates],
-  );
+  const { t } = useDashboardI18n();
   const dbStatusLog = databaseDeployments[0]?.statusLog;
-  const hasDatabaseDeployments = databaseDeployments.length > 0;
-  const seedEntries = useMemo(() => {
-    if (hasDatabaseDeployments && dbStatusLog) {
-      return parseDatabaseStatusLogs(dbStatusLog);
-    }
-    return buildSeedEntries(templates);
-  }, [hasDatabaseDeployments, dbStatusLog, templates]);
-  const [entryState, setEntryState] = useState<EntryState>(() => ({
-    templateSignature,
-    entries: seedEntries,
-  }));
+  const databaseStatusEntries = useMemo(
+    () => parseDatabaseStatusLogs(dbStatusLog),
+    [dbStatusLog],
+  );
   const [streaming, setStreaming] = useState(true);
   const [followLogs, setFollowLogs] = useState(true);
   const [filter, setFilter] = useState("");
@@ -800,7 +674,6 @@ export function ProjectLogsSection({
 
   const [kubernetesStreamResetKey, setKubernetesStreamResetKey] = useState(0);
   const [jenkinsStreamResetKey, setJenkinsStreamResetKey] = useState(0);
-  const counterRef = useRef(0);
   const kubernetesEventSourcesRef = useRef<EventSource[]>([]);
   const jenkinsEventSourceRef = useRef<EventSource | null>(null);
   const logSequenceRef = useRef(0);
@@ -823,8 +696,8 @@ export function ProjectLogsSection({
       key: "",
       entries: [],
     });
-  const [databaseStreamState, setDatabaseStreamState] = useState<EntryState>({
-    templateSignature: "",
+  const [databaseStreamState, setDatabaseStreamState] = useState<KubernetesEntryState>({
+    key: "",
     entries: [],
   });
 
@@ -862,11 +735,6 @@ export function ProjectLogsSection({
     return "";
   }, [latestClusterDeployment, latestDatabaseDeployment]);
 
-  const entries: LogEntry[] = isDatabaseProject
-    ? seedEntries
-    : entryState.templateSignature === templateSignature
-      ? entryState.entries
-      : seedEntries;
   const monolithJenkinsLogTarget = useMemo(
     () => resolveMonolithJenkinsLogTarget(monolithDetail),
     [monolithDetail],
@@ -987,7 +855,7 @@ export function ProjectLogsSection({
       ? kubernetesEntryState.entries
       : [];
   const databaseEntries =
-    databaseStreamState.templateSignature === databaseLogKey
+    databaseStreamState.key === databaseLogKey
       ? databaseStreamState.entries
       : [];
   const jenkinsEntries = liveJenkinsEntryState
@@ -1004,10 +872,19 @@ export function ProjectLogsSection({
     : isDatabaseProject
       ? databaseEntries.length > 0
         ? databaseEntries
-        : seedEntries
-    : shouldUseJenkinsLogs
-      ? jenkinsEntries
-      : entries;
+        : databaseStatusEntries
+      : jenkinsEntries;
+  // A database with no pod to follow can still have a saved status log.
+  const isSavedLogOnly =
+    !shouldUseKubernetesLogs &&
+    !shouldUseDatabasePodLogs &&
+    !shouldUseJenkinsLogs;
+  const databaseError =
+    databasePodDiscoveryState.key === databaseLogKey
+      ? databasePodDiscoveryState.error
+      : null;
+  const databaseLoading =
+    shouldUseDatabasePodLogs && databasePodDiscoveryState.key !== databaseLogKey;
   const streamSummaryLabel = shouldUseKubernetesLogs
     ? streaming
       ? podTargets.length > 0
@@ -1026,9 +903,7 @@ export function ProjectLogsSection({
         : streaming
           ? jenkinsStatus
           : "Jenkins stream paused"
-      : streaming
-        ? "Preview stream live"
-        : "Preview stream paused";
+      : "Saved status log";
   const sourceSummaryLabel = shouldUseKubernetesLogs
     ? podTargets.length > 0
       ? `${podTargets.length} active source${podTargets.length === 1 ? "" : "s"}`
@@ -1045,67 +920,24 @@ export function ProjectLogsSection({
       ? monolithJenkinsLogTarget.buildNumber
         ? `Build #${monolithJenkinsLogTarget.buildNumber} on ${monolithJenkinsLogTarget.jobName}`
         : `Queue #${monolithJenkinsLogTarget.queueItemId} on ${monolithJenkinsLogTarget.jobName}`
-      : `${templates.length} preview template${templates.length === 1 ? "" : "s"}`;
+      : latestDatabaseDeployment?.releaseName || "Saved status log";
   const streamHealthy =
     streaming &&
     !kubernetesError &&
     !jenkinsError &&
     !isShowingStoredJenkinsLog &&
-    (!shouldUseDatabasePodLogs || databasePodTargets.length > 0);
-
-  useEffect(() => {
-    counterRef.current = entries.length;
-  }, [entries.length]);
-
-  useEffect(() => {
-    if (
-      shouldUseKubernetesLogs ||
-      shouldUseJenkinsLogs ||
-      shouldUseDatabasePodLogs ||
-      !streaming ||
-      templates.length === 0
-    ) {
-      return;
-    }
-
-    // If we have real DB logs, we don't need the mock streamer
-    if (databaseDeployments.length > 0 && databaseDeployments[0].statusLog) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      setEntryState((currentState) => {
-        const currentEntries =
-          currentState.templateSignature === templateSignature
-            ? currentState.entries
-            : seedEntries;
-        counterRef.current += 1;
-        const template = templates[counterRef.current % templates.length];
-        const nextEntry: LogEntry = {
-          id: `live-${counterRef.current}`,
-          timestamp: new Date().toLocaleTimeString(),
-          source: sanitizeLogText(template[0]),
-          level: template[1],
-          message: sanitizeLogText(template[2]),
-        };
-        return {
-          templateSignature,
-          entries: [...currentEntries.slice(-29), nextEntry],
-        };
-      });
-    }, 1800);
-
-    return () => window.clearInterval(timer);
-  }, [
-    databaseDeployments,
-    seedEntries,
-    shouldUseDatabasePodLogs,
-    shouldUseJenkinsLogs,
-    shouldUseKubernetesLogs,
-    streaming,
-    templateSignature,
-    templates,
-  ]);
+    !isSavedLogOnly &&
+    (!shouldUseDatabasePodLogs ||
+      databaseEntries.length > 0 ||
+      (databasePodTargets.length > 0 && !databaseError));
+  const streamStateLabel =
+    isSavedLogOnly || isShowingStoredJenkinsLog
+      ? "Saved"
+      : !streaming
+        ? "Paused"
+        : streamHealthy
+          ? "Live"
+          : "Waiting";
 
   useEffect(() => {
     const activeProject = microserviceProject;
@@ -1181,15 +1013,22 @@ export function ProjectLogsSection({
         return;
       }
 
-      setDatabasePodDiscoveryState({
+      const targets = resolvedDeployment
+        ? matchDatabaseDeploymentPods(resolvedDeployment, result.data.pods)
+        : resolvedCluster
+          ? matchClusterDeploymentPods(resolvedCluster, result.data.pods)
+          : [];
+      // Keep the same list while the pods are unchanged. A new one reopens the
+      // stream, which replays its last lines as if they had just arrived.
+      setDatabasePodDiscoveryState((current) => ({
         key: databaseLogKey,
-        targets: resolvedDeployment
-          ? matchDatabaseDeploymentPods(resolvedDeployment, result.data.pods)
-          : resolvedCluster
-            ? matchClusterDeploymentPods(resolvedCluster, result.data.pods)
-            : [],
+        targets:
+          current.key === databaseLogKey &&
+          JSON.stringify(current.targets) === JSON.stringify(targets)
+            ? current.targets
+            : targets,
         error: null,
-      });
+      }));
     }
 
     void loadDatabasePods();
@@ -1322,7 +1161,7 @@ export function ProjectLogsSection({
 
         setDatabaseStreamState((currentState) => {
           const currentEntries =
-            currentState.templateSignature === databaseLogKey
+            currentState.key === databaseLogKey
               ? currentState.entries
               : [];
           logSequenceRef.current += 1;
@@ -1334,7 +1173,7 @@ export function ProjectLogsSection({
             message,
           };
           return {
-            templateSignature: databaseLogKey,
+            key: databaseLogKey,
             entries: [...currentEntries.slice(-299), nextEntry],
           };
         });
@@ -1402,7 +1241,7 @@ export function ProjectLogsSection({
 
         setDatabaseStreamState((currentState) => {
           const currentEntries =
-            currentState.templateSignature === databaseLogKey
+            currentState.key === databaseLogKey
               ? currentState.entries
               : [];
           logSequenceRef.current += 1;
@@ -1414,7 +1253,7 @@ export function ProjectLogsSection({
             message,
           };
           return {
-            templateSignature: databaseLogKey,
+            key: databaseLogKey,
             entries: [...currentEntries.slice(-299), nextEntry],
           };
         });
@@ -1649,96 +1488,81 @@ export function ProjectLogsSection({
     });
   }, [activeEntries, filter, selectedLevels]);
   const hasFilter = filter.trim().length > 0;
+  const showDatabasePlaceholder =
+    shouldUseDatabasePodLogs &&
+    activeEntries.length === 0 &&
+    (databaseLoading ||
+      Boolean(databaseError) ||
+      databasePodTargets.length === 0);
   const showEmptyBufferedState =
     !kubernetesLoading &&
     !kubernetesError &&
     !jenkinsError &&
+    !showDatabasePlaceholder &&
     (!shouldUseKubernetesLogs || podTargets.length > 0) &&
-    (!shouldUseDatabasePodLogs || databasePodTargets.length > 0) &&
     activeEntries.length === 0;
   const showEmptyFilteredState =
-    !kubernetesLoading &&
-    !kubernetesError &&
-    !jenkinsError &&
-    (!shouldUseKubernetesLogs || podTargets.length > 0) &&
-    (!shouldUseDatabasePodLogs || databasePodTargets.length > 0) &&
-    activeEntries.length > 0 &&
-    filteredEntries.length === 0;
+    activeEntries.length > 0 && filteredEntries.length === 0;
   const showRuntimePlaceholder =
     shouldUseKubernetesLogs &&
     (kubernetesLoading || Boolean(kubernetesError) || podTargets.length === 0);
-  const showDatabaseRuntimePlaceholder =
-    shouldUseDatabasePodLogs &&
-    activeEntries.length === 0 &&
-    databasePodTargets.length === 0;
   const showJenkinsErrorPlaceholder =
     shouldUseJenkinsLogs && Boolean(jenkinsError) && activeEntries.length === 0;
 
-  if (
-    !shouldUseKubernetesLogs &&
-    !shouldUseDatabasePodLogs &&
-    !shouldUseJenkinsLogs &&
-    templates.length === 0
-  ) {
+  if (isSavedLogOnly && activeEntries.length === 0) {
     return (
       <EmptySection
-        title="No live logs available"
-        body="This project does not have a log stream source yet."
+        title="No logs yet"
+        body="There is no log source for this project yet. Logs appear here once it has been deployed."
       />
     );
   }
 
   return (
-    <div className="grid gap-4">
-      <div
-        className="grid gap-4"
-        style={{
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
-        }}
-      >
+    <div className="grid grid-cols-1 gap-4">
+      <div className="a8s-glass-card grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl p-5 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
         <WorkspaceStat
-          label="Entries"
+          label={t("Entries")}
           value={activeEntries.length}
-          description="Lines currently buffered"
+          description={t("Lines currently buffered")}
         />
         <WorkspaceStat
           label="Stream"
-          value={streaming ? "Live" : "Paused"}
+          value={streamStateLabel}
           description={
-            shouldUseKubernetesLogs
-              ? "Realtime Kubernetes pod stream status"
+            shouldUseKubernetesLogs || shouldUseDatabasePodLogs
+              ? t("Realtime Kubernetes pod stream status")
               : shouldUseJenkinsLogs
-                ? "Replayable Jenkins deployment stream"
-                : "Preview feed status"
+                ? t("Replayable Jenkins deployment stream")
+                : t("Saved log, not a live stream")
           }
         />
         <WorkspaceStat
-          label="Filter"
+          label={t("Filter")}
           value={filter.trim() ? filteredEntries.length : "All"}
-          description="Visible matching records"
+          description={t("Visible matching records")}
         />
       </div>
 
-      <WorkspaceSurface className="grid gap-4" padding="16px">
+      <WorkspaceSurface className="grid grid-cols-1 gap-4" padding="16px">
         <WorkspaceSectionHeader
           title={
             isDatabaseProject
-              ? "Database runtime logs"
+              ? t("Database runtime logs")
               : shouldUseJenkinsLogs
-              ? "Jenkins deployment log stream"
-              : "Live request and platform log stream"
+              ? t("Jenkins deployment log stream")
+              : t("Live request and platform log stream")
           }
           description={
-            isDatabaseProject
+            isSavedLogOnly
+              ? t("The status log saved with this deployment. There is no running pod to follow yet.")
+              : isDatabaseProject
               ? latestClusterDeployment
-                ? "Streaming Kubernetes logs from the database cluster runtime pods and pooler pods for the selected deployment."
-                : "Streaming Kubernetes logs from the single database pod. This follows the actual runtime container output for the selected deployment."
+                ? t("Streaming Kubernetes logs from the database cluster runtime pods and pooler pods for the selected deployment.")
+                : t("Streaming Kubernetes logs from the single database pod. This follows the actual runtime container output for the selected deployment.")
               : shouldUseKubernetesLogs
-              ? "Streaming live Kubernetes pod logs for the project services. Once workloads exist, this view follows runtime logs instead of the earlier Jenkins deploy phase."
-              : shouldUseJenkinsLogs
-                ? "Replaying Jenkins output for the latest monolith release. Refreshing this page reconnects to the stored queue item or build number."
-                : "Realtime request, deployment, and health events for this project. Backend streaming is still using preview log templates for this project type."
+              ? t("Streaming live Kubernetes pod logs for the project services. Once workloads exist, this view follows runtime logs instead of the earlier Jenkins deploy phase.")
+              : t("Replaying Jenkins output for the latest monolith release. Refreshing this page reconnects to the stored queue item or build number.")
           }
           actions={
             <div className="relative" ref={actionsMenuRef}>
@@ -1759,7 +1583,7 @@ export function ProjectLogsSection({
               </button>
               {actionsMenuOpen && (
                 <div
-                  className="absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-2xl"
+                  className="a8s-pop absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-[var(--glass-panel-shadow)]"
                   style={{ background: "var(--dashboard-panel)" }}
                 >
                   <button
@@ -1768,21 +1592,23 @@ export function ProjectLogsSection({
                       setFollowLogs((current) => !current);
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-text)"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-full hover:bg-[var(--glass-elevated-bg)] transition-colors text-sm text-(--dashboard-text)"
                   >
                     {followLogs ? <Pause size={14} /> : <Play size={14} />}
-                    {followLogs ? "Unfollow logs" : "Follow logs"}
+                    {followLogs ? t("Unfollow logs") : t("Follow logs")}
                   </button>
+                  {isSavedLogOnly ? null : (
+                  <>
                   <button
                     type="button"
                     onClick={() => {
                       setStreaming((current) => !current);
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-text)"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-full hover:bg-[var(--glass-elevated-bg)] transition-colors text-sm text-(--dashboard-text)"
                   >
                     {streaming ? <Pause size={14} /> : <Play size={14} />}
-                    {streaming ? "Pause stream" : "Resume stream"}
+                    {streaming ? t("Pause stream") : t("Resume stream")}
                   </button>
                   <div className="my-1 border-t border-(--dashboard-border)" />
                   <button
@@ -1790,7 +1616,7 @@ export function ProjectLogsSection({
                     onClick={() => {
                       if (shouldUseDatabasePodLogs) {
                         setDatabaseStreamState({
-                          templateSignature: databaseLogKey,
+                          key: databaseLogKey,
                           entries: [],
                         });
                       } else if (shouldUseKubernetesLogs) {
@@ -1808,19 +1634,16 @@ export function ProjectLogsSection({
                           status: streaming ? "Reconnecting to Jenkins" : "Jenkins stream paused",
                         }));
                         setJenkinsStreamResetKey((current) => current + 1);
-                      } else {
-                        setEntryState({
-                          templateSignature,
-                          entries: [],
-                        });
                       }
                       setActionsMenuOpen(false);
                     }}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-red-400"
+                    className="flex items-center gap-3 w-full px-3 py-2 rounded-lg hover:bg-[var(--glass-elevated-bg)] transition-colors text-sm text-rose-700 dark:text-rose-300"
                   >
                     <RotateCcw size={14} />
-                    Clear logs
+                    {t("Clear logs")}
                   </button>
+                  </>
+                  )}
                 </div>
               )}
             </div>
@@ -1828,20 +1651,20 @@ export function ProjectLogsSection({
         />
 
         <div
-          className="grid gap-3"
+          className="grid grid-cols-1 gap-3"
           style={{
             minHeight: 440,
             gridTemplateRows: "auto minmax(0, 1fr)",
           }}
         >
           <div
-            className="grid gap-2.5"
+            className="grid grid-cols-1 gap-2.5"
             style={{
               padding: "10px 12px",
-              borderRadius: borderRadius.md,
+              borderRadius: 12,
               border: "1px solid var(--dashboard-border)",
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 94%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)",
+                "var(--dashboard-panel)",
             }}
           >
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -1851,12 +1674,12 @@ export function ProjectLogsSection({
                   style={{
                     minHeight: 30,
                     padding: "0 11px",
-                    borderRadius: borderRadius.pill,
+                    borderRadius: 9999,
                     border: "1px solid var(--dashboard-border)",
                     background: streamHealthy
-                      ? "color-mix(in srgb, #45d0bd 10%, transparent)"
+                      ? "var(--success-bg)"
                       : "color-mix(in srgb, var(--dashboard-panel-soft) 82%, transparent)",
-                    color: streamHealthy ? "#45d0bd" : "var(--dashboard-muted)",
+                    color: streamHealthy ? "var(--success-fg)" : "var(--dashboard-muted)",
                     ...typography.caption,
                   }}
                 >
@@ -1866,29 +1689,29 @@ export function ProjectLogsSection({
                       height: 8,
                       borderRadius: "999px",
                       background: streamHealthy
-                        ? "#45d0bd"
+                        ? "var(--success-fg)"
                         : "var(--dashboard-muted)",
                       boxShadow: streamHealthy
-                        ? "0 0 0 4px color-mix(in srgb, #45d0bd 16%, transparent)"
+                        ? "0 0 0 4px color-mix(in srgb, var(--success-fg) 16%, transparent)"
                         : "none",
                       flexShrink: 0,
                     }}
                   />
-                  {streamSummaryLabel}
+                  {t(streamSummaryLabel)}
                 </span>
                 <span
                   className="inline-flex items-center"
                   style={{
                     minHeight: 30,
                     padding: "0 11px",
-                    borderRadius: borderRadius.pill,
+                    borderRadius: 9999,
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-panel)",
                     color: "var(--dashboard-muted-strong)",
                     ...typography.caption,
                   }}
                 >
-                  {sourceSummaryLabel}
+                  {t(sourceSummaryLabel)}
                 </span>
               </div>
               <span
@@ -1898,8 +1721,8 @@ export function ProjectLogsSection({
                 }}
               >
                 {filter.trim()
-                  ? `${filteredEntries.length} matching lines`
-                  : `${activeEntries.length} buffered lines`}
+                  ? t("{0} matching lines", [filteredEntries.length])
+                  : t("{0} buffered lines", [activeEntries.length])}
               </span>
             </div>
 
@@ -1918,7 +1741,7 @@ export function ProjectLogsSection({
                 <input
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
-                  placeholder="Search logs..."
+                  placeholder={t("Search logs...")}
                   style={{
                     width: "100%",
                     minHeight: 42,
@@ -1928,7 +1751,7 @@ export function ProjectLogsSection({
                     background: "var(--dashboard-panel)",
                     color: "var(--dashboard-text)",
                     outline: "none",
-                    fontSize: 16,
+                    fontSize: 14,
                     boxShadow:
                       "inset 0 1px 0 color-mix(in srgb, #ffffff 18%, transparent)",
                   }}
@@ -1948,16 +1771,16 @@ export function ProjectLogsSection({
                   }}
                 >
                   <Filter size={16} />
-                  Filters
+                  {t("Filters")}
                   {selectedLevels.size < 4 && (
-                    <span className="flex items-center justify-center bg-white/20 rounded-full w-5 h-5 text-base">
+                    <span className="flex items-center justify-center bg-white/20 rounded-full w-5 h-5 text-sm">
                       {selectedLevels.size}
                     </span>
                   )}
                 </button>
                 {filterMenuOpen && (
                   <div
-                    className="absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-2xl"
+                    className="a8s-pop absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-[var(--glass-panel-shadow)]"
                     style={{ background: "var(--dashboard-panel)" }}
                   >
                     {(["info", "warn", "error", "success"] as const).map((level) => (
@@ -1970,7 +1793,7 @@ export function ProjectLogsSection({
                           else next.add(level);
                           setSelectedLevels(next);
                         }}
-                        className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
+                        className="flex items-center justify-between w-full px-3 py-2 rounded-xl hover:bg-[var(--glass-elevated-bg)] transition-colors"
                       >
                         <div className="flex items-center gap-2">
                           <div
@@ -1981,8 +1804,8 @@ export function ProjectLogsSection({
                               background: levelTone(level),
                             }}
                           />
-                          <span className="capitalize text-base text-(--dashboard-text)">
-                            {levelLabel(level)}
+                          <span className="capitalize text-sm text-(--dashboard-text)">
+                            {t(levelLabel(level))}
                           </span>
                         </div>
                         {selectedLevels.has(level) && <Check size={14} className="text-(--dashboard-accent)" />}
@@ -1993,10 +1816,10 @@ export function ProjectLogsSection({
                         <button
                           type="button"
                           onClick={() => setSelectedLevels(new Set(["info", "warn", "error", "success"]))}
-                          className="flex items-center justify-center w-full px-3 py-1.5 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors text-base text-(--dashboard-accent) font-medium"
+                          className="flex items-center justify-center w-full px-3 py-1.5 rounded-full hover:bg-[var(--glass-elevated-bg)] transition-colors text-sm text-(--dashboard-accent) font-medium"
                         >
                           <RotateCcw size={12} className="mr-2" />
-                          Reset filters
+                          {t("Reset filters")}
                         </button>
                       </div>
                     )}
@@ -2017,27 +1840,27 @@ export function ProjectLogsSection({
                   }}
                 >
                   <Settings2 size={16} />
-                  Options
+                  {t("Options")}
                 </button>
                 {optionsMenuOpen && (
                   <div
-                    className="absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-2xl"
+                    className="a8s-pop absolute right-0 top-full mt-2 z-50 min-w-48 p-2 rounded-xl border border-(--dashboard-border) shadow-[var(--glass-panel-shadow)]"
                     style={{ background: "var(--dashboard-panel)" }}
                   >
                     <button
                       type="button"
                       onClick={() => setWrapText(!wrapText)}
-                      className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
+                      className="flex items-center justify-between w-full px-3 py-2 rounded-xl hover:bg-[var(--glass-elevated-bg)] transition-colors"
                     >
-                      <span className="text-base text-(--dashboard-text)">Wrap text</span>
+                      <span className="text-sm text-(--dashboard-text)">{t("Wrap text")}</span>
                       {wrapText && <Check size={14} className="text-(--dashboard-accent)" />}
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowTimestamps(!showTimestamps)}
-                      className="flex items-center justify-between w-full px-3 py-2 rounded-[12px] hover:bg-[var(--glass-elevated-bg)] transition-colors"
+                      className="flex items-center justify-between w-full px-3 py-2 rounded-xl hover:bg-[var(--glass-elevated-bg)] transition-colors"
                     >
-                      <span className="text-base text-(--dashboard-text)">Show timestamps</span>
+                      <span className="text-sm text-(--dashboard-text)">{t("Show timestamps")}</span>
                       {showTimestamps && <Check size={14} className="text-(--dashboard-accent)" />}
                     </button>
                   </div>
@@ -2047,7 +1870,7 @@ export function ProjectLogsSection({
           </div>
 
           <div
-            className="grid gap-2"
+            className="grid grid-cols-1 gap-2"
             style={{
               height: 420,
               overflowY: filteredEntries.length > 0 ? "hidden" : "scroll",
@@ -2055,59 +1878,49 @@ export function ProjectLogsSection({
               scrollbarGutter: "stable",
               padding: filteredEntries.length > 0 ? 0 : "10px",
               borderRadius: borderRadius.lg,
-              border: filteredEntries.length > 0 ? "none" : "1px solid var(--dashboard-border)",
+              border: filteredEntries.length > 0 ? "none" : "1px solid var(--glass-subcard-border)",
               background:
                 filteredEntries.length > 0
                   ? "transparent"
-                  : "#1F2937",
+                  : "var(--glass-subcard-bg)",
               alignContent:
                 showRuntimePlaceholder ||
-                showDatabaseRuntimePlaceholder ||
+                showDatabasePlaceholder ||
                 showJenkinsErrorPlaceholder ||
                 showEmptyBufferedState ||
                 showEmptyFilteredState
                   ? "stretch"
                   : "start",
-              boxShadow:
-                "inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent)",
+              boxShadow: "none",
             }}
           >
             {shouldUseKubernetesLogs && kubernetesLoading ? (
-              <MultiStepLoader
-                contained
-                loading
-                duration={1000}
-                loadingStates={[
-                  { text: "Resolving project deployment" },
-                  { text: "Inspecting live Kubernetes pods" },
-                  { text: "Opening live SSE log stream" },
-                  { text: "Streaming runtime stdout & stderr" },
-                ]}
-              />
+              <LogLinesSkeleton label={t("Connecting to live logs...")} />
             ) : null}
 
             {shouldUseKubernetesLogs &&
             !kubernetesLoading &&
             kubernetesError ? (
               <div
-                className="grid gap-2 place-items-center text-center"
+                className="grid gap-2.5 place-items-center text-center"
                 style={{
                   minHeight: "100%",
                   height: "100%",
                   alignContent: "center",
-                  padding: "18px",
+                  padding: "24px 18px",
                   borderRadius: borderRadius.lg,
-                  border:
-                    "1px solid color-mix(in srgb, #ff6b6b 20%, var(--dashboard-border) 80%)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%) 0%, var(--dashboard-panel) 100%)",
+                  border: "1px solid rgb(225 29 72 / 0.22)",
+                  background: "var(--glass-subcard-bg)",
                   color: "var(--dashboard-muted)",
                 }}
               >
+                <span className="a8s-glass-elevated w-11 h-11 rounded-xl inline-flex items-center justify-center text-rose-700 dark:text-rose-300">
+                  <FileText size={20} />
+                </span>
                 <strong style={{ color: "var(--dashboard-text)" }}>
-                  Could not start runtime logs
+                  {t("Could not start runtime logs")}
                 </strong>
-                <span>{kubernetesError}</span>
+                <span className="text-xs max-w-md">{t(kubernetesError)}</span>
               </div>
             ) : null}
             {shouldUseKubernetesLogs &&
@@ -2128,34 +1941,73 @@ export function ProjectLogsSection({
                 }}
               >
                 <strong style={{ color: "var(--dashboard-text)" }}>
-                  Waiting for matching pods
+                  {t("Waiting for matching pods")}
                 </strong>
                 <span>
-                  The deployment exists, but this view has not found the service
-                  pods yet.
+                  {t("The deployment exists, but this view has not found the service pods yet.")}
                 </span>
               </div>
             ) : null}
+            {showDatabasePlaceholder ? (
+              databaseLoading ? (
+                <LogLinesSkeleton label={t("Connecting to live logs...")} />
+              ) : (
+                <EmptyState
+                  className="h-full"
+                  icon={FileText}
+                  tone={databaseError ? "danger" : "default"}
+                  title={
+                    databaseError
+                      ? t("Could not load database logs")
+                      : t("Waiting for the database pod")
+                  }
+                  description={
+                    databaseError
+                      ? t(databaseError)
+                      : t("No running pod was found for this database yet. Logs appear here once it starts.")
+                  }
+                />
+              )
+            ) : null}
             {showJenkinsErrorPlaceholder ? (
               <div
-                className="grid gap-2 place-items-center text-center"
+                className="grid gap-3 place-items-center text-center"
                 style={{
                   minHeight: "100%",
                   height: "100%",
                   alignContent: "center",
-                  padding: "18px",
+                  padding: "24px 18px",
                   borderRadius: borderRadius.lg,
-                  border:
-                    "1px solid color-mix(in srgb, #ff6b6b 20%, var(--dashboard-border) 80%)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, #ff6b6b 10%, var(--dashboard-panel) 90%) 0%, var(--dashboard-panel) 100%)",
+                  border: "1px solid rgb(225 29 72 / 0.22)",
+                  background: "var(--glass-subcard-bg)",
                   color: "var(--dashboard-muted)",
                 }}
               >
-                <strong style={{ color: "var(--dashboard-text)" }}>
-                  Could not replay Jenkins logs
-                </strong>
-                <span>{jenkinsError}</span>
+                <span className="a8s-glass-elevated w-11 h-11 rounded-xl inline-flex items-center justify-center text-rose-700 dark:text-rose-300">
+                  <FileText size={20} />
+                </span>
+                <div className="grid grid-cols-1 gap-1">
+                  <strong style={{ color: "var(--dashboard-text)" }}>
+                    {t("Could not replay Jenkins logs")}
+                  </strong>
+                  <span className="text-xs max-w-md">{t(jenkinsError)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJenkinsEntryState((currentState) => ({
+                      ...currentState,
+                      done: false,
+                      error: null,
+                      status: "Reconnecting to Jenkins...",
+                    }));
+                    setJenkinsStreamResetKey((current) => current + 1);
+                  }}
+                  className="a8s-btn-primary px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw size={13} />
+                  {t("Retry Stream")}
+                </button>
               </div>
             ) : null}
             {filteredEntries.length > 0 ? (
@@ -2177,8 +2029,7 @@ export function ProjectLogsSection({
                   padding: "24px 18px",
                   borderRadius: borderRadius.lg,
                   border: "1px dashed var(--dashboard-border)",
-                  background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 100%)",
+                  background: "var(--glass-subcard-bg)",
                   color: "var(--dashboard-muted)",
                 }}
               >
@@ -2197,13 +2048,13 @@ export function ProjectLogsSection({
                 >
                   <FileText size={20} />
                 </div>
-                <div className="grid gap-1.5">
+                <div className="grid grid-cols-1 gap-1.5">
                   <strong style={{ color: "var(--dashboard-text)" }}>
                     {showEmptyBufferedState
                       ? hasFilter
-                        ? "No matching log lines"
-                        : "No log lines yet"
-                      : "No matching log lines"}
+                        ? t("No matching log lines")
+                        : t("No log lines yet")
+                      : t("No matching log lines")}
                   </strong>
                   <span
                     style={{
@@ -2214,13 +2065,15 @@ export function ProjectLogsSection({
                   >
                     {showEmptyBufferedState
                       ? hasFilter
-                        ? "The current filter hides every buffered line. Clear the search or try a broader term."
+                        ? t("The current filter hides every buffered line. Clear the search or try a broader term.")
                         : shouldUseKubernetesLogs
-                          ? "The pod stream is connected, but no runtime lines have been buffered yet. New log output will appear here automatically."
+                          ? t("The pod stream is connected, but no runtime lines have been buffered yet. New log output will appear here automatically.")
                           : shouldUseJenkinsLogs
-                            ? "Connected to Jenkins and waiting for log output. The full build log will replay here when Jenkins returns chunks."
-                            : "This stream has not buffered any preview lines yet. Resume the stream or wait for new activity."
-                      : "The current filter hides every buffered line. Clear the search or try a broader term."}
+                            ? t("Connected to Jenkins and waiting for log output. The full build log will replay here when Jenkins returns chunks.")
+                            : streaming
+                              ? t("The database pod is connected but has not written any log lines yet. New output appears here automatically.")
+                              : t("The stream is paused. Resume it to receive new lines.")
+                      : t("The current filter hides every buffered line. Clear the search or try a broader term.")}
                   </span>
                 </div>
                 {hasFilter ? (
@@ -2230,7 +2083,7 @@ export function ProjectLogsSection({
                     style={actionButtonStyle()}
                   >
                     <RotateCcw size={14} />
-                    Clear search
+                    {t("Clear search")}
                   </button>
                 ) : null}
               </div>

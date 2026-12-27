@@ -52,6 +52,8 @@ import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 
 import type { DatabaseProjectSummary } from "@/types/database-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type DatabaseProjectDetailViewProps = {
   project: DatabaseProjectSummary;
@@ -60,6 +62,7 @@ type DatabaseProjectDetailViewProps = {
 };
 
 export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjectDetailViewProps) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [triggeringBackup, setTriggeringBackup] = useState(false);
@@ -146,14 +149,14 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     if (!latestDeployment?.id || restarting) return;
     setRestarting(true);
     
-    const toastId = toast.loading("Initiating database restart...");
+    const toastId = toast.loading(translateNow("Initiating database restart..."));
     
     const result = await restartDatabaseDeployment(latestDeployment.id);
     if (result.ok) {
-      toast.success("Database restart initiated.", { id: toastId });
+      toast.success(translateNow("Database restart initiated."), { id: toastId });
       dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
     } else {
-      toast.error(result.message || "Could not restart database.", { id: toastId });
+      toast.error(result.message || translateNow("Could not restart database."), { id: toastId });
     }
 
     setRestarting(false);
@@ -163,11 +166,11 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     if (!latestDeployment?.id || triggeringBackup) return;
     setTriggeringBackup(true);
     
-    const toastId = toast.loading("Initiating database backup...");
+    const toastId = toast.loading(translateNow("Initiating database backup..."));
     
     const result = await triggerDatabaseDeploymentBackup(latestDeployment.id);
     if (result.ok) {
-      toast.success("Backup initiated successfully.", { id: toastId });
+      toast.success(translateNow("Backup initiated successfully."), { id: toastId });
       
       if (result.data?.backup) {
         dispatch(backupStarted({
@@ -180,7 +183,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
       // Background sync to ensure full settings are accurate
       dispatch(loadDatabaseBackupSettings(latestDeployment.id, { force: true, silent: true }));
     } else {
-      toast.error(result.message || "Could not initiate backup.", { id: toastId });
+      toast.error(result.message || translateNow("Could not initiate backup."), { id: toastId });
     }
 
     setTriggeringBackup(false);
@@ -189,14 +192,14 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     if (!latestDeployment?.id || redeploying) return;
     setRedeploying(true);
     
-    const toastId = toast.loading("Initiating database redeploy...");
+    const toastId = toast.loading(translateNow("Initiating database redeploy..."));
     
     const result = await updateDatabaseDeployment(latestDeployment.id, {});
     if (result.ok) {
-      toast.success("Database redeploy initiated.", { id: toastId });
+      toast.success(translateNow("Database redeploy initiated."), { id: toastId });
       dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
     } else {
-      toast.error(result.message || "Could not redeploy database.", { id: toastId });
+      toast.error(result.message || translateNow("Could not redeploy database."), { id: toastId });
     }
 
     setRedeploying(false);
@@ -218,14 +221,14 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
           { revalidate: true }
         );
       });
-      toast.success("Project removed.");
+      toast.success(translateNow("Project removed."));
       setRemovalModalOpen(false);
       void dispatch(loadDatabaseDeployments(true));
       router.replace("/project");
       return;
     }
 
-    toast.error(result.message || "Could not remove the project.");
+    toast.error(result.message || translateNow("Could not remove the project."));
     setRemovingProject(false);
   }
 
@@ -239,11 +242,11 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         sectionLabel="Overview"
       />
       {latestDeployment?.maintenanceMode && (
-        <div className="p-3.5 rounded-[16px] border border-sky-500/25 bg-sky-500/10 text-base text-sky-700 dark:text-sky-300 flex items-center gap-2">
+        <div className="p-3.5 rounded-xl border border-sky-500/25 bg-sky-500/10 text-sm text-sky-700 dark:text-sky-300 flex items-center gap-2">
           <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
-          <span className="text-base">
-            <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
-            This database is under active maintenance. Some operations may be suspended.
+          <span className="text-sm">
+            <strong className="mr-2 opacity-80">{t("Maintenance Mode Active:")}</strong>
+            {t("This database is under active maintenance. Some operations may be suspended.")}
           </span>
         </div>
       )}
@@ -262,14 +265,14 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
           <div className="relative" ref={actionsMenuRef}>
             <button
               onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
-              className="a8s-btn-glass w-10 h-10 rounded-xl"
+              className="a8s-btn-glass w-9 h-9"
             >
               <MoreHorizontal className="w-4 h-4" />
             </button>
 
             {actionsMenuOpen && (
               <div
-                className="a8s-glass-panel absolute right-0 top-12 w-64 p-1.5 rounded-[18px] z-50 flex flex-col gap-0.5"
+                className="a8s-glass-panel absolute right-0 top-12 w-64 p-1.5 rounded-xl z-50 flex flex-col gap-0.5"
               >
                 <button
                   onClick={() => {
@@ -277,11 +280,11 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
                     handleRestart();
                   }}
                   disabled={restarting}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-full hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
                   style={{ ...typography.bodySm }}
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>Restart Database</span>
+                  <span>{t("Restart Database")}</span>
                 </button>
 
                 <button
@@ -290,11 +293,11 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
                     handleRedeploy();
                   }}
                   disabled={redeploying}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-full hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
                   style={{ ...typography.bodySm }}
                 >
                   <Rocket className="w-4 h-4" />
-                  <span>Redeploy Database</span>
+                  <span>{t("Redeploy Database")}</span>
                 </button>
 
                 <button
@@ -303,11 +306,11 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
                     handleBackup();
                   }}
                   disabled={triggeringBackup}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-full hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
                   style={{ ...typography.bodySm }}
                 >
                   <Database className="w-4 h-4" />
-                  <span>Trigger Backup</span>
+                  <span>{t("Trigger Backup")}</span>
                 </button>
 
                 <div className="h-px my-1 bg-[var(--app-border)]" />
@@ -317,11 +320,11 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
                     setActionsMenuOpen(false);
                     setRemovalModalOpen(true);
                   }}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-500/10 text-red-500 transition-colors text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-full hover:bg-rose-500/10 text-rose-700 dark:text-rose-300 transition-colors text-left"
                   style={{ ...typography.bodySm }}
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span>Remove Project</span>
+                  <span>{t("Remove Project")}</span>
                 </button>
               </div>
             )}
@@ -359,7 +362,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         <ProjectRemovalConfirmModal
           open={true}
           projectName={project.projectName}
-          description="This will permanently delete your database and all its data."
+          description={t("This will permanently delete your database and all its data.")}
           loading={removingProject}
           protectFromDelete={latestDeployment?.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}

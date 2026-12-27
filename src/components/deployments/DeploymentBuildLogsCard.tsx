@@ -1,7 +1,10 @@
+"use client";
+
 import { FileTerminal } from "lucide-react";
 import { DeploymentStatusBadge } from "@/components/deployments/DeploymentStatusBadge";
 import { EnterpriseLogViewer, type EnterpriseLogEntry } from "@/components/logs/EnterpriseLogViewer";
 import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function inferBuildLogLevel(line: string): EnterpriseLogEntry["level"] {
   const normalized = line.toLowerCase();
@@ -58,6 +61,7 @@ export function DeploymentBuildLogsCard({
   statusLabel: string;
   buildLogLines: string[];
 }) {
+  const { t } = useDashboardI18n();
   const buildLogEntries = toBuildLogEntries(buildLogLines);
 
   return (
@@ -65,8 +69,8 @@ export function DeploymentBuildLogsCard({
       style={{
         border: "1px solid var(--dashboard-border)",
         background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+          "var(--dashboard-panel)",
+        boxShadow: "none",
       }}
     >
       <div className="min-h-15 flex items-center justify-between gap-4 flex-wrap"
@@ -78,11 +82,11 @@ export function DeploymentBuildLogsCard({
         <span className="inline-flex items-center gap-3 type-body-strong"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
           <FileTerminal size={18} color="var(--dashboard-accent)" />
-          Build Logs
+          {t("Build Logs")}
         </span>
 
         <span className="inline-flex items-center gap-2.5 flex-wrap"
@@ -112,7 +116,7 @@ export function DeploymentBuildLogsCard({
             color: "var(--dashboard-muted-strong)",
           }}
         >
-          {buildLogLines.length} lines
+          {buildLogLines.length}{" "}{t("lines")}
         </span>
       </div>
 

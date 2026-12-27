@@ -7,8 +7,10 @@ import type { FlattenedDeployment } from "@/data/deployments/deployment-types";
 import { getStatusPalette } from "@/data/deployments/deployment-data";
 import { getPublicAssetUrl } from "@/lib/assets";
 import { borderRadius } from "@/styles/border";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
+  const { t } = useDashboardI18n();
   const status = getStatusPalette(row.status);
   const initials =
     row.author
@@ -20,10 +22,10 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
 
   return (
     <Link
-      className="a8s-glass-card flex items-center gap-4 flex-wrap no-underline transition-transform duration-200 hover:-translate-y-0.5"
+      className="a8s-glass-card flex items-center gap-4 flex-wrap no-underline transition-transform duration-200"
       href={`/deployments/${row.id}`}
       style={{
-        borderRadius: 20,
+        borderRadius: 16,
         padding: "16px 20px",
         color: "inherit",
       }}
@@ -38,7 +40,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
           {row.id}
@@ -48,7 +50,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
             className="type-body-sm"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 16,
+              fontSize: 14,
             }}
           >
             {row.environment}
@@ -63,11 +65,11 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
                   "1px solid color-mix(in srgb, #2670ff 34%, var(--dashboard-border) 66%)",
                 color: "#4a97ff",
                 width: "fit-content",
-                fontSize: 16,
+                fontSize: 14,
                 lineHeight: 1,
               }}
             >
-              Current
+              {t("Current")}
             </span>
           ) : null}
         </div>
@@ -83,7 +85,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="inline-flex items-center gap-1.75 type-body-strong"
           style={{
             color: status.text,
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
           <span
@@ -93,13 +95,13 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
               boxShadow: `0 0 0 2px color-mix(in srgb, ${status.dot} 16%, transparent)`,
             }}
           />
-          {status.label}
+          {t(status.label)}
         </span>
         <span
           className="type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
           {row.duration}
@@ -133,7 +135,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
             className="type-body-strong min-w-0 overflow-hidden"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 16,
+              fontSize: 14,
               whiteSpace: "nowrap",
               textOverflow: "ellipsis",
             }}
@@ -145,7 +147,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="type-body-sm overflow-hidden"
           style={{
             color: "var(--dashboard-muted)",
-            fontSize: 16,
+            fontSize: 14,
             whiteSpace: "nowrap",
             textOverflow: "ellipsis",
           }}
@@ -164,7 +166,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16.5,
+            fontSize: 14,
           }}
         >
           <GitBranch size={14} />
@@ -182,7 +184,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           className="inline-flex items-center gap-1.75 min-w-0 type-body-sm"
           style={{
             color: "var(--dashboard-muted)",
-            fontSize: 16.5,
+            fontSize: 14,
           }}
         >
           <GitCommitHorizontal size={14} />
@@ -209,7 +211,7 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           style={{
             color: "var(--dashboard-muted)",
             whiteSpace: "nowrap",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
           {row.createdAt}
@@ -219,9 +221,9 @@ export function DeploymentCard({ row }: { row: FlattenedDeployment }) {
           style={{
             placeItems: "center",
             background:
-              "radial-gradient(circle at 30% 30%, #7ec3ff 0%, #3779ff 46%, #1941c4 100%)",
+              "var(--primary-fill)",
             color: "#ffffff",
-            fontSize: 16,
+            fontSize: 11,
           }}
         >
           {initials}

@@ -1,7 +1,9 @@
-import { Server, CheckCircle2, Database, CircleAlert } from "lucide-react";
-import { WorkspaceMetricCard } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
+"use client";
+
+import { StatStrip } from "@/components/ui/stat-strip";
 import type { NamespacePodRecord, ProjectLogOption } from "./LogsSections.types";
 import { isRunningPod, isProblemPod } from "./LogsSections.helpers";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export default function LogsOverviewCards({
   loading,
@@ -12,6 +14,7 @@ export default function LogsOverviewCards({
   pods: NamespacePodRecord[];
   projectOptions?: ProjectLogOption[];
 }) {
+  const { t } = useDashboardI18n();
   const running = pods.filter(isRunningPod).length;
   const problems = pods.filter(isProblemPod).length;
   
@@ -35,41 +38,20 @@ export default function LogsOverviewCards({
     p.name.includes('sqlserver')
   ).length;
 
+  const count = (value: number) => (loading && pods.length === 0 ? "—" : value);
+
   return (
-    <div
-      className="grid gap-3"
-      style={{
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
-      }}
-    >
-      <WorkspaceMetricCard
-        label="Pods"
-        value={loading && pods.length === 0 ? "0" : pods.length}
-        tone="var(--dashboard-text)"
-        icon={Server}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Running"
-        value={loading && pods.length === 0 ? "0" : running}
-        tone="#45d0bd"
-        icon={CheckCircle2}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Database"
-        value={loading && pods.length === 0 ? "0" : database}
-        tone="var(--dashboard-accent)"
-        icon={Database}
-        compact
-      />
-      <WorkspaceMetricCard
-        label="Needs attention"
-        value={loading && pods.length === 0 ? "0" : problems}
-        tone={problems > 0 ? "#ff6b6b" : "var(--dashboard-muted)"}
-        icon={CircleAlert}
-        compact
-      />
-    </div>
+    <StatStrip
+      items={[
+        { label: "Pods", value: count(pods.length) },
+        { label: t("Running"), value: count(running) },
+        { label: "Database", value: count(database) },
+        {
+          label: t("Needs attention"),
+          value: count(problems),
+          tone: problems > 0 ? "danger" : "default",
+        },
+      ]}
+    />
   );
 }

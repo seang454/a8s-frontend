@@ -16,6 +16,7 @@ import {
   X,
   ZoomIn,
 } from "lucide-react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type CanvasToolbarProps = {
   canDeleteSelected: boolean;
@@ -63,9 +64,9 @@ function toolbarButtonClassName({
     "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border text-xs font-semibold transition-all cursor-pointer",
     iconOnly ? "w-8 px-0" : "px-2.5",
     destructive
-      ? "border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/15"
+      ? "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/15"
       : active
-        ? "border-primary/30 bg-primary/12 text-primary shadow-xs"
+        ? "border-primary/30 bg-primary/12 text-primary"
         : "border-transparent bg-transparent text-muted hover:bg-[var(--app-surface-strong)] hover:text-content",
   ].join(" ");
 }
@@ -87,6 +88,7 @@ export function CanvasToolbar({
   showPalette,
   toolMode,
 }: CanvasToolbarProps) {
+  const { t } = useDashboardI18n();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const actions: ToolbarAction[] = [
@@ -174,8 +176,8 @@ export function CanvasToolbar({
         type="button"
         onClick={action.onClick}
         disabled={Boolean(action.disabled)}
-        title={action.label}
-        aria-label={action.label}
+        title={t(action.label)}
+        aria-label={t(action.label)}
         className={`${toolbarButtonClassName({
           active: action.active,
           destructive: action.destructive,
@@ -183,25 +185,25 @@ export function CanvasToolbar({
         })} ${action.disabled ? "cursor-not-allowed opacity-45" : ""}`}
       >
         <Icon size={13} />
-        {action.iconOnly ? null : action.label}
+        {action.iconOnly ? null : t(action.label)}
       </button>
     );
   };
 
   return (
     <div
-      className={`z-20 flex shrink-0 flex-col border-b border-[var(--app-border)] bg-[var(--app-surface)]/80 px-3 py-2.5 backdrop-blur-md ${className || ""}`}
+      className={`z-20 flex shrink-0 flex-col border-b border-[var(--app-border)] bg-[var(--app-surface)]/80 px-3 py-2.5 ${className || ""}`}
     >
       <div className="flex items-center justify-between md:hidden">
         <button
           type="button"
           onClick={() => setIsExpanded((current) => !current)}
           aria-expanded={isExpanded}
-          aria-label={isExpanded ? "Collapse architecture tools" : "Open architecture tools"}
+          aria-label={isExpanded ? t("Collapse architecture tools") : t("Open architecture tools")}
           className="a8s-btn-glass inline-flex h-8.5 items-center gap-1.5 px-3 text-xs font-semibold"
         >
           {isExpanded ? <X size={14} /> : <SlidersHorizontal size={14} />}
-          Tools
+          {t("Tools")}
         </button>
       </div>
 

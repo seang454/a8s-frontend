@@ -7,13 +7,10 @@ import {
   Eye,
   EyeOff,
   LoaderCircle,
-  Rocket,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   EmptySection,
-  WorkspaceSectionHeader,
-  actionButtonStyle,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { MicroserviceServiceEnvironmentModal } from "@/components/projects/LiveProjectDetail/MicroserviceServiceEnvironmentModal";
 import {
@@ -28,13 +25,16 @@ import {
   updateLiveMicroserviceServiceEnvironment,
   clearLiveMicroserviceServiceEnvironment,
 } from "@/lib/live-project-client";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 import type {
   LiveMicroserviceProjectRecord,
   LiveMicroserviceProjectServiceRecord,
   LiveMonolithProjectDetailRecord,
 } from "@/types/live-project";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type EnvironmentDraftRow = {
   id: string;
@@ -116,7 +116,6 @@ function maskSecretValue(value: string) {
 
 function EnvironmentSummaryCard({
   title,
-  subtitle,
   envVars,
   loading,
   copiedField,
@@ -124,96 +123,48 @@ function EnvironmentSummaryCard({
   onManage,
 }: {
   title: string;
-  subtitle?: string;
   envVars: EnvironmentVariable[];
   loading: boolean;
   copiedField: string | null;
   onCopy: (value: string, field: string) => void | Promise<void>;
   onManage: () => void | Promise<void>;
 }) {
+  const { t } = useDashboardI18n();
   const [revealedSecretFields, setRevealedSecretFields] = useState<
     Record<string, boolean>
   >({});
 
   return (
-    <article
-      className="grid gap-3.5 p-4.5"
-      style={{
-        borderRadius: borderRadius.xl,
-        border: "1px solid var(--dashboard-border)",
-        background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 16px 32px var(--dashboard-shadow)",
-        alignContent: "start",
-      }}
-    >
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="grid gap-1 min-w-0">
-          <h3
-            className="type-body-strong m-0"
-            style={{ color: "var(--dashboard-text)", fontSize: 16 }}
-          >
-            {title}
-          </h3>
-          {subtitle ? (
-            <span
-              className="type-caption"
-              style={{ color: "var(--dashboard-muted)" }}
-            >
-              {subtitle}
+    <section className="a8s-glass-card overflow-hidden rounded-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--app-border) px-5 py-3.5">
+        <h3 className="m-0 flex min-w-0 items-baseline gap-2 text-[15px] font-semibold text-content">
+          <span className="truncate">{title}</span>
+          {loading ? null : (
+            <span className="shrink-0 text-[13px] font-medium tabular-nums text-muted">
+              {envVars.length}
             </span>
-          ) : null}
-        </div>
-
-        <div className="flex items-center gap-3 flex-wrap justify-end">
-          <span
-            style={{
-              ...typography.caption,
-              color: "var(--dashboard-muted)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {loading
-              ? "Loading variables"
-              : `${envVars.length} ${envVars.length === 1 ? "variable" : "variables"}`}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => void onManage()}
-            className="inline-flex min-h-9 items-center justify-center gap-2 border-0"
-            style={{
-              padding: "0 12px",
-              borderRadius: borderRadius.lg,
-              background:
-                "linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%)",
-              color: "#fff7ed",
-              cursor: "pointer",
-              ...typography.caption,
-              fontWeight: 700,
-            }}
-          >
-            Manage
-          </button>
-        </div>
+          )}
+        </h3>
+        <button
+          type="button"
+          onClick={() => void onManage()}
+          className="a8s-btn-glass h-9 px-4 text-[13px]"
+        >
+          {t("Manage")}
+        </button>
       </div>
 
       {loading ? (
-        <div
-          className="flex min-h-24 items-center justify-center gap-2 rounded-4"
-          style={{
-            borderRadius: borderRadius.lg,
-            border: "1px solid var(--dashboard-border)",
-            background: "var(--dashboard-panel)",
-            color: "var(--dashboard-muted)",
-            ...typography.bodySm,
-          }}
-        >
-          <LoaderCircle size={16} className="animate-spin" />
-          Loading environment
+        <div role="status" aria-label={t("Loading environment")} className="grid grid-cols-1 gap-5 p-5">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="grid grid-cols-[1fr_2fr] gap-6">
+              <Skeleton className="h-3.5" />
+              <Skeleton className="h-3.5" />
+            </div>
+          ))}
         </div>
       ) : envVars.length ? (
-        <div className="grid gap-2">
+        <ul className="m-0 list-none p-0">
           {envVars.map((entry, index) => {
             const copyKey = `monolith-env:${entry.name}:${index}`;
             const rawValue = entry.value || "";
@@ -221,125 +172,72 @@ function EnvironmentSummaryCard({
             const secretRevealed = Boolean(revealedSecretFields[copyKey]);
             const displayValue =
               isSecret && !secretRevealed ? maskSecretValue(rawValue) : rawValue;
+            const copied = copiedField === copyKey;
+            const copyLabel = copied
+              ? t("Copied")
+              : isSecret
+                ? t("Copy secret {0}", [entry.name])
+                : t("Copy {0}", [entry.name]);
+            const revealLabel = secretRevealed
+              ? t("Hide {0}", [entry.name])
+              : t("Show {0}", [entry.name]);
             return (
-              <div
+              <li
                 key={`${entry.name}-${index}`}
-                className="grid gap-1.5 rounded-4"
-                style={{
-                  padding: "12px 13px",
-                  borderRadius: borderRadius.lg,
-                  border: "1px solid var(--dashboard-border)",
-                  background: "var(--dashboard-panel)",
-                }}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 border-b border-(--app-border) py-2 pl-5 pr-3 last:border-b-0 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]"
               >
-                <span
-                  style={{
-                    ...typography.caption,
-                    color: "var(--dashboard-muted)",
-                    overflowWrap: "anywhere",
-                  }}
-                >
+                <span className="font-mono text-xs font-medium text-content [overflow-wrap:anywhere]">
                   {entry.name}
                 </span>
-                <div className="flex items-start justify-between gap-2">
-                  <span
-                    style={{
-                      ...typography.bodySm,
-                      color: "var(--dashboard-text)",
-                      overflowWrap: "anywhere",
-                      fontFamily:
-                        'ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-                      fontSize: 16,
-                      lineHeight: 1.6,
-                    }}
-                  >
-                    {displayValue || "Empty value"}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {isSecret ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRevealedSecretFields((current) => ({
-                            ...current,
-                            [copyKey]: !current[copyKey],
-                          }))
-                        }
-                        className="inline-flex h-8 w-8 items-center justify-center border-0"
-                        style={{
-                          borderRadius: borderRadius.lg,
-                          background: "transparent",
-                          color: "var(--dashboard-muted)",
-                          cursor: "pointer",
-                          flexShrink: 0,
-                        }}
-                        aria-label={
-                          secretRevealed
-                            ? `Hide ${entry.name}`
-                            : `Show ${entry.name}`
-                        }
-                        title={
-                          secretRevealed
-                            ? `Hide ${entry.name}`
-                            : `Show ${entry.name}`
-                        }
-                      >
-                        {secretRevealed ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    ) : null}
-                    {displayValue ? (
-                      <button
-                        type="button"
-                        onClick={() => void onCopy(rawValue, copyKey)}
-                        className="inline-flex h-8 w-8 items-center justify-center border-0"
-                        style={{
-                          borderRadius: borderRadius.lg,
-                          background: "transparent",
-                          color:
-                            copiedField === copyKey
-                              ? "var(--dashboard-accent)"
-                              : "var(--dashboard-muted)",
-                          cursor: "pointer",
-                          flexShrink: 0,
-                        }}
-                        aria-label={
-                          copiedField === copyKey
-                            ? "Copied"
-                            : isSecret
-                              ? `Copy secret ${entry.name}`
-                              : `Copy ${entry.name}`
-                        }
-                        title={
-                          copiedField === copyKey
-                            ? "Copied"
-                            : isSecret
-                              ? `Copy secret ${entry.name}`
-                              : `Copy ${entry.name}`
-                        }
-                      >
-                        {copiedField === copyKey ? (
-                          <Check size={16} />
-                        ) : (
-                          <Copy size={16} />
-                        )}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
+                <span className="col-start-1 font-mono text-xs leading-relaxed text-soft [overflow-wrap:anywhere] md:col-start-auto">
+                  {displayValue || t("Empty value")}
+                </span>
+                <span className="row-span-2 flex items-center justify-end md:row-span-1">
+                  {isSecret ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRevealedSecretFields((current) => ({
+                          ...current,
+                          [copyKey]: !current[copyKey],
+                        }))
+                      }
+                      className={rowIconButton}
+                      aria-label={revealLabel}
+                      title={revealLabel}
+                    >
+                      {secretRevealed ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  ) : null}
+                  {displayValue ? (
+                    <button
+                      type="button"
+                      onClick={() => void onCopy(rawValue, copyKey)}
+                      className={rowIconButton}
+                      aria-label={copyLabel}
+                      title={copyLabel}
+                    >
+                      {copied ? <Check size={15} /> : <Copy size={15} />}
+                    </button>
+                  ) : null}
+                </span>
+              </li>
             );
           })}
-        </div>
+        </ul>
       ) : (
-        <div
-          style={{
-            minHeight: 0,
-          }}
+        <EmptyState
+          compact
+          title={t("No variables yet")}
+          description={t("Add them one by one, or import a .env file.")}
         />
       )}
-    </article>
+    </section>
   );
 }
+
+const rowIconButton =
+  "inline-flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted transition-colors hover:bg-(--app-surface-strong) hover:text-content";
 
 export function ProjectEnvironmentVariablesSection({
   monolithDetail,
@@ -348,6 +246,7 @@ export function ProjectEnvironmentVariablesSection({
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
 }) {
+  const { t } = useDashboardI18n();
   const monolithProject = monolithDetail?.project ?? null;
   const monolithProjectId = monolithProject?.id ?? null;
   const [selectedMicroserviceService, setSelectedMicroserviceService] =
@@ -390,7 +289,7 @@ export function ProjectEnvironmentVariablesSection({
       }
 
       if (!result.ok || !result.data) {
-        toast.error(result.message || "Could not load the project environment.");
+        toast.error(result.message || translateNow("Could not load the project environment."));
         setLoadingEnvironmentSummary(false);
         return;
       }
@@ -418,7 +317,7 @@ export function ProjectEnvironmentVariablesSection({
         setCopiedField((current) => (current === field ? null : current));
       }, 1800);
     } catch {
-      toast.error("Could not copy that value.");
+      toast.error(translateNow("Could not copy that value."));
     }
   }
 
@@ -434,18 +333,18 @@ export function ProjectEnvironmentVariablesSection({
 
       if (!result.ok) {
         if (showToast) {
-          toast.error(result.message || "Could not start redeploy.");
+          toast.error(result.message || translateNow("Could not start redeploy."));
         }
         return false;
       }
 
       if (showToast) {
-        toast.success("Redeploy queued.");
+        toast.success(translateNow("Redeploy queued."));
       }
       return true;
     } catch {
       if (showToast) {
-        toast.error("Could not start redeploy.");
+        toast.error(translateNow("Could not start redeploy."));
       }
       return false;
     } finally {
@@ -466,7 +365,7 @@ export function ProjectEnvironmentVariablesSection({
     const result = await fetchLiveMonolithProjectEnvironment(monolithProject.id);
 
     if (!result.ok || !result.data) {
-      toast.error(result.message || "Could not load the project environment.");
+      toast.error(result.message || translateNow("Could not load the project environment."));
       setLoadingEnvironment(false);
       return;
     }
@@ -495,7 +394,7 @@ export function ProjectEnvironmentVariablesSection({
     );
 
     if (!result.ok || !result.data) {
-      toast.error(result.message || "Could not load the service environment.");
+      toast.error(result.message || translateNow("Could not load the service environment."));
       setLoadingEnvironment(false);
       return;
     }
@@ -584,7 +483,7 @@ export function ProjectEnvironmentVariablesSection({
         );
 
         if (!result.ok || !result.data) {
-          toast.error(result.message || "Could not save the service environment.");
+          toast.error(result.message || translateNow("Could not save the service environment."));
           return;
         }
 
@@ -602,14 +501,14 @@ export function ProjectEnvironmentVariablesSection({
         if (redeployAfterSave) {
           const redeployResult = await redeployLiveMicroserviceProject(microserviceProject.id);
           if (redeployResult.ok) {
-            toast.success("Service environment saved and redeploy queued.");
+            toast.success(translateNow("Service environment saved and redeploy queued."));
           } else {
-            toast.error("Service environment saved, but redeploy could not start.");
+            toast.error(translateNow("Service environment saved, but redeploy could not start."));
           }
           return;
         }
 
-        toast.success("Service environment saved.");
+        toast.success(translateNow("Service environment saved."));
         return;
       } finally {
         setSavingEnvironment(false);
@@ -631,7 +530,7 @@ export function ProjectEnvironmentVariablesSection({
       );
 
       if (!result.ok || !result.data) {
-        toast.error(result.message || "Could not save the project environment.");
+        toast.error(result.message || translateNow("Could not save the project environment."));
         return;
       }
 
@@ -641,14 +540,14 @@ export function ProjectEnvironmentVariablesSection({
       if (redeployAfterSave) {
         const redeployed = await triggerRedeploy(false);
         if (redeployed) {
-          toast.success("Environment saved and redeploy queued.");
+          toast.success(translateNow("Environment saved and redeploy queued."));
         } else {
-          toast.error("Environment saved, but redeploy could not start.");
+          toast.error(translateNow("Environment saved, but redeploy could not start."));
         }
         return;
       }
 
-      toast.success("Project environment saved.");
+      toast.success(translateNow("Project environment saved."));
     } finally {
       setSavingEnvironment(false);
       setSavingAndRedeploying(false);
@@ -666,7 +565,7 @@ export function ProjectEnvironmentVariablesSection({
         );
 
         if (!result.ok) {
-          toast.error(result.message || "Could not clear the service environment.");
+          toast.error(result.message || translateNow("Could not clear the service environment."));
           return;
         }
 
@@ -675,7 +574,7 @@ export function ProjectEnvironmentVariablesSection({
         setSelectedMicroserviceService((current) =>
           current ? { ...current, env: [] } : current,
         );
-        toast.success("Service environment cleared.");
+        toast.success(translateNow("Service environment cleared."));
         return;
       } finally {
         setClearingEnvironment(false);
@@ -692,13 +591,13 @@ export function ProjectEnvironmentVariablesSection({
       const result = await clearLiveMonolithProjectEnvironment(monolithProject.id);
 
       if (!result.ok || !result.data) {
-        toast.error(result.message || "Could not clear the project environment.");
+        toast.error(result.message || translateNow("Could not clear the project environment."));
         return;
       }
 
       setEnvVars(result.data.envVars);
       setDraftRows([]);
-      toast.success("Project environment cleared.");
+      toast.success(translateNow("Project environment cleared."));
     } finally {
       setClearingEnvironment(false);
     }
@@ -717,7 +616,7 @@ export function ProjectEnvironmentVariablesSection({
 
         if (!result.ok || !result.data) {
           toast.error(
-            result.message || "Could not import the service environment file.",
+            result.message || translateNow("Could not import the service environment file."),
           );
           return;
         }
@@ -732,7 +631,7 @@ export function ProjectEnvironmentVariablesSection({
               }
             : current,
         );
-        toast.success("Service environment imported.");
+        toast.success(translateNow("Service environment imported."));
         return;
       } finally {
         setImportingEnvironment(false);
@@ -753,14 +652,14 @@ export function ProjectEnvironmentVariablesSection({
 
       if (!result.ok || !result.data) {
         toast.error(
-          result.message || "Could not import the project environment file.",
+          result.message || translateNow("Could not import the project environment file."),
         );
         return;
       }
 
       setEnvVars(result.data.envVars);
       setDraftRows(buildDraftRows(result.data.envVars));
-      toast.success("Project environment imported.");
+      toast.success(translateNow("Project environment imported."));
     } finally {
       setImportingEnvironment(false);
     }
@@ -768,13 +667,13 @@ export function ProjectEnvironmentVariablesSection({
 
   if (microserviceProject) {
     return (
-      <div className="grid gap-4">
-        <WorkspaceSectionHeader
+      <div className="grid grid-cols-1 gap-6">
+        <PageHeader
           title="Environment Variables"
-          description="Manage saved runtime configuration for each microservice independently."
+          description={t("Manage saved runtime configuration for each microservice independently.")}
         />
 
-        <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))" }}>
+        <div className="grid grid-cols-1 gap-4">
           {microserviceProject.services.map((service) => {
             const displayService =
               selectedMicroserviceService?.id === service.id
@@ -824,34 +723,28 @@ export function ProjectEnvironmentVariablesSection({
   if (!monolithProject) {
     return (
       <EmptySection
-        title="Environment variables unavailable"
+        title={t("Environment variables unavailable")}
         body="This workspace does not have an application runtime environment."
       />
     );
   }
 
   return (
-    <div className="grid gap-4">
-      <WorkspaceSectionHeader
+    <div className="grid grid-cols-1 gap-6">
+      <PageHeader
         title="Environment Variables"
-        description="Saved runtime configuration for this monolithic application."
+        description={t("Saved runtime configuration for this monolithic application.")}
         actions={
           <button
             type="button"
             onClick={() => void triggerRedeploy()}
             disabled={redeployingEnvironment}
-            className="border-0"
-            style={{
-              ...actionButtonStyle("accent"),
-              cursor: redeployingEnvironment ? "not-allowed" : "pointer",
-            }}
+            className="a8s-btn-primary h-9 px-4 text-[13px]"
           >
             {redeployingEnvironment ? (
-              <LoaderCircle size={16} className="animate-spin" />
-            ) : (
-              <Rocket size={16} />
-            )}
-            Redeploy
+              <LoaderCircle size={14} className="animate-spin" />
+            ) : null}
+            {t("Redeploy")}
           </button>
         }
       />
@@ -868,8 +761,8 @@ export function ProjectEnvironmentVariablesSection({
       <MicroserviceServiceEnvironmentModal
         key={`monolith-env-${editorSession}-${monolithProject.id}`}
         open={editorOpen}
-        title="Project environment"
-        description={`Update saved variables for ${monolithProject.name}.`}
+        title={t("Project environment")}
+        description={t("Update saved variables for {0}.", [monolithProject.name])}
         rows={draftRows}
         loading={loadingEnvironment}
         saving={savingEnvironment && !savingAndRedeploying}

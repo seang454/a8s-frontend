@@ -2,6 +2,7 @@
 
 import { FolderGit2, Layers3 } from "lucide-react";
 import type { CanvasImportMode } from "@/types/project-canvas";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type Props = {
   importMode: CanvasImportMode;
@@ -31,6 +32,7 @@ export function MicroserviceImportModeCards({
   importMode,
   onModeChange,
 }: Props) {
+  const { t } = useDashboardI18n();
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {modeCards.map((card) => {
@@ -41,16 +43,16 @@ export function MicroserviceImportModeCards({
             key={card.mode}
             type="button"
             onClick={() => onModeChange(card.mode)}
-            className={`grid gap-2.5 rounded-[18px] border p-4 text-left transition-all cursor-pointer ${
+            className={`grid gap-2.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
               active ? "a8s-card-selected" : "a8s-glass-subcard hover:border-primary/40"
             }`}
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[15px] font-bold text-content">
-                {card.label}
+              <span className="text-[15px] font-semibold text-content">
+                {t(card.label)}
               </span>
               <span
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
                   active ? "bg-primary text-white" : "a8s-glass-elevated text-primary"
                 }`}
               >
@@ -63,7 +65,7 @@ export function MicroserviceImportModeCards({
             </div>
 
             <p className="m-0 text-[13px] leading-relaxed text-muted">
-              {card.description}
+              {t(card.description)}
             </p>
           </button>
         );

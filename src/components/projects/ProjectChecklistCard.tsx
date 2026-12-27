@@ -1,5 +1,8 @@
+"use client";
+
 import type { ProjectDeployment } from "@/data/deployments/deployment-data";
 import { ProjectChecklistItem } from "@/components/projects/ProjectChecklistItem";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectChecklistCard({
   repoUrl,
@@ -10,6 +13,7 @@ export function ProjectChecklistCard({
   previewDeployment: ProjectDeployment;
   productionDeployment: ProjectDeployment;
 }) {
+  const { t } = useDashboardI18n();
   const completedChecklistCount = 1;
   const checklistTotal = 5;
 
@@ -18,8 +22,8 @@ export function ProjectChecklistCard({
       style={{
         border: "1px solid var(--dashboard-border)",
         background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 16px 32px var(--dashboard-shadow)",
+          "var(--dashboard-panel)",
+        boxShadow: "none",
       }}
     >
       <div className="flex items-center justify-between gap-3"
@@ -27,10 +31,10 @@ export function ProjectChecklistCard({
         <h3 className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
-          Production Checklist
+          {t("Production Checklist")}
         </h3>
         <span className="min-h-7.5 rounded-full inline-flex items-center justify-center type-body-sm weight-bold"
           style={{
@@ -46,15 +50,15 @@ export function ProjectChecklistCard({
       </div>
 
       <div className="grid gap-2.5">
-        <ProjectChecklistItem label="Connect Git Repository" checked href={repoUrl} external />
+        <ProjectChecklistItem label={t("Connect Git Repository")} checked href={repoUrl} external />
         <ProjectChecklistItem
-          label="Add Custom Domain"
+          label={t("Add Custom Domain")}
           href={productionDeployment.url || "/settings"}
           external={Boolean(productionDeployment.url)}
         />
-        <ProjectChecklistItem label="Preview Deployment" href={`/deployments/${previewDeployment.id}`} />
-        <ProjectChecklistItem label="Enable Web Analytics" href="/settings" />
-        <ProjectChecklistItem label="Enable Speed Insights" href="/settings" />
+        <ProjectChecklistItem label={t("Preview Deployment")} href={`/deployments/${previewDeployment.id}`} />
+        <ProjectChecklistItem label={t("Enable Web Analytics")} href="/settings" />
+        <ProjectChecklistItem label={t("Enable Speed Insights")} href="/settings" />
       </div>
     </article>
   );

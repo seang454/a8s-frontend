@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type TerminalOutputs = Record<number, string[]>;
 
@@ -41,6 +42,7 @@ function tokenizeCommand(command: string): CommandToken[] {
 }
 
 function BashCommand({ command }: { command: string }) {
+  const { t } = useDashboardI18n();
   return (
     <>
       {tokenizeCommand(command).map((token, index) => {
@@ -57,7 +59,7 @@ function BashCommand({ command }: { command: string }) {
 
         return (
           <span className={className} key={`${token.text}-${index}`}>
-            {token.text}
+            {t(token.text)}
           </span>
         );
       })}
@@ -99,6 +101,7 @@ export function Terminal({
   title = "terminal",
   style,
 }: TerminalProps) {
+  const { t } = useDashboardI18n();
   const [rootRef, isInView] = useInViewport<HTMLDivElement>();
   const scrollRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -189,7 +192,7 @@ export function Terminal({
           <span className="h-3 w-3 rounded-full bg-[#28c840]" />
         </div>
         <div className="truncate text-base font-semibold uppercase tracking-[0.16em] text-slate-400">
-          {title}
+          {t(title)}
         </div>
       </div>
 

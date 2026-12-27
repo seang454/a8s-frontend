@@ -29,6 +29,7 @@ import type {
   CanvasFlowNode,
   ServiceCanvasNodeData,
 } from "@/types/project-canvas";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type EnvTemplate = {
   helper: string;
@@ -45,15 +46,16 @@ function Field({
   helper?: string;
   label: string;
 }) {
+  const { t: translate } = useDashboardI18n();
   return (
     <label className="grid gap-1.5">
-      <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-        {label}
+      <span className="text-[11px] font-semibold text-muted">
+        {translate(label)}
       </span>
       {children}
       {helper ? (
         <span className="text-xs leading-5 text-muted">
-          {helper}
+          {translate(helper)}
         </span>
       ) : null}
     </label>
@@ -61,7 +63,7 @@ function Field({
 }
 
 const inputClassName =
-  "a8s-form-input h-9.5 w-full rounded-[12px] px-3 text-sm";
+  "a8s-form-input h-9.5 w-full rounded-full px-3 text-sm";
 
 function ToggleCheckbox({
   checked,
@@ -81,7 +83,7 @@ function ToggleCheckbox({
       onClick={() => onChange(!checked)}
       className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${
         checked
-          ? "border-primary bg-primary text-white shadow-xs"
+          ? "border-primary bg-primary text-white "
           : "border-slate-400/50 bg-[var(--app-surface-strong)] text-transparent hover:border-primary/60 dark:border-slate-500/60"
       } ${disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer"}`}
     >
@@ -294,7 +296,7 @@ function GeneratedEnvNameList({
       {envNames.map((envName) => (
         <span
           key={envName}
-          className="inline-flex items-center rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-content"
+          className="inline-flex items-center rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-content"
           style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
         >
           {envName}
@@ -362,6 +364,7 @@ export function CanvasInspector({
   selectedEdge,
   selectedNode,
 }: CanvasInspectorProps) {
+  const { t: translate } = useDashboardI18n();
   const serviceConfig = selectedNode
     ? resolveServiceConfig(selectedNode.data)
     : null;
@@ -436,31 +439,31 @@ export function CanvasInspector({
       >
         <div className="flex min-w-0 items-center gap-3">
           {isExpanded && selectedNode ? (
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
               {renderServiceTypeIcon(selectedNode.data.serviceType, 18)}
             </span>
           ) : null}
           <div className="grid min-w-0 gap-0.5">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-                Inspector
+              <span className="text-[11px] font-semibold text-primary">
+                {translate("Inspector")}
               </span>
               {selectedNode ? (
-                <span className="a8s-glass-elevated inline-flex h-5 items-center rounded-full px-2 text-[10px] font-semibold text-muted">
+                <span className="a8s-glass-elevated inline-flex h-5 items-center rounded-full px-2 text-[11px] font-semibold text-muted">
                   :{selectedNode.data.appPort}
                 </span>
               ) : null}
             </div>
             <span
-              className={`truncate font-extrabold text-content ${
-                isExpanded ? "text-[17px] tracking-[-0.02em]" : "text-[15px]"
+              className={`truncate font-semibold text-content ${
+                isExpanded ? "text-sm tracking-[-0.02em]" : "text-[15px]"
               }`}
             >
               {selectedNode
                 ? selectedNode.data.name
                 : selectedEdge
-                  ? "Selected Relationship"
-                  : "Inspector"}
+                  ? translate("Selected Relationship")
+                  : translate("Inspector")}
             </span>
           </div>
         </div>
@@ -470,8 +473,8 @@ export function CanvasInspector({
             <button
               type="button"
               onClick={onToggleExpand}
-              title={isExpanded ? "Minimize inspector" : "Expand inspector"}
-              aria-label={isExpanded ? "Minimize inspector" : "Expand inspector"}
+              title={isExpanded ? translate("Minimize inspector") : translate("Expand inspector")}
+              aria-label={isExpanded ? translate("Minimize inspector") : translate("Expand inspector")}
               className="a8s-btn-glass h-8 w-8 shrink-0"
             >
               {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
@@ -482,7 +485,7 @@ export function CanvasInspector({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close inspector"
+              aria-label={translate("Close inspector")}
               className="a8s-btn-glass h-8 w-8 shrink-0"
             >
               <X size={14} />
@@ -506,13 +509,13 @@ export function CanvasInspector({
           }
         >
           <div className="flex flex-col gap-3.5">
-          <div className="a8s-glass-subcard rounded-[14px] px-3.5 py-2.5">
+          <div className="a8s-glass-subcard rounded-xl px-3.5 py-2.5">
             <p className="m-0 text-xs leading-relaxed text-muted">
               {serviceConfig?.description}
             </p>
           </div>
 
-          <Field label={serviceConfig?.nameLabel || "Service Name"}>
+          <Field label={serviceConfig?.nameLabel || translate("Service Name")}>
             <input
               value={selectedNode.data.name}
               onChange={(event) =>
@@ -523,7 +526,7 @@ export function CanvasInspector({
           </Field>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Service Type">
+            <Field label={translate("Service Type")}>
               <CanvasInlineSelect
                 value={selectedNode.data.serviceType}
                 open={serviceTypePickerOpen}
@@ -563,7 +566,7 @@ export function CanvasInspector({
               />
             </Field>
 
-            <Field label={serviceConfig?.portLabel || "Service Port"}>
+            <Field label={serviceConfig?.portLabel || translate("Service Port")}>
               <input
                 value={String(selectedNode.data.appPort)}
                 onChange={(event) => onPortChange(event.target.value)}
@@ -573,18 +576,18 @@ export function CanvasInspector({
             </Field>
           </div>
 
-          <div className="a8s-glass-subcard grid gap-2.5 rounded-[16px] p-3.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
-              Public Access
+          <div className="a8s-glass-subcard grid gap-2.5 rounded-xl p-3.5">
+            <span className="text-[11px] font-semibold text-muted">
+              {translate("Public Access")}
             </span>
 
-            <label className="flex items-start justify-between gap-3 rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2.5 cursor-pointer">
+            <label className="flex items-start justify-between gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2.5 cursor-pointer">
               <div className="grid gap-0.5">
                 <span className="text-[13px] font-semibold text-content">
-                  Expose this service publicly
+                  {translate("Expose this service publicly")}
                 </span>
                 <span className="text-xs leading-relaxed text-muted">
-                  Creates a public endpoint instead of keeping the service internal-only.
+                  {translate("Creates a public endpoint instead of keeping the service internal-only.")}
                 </span>
               </div>
               <ToggleCheckbox
@@ -595,13 +598,13 @@ export function CanvasInspector({
               />
             </label>
 
-            <label className="flex items-start justify-between gap-3 rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2.5 cursor-pointer">
+            <label className="flex items-start justify-between gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-3 py-2.5 cursor-pointer">
               <div className="grid gap-0.5">
                 <span className="text-[13px] font-semibold text-content">
-                  Use as primary project URL
+                  {translate("Use as primary project URL")}
                 </span>
                 <span className="text-xs leading-relaxed text-muted">
-                  This becomes the default deploy URL shown for the whole project.
+                  {translate("This becomes the default deploy URL shown for the whole project.")}
                 </span>
               </div>
               <ToggleCheckbox
@@ -618,9 +621,9 @@ export function CanvasInspector({
 
           <div className="flex flex-col gap-3.5">
           {serviceConfig || (selectedNode.data.suggestedEnvKeys && selectedNode.data.suggestedEnvKeys.length > 0) ? (
-            <div className="a8s-glass-subcard grid gap-2.5 rounded-[16px] p-3.5">
-              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
-                Suggested Inputs
+            <div className="a8s-glass-subcard grid gap-2.5 rounded-xl p-3.5">
+              <span className="text-[11px] font-semibold text-muted">
+                {translate("Suggested Inputs")}
               </span>
 
               <div className="flex flex-wrap gap-1.5">
@@ -650,12 +653,12 @@ export function CanvasInspector({
             </div>
           ) : null}
 
-          <div className="a8s-glass-subcard grid gap-2.5 rounded-[16px] p-3.5">
+          <div className="a8s-glass-subcard grid gap-2.5 rounded-xl p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+              <span className="text-[11px] font-semibold text-muted">
                 Environment Variables
               </span>
-              <span className="a8s-glass-elevated inline-flex h-5 items-center rounded-full px-2 text-[10px] font-semibold text-muted">
+              <span className="a8s-glass-elevated inline-flex h-5 items-center rounded-full px-2 text-[11px] font-semibold text-muted">
                 {selectedNode.data.env.length}
               </span>
             </div>
@@ -681,7 +684,7 @@ export function CanvasInspector({
                 className="a8s-btn-glass h-8 px-3 text-xs font-semibold"
               >
                 <Upload size={12} className="text-primary" />
-                Import .env
+                {translate("Import .env")}
               </button>
 
               <button
@@ -690,13 +693,13 @@ export function CanvasInspector({
                 className="a8s-btn-glass h-8 px-3 text-xs font-semibold"
               >
                 <Plus size={12} className="text-primary" />
-                Add
+                {translate("Add")}
               </button>
             </div>
 
             {selectedNode.data.env.length === 0 ? (
-              <div className="rounded-[12px] border border-dashed border-[var(--app-border)] px-3 py-2.5 text-xs text-muted">
-                No environment variables yet.
+              <div className="rounded-xl border border-dashed border-[var(--app-border)] px-3 py-2.5 text-xs text-muted">
+                {translate("No environment variables yet.")}
               </div>
             ) : null}
 
@@ -711,7 +714,7 @@ export function CanvasInspector({
               return (
                 <div
                   key={entry.id ?? index}
-                  className="grid gap-2 rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface)] p-2.5"
+                  className="grid gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2.5"
                 >
                   <input
                     value={entry.name}
@@ -731,19 +734,19 @@ export function CanvasInspector({
                     disabled={Boolean(managedRelationship)}
                   />
                   {managedRelationship ? (
-                    <div className="grid gap-1.5 rounded-[10px] border border-primary/20 bg-primary/5 px-2.5 py-2">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-primary">
-                        Managed by Relationship
+                    <div className="grid gap-1.5 rounded-xl border border-primary/20 bg-primary/5 px-2.5 py-2">
+                      <span className="text-[11px] font-semibold text-primary">
+                        {translate("Managed by Relationship")}
                       </span>
                       <span className="text-xs leading-relaxed text-muted">
-                        Deploy uses the{" "}
+                        {translate("Deploy uses the")}{" "}
                         {getRelationshipLabel(managedRelationship.kind).toLowerCase()}{" "}
-                        target for {managedRelationship.targetName}.
+                        {translate("target for")}{" "}{managedRelationship.targetName}.
                       </span>
                       <div className="grid gap-1.5">
-                        <div className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
-                            Effective Runtime Value
+                        <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5">
+                          <span className="text-[11px] font-semibold text-muted">
+                            {translate("Effective Runtime Value")}
                           </span>
                           <span
                             className="mt-0.5 block text-xs font-semibold text-content"
@@ -752,23 +755,23 @@ export function CanvasInspector({
                             {managedRelationship.previewValue}
                           </span>
                         </div>
-                        <div className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
-                            Scanned Source Fallback
+                        <div className="rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] px-2.5 py-1.5">
+                          <span className="text-[11px] font-semibold text-muted">
+                            {translate("Scanned Source Fallback")}
                           </span>
                           <span
                             className="mt-0.5 block text-xs text-muted"
                             style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
                           >
-                            {managedRelationship.sourceFallbackValue || "Empty"}
+                            {managedRelationship.sourceFallbackValue || translate("Empty")}
                           </span>
                         </div>
                       </div>
                     </div>
                   ) : null}
-                  <label className="flex items-center justify-between gap-2 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-strong)] px-2.5 py-1.5 cursor-pointer">
+                  <label className="flex items-center justify-between gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface-strong)] px-2.5 py-1.5 cursor-pointer">
                     <span className="text-xs font-medium text-content">
-                      Store as secret
+                      {translate("Store as secret")}
                     </span>
                     <ToggleCheckbox
                       checked={Boolean(entry.secret)}
@@ -778,25 +781,24 @@ export function CanvasInspector({
                   <button
                     type="button"
                     onClick={() => onRemoveEnv(entry.id)}
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-3 text-xs font-semibold text-red-600 transition-colors hover:bg-red-500/15 dark:text-red-400 cursor-pointer"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 dark:text-rose-300 cursor-pointer"
                   >
                     <Trash2 size={12} />
-                    Remove
+                    {translate("Remove")}
                   </button>
                 </div>
               );
             })}
           </div>
 
-          <div className="a8s-glass-subcard grid gap-2.5 rounded-[16px] p-3.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
-              Relationships
+          <div className="a8s-glass-subcard grid gap-2.5 rounded-xl p-3.5">
+            <span className="text-[11px] font-semibold text-muted">
+              {translate("Relationships")}
             </span>
 
             {outgoingEdges.length === 0 ? (
-              <div className="rounded-[12px] border border-dashed border-[var(--app-border)] px-3 py-2.5 text-xs leading-relaxed text-muted">
-                Draw a connection from this service to another node to create a
-                relationship.
+              <div className="rounded-xl border border-dashed border-[var(--app-border)] px-3 py-2.5 text-xs leading-relaxed text-muted">
+                {translate("Draw a connection from this service to another node to create a relationship.")}
               </div>
             ) : null}
 
@@ -806,7 +808,7 @@ export function CanvasInspector({
               return (
                 <div
                   key={edge.id}
-                  className="grid gap-2 rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface)] p-2.5"
+                  className="grid gap-2 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-2.5"
                 >
                   <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-content">
                     <span
@@ -824,15 +826,15 @@ export function CanvasInspector({
                     </span>
                   </div>
 
-                  <div className="grid gap-1 rounded-[10px] border border-primary/20 bg-primary/5 px-2.5 py-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-primary">
-                      Generated Settings
+                  <div className="grid gap-1 rounded-xl border border-primary/20 bg-primary/5 px-2.5 py-2">
+                    <span className="text-[11px] font-semibold text-primary">
+                      {translate("Generated Settings")}
                     </span>
                     <span className="text-xs font-semibold text-content">
-                      {getRelationshipLabel(edge.data?.kind)}
+                      {translate(getRelationshipLabel(edge.data?.kind))}
                     </span>
                     <span className="text-xs leading-relaxed text-muted">
-                      {getRelationshipDescription(edge.data?.kind)}
+                      {translate(getRelationshipDescription(edge.data?.kind))}
                     </span>
                     {targetNode ? (
                       <div className="pt-1">
@@ -854,22 +856,22 @@ export function CanvasInspector({
         </div>
       ) : selectedEdge ? (
         <div className="grid gap-3">
-          <div className="a8s-glass-subcard grid gap-3 rounded-[16px] p-3.5">
+          <div className="a8s-glass-subcard grid gap-3 rounded-xl p-3.5">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <GitBranchPlus size={15} />
               </span>
               <div className="grid gap-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
-                  Service Dependency
+                <span className="text-[11px] font-semibold text-muted">
+                  {translate("Service Dependency")}
                 </span>
                 <span className="text-[13px] font-semibold text-content">
-                  Service-to-service relationship
+                  {translate("Service-to-service relationship")}
                 </span>
               </div>
             </div>
 
-            <div className="grid gap-2.5 rounded-[12px] border border-primary/20 bg-primary/5 p-3">
+            <div className="grid gap-2.5 rounded-xl border border-primary/20 bg-primary/5 p-3">
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                 <span className="inline-flex h-6 items-center justify-center rounded-full bg-[var(--app-surface)] px-2.5 text-content">
                   {selectedEdgeSourceName}
@@ -882,8 +884,8 @@ export function CanvasInspector({
 
               <div className="grid gap-2">
                 <Field
-                  label="Relationship Type"
-                  helper="Choose what this service needs from the target. The platform generates the final runtime URL automatically."
+                  label={translate("Relationship Type")}
+                  helper={translate("Choose what this service needs from the target. The platform generates the final runtime URL automatically.")}
                 >
                   <CanvasInlineSelect
                     value={
@@ -919,9 +921,9 @@ export function CanvasInspector({
                 </Field>
 
                 {edgeRelationshipMode === "preset" ? (
-                  <div className="grid gap-1 rounded-[10px] border border-primary/20 bg-[var(--app-surface)] px-2.5 py-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-primary">
-                      Generated Setting
+                  <div className="grid gap-1 rounded-xl border border-primary/20 bg-[var(--app-surface)] px-2.5 py-2">
+                    <span className="text-[11px] font-semibold text-primary">
+                      {translate("Generated Setting")}
                     </span>
                     {(() => {
                       const sourceData =
@@ -941,7 +943,7 @@ export function CanvasInspector({
                           <span className="text-xs font-semibold text-content">
                             {getRelationshipOption(
                               selectedEdge.data?.kind || "depends_on",
-                            )?.envName || "No env var generated"}
+                            )?.envName || translate("No env var generated")}
                           </span>
                         );
                       }
@@ -951,13 +953,13 @@ export function CanvasInspector({
                       );
                     })()}
                     <span className="text-xs leading-relaxed text-muted">
-                      {getRelationshipDescription(selectedEdgeKind)}
+                      {translate(getRelationshipDescription(selectedEdgeKind))}
                     </span>
                   </div>
                 ) : (
                   <Field
-                    label="Custom Env Var Name"
-                    helper="Use this only when the built-in relationship types do not fit. The target service and in-cluster URL are still generated automatically."
+                    label={translate("Custom Env Var Name")}
+                    helper={translate("Use this only when the built-in relationship types do not fit. The target service and in-cluster URL are still generated automatically.")}
                   >
                     <input
                       value={customRelationshipName}
@@ -978,10 +980,10 @@ export function CanvasInspector({
           <button
             type="button"
             onClick={onDeleteSelectedEdge}
-            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-3.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-500/15 dark:text-red-400 cursor-pointer"
+            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-rose-500/25 bg-rose-500/10 px-3.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 dark:text-rose-300 cursor-pointer"
           >
             <Trash2 size={13} />
-            Remove relationship
+            {translate("Remove relationship")}
           </button>
         </div>
       ) : null}
@@ -991,14 +993,14 @@ export function CanvasInspector({
       {isExpanded && onToggleExpand ? (
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--app-border)] px-6 py-3.5">
           <span className="text-xs text-muted">
-            Changes are saved automatically to your canvas workspace.
+            {translate("Changes are saved automatically to your canvas workspace.")}
           </span>
           <button
             type="button"
             onClick={onToggleExpand}
-            className="a8s-btn-primary h-9 px-5 text-xs font-semibold"
+            className="a8s-btn-primary h-9 px-4 text-xs font-semibold"
           >
-            Done
+            {translate("Done")}
           </button>
         </div>
       ) : null}

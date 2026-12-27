@@ -80,10 +80,10 @@ export function getDatabaseDeploymentStatusPalette(status: string) {
     case "DEPLOYED":
       return {
         label: "Ready",
-        text: "#45d0bd",
-        dot: "#45d0bd",
-        border: "color-mix(in srgb, #45d0bd 26%, var(--dashboard-border) 74%)",
-        background: "color-mix(in srgb, #45d0bd 10%, transparent)",
+        text: "var(--success-fg)",
+        dot: "var(--success-fg)",
+        border: "color-mix(in srgb, var(--success-fg) 24%, transparent)",
+        background: "var(--success-bg)",
       };
     case "FAILED":
     case "FAIL":
@@ -94,19 +94,18 @@ export function getDatabaseDeploymentStatusPalette(status: string) {
     case "UNHEALTHY":
       return {
         label: "Failed",
-        text: "#ff6b6b",
-        dot: "#ff6b6b",
-        border: "color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
-        background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
+        text: "var(--danger-fg)",
+        dot: "var(--danger-fg)",
+        border: "color-mix(in srgb, var(--danger-fg) 24%, transparent)",
+        background: "var(--danger-bg)",
       };
     default:
       return {
         label: "Pending",
-        text: "var(--dashboard-accent)",
-        dot: "var(--dashboard-accent)",
-        border:
-          "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
-        background: "var(--dashboard-accent-soft)",
+        text: "var(--warning-fg)",
+        dot: "var(--warning-fg)",
+        border: "color-mix(in srgb, var(--warning-fg) 24%, transparent)",
+        background: "var(--warning-bg)",
       };
   }
 }

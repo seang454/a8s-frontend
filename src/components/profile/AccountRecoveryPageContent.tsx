@@ -15,6 +15,7 @@ import {
   withThemeOpacity,
 } from "@/styles/colors";
 import { borderRadius } from "@/styles/border";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type AccountRecoveryPageContentProps = {
   daysUntilDeletion: number;
@@ -56,6 +57,7 @@ export function AccountRecoveryPageContent({
   redirectTo,
   scheduledDeletionAt,
 }: AccountRecoveryPageContentProps) {
+  const { t } = useDashboardI18n();
   const router = useRouter();
   const { locale } = useLocale();
   const { theme } = useTheme();
@@ -106,8 +108,8 @@ export function AccountRecoveryPageContent({
         placeItems: "center",
         padding: "32px 20px",
         background: isLightTheme
-          ? `radial-gradient(circle at top, ${withBrandOpacity("primary", 0.16)} 0%, transparent 34%), linear-gradient(180deg, ${withThemeOpacity("surface", 0.96)} 0%, ${withThemeOpacity("surfaceStrong", 0.9)} 100%)`
-          : `radial-gradient(circle at top, ${withBrandOpacity("primary", 0.18)} 0%, transparent 30%), linear-gradient(180deg, ${withThemeOpacity("background", 0.94)} 0%, ${withThemeOpacity("surfaceStrong", 0.9)} 100%)`,
+          ? "var(--app-background)"
+          : "var(--app-background)",
       }}
     >
       <section
@@ -116,8 +118,8 @@ export function AccountRecoveryPageContent({
           borderRadius: borderRadius.xl || "24px",
           border: `1px solid ${withBrandOpacity("primary", isLightTheme ? 0.2 : 0.24)}`,
           background: isLightTheme
-            ? `linear-gradient(160deg, ${withThemeOpacity("surface", 0.98)} 0%, ${withThemeOpacity("surfaceStrong", 0.92)} 100%)`
-            : `linear-gradient(160deg, ${withThemeOpacity("surface", 0.2)} 0%, ${withThemeOpacity("surfaceStrong", 0.4)} 100%)`,
+            ? "var(--glass-card-bg)"
+            : "var(--glass-card-bg)",
           boxShadow: isLightTheme
             ? `0 30px 90px ${withThemeOpacity("shadow", 0.12)}`
             : `0 30px 90px ${withThemeOpacity("shadow", 0.3)}`,
@@ -129,7 +131,7 @@ export function AccountRecoveryPageContent({
             placeItems: "center",
             color: "#ffffff",
             background: brandGradients.diagonal,
-            boxShadow: `0 14px 34px ${withBrandOpacity("primary", 0.24)}`,
+            boxShadow: "none",
           }}
         >
           <ShieldAlert size={28} />
@@ -142,7 +144,7 @@ export function AccountRecoveryPageContent({
               color: withBrandOpacity("primary", isLightTheme ? 0.88 : 0.94),
             }}
           >
-            <LocalizedText text="Account recovery" />
+            <LocalizedText text={t("Account recovery")} />
           </span>
           <h1
             className="type-display m-0"
@@ -152,7 +154,7 @@ export function AccountRecoveryPageContent({
               letterSpacing: "-0.02em",
             }}
           >
-            <LocalizedText text="Recover this account?" />
+            <LocalizedText text={t("Recover this account?")} />
           </h1>
           <p
             className="type-body m-0 max-w-140"
@@ -161,7 +163,7 @@ export function AccountRecoveryPageContent({
             }}
           >
             <LocalizedText
-              text={`${accountDisplayName || accountEmail} is currently deactivated. If you want to keep using it, recover it now. If not, we will permanently delete it after the 30-day grace period.`}
+              text={t("{0} is currently deactivated. If you want to keep using it, recover it now. If not, we will permanently delete it after the 30-day grace period.", [accountDisplayName || accountEmail])}
             />
           </p>
         </div>
@@ -179,7 +181,7 @@ export function AccountRecoveryPageContent({
         >
           <div className="grid gap-1">
             <p className="type-body-strong m-0">
-              <LocalizedText text={recoveryWindowLabel} />
+              <LocalizedText text={t(recoveryWindowLabel)} />
             </p>
             <p
               className="type-body-sm m-0"
@@ -188,7 +190,7 @@ export function AccountRecoveryPageContent({
               }}
             >
               <LocalizedText
-                text={`Scheduled permanent deletion: ${scheduledDeletionLabel}`}
+                text={t("Scheduled permanent deletion: {0}", [scheduledDeletionLabel])}
               />
             </p>
           </div>
@@ -202,7 +204,7 @@ export function AccountRecoveryPageContent({
             <div
               style={{
                 padding: "14px 16px",
-                borderRadius: borderRadius.md || "12px",
+                borderRadius: 12,
                 background: withThemeOpacity(
                   "text",
                   isLightTheme ? 0.04 : 0.05,
@@ -215,7 +217,7 @@ export function AccountRecoveryPageContent({
                   color: withThemeOpacity("text", 0.58),
                 }}
               >
-                <LocalizedText text="Account" />
+                <LocalizedText text={t("Account")} />
               </p>
               <p
                 className="type-body-strong"
@@ -229,7 +231,7 @@ export function AccountRecoveryPageContent({
             <div
               style={{
                 padding: "14px 16px",
-                borderRadius: borderRadius.md || "12px",
+                borderRadius: 12,
                 background: withThemeOpacity(
                   "text",
                   isLightTheme ? 0.04 : 0.05,
@@ -242,7 +244,7 @@ export function AccountRecoveryPageContent({
                   color: withThemeOpacity("text", 0.58),
                 }}
               >
-                <LocalizedText text="Email" />
+                <LocalizedText text={t("Email")} />
               </p>
               <p
                 className="type-body-strong"
@@ -289,7 +291,7 @@ export function AccountRecoveryPageContent({
           >
             <RefreshCcw size={18} />
             <LocalizedText
-              text={isRecovering ? "Recovering..." : "Recover account"}
+              text={isRecovering ? t("Recovering...") : t("Recover account")}
             />
           </button>
 
@@ -309,7 +311,7 @@ export function AccountRecoveryPageContent({
             }}
           >
             <LogOut size={18} />
-            <LocalizedText text="Sign out for now" />
+            <LocalizedText text={t("Sign out for now")} />
           </button>
         </div>
       </section>

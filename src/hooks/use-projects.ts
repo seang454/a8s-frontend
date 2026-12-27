@@ -112,6 +112,22 @@ export function useProjects(options: UseProjectsOptions = {}) {
       revalidateOnReconnect: true,
       dedupingInterval: 5000,
       keepPreviousData: true,
+      refreshWhenHidden: false,
+      refreshInterval: (latestData) => {
+        const hasTransitional =
+          Array.isArray(latestData) &&
+          latestData.some((p) => {
+            const st = String(p.status || "").toUpperCase();
+            return (
+              st.includes("DEPLOY") ||
+              st.includes("BUILD") ||
+              st.includes("PROVISION") ||
+              st.includes("PENDING") ||
+              st.includes("QUEUED")
+            );
+          });
+        return hasTransitional ? 5000 : 25000;
+      },
     }
   );
 

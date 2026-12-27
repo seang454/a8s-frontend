@@ -35,7 +35,7 @@ export function NavigationProgress() {
   const applyBar = (scale: number, opacity: number, durationMs: number) => {
     const el = barRef.current;
     if (!el) return;
-    el.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease`;
+    el.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out`;
     el.style.opacity = String(opacity);
     el.style.transform = `scaleX(${scale})`;
   };
@@ -150,7 +150,7 @@ export function NavigationProgress() {
         transform: "scaleX(0)",
         willChange: "transform, opacity",
         background: "var(--brand-gradient)",
-        boxShadow: "0 0 10px rgb(var(--primary-rgb) / 0.55)",
+        boxShadow: "none",
       }}
     />
   );

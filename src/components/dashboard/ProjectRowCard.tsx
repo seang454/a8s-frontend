@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ArrowUpRight,
   FolderKanban,
@@ -14,8 +16,10 @@ import {
 } from "@/data/deployments/deployment-data";
 import { RepoProviderMark } from "@/components/dashboard/RepoProviderMark";
 import { borderRadius } from "@/styles/border";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectRowCard({ project }: { project: DeploymentProject }) {
+  const { t } = useDashboardI18n();
   const latestDeployment = project.deployments[0];
   const activeDeployment =
     project.deployments.find((deployment) => deployment.isCurrent) ||
@@ -34,9 +38,8 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
         padding: "13px 14px",
         border: "1px solid var(--dashboard-border)",
         background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 96%, white 4%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow:
-          "0 4px 12px color-mix(in srgb, var(--dashboard-shadow) 42%, transparent)",
+          "var(--dashboard-panel)",
+        boxShadow: "none",
         color: "inherit",
         WebkitUserSelect: "text",
       }}
@@ -53,7 +56,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
               className="type-body-strong m-0 overflow-hidden"
               style={{
                 color: "var(--dashboard-text)",
-                fontSize: 16,
+                fontSize: 14,
                 whiteSpace: "nowrap",
                 textOverflow: "ellipsis",
               }}
@@ -71,10 +74,10 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 width: "fit-content",
                 lineHeight: 1,
                 flexShrink: 0,
-                fontSize: 16,
+                fontSize: 14,
               }}
             >
-              {status.label}
+              {t(status.label)}
             </span>
           </div>
 
@@ -92,7 +95,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 className="type-body-sm overflow-hidden"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: 16,
+                  fontSize: 14,
                   whiteSpace: "nowrap",
                   textOverflow: "ellipsis",
                 }}
@@ -103,10 +106,10 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 className="type-caption"
                 style={{
                   color: "var(--dashboard-muted)",
-                  fontSize: 16,
+                  fontSize: 14,
                 }}
               >
-                {getRepositoryProviderLabel(project.repoProvider)}
+                {t(getRepositoryProviderLabel(project.repoProvider))}
               </span>
             </div>
           </div>
@@ -117,7 +120,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 16,
+              fontSize: 14,
             }}
           >
             <Globe2 size={15} color="var(--dashboard-muted)" />
@@ -136,10 +139,10 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 type-caption"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 16,
+              fontSize: 14,
             }}
           >
-            Latest deploy {latestDeployment.createdAt}
+            {t("Latest deploy")}{" "}{latestDeployment.createdAt}
           </span>
         </div>
 
@@ -148,7 +151,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 16,
+              fontSize: 14,
             }}
           >
             <GitBranch size={15} color="var(--dashboard-muted)" />
@@ -167,7 +170,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 min-w-0 type-body-sm"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 16,
+              fontSize: 14,
             }}
           >
             <GitCommitHorizontal size={15} color="var(--dashboard-muted)" />
@@ -178,7 +181,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 textOverflow: "ellipsis",
               }}
             >
-              {activeDeployment.commit} {activeDeployment.message}
+              {activeDeployment.commit} {t(activeDeployment.message)}
             </span>
           </span>
         </div>
@@ -193,7 +196,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
                 lineHeight: 1,
-                fontSize: 16,
+                fontSize: 14,
               }}
             >
               <FolderKanban size={13} />
@@ -208,7 +211,7 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
                 background: "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
                 lineHeight: 1,
-                fontSize: 16,
+                fontSize: 14,
               }}
             >
               <Rocket size={13} />
@@ -220,10 +223,10 @@ export function ProjectRowCard({ project }: { project: DeploymentProject }) {
             className="inline-flex items-center gap-2 type-caption"
             style={{
               color: "var(--dashboard-muted)",
-              fontSize: 16,
+              fontSize: 14,
             }}
           >
-            Open project
+            {t("Open project")}
             <ArrowUpRight size={14} />
           </span>
         </div>

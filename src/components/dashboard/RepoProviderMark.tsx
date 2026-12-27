@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { RepoProvider } from "@/data/deployments/deployment-types";
-import { borderRadius } from "@/styles/border";
+import { cn } from "@/lib/utils";
 
 function GitLabMark({ compact }: { compact: boolean }) {
   const size = compact ? 15 : 18;
@@ -47,41 +47,27 @@ export function RepoProviderMark({
   provider: RepoProvider;
   compact?: boolean;
 }) {
-  const size = compact ? 30 : 36;
   const iconSize = compact ? 15 : 18;
 
   return (
     <span
-      className="inline-flex items-center justify-center"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: compact ? borderRadius.sm : borderRadius.md,
-        border:
-          "1px solid color-mix(in srgb, var(--dashboard-border) 74%, white 26%)",
-        background:
-          provider === "gitlab"
-            ? "linear-gradient(180deg, color-mix(in srgb, #3d1d13 38%, var(--dashboard-panel) 62%), color-mix(in srgb, #23140d 74%, var(--dashboard-panel) 26%))"
-            : "linear-gradient(180deg, color-mix(in srgb, #343a40 50%, var(--dashboard-panel) 50%), color-mix(in srgb, #1b1f24 86%, var(--dashboard-panel) 14%))",
-        boxShadow:
-          "inset 0 1px 0 color-mix(in srgb, white 9%, transparent), 0 3px 8px color-mix(in srgb, black 8%, transparent)",
-        flexShrink: 0,
-      }}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center border border-(--app-border) bg-(--glass-elevated-bg)",
+        compact ? "size-[30px] rounded-lg" : "size-9 rounded-xl",
+      )}
     >
       {provider === "gitlab" ? (
         <GitLabMark compact={compact} />
       ) : (
+        // The artwork is white: invert it on light surfaces.
         <Image
-          className="block"
+          className="block invert dark:invert-0"
           src="/how_it_work/GitHub_light_dark/GitHub_dark.svg"
           alt="GitHub"
           width={iconSize}
           height={iconSize}
           unoptimized
-          style={{
-            width: iconSize,
-            height: iconSize,
-          }}
+          style={{ width: iconSize, height: iconSize }}
         />
       )}
     </span>

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Toaster } from "sonner";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
+import { MotionProvider } from "@/components/providers/MotionProvider";
 import { SessionHeartbeat } from "@/components/providers/SessionHeartbeat";
 import { SessionWorkspaceBootstrap } from "@/components/providers/SessionWorkspaceBootstrap";
 import { ThemeProvider } from "@/components/theme";
@@ -25,12 +26,14 @@ export function AppProviders({
     <ReduxProvider>
       <LocaleProvider initialLocale={initialLocale}>
         <ThemeProvider initialTheme={initialTheme}>
-          <NotificationProvider>
-            {children}
-            <SessionHeartbeat />
-            <SessionWorkspaceBootstrap />
-            <Toaster richColors position="top-right" />
-          </NotificationProvider>
+          <MotionProvider>
+            <NotificationProvider>
+              {children}
+              <SessionHeartbeat />
+              <SessionWorkspaceBootstrap />
+              <Toaster richColors position="top-right" />
+            </NotificationProvider>
+          </MotionProvider>
         </ThemeProvider>
       </LocaleProvider>
     </ReduxProvider>

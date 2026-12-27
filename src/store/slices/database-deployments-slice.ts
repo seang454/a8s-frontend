@@ -51,7 +51,7 @@ function sortDeployments(
   deployments: DatabaseDeploymentRecord[],
 ): DatabaseDeploymentRecord[] {
   return [...deployments].sort((left, right) =>
-    right.createdAt.localeCompare(left.createdAt),
+    (right.createdAt ?? "").localeCompare(left.createdAt ?? ""),
   );
 }
 

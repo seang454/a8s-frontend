@@ -6,6 +6,7 @@ export * from "./useAppSelector";
 export * from "./useArtifactFeatureI18n";
 export * from "./useCliFeatureI18n";
 export * from "./useContactI18n";
+export * from "./useDashboardI18n";
 export * from "./useDeploymentFeatureI18n";
 export * from "./useHomeGuide";
 export * from "./useHomeI18n";

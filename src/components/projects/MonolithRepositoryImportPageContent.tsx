@@ -98,6 +98,8 @@ import { fontWeights, typography } from "@/styles/typography";
 import type { RepositoryImportRouteResponse } from "@/types/gitIntegration";
 
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 const providers: ProviderKey[] = ["github", "gitlab"];
 const initialRepositoryLimit = 500;
 const frontendRepoCacheTtlMs = 1000 * 60 * 2;
@@ -407,7 +409,7 @@ function buildProviderCallbackErrorMessage(
 const compactFieldStyle = {
   minHeight: 40,
   width: "100%",
-  borderRadius: 14,
+  borderRadius: 16,
   border: "1px solid var(--form-input-border)",
   background: "var(--form-input-bg)",
   color: "var(--app-text)",
@@ -433,7 +435,9 @@ const providerMenuStyle = {
   padding: 12,
   borderRadius: 16,
   border: "1px solid var(--glass-panel-border)",
-  background: "var(--form-popover-bg)",
+  background: "var(--frost-panel-bg)",
+  backdropFilter: "var(--frost-panel-blur)",
+  WebkitBackdropFilter: "var(--frost-panel-blur)",
   boxShadow: "var(--glass-panel-shadow)",
   display: "grid",
   gap: 8,
@@ -443,6 +447,7 @@ const providerMenuStyle = {
 };
 
 export function MonolithRepositoryImportPageContent() {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const pathname = usePathname();
@@ -511,7 +516,7 @@ export function MonolithRepositoryImportPageContent() {
 
   useWebSocketNotifications((notification) => {
     if (notification.type === "GITHUB_INSTALLATION_UPDATED" && provider === "github") {
-      toast.success("GitHub repository access updated!");
+      toast.success(translateNow("GitHub repository access updated!"));
       dispatch(clearRepoImportProviderCache("github"));
       dispatch(setRepoImportIsRefreshingProvider(true));
     }
@@ -1010,8 +1015,8 @@ export function MonolithRepositoryImportPageContent() {
 
     let cancelled = false;
 
-    toast.success("Connected repository successfully.", {
-      description: "Refreshing your repository list...",
+    toast.success(translateNow("Connected repository successfully."), {
+      description: translateNow("Refreshing your repository list..."),
     });
 
     async function refreshAfterGithubInstall() {
@@ -1317,7 +1322,7 @@ export function MonolithRepositoryImportPageContent() {
     }
 
     if (!file.name.toLowerCase().endsWith(".zip")) {
-      toast.error("Choose a .zip file for ZIP source deploy.");
+      toast.error(translateNow("Choose a .zip file for ZIP source deploy."));
       return;
     }
 
@@ -1331,7 +1336,7 @@ export function MonolithRepositoryImportPageContent() {
 
   function handleConfirmZipSource() {
     if (!zipDraftFile || !zipDraftFileName) {
-      toast.error("Choose a .zip file before using this source.");
+      toast.error(translateNow("Choose a .zip file before using this source."));
       return;
     }
 
@@ -1356,7 +1361,7 @@ export function MonolithRepositoryImportPageContent() {
     }
     dispatch(resetProjectSetupMonolithDeployment());
     setZipImportOpen(false);
-    toast.success("ZIP source selected.");
+    toast.success(translateNow("ZIP source selected."));
   }
 
   function handleClearZipSource() {
@@ -1418,11 +1423,11 @@ export function MonolithRepositoryImportPageContent() {
       dispatch(updateRepoImportProviderState({ provider, nextState }));
       if (nextState.status === "ready") {
         toast.success(
-          `Synced ${nextState.repositories.length} ${getRepositoryProviderLabel(provider)} repositories.`,
+          translateNow("Synced {0} {1} repositories.", [nextState.repositories.length, getRepositoryProviderLabel(provider)]),
         );
       }
     } catch {
-      toast.error(`Failed to refresh ${getRepositoryProviderLabel(provider)} repositories.`);
+      toast.error(translateNow("Failed to refresh {0} repositories.", [getRepositoryProviderLabel(provider)]));
     } finally {
       dispatch(setRepoImportIsRefreshingProvider(false));
     }
@@ -1436,7 +1441,7 @@ export function MonolithRepositoryImportPageContent() {
   async function handleDisconnectProvider() {
     try {
       const confirmMessage = `Are you sure you want to disconnect ${getRepositoryProviderLabel(provider)}? This will remove your access to these repositories until you connect again.`;
-      if (!window.confirm(confirmMessage)) {
+      if (!window.confirm(translateNow(confirmMessage))) {
         return;
       }
 
@@ -1450,7 +1455,7 @@ export function MonolithRepositoryImportPageContent() {
         throw new Error(payload?.message || `Failed to disconnect ${getRepositoryProviderLabel(provider)}.`);
       }
 
-      toast.success(`Successfully disconnected ${getRepositoryProviderLabel(provider)}.`);
+      toast.success(translateNow("Successfully disconnected {0}.", [getRepositoryProviderLabel(provider)]));
       dispatch(clearRepoImportProviderCache(provider));
       dispatch(setRepoImportSelectedRepository(null));
       setActiveInstallationId(null);
@@ -1469,7 +1474,7 @@ export function MonolithRepositoryImportPageContent() {
       );
     } catch (err) {
       console.error("Disconnect error:", err);
-      toast.error(err instanceof Error ? err.message : "Failed to disconnect provider.");
+      toast.error(err instanceof Error ? err.message : translateNow("Failed to disconnect provider."));
       dispatch(setRepoImportIsRefreshingProvider(false));
     }
   }
@@ -1486,14 +1491,14 @@ export function MonolithRepositoryImportPageContent() {
       >
         <SetupFlowHeader
           backHref="/project/new"
-          title="Import Repository"
-          description="Pick one monolith repository first, then move through configure and deploy just like the database flow."
+          title={t("Import Repository")}
+          description={t("Pick one monolith repository first, then move through configure and deploy just like the database flow.")}
           currentStep={1}
           steps={monolithFlowSteps}
         />
 
         <div
-          className="a8s-glass-card flex flex-col gap-3 w-full flex-1 min-h-0 overflow-hidden rounded-[24px]"
+          className="a8s-glass-card flex flex-col gap-3 w-full flex-1 min-h-0 overflow-hidden rounded-2xl"
           style={{
             padding: "12px 16px",
           }}
@@ -1526,11 +1531,11 @@ export function MonolithRepositoryImportPageContent() {
                   className="inline-flex items-center type-body-strong"
                   style={{
                     color: "var(--dashboard-text)",
-                    fontSize: 18,
+                    fontSize: 16,
                     lineHeight: 1,
                   }}
                 >
-                  {getRepositoryProviderLabel(provider)}
+                  {t(getRepositoryProviderLabel(provider))}
                 </span>
               </button>
 
@@ -1550,7 +1555,7 @@ export function MonolithRepositoryImportPageContent() {
                 style={{
                   insetInlineStart: 47,
                   background:
-                    "linear-gradient(180deg, transparent, color-mix(in srgb, var(--dashboard-border) 76%, white 24%), transparent)",
+                    "var(--dashboard-border)",
                 }}
               />
 
@@ -1563,7 +1568,7 @@ export function MonolithRepositoryImportPageContent() {
                   border:
                     "1px solid color-mix(in srgb, var(--dashboard-border) 72%, white 28%)",
                   background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 94%, white 6%), color-mix(in srgb, var(--dashboard-panel) 86%, black 14%))",
+                    "var(--dashboard-panel-soft)",
                   boxShadow:
                     "inset 0 1px 0 color-mix(in srgb, white 10%, transparent)",
                   color: "var(--dashboard-muted-strong)",
@@ -1575,7 +1580,7 @@ export function MonolithRepositoryImportPageContent() {
               {providerMenuOpen ? (
                 <div
                   role="listbox"
-                  aria-label="Repository provider"
+                  aria-label={t("Repository provider")}
                   style={providerMenuStyle}
                 >
                   {providers.map((option) => {
@@ -1620,12 +1625,12 @@ export function MonolithRepositoryImportPageContent() {
                           <span
                             className="type-body-strong"
                             style={{
-                              fontSize: 16,
+                              fontSize: 14,
                               lineHeight: 1.1,
                               color: "var(--dashboard-text)",
                             }}
                           >
-                            {getRepositoryProviderLabel(option)}
+                            {t(getRepositoryProviderLabel(option))}
                           </span>
                           <span
                             className="type-caption normal-case"
@@ -1637,8 +1642,8 @@ export function MonolithRepositoryImportPageContent() {
                             }}
                           >
                             {option === "github"
-                              ? "Browse GitHub repositories"
-                              : "Browse GitLab repositories"}
+                              ? t("Browse GitHub repositories")
+                              : t("Browse GitLab repositories")}
                           </span>
                         </div>
                         {active ? (
@@ -1675,7 +1680,7 @@ export function MonolithRepositoryImportPageContent() {
                     dispatch(setRepoImportVisibleLimit(initialRepositoryLimit));
                   });
                 }}
-                placeholder="Search repositories"
+                placeholder={t("Search repositories")}
                 style={{
                   ...compactFieldStyle,
                   padding: "0 12px 0 36px",
@@ -1704,7 +1709,7 @@ export function MonolithRepositoryImportPageContent() {
                 className="type-body-strong"
                 style={{
                   color: "var(--dashboard-text)",
-                  fontSize: 16,
+                  fontSize: 14,
                 }}
               >
               </strong>
@@ -1714,7 +1719,7 @@ export function MonolithRepositoryImportPageContent() {
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {activeState.message || ""}
+                {t(activeState.message) || ""}
               </span>
             </div>
 
@@ -1728,10 +1733,10 @@ export function MonolithRepositoryImportPageContent() {
                 }}
               >
                 <Check size={12} />
-                {buildSelectionLabel(selectedRepository)} selected
+                {t(buildSelectionLabel(selectedRepository))}{" "}{t("selected")}
                 <button
                   type="button"
-                  aria-label="Clear selected repository"
+                  aria-label={t("Clear selected repository")}
                   onClick={handleClearSelectedRepository}
                   className="inline-flex items-center justify-center"
                   style={{
@@ -1758,10 +1763,10 @@ export function MonolithRepositoryImportPageContent() {
                 }}
               >
                 <FileArchive size={12} />
-                {selectedZipSource.sourceName} selected
+                {selectedZipSource.sourceName}{" "}{t("selected")}
                 <button
                   type="button"
-                  aria-label="Clear selected ZIP source"
+                  aria-label={t("Clear selected ZIP source")}
                   onClick={handleClearZipSource}
                   className="inline-flex items-center justify-center"
                   style={{
@@ -1807,14 +1812,14 @@ export function MonolithRepositoryImportPageContent() {
 
             {!isInitialLoading && activeState.status === "connect-required" ? (
               <div
-                className="a8s-glass-subcard grid gap-3.5 rounded-[16px]"
+                className="a8s-glass-subcard grid gap-3.5 rounded-xl"
                 style={{
                   padding: "20px 18px",
                 }}
               >
                 <div className="grid gap-2">
                   <span
-                    className="a8s-glass-elevated w-10.5 h-10.5 inline-flex items-center justify-center rounded-[12px]"
+                    className="a8s-glass-elevated w-10.5 h-10.5 inline-flex items-center justify-center rounded-xl"
                     style={{
                       color: "var(--dashboard-accent)",
                     }}
@@ -1826,10 +1831,10 @@ export function MonolithRepositoryImportPageContent() {
                       className="type-body-strong"
                       style={{
                         color: "var(--dashboard-text)",
-                        fontSize: 16,
+                        fontSize: 14,
                       }}
                     >
-                      Connect {getRepositoryProviderLabel(provider)}
+                      {t("Connect")}{" "}{t(getRepositoryProviderLabel(provider))}
                     </strong>
                     <span
                       className="type-body-sm"
@@ -1837,28 +1842,28 @@ export function MonolithRepositoryImportPageContent() {
                         color: "var(--dashboard-muted)",
                       }}
                     >
-                      {activeState.message ||
-                        `Connect ${getRepositoryProviderLabel(provider)} first, then we’ll load repositories here automatically.`}
+                      {t(activeState.message) ||
+                        t("Connect {0} first, then we’ll load repositories here automatically.", [getRepositoryProviderLabel(provider)])}
                     </span>
                   </div>
                 </div>
 
                 <button
-                  className="a8s-btn-primary min-h-10.5 px-4 type-button disabled:cursor-wait disabled:opacity-75"
+                  className="a8s-btn-primary min-h-9 px-4 type-button disabled:cursor-wait disabled:opacity-75"
                   type="button"
                   onClick={() => {
                     handleConnectProvider("private");
                   }}
                   disabled={isProviderConnecting}
                 >
-                  Connect {getRepositoryProviderLabel(provider)}
+                  {t("Connect")}{" "}{t(getRepositoryProviderLabel(provider))}
                 </button>
               </div>
             ) : null}
 
             {!isInitialLoading && activeState.status === "error" ? (
               <div
-                className="a8s-glass-subcard grid gap-2.5 rounded-[16px] ring-1 ring-red-500/30"
+                className="a8s-glass-subcard grid gap-2.5 rounded-xl ring-1 ring-rose-500/30"
                 style={{
                   padding: "20px 18px",
                 }}
@@ -1866,19 +1871,19 @@ export function MonolithRepositoryImportPageContent() {
                 <div
                   className="flex items-center gap-2"
                   style={{
-                    color: "#ff6b6b",
+                    color: "var(--danger-fg)",
                   }}
                 >
                   <ShieldAlert size={18} />
                   <strong
                     className="type-body-strong"
                     style={{
-                      fontSize: 16,
+                      fontSize: 14,
                     }}
                   >
                     {isProviderNotConfigured
-                      ? `Enable ${getRepositoryProviderLabel(provider)} first`
-                      : `${getRepositoryProviderLabel(provider)} needs attention`}
+                      ? t("Enable {0} first", [getRepositoryProviderLabel(provider)])
+                      : t("{0} needs attention", [getRepositoryProviderLabel(provider)])}
                   </strong>
                 </div>
                 <span
@@ -1887,8 +1892,8 @@ export function MonolithRepositoryImportPageContent() {
                     color: "var(--dashboard-text)",
                   }}
                 >
-                  {activeState.message ||
-                    `We couldn’t load ${getRepositoryProviderLabel(provider)} repositories right now.`}
+                  {t(activeState.message) ||
+                    t("We couldn’t load {0} repositories right now.", [getRepositoryProviderLabel(provider)])}
                 </span>
               </div>
             ) : null}
@@ -1907,14 +1912,14 @@ export function MonolithRepositoryImportPageContent() {
             <button
               type="button"
               onClick={() => setZipImportOpen(true)}
-              className={`h-9 px-4 text-xs font-semibold transition-all active:scale-95 ${
+              className={`h-9 px-4 text-xs font-semibold transition-all ${
                 selectedZipSource
                   ? "a8s-card-selected inline-flex items-center justify-center gap-1.5 rounded-full text-primary cursor-pointer"
                   : "a8s-btn-glass"
               }`}
             >
               <FileArchive size={14} className="text-primary" />
-              Import Zip
+              {t("Import Zip")}
             </button>
             <button
               type="button"
@@ -1928,7 +1933,7 @@ export function MonolithRepositoryImportPageContent() {
                   : "border border-[var(--app-border)] bg-[var(--app-surface-strong)] text-muted opacity-70 cursor-not-allowed"
               }`}
             >
-              Continue
+              {t("Continue")}
               <ArrowRight size={14} />
             </button>
           </div>
@@ -1938,7 +1943,7 @@ export function MonolithRepositoryImportPageContent() {
       {zipImportOpen ? (
         <ViewportPortal>
           <div
-            className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/35 px-4 py-6 backdrop-blur-md dark:bg-black/55"
+            className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/35 px-4 py-6 dark:bg-black/55"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 setZipImportOpen(false);
@@ -1946,32 +1951,32 @@ export function MonolithRepositoryImportPageContent() {
             }}
             role="dialog"
             aria-modal="true"
-            aria-label="Deploy via ZIP"
+            aria-label={t("Deploy via ZIP")}
           >
-            <div className="a8s-glass-panel relative flex w-full max-w-[560px] flex-col overflow-hidden rounded-[26px] shadow-2xl">
+            <div className="a8s-glass-panel relative flex w-full max-w-[560px] flex-col overflow-hidden rounded-2xl">
               <FormGridBackdrop />
 
               {/* Header */}
               <div className="relative z-10 flex items-start justify-between gap-4 border-b border-[var(--app-border)] px-6 py-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                     <FileArchive size={18} />
                   </span>
                   <div className="grid min-w-0 gap-0.5">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-                      Local Archive
+                    <span className="text-[11px] font-semibold text-primary">
+                      {t("Local Archive")}
                     </span>
-                    <h2 className="m-0 text-[17px] font-extrabold tracking-[-0.02em] text-content">
-                      Deploy via ZIP
+                    <h2 className="m-0 text-sm font-semibold tracking-[-0.02em] text-content">
+                      {t("Deploy via ZIP")}
                     </h2>
                     <p className="m-0 text-xs leading-relaxed text-muted">
-                      Jenkins receives this ZIP during deploy, unzips it, then cleans the workspace.
+                      {t("Jenkins receives this ZIP during deploy, unzips it, then cleans the workspace.")}
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  aria-label="Close ZIP import"
+                  aria-label={t("Close ZIP import")}
                   onClick={() => setZipImportOpen(false)}
                   className="a8s-btn-glass h-8 w-8 shrink-0"
                 >
@@ -1994,7 +1999,7 @@ export function MonolithRepositoryImportPageContent() {
                     setZipDragActive(false);
                     handleZipFile(event.dataTransfer.files?.[0]);
                   }}
-                  className={`grid min-h-[156px] w-full cursor-pointer place-items-center rounded-[18px] border-dashed px-5 py-6 text-center transition-all ${
+                  className={`grid min-h-[156px] w-full cursor-pointer place-items-center rounded-xl border-dashed px-5 py-6 text-center transition-all ${
                     zipDragActive
                       ? "a8s-card-selected ring-2 ring-primary/40"
                       : zipDraftFileName
@@ -2010,33 +2015,33 @@ export function MonolithRepositoryImportPageContent() {
                     onChange={(event) => handleZipFile(event.target.files?.[0])}
                   />
                   <div className="grid justify-items-center gap-2">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/10 text-primary">
+                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
                       {zipDraftFileName ? (
                         <FileArchive size={20} />
                       ) : (
                         <Upload size={18} />
                       )}
                     </span>
-                    <span className="text-sm font-bold text-content">
-                      {zipDraftFileName || "Click to choose a ZIP or drag it here"}
+                    <span className="text-sm font-semibold text-content">
+                      {zipDraftFileName || t("Click to choose a ZIP or drag it here")}
                     </span>
                     <span className="text-xs text-muted">
                       {zipDraftFileName
-                        ? `${formatZipFileSize(zipDraftFileSize)} · Click to replace archive`
-                        : "The archive is used only for this deploy flow."}
+                        ? t("{0} · Click to replace archive", [formatZipFileSize(zipDraftFileSize)])
+                        : t("The archive is used only for this deploy flow.")}
                     </span>
                   </div>
                 </button>
 
                 <label className="grid gap-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
-                    Project Name
+                  <span className="text-[11px] font-semibold text-muted">
+                    {t("Project Name")}
                   </span>
                   <input
                     value={zipDraftName}
                     onChange={(event) => setZipDraftName(event.target.value)}
                     placeholder="static-site"
-                    className="a8s-form-input h-10 w-full rounded-[14px] px-3.5 text-sm"
+                    className="a8s-form-input h-10 w-full rounded-full px-3.5 text-sm"
                   />
                 </label>
               </div>
@@ -2048,14 +2053,14 @@ export function MonolithRepositoryImportPageContent() {
                   onClick={() => setZipImportOpen(false)}
                   className="a8s-btn-glass h-9 px-4 text-xs font-semibold"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmZipSource}
-                  className="a8s-btn-primary h-9 px-5 text-xs font-semibold"
+                  className="a8s-btn-primary h-9 px-4 text-xs font-semibold"
                 >
-                  Use ZIP source
+                  {t("Use ZIP source")}
                   <ArrowRight size={14} />
                 </button>
               </div>

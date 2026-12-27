@@ -78,7 +78,7 @@ export function ContactFormSection({
         boxShadow: `0 20px 38px ${withThemeOpacity("shadow", 0.09)}`,
       }}
     >
-      <FormGridBackdrop />
+      <FormGridBackdrop className="bg-[var(--glass-panel-bg)]" />
       <div
         className="relative z-10 grid items-stretch"
         style={{

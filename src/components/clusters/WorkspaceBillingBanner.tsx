@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, CreditCard } from "lucide-react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type EntitlementsData = {
   planTier?: string;
@@ -16,6 +17,7 @@ type EntitlementsData = {
 };
 
 export function WorkspaceBillingBanner() {
+  const { t } = useDashboardI18n();
   const [data, setData] = useState<EntitlementsData | null>(null);
 
   useEffect(() => {
@@ -41,45 +43,45 @@ export function WorkspaceBillingBanner() {
 
   return (
     <div
-      className={`rounded-[20px] border px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs ${
+      className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs ${
         isCritical
-          ? "border-rose-500/40 bg-rose-500/[0.08] text-rose-700 dark:text-rose-200"
-          : "border-amber-500/35 bg-amber-500/[0.08] text-amber-800 dark:text-amber-200"
+          ? "border-rose-500/40 bg-rose-500/[0.08] text-rose-700 dark:text-rose-300"
+          : "border-amber-500/35 bg-amber-500/[0.08] text-amber-700 dark:text-amber-300"
       }`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
         <AlertTriangle
           size={16}
-          className={isCritical ? "text-rose-500 shrink-0 mt-0.5" : "text-amber-500 shrink-0 mt-0.5"}
+          className={isCritical ? "text-rose-700 dark:text-rose-300 shrink-0 mt-0.5" : "text-amber-700 dark:text-amber-300 shrink-0 mt-0.5"}
         />
         <div className="space-y-0.5">
-          <div className="font-bold flex items-center gap-2 flex-wrap">
+          <div className="font-semibold flex items-center gap-2 flex-wrap">
             <span>
-              {data.planTier || "FREE"} Plan · {status}
+              {data.planTier || "FREE"}{" "}{t("Plan ·")}{" "}{t(status)}
             </span>
             {typeof data.usedProjects === "number" && typeof data.maxProjects === "number" && (
               <span className="font-mono text-[11px] opacity-85">
                 {data.maxProjects < 0
-                  ? `(${data.usedProjects} projects · Unlimited)`
-                  : `(${data.usedProjects}/${data.maxProjects} projects · ${usagePct}%)`}
+                  ? t("({0} projects · Unlimited)", [data.usedProjects])
+                  : t("({0}/{1} projects · {2}%)", [data.usedProjects, data.maxProjects, usagePct])}
               </span>
             )}
           </div>
-          {data.warningMessage && <p className="m-0 leading-relaxed opacity-90">{data.warningMessage}</p>}
+          {data.warningMessage && <p className="m-0 leading-relaxed opacity-90">{t(data.warningMessage)}</p>}
         </div>
       </div>
 
       <Link
         href="/upgrade"
-        className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold bg-primary text-white hover:opacity-90 transition shrink-0"
+        className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold bg-primary text-white hover:opacity-90 transition shrink-0"
       >
         {status === "PAST_DUE" || status === "SUSPENDED" ? (
           <>
-            <CreditCard size={13} /> Pay Renewal
+            <CreditCard size={13} />{" "}{t("Pay Renewal")}
           </>
         ) : (
           <>
-            <ArrowUpRight size={13} /> Upgrade Plan
+            <ArrowUpRight size={13} />{" "}{t("Upgrade Plan")}
           </>
         )}
       </Link>

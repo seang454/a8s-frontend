@@ -65,9 +65,11 @@ import { EmptyServicesState } from "./microservice-repository-selection/EmptySer
 import { NoRepositoryPage } from "./microservice-repository-selection/NoRepositoryPage";
 import { LocalImportPage } from "./microservice-repository-selection/LocalImportPage";
 import { ServiceCard } from "./microservice-repository-selection/ServiceCard";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 const inputClassName =
-  "a8s-form-input h-10 w-full rounded-[14px] px-3.5 text-sm";
+  "a8s-form-input h-10 w-full rounded-full px-3.5 text-sm";
 
 function validateProjectName(value: string): string | null {
   const trimmed = value.trim();
@@ -269,6 +271,7 @@ async function scanLocalSource(formData: FormData) {
 }
 
 export function MicroserviceRepositoryImportPageContent() {
+  const { t } = useDashboardI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
@@ -452,13 +455,13 @@ export function MicroserviceRepositoryImportPageContent() {
 
     if (!hasLocalSourceSelection) {
       setScanStatus("error");
-      toast.warning("Choose a zip file first before scanning.");
+      toast.warning(translateNow("Choose a zip file first before scanning."));
       return;
     }
 
     if (!resolvedUserId) {
       setScanStatus("error");
-      toast.error("Sign in before scanning.");
+      toast.error(translateNow("Sign in before scanning."));
       return;
     }
 
@@ -470,7 +473,7 @@ export function MicroserviceRepositoryImportPageContent() {
 
     if (!localArchiveFile) {
       setScanStatus("error");
-      toast.warning("Choose a zip file first before scanning.");
+      toast.warning(translateNow("Choose a zip file first before scanning."));
       return;
     }
 
@@ -556,11 +559,11 @@ export function MicroserviceRepositoryImportPageContent() {
     return (
       <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
         <div className="grid gap-3 text-center">
-          <span className="text-base font-semibold uppercase tracking-[0.16em] text-(--dashboard-accent)">
-            Preparing Import
+          <span className="text-sm font-semibold text-(--dashboard-accent)">
+            {t("Preparing Import")}
           </span>
-          <span className="text-[16px] text-(--dashboard-muted)">
-            Loading your repository workspace...
+          <span className="text-sm text-(--dashboard-muted)">
+            {t("Loading your repository workspace...")}
           </span>
         </div>
       </section>
@@ -580,7 +583,7 @@ export function MicroserviceRepositoryImportPageContent() {
       setScanErrorCode(null);
       clearOneTimeKeycloakRetry(scanKeycloakRetryStorageKey);
       setScanMessage("Choose repositories first before scanning.");
-      toast.warning("Choose repositories first before scanning.");
+      toast.warning(translateNow("Choose repositories first before scanning."));
       return;
     }
 
@@ -591,7 +594,7 @@ export function MicroserviceRepositoryImportPageContent() {
       setScanMessage(
         "A signed-in user is required before scanning and continuing to deployment.",
       );
-      toast.error("Sign in before scanning.");
+      toast.error(translateNow("Sign in before scanning."));
       return;
     }
 
@@ -747,8 +750,8 @@ export function MicroserviceRepositoryImportPageContent() {
           );
           toast.error(
             error.code === "AUTH_SESSION_REQUIRED"
-              ? "Your session expired. Redirecting you to sign in again before scanning."
-              : "Your Keycloak sign-in expired. Redirecting you to sign in again before scanning.",
+              ? translateNow("Your session expired. Redirecting you to sign in again before scanning.")
+              : translateNow("Your Keycloak sign-in expired. Redirecting you to sign in again before scanning."),
           );
           await new Promise((resolve) =>
             window.setTimeout(resolve, keycloakRedirectDelayMs),
@@ -811,12 +814,12 @@ export function MicroserviceRepositoryImportPageContent() {
   return (
     <section className="grid w-full gap-5">
       {/* Header Card */}
-      <header className="a8s-glass-card flex flex-wrap items-center justify-between gap-4 rounded-[24px] p-5">
+      <header className="a8s-glass-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div className="flex min-w-0 items-start gap-3.5">
           <Link
             href="/project/new/setup?architecture=microservice"
             className="a8s-btn-glass mt-0.5 h-9 w-9 shrink-0 no-underline"
-            aria-label="Back to repository selection"
+            aria-label={t("Back to repository selection")}
           >
             <ArrowLeft size={16} />
           </Link>
@@ -824,20 +827,20 @@ export function MicroserviceRepositoryImportPageContent() {
           <div className="grid min-w-0 gap-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1
-                className="m-0 font-extrabold tracking-[-0.03em] text-content"
+                className="m-0 font-semibold tracking-[-0.03em] text-content"
                 style={{ fontSize: "var(--type-size-title)" }}
               >
-                Import Repository Scan
+                {t("Import Repository Scan")}
               </h1>
-              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
+              <span className="inline-flex h-6 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[11px] font-semibold text-primary">
                 <Sparkles size={11} />
-                Step 3 of 4
+                {t("Step 3 of 4")}
               </span>
             </div>
             <p className="m-0 text-[13px] leading-relaxed text-muted">
               {resolvedImportMode === "mono-repo"
-                ? "Scan your selected repository to detect deployable microservices before mapping them on the canvas."
-                : "Scan your selected repositories and merge all detected services into one deployment canvas."}
+                ? t("Scan your selected repository to detect deployable microservices before mapping them on the canvas.")
+                : t("Scan your selected repositories and merge all detected services into one deployment canvas.")}
             </p>
           </div>
         </div>
@@ -847,7 +850,7 @@ export function MicroserviceRepositoryImportPageContent() {
             href="/project/new/setup?architecture=microservice"
             className="a8s-btn-glass h-9 px-4 text-xs font-semibold no-underline"
           >
-            Change Repositories
+            {t("Change Repositories")}
           </Link>
         </div>
       </header>
@@ -855,16 +858,16 @@ export function MicroserviceRepositoryImportPageContent() {
       {/* Main 2-Column Workspace */}
       <div className="grid items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* Left: Scan Configuration + Integrated Readiness */}
-        <aside className="a8s-glass-card grid gap-4 rounded-[24px] p-5 lg:sticky lg:top-6">
+        <aside className="a8s-glass-card grid gap-4 rounded-2xl p-5 lg:sticky lg:top-[calc(var(--a8s-bar-h,0px)+16px)] lg:max-h-[calc(100dvh-var(--a8s-bar-h,0px)-32px)] lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-2">
             <div className="grid gap-0.5">
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-                Scan Configuration
+              <span className="text-[11px] font-semibold text-primary">
+                {t("Scan Configuration")}
               </span>
-              <h2 className="m-0 text-[16px] font-bold text-content">
+              <h2 className="m-0 text-sm font-semibold text-content">
                 {resolvedImportMode === "mono-repo"
-                  ? "Mono Repo Source"
-                  : "Multi Repo Sources"}
+                  ? t("Mono Repo Source")
+                  : t("Multi Repo Sources")}
               </h2>
             </div>
 
@@ -875,7 +878,7 @@ export function MicroserviceRepositoryImportPageContent() {
                 <Layers3 size={12} />
               )}
               {resolvedSelectedRepositories.length} repo
-              {resolvedSelectedRepositories.length === 1 ? "" : "s"}
+              {resolvedSelectedRepositories.length === 1 ? "" : t("s")}
             </span>
           </div>
 
@@ -884,12 +887,12 @@ export function MicroserviceRepositoryImportPageContent() {
             {resolvedSelectedRepositories.map((repository) => (
               <div
                 key={`${repository.provider}:${repository.id ?? repository.fullName}`}
-                className="a8s-glass-subcard grid gap-2 rounded-[14px] p-3.5"
+                className="a8s-glass-subcard grid gap-2 rounded-xl p-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="grid min-w-0 gap-1">
                     <span
-                      className="truncate text-sm font-bold text-content"
+                      className="truncate text-sm font-semibold text-content"
                       title={repository.fullName}
                     >
                       {repository.fullName}
@@ -901,7 +904,7 @@ export function MicroserviceRepositoryImportPageContent() {
                         ) : (
                           <Globe size={11} />
                         )}
-                        {repository.privateRepo ? "Private" : "Public"}
+                        {repository.privateRepo ? t("Private") : t("Public")}
                       </span>
                       <span>·</span>
                       <a
@@ -927,15 +930,15 @@ export function MicroserviceRepositoryImportPageContent() {
           {resolvedImportMode === "multi-repo" ? (
             <Link
               href="/project/new/setup?architecture=microservice"
-              className="a8s-glass-subcard inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-[12px] border-dashed text-xs font-semibold text-primary no-underline transition-all hover:border-primary/45 hover:bg-primary/5"
+              className="a8s-glass-subcard inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border-dashed text-xs font-semibold text-primary no-underline transition-all hover:border-primary/45 hover:bg-primary/5"
             >
               <Plus size={14} />
-              Add More Repositories
+              {t("Add More Repositories")}
             </Link>
           ) : null}
 
           {/* Project Name */}
-          <Field label="Project Name" required>
+          <Field label={t("Project Name")} required>
             <input
               value={projectName}
               onChange={(event) => {
@@ -950,16 +953,16 @@ export function MicroserviceRepositoryImportPageContent() {
                 setProjectNameError(validateProjectName(projectName))
               }
               placeholder="my-microservice-app"
-              className={`${inputClassName} ${projectNameError ? "border-red-500/60" : ""}`}
+              className={`${inputClassName} ${projectNameError ? "border-rose-500/60" : ""}`}
             />
             <span className="flex items-center justify-between gap-2 text-xs">
-              <span className={projectNameError ? "text-red-500" : "text-muted"}>
-                {projectNameError ?? "Lowercase letters, numbers, and hyphens."}
+              <span className={projectNameError ? "text-rose-700 dark:text-rose-300" : "text-muted"}>
+                {t(projectNameError) ?? t("Lowercase letters, numbers, and hyphens.")}
               </span>
               <span
                 className={
                   projectName.trim().length > PROJECT_NAME_MAX_LENGTH
-                    ? "shrink-0 text-red-500"
+                    ? "shrink-0 text-rose-700 dark:text-rose-300"
                     : "shrink-0 text-muted"
                 }
               >
@@ -970,13 +973,13 @@ export function MicroserviceRepositoryImportPageContent() {
 
           {/* Optional Root Directory */}
           <Field
-            label="Root Directory (Optional)"
-            helper="Leave blank or '.' to scan the entire repository, or enter a subfolder (e.g. apps/backend)."
+            label={t("Root Directory (Optional)")}
+            helper={t("Leave blank or '.' to scan the entire repository, or enter a subfolder (e.g. apps/backend).")}
           >
             <input
               value={rootPath}
               onChange={(event) => setRootPath(event.target.value)}
-              placeholder=". (entire repository)"
+              placeholder={t(". (entire repository)")}
               className={inputClassName}
             />
           </Field>
@@ -986,7 +989,7 @@ export function MicroserviceRepositoryImportPageContent() {
             type="button"
             disabled={isBusy || !resolvedUserId}
             onClick={handleScan}
-            className="a8s-btn-primary h-10 w-full px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+            className="a8s-btn-primary h-9 w-full px-4 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {scanStatus === "loading" ? (
               <LoaderCircle size={15} className="animate-spin" />
@@ -994,20 +997,20 @@ export function MicroserviceRepositoryImportPageContent() {
               <FolderSearch2 size={15} />
             )}
             {scanStatus === "loading"
-              ? "Scanning..."
+              ? t("Scanning...")
               : resolvedImportMode === "mono-repo"
                 ? previewServices.length > 0
-                  ? "Rescan Repository"
-                  : "Scan Repository"
+                  ? t("Rescan Repository")
+                  : t("Scan Repository")
                 : previewServices.length > 0
-                  ? "Rescan Repositories"
-                  : "Scan Repositories"}
+                  ? t("Rescan Repositories")
+                  : t("Scan Repositories")}
           </button>
 
           {/* Integrated Readiness Checklist */}
           <div className="grid gap-2.5 border-t border-[var(--app-border)] pt-3.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
-              Readiness Check
+            <span className="text-[11px] font-semibold text-muted">
+              {t("Readiness Check")}
             </span>
             <div className="grid gap-2">
               {[
@@ -1033,7 +1036,7 @@ export function MicroserviceRepositoryImportPageContent() {
                   className="flex items-center justify-between gap-2 text-[13px]"
                 >
                   <span className={ready ? "font-medium text-content" : "text-muted"}>
-                    {label}
+                    {t(label)}
                   </span>
                   <CheckCircle2 size={15} color={readinessTone(ready)} />
                 </div>
@@ -1043,34 +1046,34 @@ export function MicroserviceRepositoryImportPageContent() {
         </aside>
 
         {/* Right: Detection Preview & Single Continue Footer */}
-        <section className="a8s-glass-card flex flex-col gap-4 rounded-[24px] p-6">
+        <section className="a8s-glass-card flex flex-col gap-4 rounded-2xl p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="grid gap-1">
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
-                Detection Preview
+              <span className="text-[11px] font-semibold text-primary">
+                {t("Detection Preview")}
               </span>
-              <h2 className="m-0 text-[18px] font-bold tracking-[-0.02em] text-content">
+              <h2 className="m-0 text-sm font-semibold tracking-[-0.02em] text-content">
                 {previewServices.length > 0
-                  ? `${previewServices.length} service${previewServices.length === 1 ? "" : "s"} ready for the canvas`
-                  : "Detected services will appear here"}
+                  ? t("{0} service{1} ready for the canvas", [previewServices.length, previewServices.length === 1 ? "" : "s"])
+                  : t("Detected services will appear here")}
               </h2>
               <p className="m-0 text-[13px] leading-relaxed text-muted">
                 {resolvedImportMode === "mono-repo"
-                  ? "Review detected services, frameworks, and ports before shaping your deployment graph."
-                  : "Review the combined services detected across your selected repositories."}
+                  ? t("Review detected services, frameworks, and ports before shaping your deployment graph.")
+                  : t("Review the combined services detected across your selected repositories.")}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="a8s-glass-elevated inline-flex h-7 items-center rounded-full px-3 text-xs font-semibold text-content">
-                {previewServices.length} detected
+                {previewServices.length}{" "}{t("detected")}
               </span>
               {Object.entries(serviceBreakdown).map(([label, count]) => (
                 <span
                   key={label}
                   className="inline-flex h-7 items-center rounded-full border border-primary/20 bg-primary/10 px-3 text-xs font-semibold text-primary"
                 >
-                  {label}: {count}
+                  {t(label)}: {count}
                 </span>
               ))}
             </div>
@@ -1104,15 +1107,15 @@ export function MicroserviceRepositoryImportPageContent() {
           {/* Single Footer Action Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--app-border)] pt-4">
             <div className="grid gap-0.5">
-              <span className="text-sm font-bold text-content">
+              <span className="text-sm font-semibold text-content">
                 {canContinue
-                  ? "Ready to open the visual canvas"
-                  : "Scan required before continuing"}
+                  ? t("Ready to open the visual canvas")
+                  : t("Scan required before continuing")}
               </span>
               <span className="text-xs text-muted">
                 {canContinue
-                  ? "All detected services will be preloaded into your microservice workspace."
-                  : "Run a scan and make sure your project name is valid to unlock the canvas."}
+                  ? t("All detected services will be preloaded into your microservice workspace.")
+                  : t("Run a scan and make sure your project name is valid to unlock the canvas.")}
               </span>
             </div>
 
@@ -1158,7 +1161,7 @@ export function MicroserviceRepositoryImportPageContent() {
               }`}
             >
               <Workflow size={15} />
-              Continue to Canvas
+              {t("Continue to Canvas")}
               <ArrowRight size={15} />
             </button>
           </div>

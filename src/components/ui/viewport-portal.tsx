@@ -83,8 +83,8 @@ function computeOriginDelta(panel: HTMLElement, origin: OriginPoint | null) {
   const rawDx = origin ? origin.x - centerX : 0;
   const rawDy = origin ? origin.y - centerY : 28;
   return {
-    dx: Math.max(-440, Math.min(440, rawDx * 0.74)),
-    dy: Math.max(-340, Math.min(340, rawDy * 0.74)),
+    dx: Math.max(-12, Math.min(12, rawDx * 0.04)),
+    dy: Math.max(-12, Math.min(12, rawDy * 0.04)),
   };
 }
 
@@ -132,6 +132,7 @@ export function ViewportPortal({ children }: { children: ReactNode }) {
     );
 
     if (panel) {
+      panel.style.animation = "none";
       const { dx, dy } = computeOriginDelta(panel, openedFrom);
       controls.push(
         animate(
@@ -140,13 +141,11 @@ export function ViewportPortal({ children }: { children: ReactNode }) {
             opacity: [0, 1],
             x: [dx, 0],
             y: [dy, 0],
-            scale: [0.36, 1],
+            scale: [0.97, 1],
           },
           {
-            type: "spring",
-            stiffness: 340,
-            damping: 28,
-            mass: 0.82,
+            duration: 0.18,
+            ease: [0.22, 1, 0.36, 1],
           },
         ),
       );
@@ -176,7 +175,7 @@ export function ViewportPortal({ children }: { children: ReactNode }) {
       const fadeOut = animate(
         ghostOverlay,
         { opacity: [1, 0] },
-        { duration: 0.24, ease: [0.4, 0, 1, 1] },
+        { duration: 0.18, ease: [0.4, 0, 1, 1] },
       );
 
       if (ghostPanel) {
@@ -186,10 +185,10 @@ export function ViewportPortal({ children }: { children: ReactNode }) {
             opacity: [1, 0],
             x: [0, exitDelta.dx],
             y: [0, exitDelta.dy],
-            scale: [1, 0.28],
+            scale: [1, 0.98],
           },
           {
-            duration: 0.24,
+            duration: 0.18,
             ease: [0.4, 0, 0.2, 1],
           },
         );

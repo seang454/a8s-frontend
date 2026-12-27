@@ -1,8 +1,11 @@
+"use client";
+
 import React, { useState } from "react";
 import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 import { X, HardDrive } from "lucide-react";
 import { themeColors, brandColors, withThemeOpacity, withBrandOpacity } from "@/styles/colors";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 interface PremiumCustomModalProps {
   isOpen: boolean;
@@ -19,6 +22,7 @@ interface PremiumCustomModalProps {
 }
 
 export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, minimumStorage, pricingData }: PremiumCustomModalProps) {
+  const { t } = useDashboardI18n();
   const normalizedMinimumStorage = Math.max(1, Math.round(minimumStorage || 100));
   const [customStorage, setCustomStorage] = useState(() => Math.max(baseStorage, normalizedMinimumStorage));
 
@@ -34,25 +38,25 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
 
   return (
     <ViewportPortal>
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4">
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 p-4">
       <div
-        className="w-full max-w-md rounded-[26px] a8s-glass-panel a8s-dot-grid-surface relative overflow-hidden animate-in fade-in zoom-in duration-200"
+        className="w-full max-w-md rounded-2xl a8s-glass-panel relative overflow-hidden animate-in fade-in zoom-in duration-200"
       >
         <FormGridBackdrop />
         <div
           className="relative z-10 px-6 py-5 border-b border-[var(--dashboard-border-soft)] flex items-center justify-between"
         >
           <div className="flex items-center gap-3">
-            <div className="a8s-glass-elevated p-2.5 rounded-[14px] text-primary">
+            <div className="a8s-glass-elevated p-2.5 rounded-xl text-primary">
               <HardDrive size={22} />
             </div>
-            <h2 className="text-lg font-bold text-content m-0">Customize Storage</h2>
+            <h2 className="text-lg font-semibold text-content m-0">{t("Customize Storage")}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="a8s-form-close-btn"
-            aria-label="Close modal"
+            aria-label={t("Close modal")}
           >
             <X size={18} />
           </button>
@@ -61,16 +65,16 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
         <div className="relative z-10 p-6 space-y-5">
           <p className="text-sm text-muted m-0 leading-relaxed">
             {isPricingTestMode
-              ? `Test mode is active. Premium checkout will use the demo price.`
-              : `Premium includes ${normalizedMinimumStorage}GB storage. Extra storage is billed at $${(pricingData?.premiumExtraStoragePerGb || 0.5).toFixed(2)}/GB per month.`}
+              ? t("Test mode is active. Premium checkout will use the demo price.")
+              : t("Premium includes {0}GB storage. Extra storage is billed at ${1}/GB per month.", [normalizedMinimumStorage, (pricingData?.premiumExtraStoragePerGb || 0.5).toFixed(2)])}
           </p>
 
           <div className="a8s-form-section">
             <div className="flex justify-between items-end mb-4">
               <label className="text-sm font-semibold text-content">
-                Requested Storage
+                {t("Requested Storage")}
               </label>
-              <div className="text-2xl font-bold text-primary">
+              <div className="text-2xl font-semibold text-primary">
                 {customStorage} <span className="text-sm font-normal text-muted">GB</span>
               </div>
             </div>
@@ -92,14 +96,14 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
           </div>
 
           <div
-            className="p-4 rounded-[16px] border flex justify-between items-center"
+            className="p-4 rounded-2xl border flex justify-between items-center"
             style={{
               background: withBrandOpacity("primary", 0.08),
               borderColor: withBrandOpacity("primary", 0.22),
             }}
           >
-            <span className="text-sm font-semibold text-content">Estimated Monthly Cost</span>
-            <span className="text-xl font-bold text-primary">
+            <span className="text-sm font-semibold text-content">{t("Estimated Monthly Cost")}</span>
+            <span className="text-xl font-semibold text-primary">
               ${estimatedMonthlyCost.toFixed(2)}
             </span>
           </div>
@@ -112,7 +116,7 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
               onClick={onClose}
               className="a8s-form-cancel-btn flex-1"
             >
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="button"
@@ -122,7 +126,7 @@ export function PremiumCustomModal({ isOpen, onClose, onConfirm, baseStorage, mi
               }}
               className="a8s-form-submit-btn flex-1"
             >
-              Confirm & Continue
+              {t("Confirm & Continue")}
             </button>
           </div>
         </div>

@@ -4,29 +4,22 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowUpRight,
   Boxes,
-  Clock,
-  Cloud,
-  Cpu,
   Database,
   FolderGit2,
   FolderKanban,
-  GitBranch,
-  Globe,
   LayoutGrid,
   List,
   Lock,
   Search,
   RefreshCw,
 } from "lucide-react";
-import { DashboardMetricChip } from "@/components/dashboard/DashboardMetricChip";
 import { MicroserviceJenkinsStatusBridge } from "@/components/projects/MicroserviceJenkinsStatusBridge";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { removeProjectFromCachedProjects, useProjects } from "@/hooks/use-projects";
+import { WorkspaceErrorState } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { useWorkspaceEntitlements } from "@/hooks/use-workspace-entitlements";
-import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import {
   deleteLiveApplicationProject,
   getLiveMonolithProjectStatusPalette,
@@ -50,9 +43,19 @@ import {
   type PlatformFeature,
 } from "@/lib/workspace-entitlements-client";
 
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type DashboardProjectRecord = LiveProjectListItemRecord;
 
@@ -150,32 +153,22 @@ function requiredFeatureForProject(
 }
 
 function EmptyProjectsState() {
+  const { t } = useDashboardI18n();
   return (
-    <div
-      className="a8s-glass-card grid gap-3 rounded-[24px]"
-      style={{
-        padding: "20px",
-      }}
-    >
-      <span
-        className="a8s-glass-elevated inline-flex items-center justify-center rounded-[14px]"
-        style={{
-          width: 44,
-          height: 44,
-          color: "var(--dashboard-accent)",
-        }}
-      >
-        <FolderKanban size={20} />
-      </span>
-      <div className="grid gap-1.5">
-        <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
-          No projects yet
-        </h3>
-        <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted-strong)" }}>
-          Your live database deployments, monolith apps, and microservice workspaces appear here as soon as they are created.
-        </p>
-      </div>
-    </div>
+    <EmptyState
+      framed
+      icon={FolderKanban}
+      title={t("No projects yet")}
+      description={t("Your live database deployments, monolith apps, and microservice workspaces appear here as soon as they are created.")}
+      action={
+        <Link
+          className="a8s-btn-primary h-9 px-4 text-[13px] no-underline"
+          href="/project/new"
+        >
+          {t("Create Project")}
+        </Link>
+      }
+    />
   );
 }
 
@@ -210,6 +203,7 @@ async function performProjectDeletion(project: LiveProjectListItemRecord) {
 }
 
 export function LiveProjectsDashboardContent() {
+  const { t } = useDashboardI18n();
   const {
     projects,
     isLoading,
@@ -491,7 +485,7 @@ export function LiveProjectsDashboardContent() {
   }, [projectCards, clusterFilter, kindFilter, projectSearch, knownClusters]);
 
   return (
-    <section className="grid gap-5 w-full">
+    <section className="grid w-full min-w-0 grid-cols-1 gap-5">
       {projects
         .filter((project) => project.kind === "microservices")
         .map((project) => (
@@ -506,229 +500,149 @@ export function LiveProjectsDashboardContent() {
             }}
           />
         ))}
-      <WorkspacePageHeader
-        title="Project workspace"
-        description="Real database deployments, monolith apps, and microservice workspaces in your workspace show up here as soon as they are created."
+      <PageHeader
+        title={t("Project workspace")}
+        description={t("Every app, microservice workspace and database running in this workspace.")}
+        meta={
+          showRefreshingChip ? (
+            <span role="status" className="inline-flex items-center gap-1.5 text-[13px] text-muted">
+              <RefreshCw size={13} className="animate-spin" />
+              {t("Refreshing")}
+            </span>
+          ) : null
+        }
         actions={
-        <>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {showRefreshingChip ? (
-              <DashboardMetricChip label="sync" value="refreshing" />
-            ) : null}
-            <DashboardMetricChip label="projects" value={isLoading ? "..." : String(projectCards.length)} />
-            <DashboardMetricChip label="single database" value={String(totalDatabaseDeployments)} />
-            <DashboardMetricChip label="cluster database" value={String(totalDbClusters)} />
-            <DashboardMetricChip label="monolith" value={String(totalMonolithApps)} />
-            <DashboardMetricChip label="microservice" value={String(totalMicroserviceProjects)} />
-          </div>
-          <Link
-            className="a8s-btn-glass w-full sm:w-auto min-h-10 inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer no-underline shrink-0 rounded-full px-4"
-            href="/clusters"
-          >
-            Connect Cluster
-          </Link>
-          <Link
-            className="a8s-btn-primary w-full sm:w-auto min-h-10 inline-flex items-center justify-center gap-2 text-sm font-semibold cursor-pointer no-underline shrink-0 rounded-full px-4.5"
-            href="/project/new"
-          >
-            Create Project
-          </Link>
-        </>
+          <>
+            <Link className="a8s-btn-glass h-9 px-4 text-[13px] no-underline" href="/clusters">
+              {t("Connect Cluster")}
+            </Link>
+            <Link className="a8s-btn-primary h-9 px-4 text-[13px] no-underline" href="/project/new">
+              {t("Create Project")}
+            </Link>
+          </>
         }
       />
 
       {projectError ? (
+        <WorkspaceErrorState
+          title={t("Could not load projects")}
+          message={projectError}
+          onRetry={() => void mutate()}
+        />
+      ) : null}
+
+      {isLoading && !projectError ? (
         <div
-          className="rounded-xl border border-(--dashboard-border)"
-          style={{
-            padding: "18px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
-            color: "var(--dashboard-text)",
-          }}
+          role="status"
+          aria-label={t("Loading projects")}
+          className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2"
         >
-          <strong style={{ display: "block", marginBottom: 6 }}>Could not load projects</strong>
-          <span style={{ color: "var(--dashboard-muted)" }}>{projectError}</span>
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="a8s-glass-card grid gap-4 rounded-2xl p-5">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
+                <div className="grid flex-1 gap-2">
+                  <Skeleton className="h-4 w-2/5" />
+                  <Skeleton className="h-3.5 w-3/5" />
+                </div>
+              </div>
+              <Skeleton className="h-24 w-full rounded-xl" />
+              <Skeleton className="h-3.5 w-1/3" />
+            </div>
+          ))}
         </div>
       ) : null}
 
       {!isLoading && !projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
 
       {!isLoading && !projectError && projectCards.length > 0 ? (
-        <section className="grid gap-4">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="grid gap-1">
-              <div className="flex items-center gap-2.5">
-                <h3
-                  className="type-body-strong m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    fontSize: 17,
-                  }}
-                >
-                  All projects
-                </h3>
-                <span
-                  className="a8s-glass-elevated inline-flex h-6 items-center justify-center rounded-full px-2.5 text-[11px] font-bold"
-                  style={{ color: "var(--dashboard-text)" }}
-                >
-                  {filteredProjectCards.length} of {projectCards.length}
-                </span>
-              </div>
-              <span
-                className="text-xs"
-                style={{
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                Combined from your live database deployments, monolith apps, and microservice workspaces.
-              </span>
-            </div>
+        <section className="grid min-w-0 grid-cols-1 gap-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SegmentedControl
+              label={t("Project type")}
+              value={kindFilter}
+              onChange={setKindFilter}
+              options={[
+                { value: "ALL", label: t("All Types"), count: projectCards.length },
+                { value: "microservices", label: t("Microservices"), count: totalMicroserviceProjects },
+                { value: "monolith", label: t("Monolith"), count: totalMonolithApps },
+                { value: "database", label: t("Databases"), count: totalDatabaseDeployments + totalDbClusters },
+              ]}
+            />
 
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="relative">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-2.5 sm:ml-auto sm:w-auto">
+              <label className="relative min-w-0 basis-full sm:w-64 sm:basis-auto">
+                <span className="sr-only">{t("Search projects, repos, branches...")}</span>
                 <Search
-                  size={13}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
-                  style={{ color: "var(--dashboard-muted)" }}
+                  size={14}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
                 />
                 <input
-                  type="text"
+                  type="search"
                   value={projectSearch}
                   onChange={(e) => setProjectSearch(e.target.value)}
-                  placeholder="Search projects, repos, branches..."
-                  className="a8s-glass-subcard h-8.5 w-56 rounded-full pl-8 pr-3 text-xs outline-none transition focus:border-primary/50"
-                  style={{ color: "var(--dashboard-text)" }}
+                  placeholder={t("Search projects")}
+                  className="a8s-form-input h-9 min-h-0 py-0 pl-9"
                 />
-              </div>
+              </label>
 
-              <div className="a8s-glass-subcard inline-flex items-center gap-0.5 rounded-full p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  title="Card Grid View"
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition cursor-pointer ${
-                    viewMode === "grid"
-                      ? "bg-primary text-white shadow-xs"
-                      : "text-muted hover:text-content"
-                  }`}
-                >
-                  <LayoutGrid size={13} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  title="Compact List View"
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition cursor-pointer ${
-                    viewMode === "list"
-                      ? "bg-primary text-white shadow-xs"
-                      : "text-muted hover:text-content"
-                  }`}
-                >
-                  <List size={13} />
-                </button>
-              </div>
+              {knownClusters.length > 0 ? (
+                <Select value={clusterFilter} onValueChange={setClusterFilter}>
+                  <SelectTrigger aria-label={t("Cluster")} className="max-w-52 pl-4">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">{t("All Clusters")}</SelectItem>
+                    <SelectItem value="PLATFORM_QUOTA">A8S Shared Quota</SelectItem>
+                    {knownClusters.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
+
+              <SegmentedControl
+                label={t("Layout")}
+                value={viewMode}
+                onChange={setViewMode}
+                options={[
+                  { value: "grid", label: <><LayoutGrid size={14} /><span className="sr-only">{t("Card Grid View")}</span></> },
+                  { value: "list", label: <><List size={14} /><span className="sr-only">{t("Compact List View")}</span></> },
+                ]}
+                className="[&_button]:px-2.5"
+              />
             </div>
-          </div>
-
-          {/* Filter Bar: Architecture Type + Cluster */}
-          <div className="flex items-center justify-between gap-2.5 flex-wrap">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {(
-                [
-                  { key: "ALL", label: "All Types", count: projectCards.length },
-                  { key: "microservices", label: "Microservices", count: totalMicroserviceProjects },
-                  { key: "monolith", label: "Monolith", count: totalMonolithApps },
-                  { key: "database", label: "Databases", count: totalDatabaseDeployments + totalDbClusters },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setKindFilter(tab.key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
-                    kindFilter === tab.key
-                      ? "bg-primary text-white shadow-xs"
-                      : "a8s-glass-subcard text-muted hover:text-content"
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono ${
-                      kindFilter === tab.key ? "bg-white/20 text-white" : "bg-black/5 dark:bg-white/10"
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {knownClusters.length > 0 ? (
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setClusterFilter("ALL")}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                    clusterFilter === "ALL"
-                      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                      : "a8s-glass-subcard text-muted hover:text-content"
-                  }`}
-                >
-                  All Clusters
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setClusterFilter("PLATFORM_QUOTA")}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                    clusterFilter === "PLATFORM_QUOTA"
-                      ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                      : "a8s-glass-subcard text-muted hover:text-content"
-                  }`}
-                >
-                  A8S Shared Quota
-                </button>
-                {knownClusters.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setClusterFilter(c.id)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                      clusterFilter === c.id
-                        ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                        : "a8s-glass-subcard text-muted hover:text-content"
-                    }`}
-                  >
-                    <Cloud size={11} />
-                    {c.name}
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
 
           <div
             className={
               viewMode === "grid"
-                ? "grid grid-cols-1 gap-4 md:grid-cols-2"
-                : "grid grid-cols-1 gap-2.5"
+                ? "a8s-stagger grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2"
+                : "a8s-stagger grid grid-cols-1 gap-2.5"
             }
           >
             {filteredProjectCards.length === 0 ? (
-              <div className="a8s-glass-card col-span-full rounded-[22px] p-10 text-center text-xs text-muted">
-                No projects match your current filter.{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setClusterFilter("ALL");
-                    setKindFilter("ALL");
-                    setProjectSearch("");
-                  }}
-                  className="text-primary font-semibold hover:underline cursor-pointer"
-                >
-                  Reset filters
-                </button>
-              </div>
+              <EmptyState
+                framed
+                className="col-span-full"
+                icon={Search}
+                title={t("No projects match your current filter.")}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setClusterFilter("ALL");
+                      setKindFilter("ALL");
+                      setProjectSearch("");
+                    }}
+                    className="a8s-btn-glass h-9 px-4 text-[13px]"
+                  >
+                    {t("Reset filters")}
+                  </button>
+                }
+              />
             ) : filteredProjectCards.map((project) => {
               const locked = Boolean(project.lockedReason);
               const clusterBadge = resolveProjectClusterInfo(project);
@@ -746,17 +660,59 @@ export function LiveProjectsDashboardContent() {
                     : project.kind === "dbcluster"
                       ? "DB Cluster"
                       : "Database";
-              const kindAccent =
-                project.kind === "microservices"
-                  ? "bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/25"
-                  : project.kind === "monolith"
-                    ? "bg-violet-500/12 text-violet-600 dark:text-violet-400 border-violet-500/25"
-                    : "bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25";
+              const source = locked
+                ? t(project.lockedReason) || t(cleanRepoLabel)
+                : t(cleanRepoLabel) || t(project.subtitle);
+              const isDatabase = project.kind === "database" || project.kind === "dbcluster";
+              const mark = (
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-strong) text-soft">
+                  {project.kind === "database" && project.engineLogoSrc ? (
+                    <Image
+                      src={project.engineLogoSrc}
+                      alt=""
+                      width={20}
+                      height={20}
+                      style={{ width: 20, height: 20, objectFit: "contain" }}
+                    />
+                  ) : project.kind === "database" ? (
+                    <Database size={18} strokeWidth={1.75} />
+                  ) : project.kind === "microservices" || project.kind === "dbcluster" ? (
+                    <Boxes size={18} strokeWidth={1.75} />
+                  ) : (
+                    <FolderGit2 size={18} strokeWidth={1.75} />
+                  )}
+                </span>
+              );
+              const status = (
+                <span
+                  className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium"
+                  style={{ color: project.statusPalette.text }}
+                >
+                  {locked ? (
+                    <Lock size={12} />
+                  ) : (
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                  )}
+                  {locked ? t("Locked") : t(project.statusPalette.label)}
+                </span>
+              );
+              const facts = [
+                { label: t("Type"), value: t(kindLabel) },
+                {
+                  label: isDatabase ? "Namespace" : "Branch",
+                  value: project.branch || project.namespace || "master",
+                },
+                {
+                  label: "Runtime",
+                  value: `${project.framework || project.engine || t(kindLabel)}${project.appPort ? ` · :${project.appPort}` : ""}`,
+                },
+                { label: t("Cluster"), value: t(clusterBadge.label) },
+              ];
 
               return (
                 <article
                   key={`${project.kind}:${project.id}`}
-                  className="a8s-glass-card group/card relative rounded-[22px] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+                  className="a8s-glass-card a8s-card-hover group/card rounded-2xl"
                   style={{
                     ...(locked
                       ? { borderColor: "color-mix(in srgb, #f59e0b 26%, var(--dashboard-border) 74%)" }
@@ -775,7 +731,7 @@ export function LiveProjectsDashboardContent() {
                         event.preventDefault();
                       }
                     }}
-                    className={`block no-underline rounded-[22px] transition-colors hover:bg-[var(--glass-tray-bg)]/40 ${
+                    className={`block rounded-2xl no-underline ${
                       viewMode === "grid" ? "p-5" : "px-5 py-3.5"
                     }`}
                     style={{
@@ -784,267 +740,64 @@ export function LiveProjectsDashboardContent() {
                     }}
                   >
                     {viewMode === "grid" ? (
-                      <div className="grid gap-4">
-                        {/* Card Header */}
-                        <div className="flex items-start justify-between gap-3 pr-9">
-                          <div className="flex items-start gap-3 min-w-0">
-                            <span
-                              className="a8s-glass-elevated inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                            >
-                              {project.kind === "database" ? (
-                                project.engineLogoSrc ? (
-                                  <Image
-                                    src={project.engineLogoSrc}
-                                    alt={`${project.title} logo`}
-                                    width={20}
-                                    height={20}
-                                    style={{ width: 20, height: 20, objectFit: "contain" }}
-                                  />
-                                ) : (
-                                  <Database size={18} className="text-amber-500" />
-                                )
-                              ) : project.kind === "microservices" || project.kind === "dbcluster" ? (
-                                <Boxes size={18} className="text-sky-500" />
-                              ) : (
-                                <FolderGit2 size={18} className="text-violet-500" />
-                              )}
-                            </span>
+                      <div className="grid grid-cols-1 gap-4">
+                        <div className="flex min-w-0 items-center gap-3.5 pr-10">
+                          {mark}
+                          <div className="min-w-0">
+                            <h3 className="m-0 truncate text-[15px] font-semibold text-content">
+                              {project.title}
+                            </h3>
+                            <p className="m-0 mt-0.5 truncate text-[13px] text-muted" title={source}>
+                              {project.deployUrl
+                                ? project.deployUrl.replace(/^https?:\/\//i, "")
+                                : source}
+                            </p>
+                          </div>
+                        </div>
 
-                            <div className="grid gap-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h2
-                                  className="m-0 truncate text-[15px] font-bold tracking-tight"
-                                  style={{ color: "var(--dashboard-text)" }}
-                                >
-                                  {project.title}
-                                </h2>
-                                <span
-                                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap"
-                                  style={{
-                                    border: `1px solid ${project.statusPalette.border}`,
-                                    background: project.statusPalette.background,
-                                    color: project.statusPalette.text,
-                                  }}
-                                >
-                                  <span
-                                    className="h-1.5 w-1.5 rounded-full"
-                                    style={{ background: project.statusPalette.text }}
-                                  />
-                                  {project.statusPalette.label}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span
-                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${kindAccent}`}
-                                >
-                                  {kindLabel}
-                                </span>
-                                <span
-                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                                    clusterBadge.isShared
-                                      ? "bg-primary/10 text-primary border-primary/20"
-                                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                  }`}
-                                >
-                                  <Cloud size={10} />
-                                  {clusterBadge.label}
-                                </span>
-                                {project.autoDeployEnabled ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                    <RefreshCw size={9} />
-                                    Auto-deploy
-                                  </span>
-                                ) : null}
-                                {locked ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
-                                    <Lock size={9} />
-                                    Locked
-                                  </span>
-                                ) : null}
-                              </div>
+                        <dl className="m-0 grid grid-cols-2 gap-x-5 gap-y-3 border-t border-(--app-border) pt-4 xl:grid-cols-[1fr_0.7fr_1.25fr_1.3fr]">
+                          {facts.map((fact) => (
+                            <div key={fact.label} className="min-w-0">
+                              <dt className="text-xs text-muted">{fact.label}</dt>
+                              <dd
+                                className="m-0 mt-0.5 truncate text-[13px] font-medium text-content"
+                                title={fact.value}
+                              >
+                                {fact.value}
+                              </dd>
                             </div>
-                          </div>
-                        </div>
+                          ))}
+                        </dl>
 
-                        {/* Rich Metadata Grid */}
-                        <div className="a8s-glass-subcard grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-2xl p-3.5 text-xs">
-                          <div className="grid gap-0.5 min-w-0">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                              {project.kind === "database" || project.kind === "dbcluster"
-                                ? "Engine / Scope"
-                                : "Repository"}
-                            </span>
-                            <span
-                              className="inline-flex items-center gap-1.5 truncate font-medium"
-                              style={{ color: "var(--dashboard-text)" }}
-                              title={cleanRepoLabel || project.subtitle}
-                            >
-                              <FolderGit2 size={12} className="shrink-0 opacity-65" />
-                              <span className="truncate">
-                                {locked ? project.lockedReason || cleanRepoLabel : cleanRepoLabel || project.subtitle}
-                              </span>
-                            </span>
-                          </div>
-
-                          <div className="grid gap-0.5 min-w-0">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                              {project.kind === "database" || project.kind === "dbcluster"
-                                ? "Namespace"
-                                : "Branch"}
-                            </span>
-                            <span
-                              className="inline-flex items-center gap-1.5 truncate font-mono text-[11px] font-medium"
-                              style={{ color: "var(--dashboard-text)" }}
-                            >
-                              <GitBranch size={12} className="shrink-0 opacity-65" />
-                              <span className="truncate">
-                                {project.branch || project.namespace || "master"}
-                              </span>
-                            </span>
-                          </div>
-
-                          <div className="grid gap-0.5 min-w-0">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                              Runtime / Stack
-                            </span>
-                            <span
-                              className="inline-flex items-center gap-1.5 truncate font-medium"
-                              style={{ color: "var(--dashboard-text)" }}
-                            >
-                              <Cpu size={12} className="shrink-0 opacity-65" />
-                              <span className="truncate">
-                                {project.framework || project.engine || kindLabel}
-                                {project.appPort ? ` · :${project.appPort}` : ""}
-                              </span>
-                            </span>
-                          </div>
-
-                          <div className="grid gap-0.5 min-w-0">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-                              Endpoint / Provider
-                            </span>
-                            <span
-                              className="inline-flex items-center gap-1.5 truncate font-medium"
-                              style={{ color: "var(--dashboard-text)" }}
-                            >
-                              <Globe size={12} className="shrink-0 opacity-65" />
-                              <span className="truncate">
-                                {project.deployUrl
-                                  ? project.deployUrl.replace(/^https?:\/\//i, "")
-                                  : project.repoProvider
-                                    ? formatRepoProviderLabel(project.repoProvider)
-                                    : project.namespace || "Managed"}
-                              </span>
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Card Footer */}
-                        <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
-                          <span
-                            className="inline-flex items-center gap-1.5"
-                            style={{ color: "var(--dashboard-muted)" }}
-                          >
-                            <Clock size={12} />
-                            Updated {relativeAge}
+                        <div className="flex items-center justify-between gap-3 text-[13px] text-muted">
+                          <span className="flex min-w-0 items-center gap-3">
+                            {status}
+                            {project.autoDeployEnabled ? (
+                              <span className="truncate">{t("Auto-deploy")}</span>
+                            ) : null}
                           </span>
-                          <span className="inline-flex items-center gap-1 font-semibold text-primary transition-transform group-hover/card:translate-x-0.5">
-                            Open workspace
-                            <ArrowUpRight size={13} />
+                          <span className="shrink-0 tabular-nums">
+                            {t("Updated")} {t(relativeAge)}
                           </span>
                         </div>
                       </div>
                     ) : (
-                      /* Compact List View */
-                      <div className="flex items-center justify-between gap-4 flex-wrap">
-                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                          <span className="a8s-glass-elevated inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
-                            {project.kind === "database" ? (
-                              project.engineLogoSrc ? (
-                                <Image
-                                  src={project.engineLogoSrc}
-                                  alt={`${project.title} logo`}
-                                  width={18}
-                                  height={18}
-                                  style={{ width: 18, height: 18, objectFit: "contain" }}
-                                />
-                              ) : (
-                                <Database size={16} className="text-amber-500" />
-                              )
-                            ) : project.kind === "microservices" || project.kind === "dbcluster" ? (
-                              <Boxes size={16} className="text-sky-500" />
-                            ) : (
-                              <FolderGit2 size={16} className="text-violet-500" />
-                            )}
-                          </span>
-
-                          <div className="grid gap-1 min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h2
-                                className="m-0 truncate text-sm font-bold"
-                                style={{ color: "var(--dashboard-text)" }}
-                              >
-                                {project.title}
-                              </h2>
-                              <span
-                                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${kindAccent}`}
-                              >
-                                {kindLabel}
-                              </span>
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                                  clusterBadge.isShared
-                                    ? "bg-primary/10 text-primary border-primary/20"
-                                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                }`}
-                              >
-                                <Cloud size={10} />
-                                {clusterBadge.label}
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-3 flex-wrap text-xs text-muted">
-                              <span className="inline-flex items-center gap-1 truncate max-w-[260px]">
-                                <FolderGit2 size={11} />
-                                {cleanRepoLabel || project.subtitle}
-                              </span>
-                              {project.branch ? (
-                                <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-                                  <GitBranch size={11} />
-                                  {project.branch}
-                                </span>
-                              ) : null}
-                              {project.framework ? (
-                                <span className="inline-flex items-center gap-1">
-                                  <Cpu size={11} />
-                                  {project.framework}
-                                </span>
-                              ) : null}
-                            </div>
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_120px_110px]">
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          {mark}
+                          <div className="min-w-0">
+                            <h3 className="m-0 truncate text-sm font-semibold text-content">
+                              {project.title}
+                            </h3>
+                            <p className="m-0 mt-0.5 truncate text-[13px] text-muted">{source}</p>
                           </div>
                         </div>
-
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="hidden md:inline-flex items-center gap-1 text-xs text-muted">
-                            <Clock size={11} />
-                            {relativeAge}
-                          </span>
-                          <span
-                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap"
-                            style={{
-                              border: `1px solid ${project.statusPalette.border}`,
-                              background: project.statusPalette.background,
-                              color: project.statusPalette.text,
-                            }}
-                          >
-                            <span
-                              className="h-1.5 w-1.5 rounded-full"
-                              style={{ background: project.statusPalette.text }}
-                            />
-                            {project.statusPalette.label}
-                          </span>
-                        </div>
+                        <span className="hidden truncate text-[13px] text-soft lg:block">{t(kindLabel)}</span>
+                        <span className="hidden truncate text-[13px] text-soft lg:block">{t(clusterBadge.label)}</span>
+                        {status}
+                        <span className="hidden truncate text-right text-[13px] tabular-nums text-muted lg:block">
+                          {t(relativeAge)}
+                        </span>
                       </div>
                     )}
                   </Link>
@@ -1053,8 +806,8 @@ export function LiveProjectsDashboardContent() {
                     <div
                       style={{
                         position: "absolute",
-                        right: 14,
-                        top: viewMode === "grid" ? 16 : "50%",
+                        right: 16,
+                        top: viewMode === "grid" ? 22 : "50%",
                         transform: viewMode === "grid" ? undefined : "translateY(-50%)",
                       }}
                     >

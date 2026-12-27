@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Check, Copy, ExternalLink, Eye, EyeOff } from "lucide-react";
 import { typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ConnectionMetric({
   label,
@@ -29,6 +30,7 @@ export function ConnectionMetric({
   onCopy?: () => void;
   copied?: boolean;
 }) {
+  const { t } = useDashboardI18n();
   const displayedValue =
     secret && !revealSecret
       ? "•".repeat(Math.max(12, value.length || 12))
@@ -36,7 +38,7 @@ export function ConnectionMetric({
 
   return (
     <div
-      className="a8s-glass-subcard rounded-[16px] grid gap-1.5"
+      className="a8s-glass-subcard rounded-xl grid gap-1.5"
       style={{
         gridColumn: fullWidth ? "1 / -1" : undefined,
         padding: "13px 14px",
@@ -47,7 +49,7 @@ export function ConnectionMetric({
         style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
       >
         {icon}
-        {label}
+        {t(label)}
       </span>
       <div className="flex items-center justify-between gap-2">
         {href && !secret ? (
@@ -92,9 +94,9 @@ export function ConnectionMetric({
               href={href}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
-              aria-label={`Open ${label}`}
-              title={`Open ${label}`}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
+              aria-label={t("Open {0}", [label])}
+              title={t("Open {0}", [label])}
             >
               <ExternalLink size={16} />
             </a>
@@ -109,8 +111,8 @@ export function ConnectionMetric({
                   ? "var(--dashboard-accent)"
                   : "var(--dashboard-muted)",
               }}
-              aria-label={copied ? "Copied" : `Copy ${label}`}
-              title={copied ? "Copied" : `Copy ${label}`}
+              aria-label={copied ? t("Copied") : t("Copy {0}", [label])}
+              title={copied ? t("Copied") : t("Copy {0}", [label])}
             >
               {copied ? <Check size={16} /> : <Copy size={16} />}
             </button>
@@ -120,7 +122,7 @@ export function ConnectionMetric({
               type="button"
               onClick={onToggleSecret}
               className="inline-flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-[var(--app-text-muted)] hover:bg-[var(--glass-tray-bg)] hover:text-[var(--app-text)] transition-colors cursor-pointer shrink-0"
-              aria-label={revealSecret ? "Hide password" : "Show password"}
+              aria-label={revealSecret ? t("Hide password") : t("Show password")}
             >
               {revealSecret ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>

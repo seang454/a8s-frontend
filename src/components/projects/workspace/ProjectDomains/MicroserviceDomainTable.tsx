@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronUp, Pencil, Plus } from "lucide-react";
+import { Globe } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { LiveMicroserviceProjectRecord } from "@/types/live-project";
-import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { MicroserviceDomainEditor } from "./MicroserviceDomainEditor";
 import {
@@ -13,8 +13,8 @@ import {
   extractPlatformDomainFromUrl,
   normalizeDomainHost,
   normalizePlatformSubdomainLabel,
-  primaryActionButtonStyle,
 } from "./MicroserviceDomainShared";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function MicroserviceDomainTable({
   project,
@@ -37,6 +37,7 @@ export function MicroserviceDomainTable({
   copiedField: string | null;
   onCopy: (value: string, key: string) => void;
 }) {
+  const { t } = useDashboardI18n();
   const exposedServices = useMemo(
     () => project.services.filter((service) => service.exposePublic),
     [project.services],
@@ -88,23 +89,17 @@ export function MicroserviceDomainTable({
 
   if (exposedServices.length === 0) {
     return (
-      <div
-        style={{
-          padding: "14px 16px",
-          borderRadius: borderRadius.lg,
-          border: "1px solid var(--dashboard-border)",
-          background: "var(--dashboard-panel)",
-          color: "var(--dashboard-muted-strong)",
-          ...typography.bodySm,
-        }}
-      >
-        No services are publicly exposed yet. Turn on public exposure for a service before adding a custom domain.
-      </div>
+      <EmptyState
+        framed
+        icon={Globe}
+        title={t("No public services yet")}
+        description={t("No services are publicly exposed yet. Turn on public exposure for a service before adding a custom domain.")}
+      />
     );
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="a8s-glass-card divide-y divide-(--app-border) overflow-hidden rounded-2xl">
       {exposedServices.map((service) => {
         const currentUrl = publicUrlByServiceName.get(service.name) || null;
         const draftCustomDomain = drafts[service.id]?.customDomain || "";
@@ -177,13 +172,7 @@ export function MicroserviceDomainTable({
         return (
           <div
             key={service.id}
-            className="grid gap-3"
-            style={{
-              padding: "14px 16px",
-              borderRadius: borderRadius.lg,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-            }}
+            className="grid grid-cols-1 gap-4 p-5"
           >
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="grid gap-2 min-w-0 flex-1">
@@ -198,14 +187,14 @@ export function MicroserviceDomainTable({
                   </strong>
                   <Pill accent={service.primaryPublic}>
                     {service.primaryPublic
-                      ? "Primary"
-                      : service.serviceType || "Public"}
+                      ? t("Primary")
+                      : service.serviceType || t("Public")}
                   </Pill>
-                  {hasSavedHostCustomization ? <Pill>Connected</Pill> : null}
+                  {hasSavedHostCustomization ? <Pill>{t("Connected")}</Pill> : null}
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Pill accent={statusTone === "accent"}>{statusLabel}</Pill>
+                  <Pill accent={statusTone === "accent"}>{t(statusLabel)}</Pill>
                   <span
                     style={{
                       ...typography.caption,
@@ -213,16 +202,16 @@ export function MicroserviceDomainTable({
                     }}
                   >
                     {statusLabel === "Default URL"
-                      ? "Using the default platform URL right now."
+                      ? t("Using the default platform URL right now.")
                       : statusLabel === "Unsaved changes"
-                        ? "Save to publish this URL change."
+                        ? t("Save to publish this URL change.")
                         : statusLabel === "Updating URL"
-                          ? "Saved. The live endpoint is still switching to this URL."
+                          ? t("Saved. The live endpoint is still switching to this URL.")
                         : statusLabel === "Ready for DNS"
-                          ? "Save first, then create the DNS record."
+                          ? t("Save first, then create the DNS record.")
                           : service.platformSubdomain && !service.customDomain
-                            ? "Using a shorter platform URL managed by the platform."
-                            : "Using a saved custom domain."}
+                            ? t("Using a shorter platform URL managed by the platform.")
+                            : t("Using a saved custom domain.")}
                   </span>
                 </div>
               </div>
@@ -254,29 +243,21 @@ export function MicroserviceDomainTable({
                         : [...current, service.id],
                     );
                   }}
-                  className="w-full sm:w-auto"
-                  style={primaryActionButtonStyle()}
+                  className="a8s-btn-glass h-9 px-4 text-[13px]"
                 >
-                  {isEditing ? (
-                    <ChevronUp size={14} />
-                  ) : hasSavedHostCustomization ? (
-                    <Pencil size={14} />
-                  ) : (
-                    <Plus size={14} />
-                  )}
                   {hasSavedHostCustomization
                     ? isEditing
-                      ? "Close"
-                      : "Manage"
+                      ? t("Close")
+                      : t("Manage")
                     : isEditing
-                      ? "Close"
-                      : "Add domain"}
+                      ? t("Close")
+                      : t("Add domain")}
                 </button>
               </div>
             </div>
 
             {visibleUrl ? (
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <DomainUrlSurface
                   href={visibleUrl}
                   label={visibleUrl}
@@ -294,7 +275,7 @@ export function MicroserviceDomainTable({
                       wordBreak: "break-word",
                     }}
                   >
-                    Live right now: {currentUrl}
+                    {t("Live right now:")}{" "}{currentUrl}
                   </span>
                 ) : null}
               </div>

@@ -1,7 +1,10 @@
+"use client";
+
 import { Rows3 } from "lucide-react";
 import Link from "next/link";
 import type { DeploymentProject, ProjectDeployment } from "@/data/deployments/deployment-data";
 import { ProjectVersionRow } from "@/components/projects/ProjectVersionRow";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectDeploymentVersionsCard({
   project,
@@ -12,14 +15,15 @@ export function ProjectDeploymentVersionsCard({
   projectHistory: ProjectDeployment[];
   productionDeployment: ProjectDeployment;
 }) {
+  const { t } = useDashboardI18n();
   return (
     <article className="grid gap-3.5 p-4.5 rounded-5"
       id="deployment-versions"
       style={{
         border: "1px solid var(--dashboard-border)",
         background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 95%, white 5%) 0%, var(--dashboard-panel-soft) 100%)",
-        boxShadow: "0 16px 32px var(--dashboard-shadow)",
+          "var(--dashboard-panel)",
+        boxShadow: "none",
       }}
     >
       <div className="flex items-center justify-between gap-3 flex-wrap"
@@ -27,10 +31,10 @@ export function ProjectDeploymentVersionsCard({
         <h3 className="type-body-strong m-0"
           style={{
             color: "var(--dashboard-text)",
-            fontSize: 16,
+            fontSize: 14,
           }}
         >
-          Deployment Versions
+          {t("Deployment Versions")}
         </h3>
         <div className="flex items-center gap-2.5 flex-wrap"
         >
@@ -43,7 +47,7 @@ export function ProjectDeploymentVersionsCard({
               lineHeight: 1,
             }}
           >
-            {projectHistory.length} versions
+            {projectHistory.length}{" "}{t("versions")}
           </span>
           <Link className="min-h-8.5 rounded-full no-underline inline-flex items-center gap-2 type-body-sm weight-semibold"
             href={`/project/${project.id}/deployments`}
@@ -55,7 +59,7 @@ export function ProjectDeploymentVersionsCard({
             }}
           >
             <Rows3 size={14} />
-            View all
+            {t("View all")}
           </Link>
         </div>
       </div>

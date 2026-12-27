@@ -5,6 +5,7 @@ import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { LoaderCircle, RotateCcw, X } from "lucide-react";
 import { typography } from "@/styles/typography";
 import type { DatabaseDeploymentBackupRunRecord } from "@/types/database-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function formatTimestamp(value: string | null) {
   if (!value) {
@@ -42,6 +43,7 @@ export function DatabaseBackupRestoreConfirmModal({
   onDismiss?: () => void;
   onConfirm: () => void | Promise<void>;
 }) {
+  const { t } = useDashboardI18n();
   const isBusy = restoring || status === "loading";
   const isFinished = status === "success" || status === "error";
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -93,13 +95,13 @@ export function DatabaseBackupRestoreConfirmModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="database-backup-restore-title"
-      className="fixed inset-0 flex items-center justify-center px-4 bg-slate-950/50 backdrop-blur-[4px]"
+      className="fixed inset-0 flex items-center justify-center px-4 bg-slate-900/25 dark:bg-black/55"
       style={{
         zIndex: 1000,
       }}
     >
       <div
-        className="a8s-glass-panel rounded-[24px] grid gap-6 w-full"
+        className="a8s-glass-panel rounded-2xl grid gap-6 w-full"
         style={{
           position: "relative",
           maxWidth: 420,
@@ -108,7 +110,7 @@ export function DatabaseBackupRestoreConfirmModal({
       >
         <button
           type="button"
-          aria-label="Close restore dialog"
+          aria-label={t("Close restore dialog")}
           onClick={onDismiss || onClose}
           className="a8s-form-close-btn"
           style={{
@@ -124,27 +126,27 @@ export function DatabaseBackupRestoreConfirmModal({
           <h3
             id="database-backup-restore-title"
             className="m-0"
-            style={{ ...typography.bodyStrong, fontSize: 18, color: "var(--app-text)" }}
+            style={{ ...typography.bodyStrong, fontSize: 16, color: "var(--app-text)" }}
           >
-            {title}
+            {t(title)}
           </h3>
           <p
             className="m-0"
             style={{ ...typography.bodySm, color: "var(--app-text-muted)" }}
           >
-            {description}
+            {t(description)}
           </p>
         </div>
 
         <div
-          className="a8s-glass-subcard rounded-[16px] grid gap-2"
+          className="a8s-glass-subcard rounded-xl grid gap-2"
           style={{
             padding: "12px 16px",
           }}
         >
           <div className="flex justify-between items-center">
             <span style={{ ...typography.caption, color: "var(--app-text-muted)" }}>
-              {run.triggerType === "SCHEDULED" ? "Scheduled backup" : "Manual backup"}
+              {run.triggerType === "SCHEDULED" ? t("Scheduled backup") : t("Manual backup")}
             </span>
             <span style={{ ...typography.caption, color: "var(--app-text-muted)" }}>
               {formatTimestamp(run.startedAt)}
@@ -162,12 +164,12 @@ export function DatabaseBackupRestoreConfirmModal({
         </div>
 
         {status === "confirm" ? (
-          <div className="flex items-center gap-2 p-3 rounded-[14px] bg-red-500/10 border border-red-500/25">
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25">
             <p
-              className="m-0 text-red-600 dark:text-red-400"
+              className="m-0 text-rose-700 dark:text-rose-300"
               style={{ ...typography.bodySm, fontSize: 15 }}
             >
-              Restore is destructive. This will replace all live data.
+              {t("Restore is destructive. This will replace all live data.")}
             </p>
           </div>
         ) : null}
@@ -179,25 +181,25 @@ export function DatabaseBackupRestoreConfirmModal({
               style={{ ...typography.bodySm, color: "var(--app-text)" }}
             >
               <LoaderCircle size={14} className="animate-spin" />
-              <span>Restoring...</span>
+              <span>{t("Restoring...")}</span>
               <span className="ml-auto opacity-65">{formattedElapsed}</span>
             </div>
             {message && (
-              <p className="m-0 opacity-70" style={{ ...typography.bodySm, color: "var(--app-text-muted)" }}>{message}</p>
+              <p className="m-0 opacity-70" style={{ ...typography.bodySm, color: "var(--app-text-muted)" }}>{t(message)}</p>
             )}
           </div>
         ) : message ? (
           <p
             className={`m-0 ${
               status === "success"
-                ? "text-emerald-700 dark:text-emerald-400"
-                : "text-red-600 dark:text-red-400"
+                ? "text-emerald-700 dark:text-emerald-300"
+                : "text-rose-700 dark:text-rose-300"
             }`}
             style={{
               ...typography.bodySm,
             }}
           >
-            {message}
+            {t(message)}
           </p>
         ) : null}
 
@@ -208,7 +210,7 @@ export function DatabaseBackupRestoreConfirmModal({
               onClick={onClose}
               className="a8s-form-cancel-btn"
             >
-              Close
+              {t("Close")}
             </button>
           ) : (
             <>
@@ -218,13 +220,13 @@ export function DatabaseBackupRestoreConfirmModal({
                 disabled={isBusy}
                 className="a8s-form-cancel-btn disabled:opacity-40"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
                 onClick={onConfirm}
                 disabled={isBusy}
-                className="inline-flex min-h-[40px] items-center justify-center gap-2 px-5 rounded-[14px] bg-gradient-to-b from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white border border-red-500/30 shadow-sm transition-all disabled:opacity-40 cursor-pointer"
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 px-5 rounded-full bg-rose-700 hover:bg-rose-800 text-white border border-rose-500/30 transition-all disabled:opacity-40 cursor-pointer"
                 style={{ ...typography.bodySm, fontWeight: 600 }}
               >
                 {isBusy ? (

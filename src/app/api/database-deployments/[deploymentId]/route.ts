@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { getAuth, resolveFreshKeycloakBearerToken } from "@/lib/auth";
 import { requireTrustedMutationRequest } from "@/lib/request-origin";
+import { normalizeDatabaseDeploymentRecord } from "@/lib/database-deployment-normalize";
 
 async function parsePayload(response: Response) {
   const contentType = response.headers.get("content-type") || "";
@@ -85,17 +86,36 @@ export async function GET(
   }
 
   try {
-    const backendResponse = await fetch(
-      `${getBackendApiBaseUrl()}/api/v1/database-deployments/${encodeURIComponent(deploymentId)}`,
+    const backendBase = getBackendApiBaseUrl();
+    const authHeaders = {
+      Accept: "application/json",
+      Authorization: `Bearer ${keycloakAccessToken}`,
+    };
+
+    let backendResponse = await fetch(
+      `${backendBase}/api/v1/database-deployments/${encodeURIComponent(deploymentId)}`,
       {
         method: "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${keycloakAccessToken}`,
-        },
+        headers: authHeaders,
         cache: "no-store",
       },
     );
+
+    // Fallback to dbaas-command (GET /api/v1/databases/{id}) if dbaas-query hasn't projected yet (404) or is unavailable (5xx)
+    if (!backendResponse.ok && (backendResponse.status === 404 || backendResponse.status >= 500)) {
+      const commandResponse = await fetch(
+        `${backendBase}/api/v1/databases/${encodeURIComponent(deploymentId)}`,
+        {
+          method: "GET",
+          headers: authHeaders,
+          cache: "no-store",
+        },
+      );
+      if (commandResponse.ok) {
+        backendResponse = commandResponse;
+      }
+    }
+
     const backendPayload = await parsePayload(backendResponse);
 
     if (!backendResponse.ok) {
@@ -112,7 +132,7 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(backendPayload, {
+    return NextResponse.json(normalizeDatabaseDeploymentRecord(backendPayload), {
       status: backendResponse.status,
     });
   } catch (error) {
@@ -185,7 +205,7 @@ export async function DELETE(
         {
           message: extractErrorMessage(
             backendPayload,
-            "The backend rejected the database removal request.",
+            `The backend rejected the database removal request (HTTP ${backendResponse.status}).`,
           ),
         },
         {
@@ -283,7 +303,7 @@ export async function PATCH(
       );
     }
 
-    return NextResponse.json(backendPayload, {
+    return NextResponse.json(normalizeDatabaseDeploymentRecord(backendPayload), {
       status: backendResponse.status,
     });
   } catch (error) {

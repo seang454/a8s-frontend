@@ -29,6 +29,7 @@ import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { EnterpriseLogViewer, type EnterpriseLogEntry } from "@/components/logs/EnterpriseLogViewer";
 import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function splitLogLines(output: string | null | undefined) {
   return (output || "")
@@ -139,6 +140,7 @@ export function DatabaseDeploymentLoadingPageContent({
   deploymentId: string | null;
   action?: string | null;
 }) {
+  const { t } = useDashboardI18n();
   const isClone = action === "clone";
   const setupSteps = useMemo(
     () => [
@@ -174,6 +176,7 @@ export function DatabaseDeploymentLoadingPageContent({
 
     let cancelled = false;
     let timeoutId: number | null = null;
+    let consecutiveErrors = 0;
 
     const clearScheduledPoll = () => {
       if (timeoutId !== null) {
@@ -197,14 +200,25 @@ export function DatabaseDeploymentLoadingPageContent({
       }
 
       if (!result.ok || !result.data) {
+        consecutiveErrors += 1;
+        if (consecutiveErrors <= 4) {
+          scheduleNextPoll(1500);
+          return;
+        }
         setPhaseError(result.message || "Could not load deployment progress.");
         return;
       }
 
+      consecutiveErrors = 0;
       setPhaseError(null);
 
       const currentStatus = (result.data.status || "").trim().toUpperCase();
-      if (currentStatus === "DEPLOYED") {
+      if (
+        currentStatus === "DEPLOYED" ||
+        currentStatus === "RUNNING" ||
+        currentStatus === "ACTIVE" ||
+        currentStatus === "READY"
+      ) {
         router.replace(
           `/project/new/success?deploymentId=${encodeURIComponent(result.data.id)}`,
         );
@@ -262,8 +276,8 @@ export function DatabaseDeploymentLoadingPageContent({
         title={statusTitle}
         description={
           deployment?.projectName
-            ? `Preparing ${deployment.projectName} and waiting for the ${isClone ? "cloning" : "deployment"} to become ready.`
-            : `Preparing the ${isClone ? "cloned" : "new"} database deployment and waiting for it to become ready.`
+            ? t("Preparing {0} and waiting for the {1} to become ready.", [deployment.projectName, isClone ? "cloning" : "deployment"])
+            : t("Preparing the {0} database deployment and waiting for it to become ready.", [isClone ? "cloned" : "new"])
         }
         currentStep={3}
         steps={setupSteps}
@@ -271,7 +285,7 @@ export function DatabaseDeploymentLoadingPageContent({
 
       {loading ? (
         <article
-          className="a8s-glass-card grid w-full gap-5 rounded-[24px]"
+          className="a8s-glass-card grid w-full gap-5 rounded-2xl"
           style={{
             width: "min(100%, 860px)",
             margin: "0 auto",
@@ -280,7 +294,7 @@ export function DatabaseDeploymentLoadingPageContent({
         >
           <div className="grid justify-items-center gap-4 text-center">
              <span
-              className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-full"
+              className="a8s-glass-tray inline-flex items-center justify-center gap-2 rounded-xl"
               style={{
                 minHeight: 34,
                 padding: "0 12px",
@@ -288,7 +302,7 @@ export function DatabaseDeploymentLoadingPageContent({
               }}
             >
               <Sparkles size={14} />
-              {isClone ? "Cloning in progress" : "Deployment in progress"}
+              {isClone ? t("Cloning in progress") : t("Deployment in progress")}
             </span>
 
             <div className="grid gap-2 justify-items-center">
@@ -314,7 +328,7 @@ export function DatabaseDeploymentLoadingPageContent({
                     fontSize: "clamp(32px, 4vw, 42px)",
                   }}
                 >
-                  {isClone ? "Cloning in progress" : "Deployment in progress"}
+                  {isClone ? t("Cloning in progress") : t("Deployment in progress")}
                 </h1>
                 <p
                   style={{
@@ -325,7 +339,7 @@ export function DatabaseDeploymentLoadingPageContent({
                     lineHeight: 1.5,
                   }}
                 >
-                  {sanitizeStatusMessage(deployment?.statusMessage, isClone) || "Waiting for the first backend progress update..."}
+                  {t(sanitizeStatusMessage(deployment?.statusMessage, isClone)) || t("Waiting for the first backend progress update...")}
                 </p>
               </div>
             </div>
@@ -338,7 +352,7 @@ export function DatabaseDeploymentLoadingPageContent({
                   ...typography.bodySm,
                 }}
               >
-                <div className="a8s-glass-tray flex items-center gap-2 px-3 py-1 rounded-full">
+                <div className="a8s-glass-tray flex items-center gap-2 px-3 py-1 rounded-xl">
                   {logoSrc && (
                     <Image
                       src={logoSrc}
@@ -348,12 +362,12 @@ export function DatabaseDeploymentLoadingPageContent({
                       style={{ objectFit: "contain" }}
                     />
                   )}
-                  <span>{normalizeDatabaseEngineLabel(deployment.engine)}</span>
+                  <span>{t(normalizeDatabaseEngineLabel(deployment.engine))}</span>
                 </div>
                 <span>·</span>
                 <span>{deployment.projectName}</span>
                 <span>·</span>
-                <span>Version {deployment.version}</span>
+                <span>{t("Version")}{" "}{deployment.version}</span>
               </div>
             ) : null}
           </div>
@@ -368,16 +382,16 @@ export function DatabaseDeploymentLoadingPageContent({
             <div className="flex items-center justify-between gap-3">
               <div className="grid gap-1">
                 <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                  Deployment logs
+                  {t("Deployment logs")}
                 </strong>
                 <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                  Streaming real-time progress from the deployment engine.
+                  {t("Streaming real-time progress from the deployment engine.")}
                 </span>
               </div>
             </div>
 
             <div
-              className="m-0 rounded-lg"
+              className="m-0 rounded-xl"
               style={{
                 height: 320,
               }}
@@ -392,14 +406,14 @@ export function DatabaseDeploymentLoadingPageContent({
                 />
               ) : (
                 <div
-                  className="grid h-full place-items-center rounded-[14px] border border-(--app-border) px-3 py-2 font-mono"
+                  className="grid h-full place-items-center rounded-xl border border-(--app-border) px-3 py-2 font-mono"
                   style={{
                     background: "#090b0e",
                     color: "#cbd5e1",
                     fontSize: 15,
                   }}
                 >
-                  Waiting for log output...
+                  {t("Waiting for log output...")}
                 </div>
               )}
             </div>
@@ -407,13 +421,13 @@ export function DatabaseDeploymentLoadingPageContent({
             <div className="flex items-center justify-center pt-4 border-t border-(--dashboard-border-soft)">
               <Link
                 href="/project"
-                className="a8s-btn-glass min-h-10 px-3.5 no-underline"
+                className="a8s-btn-glass min-h-9 px-3.5 no-underline"
                 style={{
                   ...typography.bodySm,
                 }}
               >
                 <ArrowLeft size={16} />
-                Back to dahboard
+                {t("Back to dahboard")}
               </Link>
             </div>
           </div>
@@ -423,7 +437,7 @@ export function DatabaseDeploymentLoadingPageContent({
       {errorMessage ? (
         <div className="grid w-full gap-5 justify-items-center">
           <div
-            className="a8s-glass-card grid w-full gap-3 rounded-[24px] ring-1 ring-red-500/25"
+            className="a8s-glass-card grid w-full gap-3 rounded-2xl ring-1 ring-rose-500/25"
             style={{
               width: "min(100%, 760px)",
               padding: "24px 22px",
@@ -436,8 +450,8 @@ export function DatabaseDeploymentLoadingPageContent({
                 width: 58,
                 height: 58,
                 borderRadius: borderRadius.circle,
-                background: "rgb(239 68 68 / 0.14)",
-                color: "#ef4444",
+                background: "rgb(225 29 72 / 0.14)",
+                color: "#e11d48",
               }}
             >
               <AlertTriangle size={24} />
@@ -450,7 +464,7 @@ export function DatabaseDeploymentLoadingPageContent({
                   color: "var(--dashboard-text)",
                 }}
               >
-                Deployment failed
+                {t("Deployment failed")}
               </h1>
               <p
                 style={{
@@ -459,14 +473,14 @@ export function DatabaseDeploymentLoadingPageContent({
                   color: "var(--dashboard-muted)",
                 }}
               >
-                {errorMessage}
+                {t(errorMessage)}
               </p>
             </div>
           </div>
 
           {logLines.length > 0 ? (
             <div
-              className="a8s-glass-card grid gap-3 rounded-[24px]"
+              className="a8s-glass-card grid gap-3 rounded-2xl"
               style={{
                 width: "min(100%, 760px)",
                 padding: "18px 18px 16px",
@@ -474,10 +488,10 @@ export function DatabaseDeploymentLoadingPageContent({
             >
               <div className="grid gap-1">
                 <strong style={{ ...typography.bodyStrong, color: "var(--dashboard-text)" }}>
-                  Deployment logs
+                  {t("Deployment logs")}
                 </strong>
                 <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-                  Review the latest backend output for the failure details.
+                  {t("Review the latest backend output for the failure details.")}
                 </span>
               </div>
 
@@ -494,13 +508,13 @@ export function DatabaseDeploymentLoadingPageContent({
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href={projectHref}
-              className="a8s-btn-glass min-h-11 px-4 no-underline"
+              className="a8s-btn-glass min-h-9 px-4 no-underline"
               style={{
                 ...typography.button,
               }}
             >
               <ArrowLeft size={16} />
-              Back to project
+              {t("Back to project")}
             </Link>
           </div>
         </div>
@@ -509,7 +523,7 @@ export function DatabaseDeploymentLoadingPageContent({
       {!loading && !errorMessage && deployment && currentStatus === "DEPLOYED" ? (
         <div className="grid w-full justify-items-center gap-4">
           <div
-            className="a8s-glass-card grid justify-items-center gap-3 rounded-[24px]"
+            className="a8s-glass-card grid justify-items-center gap-3 rounded-2xl"
             style={{
               width: "min(100%, 480px)",
               padding: "28px 24px",
@@ -546,7 +560,7 @@ export function DatabaseDeploymentLoadingPageContent({
                   color: "var(--dashboard-text)",
                 }}
               >
-                {isClone ? "Cloning ready" : "Deployment ready"}
+                {isClone ? t("Cloning ready") : t("Deployment ready")}
               </h1>
               <p
                 style={{
@@ -555,7 +569,7 @@ export function DatabaseDeploymentLoadingPageContent({
                   color: "var(--dashboard-muted)",
                 }}
               >
-                Wrapping up the deployment and opening the success page.
+                {t("Wrapping up the deployment and opening the success page.")}
               </p>
             </div>
           </div>

@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Copy, LogOut, MailPlus, RefreshCw, Shield, Trash2, Users } from "lucide-react";
+import { AlertTriangle, Check, Copy, MailPlus, RefreshCw, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
-import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type SwitcherWorkspace = {
   id: string;
@@ -49,6 +53,7 @@ type IncomingInvitation = {
 };
 
 export default function TeamPage() {
+  const { t } = useDashboardI18n();
   const [workspaces, setWorkspaces] = useState<SwitcherWorkspace[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>("");
   const [callerRole, setCallerRole] = useState<string>("OWNER");
@@ -93,7 +98,7 @@ export default function TeamPage() {
             if (accepted.workspaceId) {
               window.localStorage.setItem("a8s_active_workspace_id", accepted.workspaceId);
             }
-            toast.success(`Joined ${accepted.workspaceName || "team workspace"}!`);
+            toast.success(translateNow("Joined {0}!", [accepted.workspaceName || "team workspace"]));
           }
         }
       }
@@ -175,13 +180,13 @@ export default function TeamPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(data.message || `Failed to invite (HTTP ${res.status})`);
+        toast.error(data.message || translateNow("Failed to invite (HTTP {0})", [res.status]));
         return;
       }
       if (data.emailSent) {
-        toast.success(`Invitation email sent to ${inviteEmail.trim()}! You can also copy the link below.`);
+        toast.success(translateNow("Invitation email sent to {0}! You can also copy the link below.", [inviteEmail.trim()]));
       } else {
-        toast.success(`Invitation link created for ${inviteEmail.trim()}! Copy and share the link below.`);
+        toast.success(translateNow("Invitation link created for {0}! Copy and share the link below.", [inviteEmail.trim()]));
       }
       setInviteEmail("");
       void loadTeamDetails(activeWorkspaceId);
@@ -200,37 +205,37 @@ export default function TeamPage() {
       }
     );
     if (res.ok) {
-      toast.success(`Updated member role to ${role}.`);
+      toast.success(translateNow("Updated member role to {0}.", [role]));
       void loadTeamDetails(activeWorkspaceId);
     } else {
-      toast.error("Failed to update role.");
+      toast.error(translateNow("Failed to update role."));
     }
   };
 
   const handleRemoveMember = async (userUuid: string, username: string) => {
-    if (!window.confirm(`Remove ${username} from this workspace?`)) return;
+    if (!window.confirm(translateNow(`Remove ${username} from this workspace?`))) return;
     const res = await fetch(
       `/api/workspaces/${encodeURIComponent(activeWorkspaceId)}/members/${encodeURIComponent(userUuid)}`,
       { method: "DELETE" }
     );
     if (res.ok) {
-      toast.success(`${username} removed from workspace.`);
+      toast.success(translateNow("{0} removed from workspace.", [username]));
       void loadTeamDetails(activeWorkspaceId);
     } else {
-      toast.error("Failed to remove member.");
+      toast.error(translateNow("Failed to remove member."));
     }
   };
 
   const handleLeaveWorkspace = async () => {
-    if (!window.confirm("Leave this shared workspace?")) return;
+    if (!window.confirm(translateNow("Leave this shared workspace?"))) return;
     const res = await fetch(`/api/workspaces/${encodeURIComponent(activeWorkspaceId)}/members/me`, {
       method: "DELETE",
     });
     if (res.ok) {
-      toast.success("You left the workspace.");
+      toast.success(translateNow("You left the workspace."));
       void loadWorkspaces();
     } else {
-      toast.error("Could not leave workspace.");
+      toast.error(translateNow("Could not leave workspace."));
     }
   };
 
@@ -240,7 +245,7 @@ export default function TeamPage() {
       { method: "DELETE" }
     );
     if (res.ok) {
-      toast.success("Invitation revoked.");
+      toast.success(translateNow("Invitation revoked."));
       void loadTeamDetails(activeWorkspaceId);
     }
   };
@@ -248,7 +253,7 @@ export default function TeamPage() {
   const handleCopyInvite = async (id: string, url: string) => {
     await navigator.clipboard.writeText(url);
     setCopiedId(id);
-    toast.success("Invite link copied!");
+    toast.success(translateNow("Invite link copied!"));
     window.setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -261,10 +266,10 @@ export default function TeamPage() {
       if (data.workspaceId && typeof window !== "undefined") {
         window.localStorage.setItem("a8s_active_workspace_id", data.workspaceId);
       }
-      toast.success(`Joined ${inv.workspaceName}!`);
+      toast.success(translateNow("Joined {0}!", [inv.workspaceName]));
       void loadWorkspaces();
     } else {
-      toast.error(data.message || "Could not accept invitation.");
+      toast.error(data.message || translateNow("Could not accept invitation."));
     }
   };
 
@@ -273,247 +278,308 @@ export default function TeamPage() {
       method: "POST",
     });
     if (res.ok) {
-      toast.success(`Declined invitation to ${inv.workspaceName}.`);
+      toast.success(translateNow("Declined invitation to {0}.", [inv.workspaceName]));
       setIncomingInvites((prev) => prev.filter((item) => item.id !== inv.id));
     } else {
-      toast.error("Could not decline invitation.");
+      toast.error(translateNow("Could not decline invitation."));
     }
   };
 
   const activeWs = workspaces.find((w) => w.id === activeWorkspaceId);
   const isOwner = callerRole === "OWNER";
 
-  return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6 space-y-6">
-      {/* Header & Workspace Switcher */}
-      <div className="a8s-glass-card rounded-[24px] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-content flex items-center gap-2.5 m-0">
-            <span className="a8s-glass-elevated w-9 h-9 rounded-[12px] inline-flex items-center justify-center text-primary">
-              <Users className="h-4.5 w-4.5" />
-            </span>
-            Workspace &amp; Team Members
-          </h1>
-          <p className="text-sm text-muted mt-1.5 mb-0">
-            Switch between your Personal and shared Team Workspaces, manage roles, and invite collaborators.
-          </p>
-        </div>
+  const roleOptions = [
+    { value: "DEVELOPER", label: t("Developer") },
+    { value: "VIEWER", label: t("Viewer") },
+  ];
+  const roleLabel = (role: string) =>
+    role === "OWNER"
+      ? t("Owner")
+      : (roleOptions.find((option) => option.value === role)?.label ?? role);
+  const memberLimit = maxTeamMembers < 0 ? t("Unlimited") : maxTeamMembers;
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="min-w-[230px]">
-            <SearchableSelect
-              aria-label="Active Workspace"
-              value={activeWorkspaceId}
-              placeholder="Select workspace..."
-              searchPlaceholder="Search workspaces..."
-              onChange={(val) => setActiveWorkspaceId(val)}
-              options={workspaces.map((ws) => ({
-                value: ws.id,
-                label: `${ws.name} (${ws.role} · ${ws.planTier})`,
-              }))}
-            />
-          </div>
-          <button
-            type="button"
-            onClick={() => void loadTeamDetails(activeWorkspaceId)}
-            className="a8s-btn-glass h-[42px] px-3.5 text-sm"
-            title="Refresh workspace members"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-          {!isOwner && activeWs && (
+  return (
+    <div className="grid w-full grid-cols-1 gap-6">
+      <PageHeader
+        title={t("Workspace & Team Members")}
+        description={t("Switch between your Personal and shared Team Workspaces, manage roles, and invite collaborators.")}
+        actions={
+          <>
+            {!isOwner && activeWs ? (
+              <button
+                type="button"
+                onClick={() => void handleLeaveWorkspace()}
+                className="a8s-btn-danger h-9 px-4 text-[13px]"
+              >
+                {t("Leave Workspace")}
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={() => void handleLeaveWorkspace()}
-              className="inline-flex items-center gap-1.5 h-[42px] rounded-[12px] border border-red-500/30 bg-red-500/10 px-3.5 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/20 transition cursor-pointer"
+              onClick={() => void loadTeamDetails(activeWorkspaceId)}
+              className="a8s-btn-glass size-9 p-0"
+              aria-label={t("Refresh workspace members")}
+              title={t("Refresh workspace members")}
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Leave Workspace
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
             </button>
-          )}
-        </div>
-      </div>
-
-      {/* Error Banner */}
-      {loadError && (
-        <div className="a8s-glass-card rounded-[20px] border-red-500/35 bg-red-500/10 px-5 py-4 text-sm text-red-700 dark:text-red-200">
-          {loadError}
-        </div>
-      )}
-
-      {/* In-App Pending Invitations Banner for the current user */}
-      {incomingInvites.length > 0 && (
-        <div className="a8s-glass-card rounded-[24px] p-5 sm:p-6 space-y-3" style={{ borderColor: "rgb(var(--primary-rgb) / 0.28)" }}>
-          <h2 className="text-sm font-bold text-primary flex items-center gap-2 m-0">
-            <MailPlus className="h-4 w-4" />
-            Pending Workspace Invitations ({incomingInvites.length})
-          </h2>
-          <div className="divide-y divide-[var(--app-border)]">
-            {incomingInvites.map((inv) => (
-              <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div>
-                  <div className="text-sm font-semibold text-content">
-                    You&apos;ve been invited to join <span className="text-primary">{inv.workspaceName}</span>
-                  </div>
-                  <div className="text-xs text-muted mt-0.5">Role: {inv.role}</div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleAcceptIncoming(inv)}
-                    className="a8s-btn-primary px-3.5 py-1.5 text-xs"
-                  >
-                    Accept
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeclineIncoming(inv)}
-                    className="a8s-btn-glass px-3.5 py-1.5 text-xs"
-                  >
-                    Decline
-                  </button>
-                </div>
+            {workspaces.length > 0 ? (
+              <div className="w-60">
+                <SearchableSelect
+                  aria-label={t("Active Workspace")}
+                  value={activeWorkspaceId}
+                  placeholder={t("Select workspace...")}
+                  searchPlaceholder={t("Search workspaces...")}
+                  onChange={(val) => setActiveWorkspaceId(val)}
+                  options={workspaces.map((ws) => ({
+                    value: ws.id,
+                    label: `${ws.name} (${roleLabel(ws.role)} · ${ws.planTier})`,
+                  }))}
+                />
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            ) : null}
+          </>
+        }
+      />
 
-      {/* Invite Form (OWNER only) */}
-      {isOwner && activeWs && (
-        <form
-          onSubmit={handleInvite}
-          className="relative overflow-hidden a8s-glass-card rounded-[24px] p-5 sm:p-6 space-y-4"
-        >
-          <FormGridBackdrop />
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-content flex items-center gap-2 m-0">
-              <MailPlus className="h-4 w-4 text-primary" />
-              Invite Teammate to {activeWs.name}
-            </h2>
-            <span className="a8s-glass-tray rounded-full px-3 py-1 text-xs font-medium text-muted">
-              Quota: <strong className="text-content">{members.length}</strong> / {maxTeamMembers < 0 ? "Unlimited" : maxTeamMembers} members ({activeWs.planTier})
-            </span>
-          </div>
-          <div className="relative z-10 flex flex-wrap items-center gap-3">
-            <input
-              type="email"
-              required
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder="teammate@example.com"
-              className="a8s-form-input flex-1 min-w-[220px]"
-            />
-            <div className="min-w-[230px]">
-              <SearchableSelect
-                aria-label="Invite Role"
-                value={inviteRole}
-                onChange={(val) => setInviteRole(val as "DEVELOPER" | "VIEWER")}
-                options={[
-                  { value: "DEVELOPER", label: "DEVELOPER (Deploy & Manage)" },
-                  { value: "VIEWER", label: "VIEWER (Read-Only)" },
-                ]}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={inviting}
-              className="a8s-form-submit-btn h-[42px]"
+      {incomingInvites.length > 0 ? (
+        <section className="a8s-glass-card rounded-2xl px-5 sm:px-6">
+          {incomingInvites.map((inv) => (
+            <div
+              key={inv.id}
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-(--app-border) py-4 last:border-b-0"
             >
-              {inviting ? "Sending..." : "Send Invite"}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Active Members List */}
-      <div className="a8s-glass-card rounded-[24px] p-5 sm:p-6 space-y-3">
-        <h2 className="text-sm font-bold text-content flex items-center gap-2 m-0">
-          <Shield className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          Members ({members.length})
-        </h2>
-        <div className="divide-y divide-[var(--app-border)]">
-          {members.map((m) => (
-            <div key={m.userUuid} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-              <div>
-                <div className="text-sm font-semibold text-content">{m.username || m.userUuid}</div>
-                <div className="text-xs text-muted mt-0.5">{m.email || m.userUuid}</div>
+              <div className="flex min-w-0 items-center gap-3">
+                <MailPlus size={18} strokeWidth={1.75} className="shrink-0 text-primary" />
+                <p className="m-0 text-[13.5px] text-soft">
+                  {t("You've been invited to join")}{" "}
+                  <span className="font-semibold text-content">{inv.workspaceName}</span>
+                  {" · "}
+                  {roleLabel(inv.role)}
+                </p>
               </div>
               <div className="flex items-center gap-2">
-                {isOwner && m.role !== "OWNER" ? (
-                  <>
-                    <div className="min-w-[136px]">
-                      <SearchableSelect
-                        aria-label={`Role for ${m.username || m.userUuid}`}
-                        value={m.role}
-                        size="sm"
-                        searchable={false}
-                        onChange={(val) => void handleRoleChange(m.userUuid, val)}
-                        options={[
-                          { value: "DEVELOPER", label: "DEVELOPER" },
-                          { value: "VIEWER", label: "VIEWER" },
-                        ]}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleRemoveMember(m.userUuid, m.username)}
-                      className="rounded-[10px] border border-red-500/30 bg-red-500/10 p-2 text-red-600 dark:text-red-400 hover:bg-red-500/20 transition cursor-pointer"
-                      title="Remove member"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </>
-                ) : (
-                  <span className="a8s-glass-elevated rounded-full px-3 py-1 text-xs font-semibold text-content">
-                    {m.role}
-                  </span>
-                )}
+                <button
+                  type="button"
+                  onClick={() => void handleDeclineIncoming(inv)}
+                  className="a8s-btn-glass h-9 px-4 text-[13px]"
+                >
+                  {t("Decline")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleAcceptIncoming(inv)}
+                  className="a8s-btn-primary h-9 px-4 text-[13px]"
+                >
+                  {t("Accept")}
+                </button>
               </div>
             </div>
           ))}
-        </div>
-      </div>
+        </section>
+      ) : null}
 
-      {/* Pending Invitations (OWNER only) */}
-      {isOwner && invitations.length > 0 && (
-        <div className="a8s-glass-card rounded-[24px] p-5 sm:p-6 space-y-3">
-          <h2 className="text-sm font-bold text-content m-0">Invitations ({invitations.length})</h2>
-          <div className="divide-y divide-[var(--app-border)]">
-            {invitations.map((inv) => (
-              <div key={inv.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-                <div>
-                  <div className="text-sm font-semibold text-content">{inv.invitedEmail}</div>
-                  <div className="text-xs text-muted mt-0.5">
-                    Role: {inv.role} · Status: {inv.status}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {inv.status === "PENDING" && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => void handleCopyInvite(inv.id, inv.inviteUrl)}
-                        className="a8s-btn-glass px-3 py-1.5 text-xs"
-                      >
-                        {copiedId === inv.id ? <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                        {copiedId === inv.id ? "Copied" : "Copy Link"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleRevokeInvite(inv.id)}
-                        className="rounded-[10px] border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/20 transition cursor-pointer"
-                      >
-                        Revoke
-                      </button>
-                    </>
-                  )}
-                </div>
+      {loading ? (
+        <div role="status" aria-label={t("Loading members")} className="a8s-glass-card grid gap-5 rounded-2xl p-6">
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex items-center gap-3.5">
+              <Skeleton className="size-9 rounded-full" />
+              <div className="grid flex-1 gap-2">
+                <Skeleton className="h-3.5 w-36" />
+                <Skeleton className="h-3 w-52" />
               </div>
-            ))}
-          </div>
+              <Skeleton className="h-8 w-28 rounded-full" />
+            </div>
+          ))}
         </div>
+      ) : loadError ? (
+        <EmptyState
+          framed
+          tone="danger"
+          icon={AlertTriangle}
+          title={t("Could not load your workspaces")}
+          description={t(loadError)}
+          action={
+            <button
+              type="button"
+              onClick={() => void loadWorkspaces()}
+              className="a8s-btn-glass h-9 px-4 text-[13px]"
+            >
+              {t("Try again")}
+            </button>
+          }
+        />
+      ) : !activeWs ? (
+        <EmptyState
+          framed
+          icon={Users}
+          title={t("No workspace yet")}
+          description={t("Your personal workspace is created with your account. Reload in a moment, or accept an invitation to join a team.")}
+          action={
+            <button
+              type="button"
+              onClick={() => void loadWorkspaces()}
+              className="a8s-btn-glass h-9 px-4 text-[13px]"
+            >
+              {t("Reload")}
+            </button>
+          }
+        />
+      ) : (
+        <section className="a8s-glass-card overflow-hidden rounded-2xl">
+          <div className="grid gap-4 border-b border-(--app-border) px-5 py-5 sm:px-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h3 className="m-0 text-[15px] font-semibold text-content">{activeWs.name}</h3>
+              <span className="text-[13px] tabular-nums text-muted">
+                {t("{0} of {1} members", [members.length, memberLimit])} · {activeWs.planTier}
+              </span>
+            </div>
+            {isOwner ? (
+              <form onSubmit={handleInvite} className="flex flex-wrap items-center gap-2.5">
+                <input
+                  type="email"
+                  required
+                  aria-label={t("Email address")}
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="teammate@example.com"
+                  className="a8s-form-input min-w-0 flex-[1_1_240px]"
+                />
+                <div className="w-full sm:w-64">
+                  <SearchableSelect
+                    aria-label={t("Invite Role")}
+                    value={inviteRole}
+                    searchable={false}
+                    onChange={(val) => setInviteRole(val as "DEVELOPER" | "VIEWER")}
+                    options={[
+                      { value: "DEVELOPER", label: t("Developer: deploy and manage") },
+                      { value: "VIEWER", label: t("Viewer: read only") },
+                    ]}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={inviting}
+                  className="a8s-btn-primary h-9 w-full px-5 text-[13px] sm:w-auto"
+                >
+                  {inviting ? t("Sending...") : t("Send Invite")}
+                </button>
+              </form>
+            ) : null}
+          </div>
+
+          {members.length === 0 && invitations.length === 0 ? (
+            <EmptyState
+              compact
+              icon={Users}
+              title={t("No members to show")}
+              description={isOwner ? t("Invite a teammate by email to start working together.") : undefined}
+            />
+          ) : (
+            <ul className="m-0 list-none p-0 px-5 sm:px-6">
+              {members.map((m) => (
+                <li
+                  key={m.userUuid}
+                  className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-(--app-border) py-3.5 last:border-b-0"
+                >
+                  <PersonCell name={m.username || m.userUuid} detail={m.email || m.userUuid} />
+                  <div className="flex items-center gap-2">
+                    {isOwner && m.role !== "OWNER" ? (
+                      <>
+                        <div className="w-36">
+                          <SearchableSelect
+                            aria-label={t("Role for {0}", [m.username || m.userUuid])}
+                            value={m.role}
+                            size="sm"
+                            searchable={false}
+                            onChange={(val) => void handleRoleChange(m.userUuid, val)}
+                            options={roleOptions}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveMember(m.userUuid, m.username)}
+                          className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted transition-colors hover:bg-rose-500/10 hover:text-rose-700 dark:hover:text-rose-300"
+                          aria-label={t("Remove member")}
+                          title={t("Remove member")}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </>
+                    ) : (
+                      <span className="pr-3 text-[13px] font-medium text-soft">{roleLabel(m.role)}</span>
+                    )}
+                  </div>
+                </li>
+              ))}
+              {isOwner
+                ? invitations.map((inv) => (
+                    <li
+                      key={inv.id}
+                      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-(--app-border) py-3.5 last:border-b-0"
+                    >
+                      <PersonCell
+                        pending
+                        name={inv.invitedEmail}
+                        detail={`${roleLabel(inv.role)} · ${
+                          inv.status === "PENDING" ? t("Invitation pending") : t(inv.status)
+                        }`}
+                      />
+                      {inv.status === "PENDING" ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyInvite(inv.id, inv.inviteUrl)}
+                            className="a8s-btn-glass h-9 px-3.5 text-[13px]"
+                          >
+                            {copiedId === inv.id ? <Check size={14} /> : <Copy size={14} />}
+                            {copiedId === inv.id ? t("Copied") : t("Copy Link")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleRevokeInvite(inv.id)}
+                            className="a8s-btn-danger h-9 px-3.5 text-[13px]"
+                          >
+                            {t("Revoke")}
+                          </button>
+                        </div>
+                      ) : null}
+                    </li>
+                  ))
+                : null}
+            </ul>
+          )}
+        </section>
       )}
+    </div>
+  );
+}
+
+function PersonCell({
+  name,
+  detail,
+  pending = false,
+}: {
+  name: string;
+  detail: string;
+  pending?: boolean;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-3.5">
+      <span
+        aria-hidden="true"
+        className={`inline-flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold uppercase ${
+          pending
+            ? "border border-dashed border-(--app-border-strong) text-muted"
+            : "bg-(--app-surface-strong) text-soft"
+        }`}
+      >
+        {name.slice(0, 1)}
+      </span>
+      <div className="grid min-w-0 grid-cols-1 gap-0.5">
+        <span className="truncate text-[13.5px] font-medium text-content">{name}</span>
+        <span className="truncate text-[13px] text-muted">{detail}</span>
+      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Calendar, GitCommit, LoaderCircle } from "lucide-react";
 import { fetchCodeQualityActivity } from "../api";
 import type { ActivityResponse } from "../types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const METRIC_PRESETS = [
   { id: "issues", label: "Issues", metrics: "bugs,vulnerabilities,code_smells" },
@@ -12,7 +13,7 @@ const METRIC_PRESETS = [
   { id: "ncloc", label: "Lines of Code", metrics: "ncloc" },
 ] as const;
 
-const SERIES_COLORS = ["#3b82f6", "#ef4444", "#f59e0b", "#10b981"];
+const SERIES_COLORS = ["#3b82f6", "#e11d48", "#f59e0b", "#10b981"];
 
 export function ActivityTab({
   projectId,
@@ -23,6 +24,7 @@ export function ActivityTab({
   componentKey: string;
   refreshTick: number;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [preset, setPreset] = useState<(typeof METRIC_PRESETS)[number]["id"]>("issues");
   const [range, setRange] = useState<"7d" | "30d" | "90d" | "all">("all");
   const [data, setData] = useState<ActivityResponse | null>(null);
@@ -78,24 +80,24 @@ export function ActivityTab({
               key={p.id}
               type="button"
               onClick={() => setPreset(p.id)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                 preset === p.id
                   ? "bg-primary text-white"
                   : "border border-[var(--app-border)] text-muted hover:text-content"
               }`}
             >
-              {p.label}
+              {translate(p.label)}
             </button>
           ))}
         </div>
 
-        <div className="inline-flex rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5 text-xs">
+        <div className="inline-flex rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5 text-xs">
           {(["7d", "30d", "90d", "all"] as const).map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setRange(r)}
-              className={`rounded-lg px-2.5 py-1 font-semibold uppercase ${
+              className={`rounded-full px-2.5 py-1 font-semibold uppercase ${
                 range === r ? "bg-primary text-white" : "text-muted"
               }`}
             >
@@ -107,14 +109,14 @@ export function ActivityTab({
 
       {loading ? (
         <div className="a8s-glass-card flex items-center justify-center gap-2 rounded-2xl border border-[var(--app-border)] p-12 text-xs text-muted">
-          <LoaderCircle size={15} className="animate-spin text-primary" /> Loading activity history...
+          <LoaderCircle size={15} className="animate-spin text-primary" />{" "}{translate("Loading activity history...")}
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* Trend Chart */}
           <div className="a8s-glass-card rounded-2xl border border-[var(--app-border)] p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-content">Metric Trend</h3>
+              <h3 className="text-sm font-semibold text-content">{translate("Metric Trend")}</h3>
               <div className="flex flex-wrap gap-3 text-xs">
                 {series.map((s) => (
                   <span key={s.metric} className="inline-flex items-center gap-1.5 text-muted">
@@ -127,7 +129,7 @@ export function ActivityTab({
 
             {series.every((s) => s.points.length === 0) ? (
               <p className="py-12 text-center text-xs text-muted">
-                No historical trend points available yet.
+                {translate("No historical trend points available yet.")}
               </p>
             ) : (
               <svg viewBox="0 0 640 240" className="h-60 w-full">
@@ -187,11 +189,11 @@ export function ActivityTab({
 
           {/* Analysis Timeline */}
           <div className="a8s-glass-card max-h-[420px] space-y-3 overflow-y-auto rounded-2xl border border-[var(--app-border)] p-4">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-muted">
-              Analysis History ({analyses.length})
+            <h3 className="text-xs font-semibold text-muted">
+              {translate("Analysis History (")}{analyses.length})
             </h3>
             {analyses.length === 0 ? (
-              <p className="text-xs text-muted">No recorded analyses yet.</p>
+              <p className="text-xs text-muted">{translate("No recorded analyses yet.")}</p>
             ) : (
               analyses.map((a) => (
                 <div
@@ -215,7 +217,7 @@ export function ActivityTab({
                       {a.events.map((ev) => (
                         <span
                           key={ev.key}
-                          className="rounded-md border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-0.5 text-[10px] font-semibold text-content"
+                          className="rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] px-2 py-0.5 text-[11px] font-semibold text-content"
                         >
                           {ev.category}: {ev.name}
                         </span>

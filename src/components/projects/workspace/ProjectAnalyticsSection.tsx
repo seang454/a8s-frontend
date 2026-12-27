@@ -5,7 +5,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  RotateCcw,
   ShieldCheck,
   Eye,
   EyeOff,
@@ -28,15 +27,16 @@ import type {
   LiveSonarQubeProjectSummaryRecord,
 } from "@/types/live-project";
 import {
-  WorkspaceStat,
-  WorkspaceSectionHeader,
-  WorkspaceSurface,
   actionButtonStyle,
 } from "@/components/projects/workspace/ProjectWorkspaceShared";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatStrip } from "@/components/ui/stat-strip";
 import { ProjectMonitoringCard } from "@/components/projects/ProjectMonitoringCard";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { toast } from "sonner";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type SonarQubeClientState = {
   requestKey: string;
@@ -99,22 +99,22 @@ function sonarGateTone(status: string | null) {
   if (normalizedStatus === "OK") {
     return {
       label: "Passed",
-      color: "#45d0bd",
-      background: "color-mix(in srgb, #45d0bd 12%, transparent)",
+      color: "var(--success-fg)",
+      background: "var(--success-bg)",
     };
   }
   if (normalizedStatus === "ERROR") {
     return {
       label: "Failed",
-      color: "#ff6b6b",
-      background: "color-mix(in srgb, #ff6b6b 12%, transparent)",
+      color: "var(--danger-fg)",
+      background: "var(--danger-bg)",
     };
   }
   if (normalizedStatus === "WARN") {
     return {
       label: "Warning",
-      color: "#f3b23c",
-      background: "color-mix(in srgb, #f3b23c 12%, transparent)",
+      color: "var(--warning-fg)",
+      background: "var(--warning-bg)",
     };
   }
 
@@ -132,6 +132,7 @@ function SonarDashboardAction({
   projectId: string;
   dashboardUrl: string | null | undefined;
 }) {
+  const { t } = useDashboardI18n();
   const [loading, setLoading] = useState(false);
   const [access, setAccess] =
     useState<LiveSonarQubeDashboardAccessRecord | null>(null);
@@ -198,12 +199,12 @@ function SonarDashboardAction({
           }}
         >
           <ExternalLink size={14} />
-          {loading ? "Preparing..." : "Open dashboard"}
+          {loading ? t("Preparing...") : t("Open dashboard")}
         </button>
 
         {access ? (
           <div
-            className="grid gap-2"
+            className="grid grid-cols-1 gap-2"
             style={{
               minWidth: 260,
               maxWidth: 360,
@@ -217,16 +218,16 @@ function SonarDashboardAction({
           >
             {message ? (
               <span style={{ color: "var(--dashboard-muted-strong)" }}>
-                {message}
+                {t(message)}
               </span>
             ) : null}
-            <span className="grid gap-1">
+            <span className="grid grid-cols-1 gap-1">
               <span className="inline-flex items-center justify-between gap-2">
-                <span style={{ color: "var(--dashboard-muted)" }}>Login</span>
+                <span style={{ color: "var(--dashboard-muted)" }}>{t("Login")}</span>
                 <button
                   type="button"
-                  aria-label="Copy SonarQube login"
-                  title="Copy SonarQube login"
+                  aria-label={t("Copy SonarQube login")}
+                  title={t("Copy SonarQube login")}
                   onClick={() => copyValue("login", access.login)}
                   style={{
                     ...actionButtonStyle("default"),
@@ -243,7 +244,7 @@ function SonarDashboardAction({
                 style={{
                   minHeight: 32,
                   padding: "6px 8px",
-                  borderRadius: borderRadius.md,
+                  borderRadius: 9999,
                   border: "1px solid var(--dashboard-border)",
                   background: "var(--dashboard-panel-soft)",
                   color: "var(--dashboard-text)",
@@ -253,19 +254,19 @@ function SonarDashboardAction({
                   ...typography.bodySm,
                 }}
               >
-                {copiedField === "login" ? "Copied" : access.login}
+                {copiedField === "login" ? t("Copied") : access.login}
               </button>
             </span>
             {access.temporaryPassword ? (
-              <span className="grid gap-1">
+              <span className="grid grid-cols-1 gap-1">
                 <span className="inline-flex items-center justify-between gap-2">
                   <span style={{ color: "var(--dashboard-muted)" }}>
-                    Temp password
+                    {t("Temp password")}
                   </span>
                   <button
                     type="button"
-                    aria-label="Copy SonarQube temporary password"
-                    title="Copy SonarQube temporary password"
+                    aria-label={t("Copy SonarQube temporary password")}
+                    title={t("Copy SonarQube temporary password")}
                     onClick={() =>
                       copyValue("password", access.temporaryPassword)
                     }
@@ -286,7 +287,7 @@ function SonarDashboardAction({
                   style={{
                     minHeight: 32,
                     padding: "6px 8px",
-                    borderRadius: borderRadius.md,
+                    borderRadius: 9999,
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-panel-soft)",
                     color: "var(--dashboard-text)",
@@ -297,7 +298,7 @@ function SonarDashboardAction({
                   }}
                 >
                   {copiedField === "password"
-                    ? "Copied"
+                    ? t("Copied")
                     : access.temporaryPassword}
                 </button>
               </span>
@@ -307,7 +308,7 @@ function SonarDashboardAction({
           <span
             style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
           >
-            {message}
+            {t(message)}
           </span>
         ) : null}
       </div>
@@ -327,7 +328,7 @@ function SonarDashboardAction({
       }}
     >
       <ExternalLink size={14} />
-      Dashboard link disabled
+      {t("Dashboard link disabled")}
     </span>
   );
 }
@@ -347,6 +348,7 @@ export function ProjectAnalyticsSection({
   microserviceProject: LiveMicroserviceProjectRecord | null;
   clusterProject?: ClusterConfigRecord | null;
 }) {
+  const { t } = useDashboardI18n();
   const [refreshSeed, setRefreshSeed] = useState(0);
   const [sonarState, setSonarState] = useState<SonarQubeClientState | null>(
     null,
@@ -439,7 +441,7 @@ export function ProjectAnalyticsSection({
     setOpen(false);
 
     const toastId = toast.loading(
-      `Downloading ${format === "excel" ? "Excel" : format.toUpperCase()} report...`,
+      translateNow("Downloading {0} report...", [format === "excel" ? "Excel" : format.toUpperCase()]),
     );
 
     try {
@@ -453,7 +455,7 @@ export function ProjectAnalyticsSection({
           message?: string;
         } | null;
         toast.error(
-          payload?.message || "Could not download the DefectDojo report.",
+          payload?.message || translateNow("Could not download the DefectDojo report."),
           { id: toastId },
         );
         return;
@@ -473,11 +475,11 @@ export function ProjectAnalyticsSection({
       window.URL.revokeObjectURL(downloadUrl);
 
       toast.success(
-        `${format === "excel" ? "Excel" : format.toUpperCase()} report downloaded successfully.`,
+        translateNow("{0} report downloaded successfully.", [format === "excel" ? "Excel" : format.toUpperCase()]),
         { id: toastId },
       );
     } catch {
-      toast.error("Could not download the DefectDojo report.", { id: toastId });
+      toast.error(translateNow("Could not download the DefectDojo report."), { id: toastId });
     } finally {
       setDownloadingReportFormat(null);
     }
@@ -568,14 +570,14 @@ export function ProjectAnalyticsSection({
   const defectDojoStatus = defectDojoAccess?.available
     ? {
         label: "Ready",
-        color: "#45d0bd",
-        background: "color-mix(in srgb, #45d0bd 12%, transparent)",
+        color: "var(--success-fg)",
+        background: "var(--success-bg)",
       }
     : defectDojoAccess?.configured
       ? {
           label: "Provisioning",
-          color: "#f3b23c",
-          background: "color-mix(in srgb, #f3b23c 12%, transparent)",
+          color: "var(--warning-fg)",
+          background: "var(--warning-bg)",
         }
       : {
           label: "Unavailable",
@@ -595,29 +597,42 @@ export function ProjectAnalyticsSection({
   };
 
   return (
-    <div className="grid gap-4">
-      <div
-        className="grid gap-4"
-        style={{
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
-        }}
-      >
-        {topMetrics.map((metric) => (
-          <WorkspaceStat
-            key={metric.label}
-            label={metric.label}
-            value={metric.value}
-            description={
-              metric.label === "Ready"
-                ? "Healthy services or deployments"
-                : metric.label === "Public URLs"
-                  ? "Currently published endpoints"
-                  : "Current project baseline"
-            }
-          />
-        ))}
-      </div>
+    <div className="grid grid-cols-1 gap-6">
+      <PageHeader
+        title={t("Project analytics")}
+        description={t("How this project is running right now, with its full Grafana dashboard below.")}
+        actions={
+          <>
+            <a
+              href={getGrafanaDashboardUrl(
+                clusterProject?.namespace ||
+                  latestDatabaseDeployment?.namespace ||
+                  microserviceProject?.workspaceNamespace,
+                "project-overview",
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="a8s-btn-glass h-9 px-4 text-[13px] no-underline"
+            >
+              {t("Open full dashboard")}
+              <ExternalLink size={13} />
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setRefreshSeed((current) => (current + 1) % 5);
+              }}
+              className="a8s-btn-glass h-9 px-4 text-[13px]"
+            >
+              {t("Refresh panels")}
+            </button>
+          </>
+        }
+      />
+
+      <StatStrip
+        items={topMetrics.map((metric) => ({ label: t(metric.label), value: metric.value }))}
+      />
 
       <ProjectMonitoringCard
         projectIds={[
@@ -630,53 +645,7 @@ export function ProjectAnalyticsSection({
         projectName={projectName}
       />
 
-      <WorkspaceSurface className="grid gap-4" padding="16px">
-        <WorkspaceSectionHeader
-          title="Grafana Dashboard"
-          description="Live project observability view. Direct from your Grafana instance."
-          actions={
-            <div className="flex items-center gap-2">
-              <a
-                href={getGrafanaDashboardUrl(
-                  clusterProject?.namespace ||
-                    latestDatabaseDeployment?.namespace ||
-                    microserviceProject?.workspaceNamespace,
-                  "project-overview",
-                )}
-                target="_blank"
-                rel="noreferrer"
-                style={actionButtonStyle("default")}
-                className="no-underline"
-              >
-                <ExternalLink size={14} />
-                Open full dashboard
-              </a>
-              <button
-                type="button"
-                onClick={() => {
-                  setRefreshSeed((current) => (current + 1) % 5);
-                }}
-                style={actionButtonStyle("accent")}
-                className="text-white!"
-              >
-                <RotateCcw size={14} />
-                Refresh panels
-              </button>
-            </div>
-          }
-        />
-
-        <div
-          className="grid gap-4"
-          style={{
-            padding: "16px",
-            borderRadius: borderRadius.xl,
-            border: "1px solid var(--dashboard-border)",
-            background: "var(--dashboard-panel-soft)",
-            minHeight: 500,
-            position: "relative",
-          }}
-        >
+      <section className="a8s-glass-card overflow-hidden rounded-2xl">
           <iframe
             src={getGrafanaDashboardUrl(
               clusterProject?.namespace ||
@@ -688,12 +657,11 @@ export function ProjectAnalyticsSection({
               width: "100%",
               height: 600,
               border: "none",
-              borderRadius: borderRadius.lg,
+              display: "block",
             }}
             title="Grafana Project Dashboard"
           />
-        </div>
-      </WorkspaceSurface>
+      </section>
     </div>
   );
 }

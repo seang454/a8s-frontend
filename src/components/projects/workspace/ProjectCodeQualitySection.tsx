@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Code2, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react";
+import { Code2, RefreshCw, ShieldCheck } from "lucide-react";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { fetchCodeQualityComponents } from "./code-quality/api";
 import { CodeQualityDetailView } from "./code-quality/CodeQualityDetailView";
 import { CodeQualityServicesList } from "./code-quality/CodeQualityServicesList";
@@ -10,6 +11,8 @@ import type {
   CodeQualityDetailTabId,
   DrilldownIntent,
 } from "./code-quality/types";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const VALID_TABS: CodeQualityDetailTabId[] = [
   "overview",
@@ -37,6 +40,7 @@ export function ProjectCodeQualitySection({
   projectName: string;
   workspaceNamespace?: string | null;
 }) {
+  const { t } = useDashboardI18n();
   const [components, setComponents] = useState<CodeQualityComponentSummary[]>([]);
   const [available, setAvailable] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
@@ -84,8 +88,8 @@ export function ProjectCodeQualitySection({
     }
   }, [selectedKey, activeTab, activeIssueKey]);
 
-  const loadComponents = useCallback(async () => {
-    setLoading(true);
+  const loadComponents = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     const res = await fetchCodeQualityComponents(projectId, prefix, projectSlug);
     const list = res.components || [];
     setComponents(list);
@@ -96,12 +100,20 @@ export function ProjectCodeQualitySection({
     if (list.length === 1) {
       setSelectedKey((prev) => prev || list[0].key);
     }
-    setLoading(false);
+    if (!silent) setLoading(false);
   }, [projectId, prefix, projectSlug]);
 
   useEffect(() => {
-    void loadComponents();
+    void loadComponents(false);
   }, [loadComponents]);
+
+  // Silent real-time background sync (20s interval + tab focus + WebSocket notification bridge)
+  useLiveRefresh(() => loadComponents(true), {
+    intervalMs: 20000,
+    enabled: Boolean(projectId),
+    refreshOnFocus: true,
+    listenToNotifications: true,
+  });
 
   const selectedComponent = useMemo(
     () => components.find((c) => c.key === selectedKey) || null,
@@ -117,9 +129,9 @@ export function ProjectCodeQualitySection({
 
   if (loading && components.length === 0) {
     return (
-      <div className="a8s-glass-card flex items-center justify-center gap-2.5 rounded-2xl border border-[var(--app-border)] p-16 text-xs font-semibold text-muted">
-        <LoaderCircle size={16} className="animate-spin text-primary" />
-        Loading real-time code quality analysis...
+      <div role="status" aria-label={t("Loading real-time code quality analysis...")} className="grid grid-cols-1 gap-6">
+        <Skeleton className="h-20 w-full rounded-2xl" />
+        <Skeleton className="h-72 w-full rounded-2xl" />
       </div>
     );
   }
@@ -127,15 +139,15 @@ export function ProjectCodeQualitySection({
   if (!available || components.length === 0) {
     return (
       <div className="a8s-glass-card flex flex-col items-center justify-center gap-3 rounded-2xl border border-[var(--app-border)] p-12 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
           <Code2 size={22} />
         </div>
-        <h3 className="text-base font-bold text-content">
-          {available ? "No Code Quality Analysis Yet" : "Code Quality Temporarily Unavailable"}
+        <h3 className="text-sm font-semibold text-content">
+          {available ? t("No Code Quality Analysis Yet") : t("Code Quality Temporarily Unavailable")}
         </h3>
         <p className="max-w-md text-xs leading-relaxed text-muted">
-          {message ||
-            "Enable Code Quality & Static Analysis in Architecture → Checks and trigger a deployment to inspect quality gates, issues, code coverage, and fix recommendations in real time."}
+          {t(message) ||
+            t("Enable Code Quality & Static Analysis in Architecture → Checks and trigger a deployment to inspect quality gates, issues, code coverage, and fix recommendations in real time.")}
         </p>
         <div className="mt-1 flex items-center gap-2">
           <button
@@ -143,7 +155,7 @@ export function ProjectCodeQualitySection({
             onClick={() => void loadComponents()}
             className="a8s-btn-glass h-9 px-3.5 text-xs font-semibold"
           >
-            <RefreshCw size={13} /> Retry
+            <RefreshCw size={13} />{" "}{t("Retry")}
           </button>
         </div>
       </div>
@@ -156,15 +168,15 @@ export function ProjectCodeQualitySection({
         <>
           <div className="a8s-glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--app-border)] p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                 <ShieldCheck size={20} />
               </div>
               <div>
-                <h2 className="text-base font-extrabold tracking-tight text-content">
-                  Code Quality
+                <h2 className="text-sm font-semibold tracking-tight text-content">
+                  {t("Code Quality")}
                 </h2>
                 <p className="text-xs text-muted">
-                  Real-time static analysis, quality gates, and remediation guidance for{" "}
+                  {t("Real-time static analysis, quality gates, and remediation guidance for")}{" "}
                   <strong className="text-content">{projectName}</strong>.
                 </p>
               </div>

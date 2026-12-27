@@ -21,6 +21,7 @@ import {
   type ProjectWorkspaceSectionId,
   useProjectWorkspaceData,
 } from "@/components/projects/workspace/useProjectWorkspaceData";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type ProjectWorkspaceSectionPageContentProps = {
   projectId: string;
@@ -31,7 +32,9 @@ export function ProjectWorkspaceSectionPageContent({
   projectId,
   section,
 }: ProjectWorkspaceSectionPageContentProps) {
+  const { t } = useDashboardI18n();
   const [mounted, setMounted] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const {
     projectName,
     loading,
@@ -41,7 +44,29 @@ export function ProjectWorkspaceSectionPageContent({
     clusterProject,
     monolithDetail,
     microserviceProject,
+    mutate,
   } = useProjectWorkspaceData(projectId);
+
+  const isTransientServiceError = Boolean(
+    error &&
+      /service unavailable|bad gateway|gateway timeout|503|502|504|failed to fetch|network|econnrefused/i.test(
+        error,
+      ),
+  );
+  const isAutoReconnecting = isTransientServiceError && retryCount < 5;
+
+  useEffect(() => {
+    if (!error) {
+      setRetryCount(0);
+      return;
+    }
+    if (!isTransientServiceError || retryCount >= 5) return;
+    const timer = window.setTimeout(() => {
+      setRetryCount((prev) => prev + 1);
+      mutate?.();
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [error, isTransientServiceError, retryCount, mutate]);
 
   const sectionLabel = sectionLabels[section];
 
@@ -78,7 +103,7 @@ export function ProjectWorkspaceSectionPageContent({
     return (
       <RouteLoader
         title={sectionLabel}
-        description={`Preparing the ${sectionLabel.toLowerCase()} workspace.`}
+        description={t("Preparing the {0} workspace.", [sectionLabel.toLowerCase()])}
       />
     );
   }
@@ -172,14 +197,23 @@ export function ProjectWorkspaceSectionPageContent({
   }
 
   return (
-    <div className="grid gap-5" style={{ marginTop: 20 }}>
+    <div className="grid grid-cols-1 gap-5">
       <WorkspacePageHeader
         projectId={projectId}
         projectName={projectName}
         sectionLabel={sectionLabel}
       />
 
-      {error ? <WorkspaceErrorState message={error} /> : null}
+      {error ? (
+        <WorkspaceErrorState
+          message={error}
+          reconnecting={isAutoReconnecting}
+          onRetry={() => {
+            setRetryCount(0);
+            mutate?.();
+          }}
+        />
+      ) : null}
 
       {!error && notFound ? <WorkspaceNotFoundState /> : null}
 

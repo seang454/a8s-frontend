@@ -7,6 +7,7 @@ import { Database } from "lucide-react";
 import { RouteLoader } from "@/components/loading/RouteLoader";
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
+import { WorkspaceErrorState } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   formatDeploymentAge,
@@ -38,6 +39,8 @@ import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type DeploymentListItem = {
   kind: "database" | "dbcluster";
@@ -121,9 +124,10 @@ function toClusterDeploymentListItem(
 }
 
 function EmptyDeploymentsState() {
+  const { t } = useDashboardI18n();
   return (
     <div
-      className="a8s-glass-card grid gap-3 rounded-[24px]"
+      className="a8s-glass-card grid gap-3 rounded-2xl"
       style={{
         padding: "20px",
       }}
@@ -148,7 +152,7 @@ function EmptyDeploymentsState() {
             color: "var(--dashboard-text)",
           }}
         >
-          No deployments yet
+          {t("No deployments yet")}
         </h3>
         <p
           style={{
@@ -157,8 +161,7 @@ function EmptyDeploymentsState() {
             color: "var(--dashboard-muted)",
           }}
         >
-          Your single-database and database-cluster releases will appear here
-          after the first successful request.
+          {t("Your single-database and database-cluster releases will appear here after the first successful request.")}
         </p>
       </div>
       <div>
@@ -170,11 +173,11 @@ function EmptyDeploymentsState() {
             borderRadius: 9999,
             color: "#fff7ed",
             backgroundImage:
-              "linear-gradient(135deg, var(--primary), var(--secondary))",
+              "var(--brand-gradient)",
             ...typography.button,
           }}
         >
-          Deploy your first database
+          {t("Deploy your first database")}
         </Link>
       </div>
     </div>
@@ -182,6 +185,7 @@ function EmptyDeploymentsState() {
 }
 
 export function LiveDatabaseDeploymentsPageContent() {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const deployments = useAppSelector(selectDatabaseDeployments);
   const clusterDeployments = useAppSelector(selectClusterDeployments);
@@ -203,7 +207,7 @@ export function LiveDatabaseDeploymentsPageContent() {
     deployment: DatabaseDeploymentRecord,
   ) => {
     const confirmed = window.confirm(
-      `Remove deployment "${deployment.projectName}"? This will uninstall the release and delete its database PVCs.`,
+      translateNow(`Remove deployment "${deployment.projectName}"? This will uninstall the release and delete its database PVCs.`),
     );
     if (!confirmed) {
       return;
@@ -225,7 +229,7 @@ export function LiveDatabaseDeploymentsPageContent() {
 
   const handleDeleteCluster = async (cluster: ClusterConfigRecord) => {
     const confirmed = window.confirm(
-      `Remove database cluster "${cluster.name}"? This will uninstall the release and delete its database resources.`,
+      translateNow(`Remove database cluster "${cluster.name}"? This will uninstall the release and delete its database resources.`),
     );
     if (!confirmed) {
       return;
@@ -267,8 +271,8 @@ export function LiveDatabaseDeploymentsPageContent() {
   if (loadingAny && sortedDeployments.length === 0 && !visibleError) {
     return (
       <RouteLoader
-        title="deployments"
-        description="Preparing your database deployment overview."
+        title={t("deployments")}
+        description={t("Preparing your database deployment overview.")}
       />
     );
   }
@@ -281,7 +285,7 @@ export function LiveDatabaseDeploymentsPageContent() {
             className="type-body-strong m-0"
             style={{
               color: "var(--dashboard-text)",
-              fontSize: 22,
+              fontSize: 20,
             }}
           >
             Deployments
@@ -292,8 +296,7 @@ export function LiveDatabaseDeploymentsPageContent() {
               color: "var(--dashboard-muted)",
             }}
           >
-            Live single-database and database-cluster deployment records from
-            the backend.
+            {t("Live single-database and database-cluster deployment records from the backend.")}
           </p>
         </div>
 
@@ -308,7 +311,7 @@ export function LiveDatabaseDeploymentsPageContent() {
               ...typography.caption,
             }}
           >
-            {projectCount} projects
+            {projectCount}{" "}{t("projects")}
           </span>
           <span
             className="min-h-8 rounded-full inline-flex items-center justify-center"
@@ -320,28 +323,20 @@ export function LiveDatabaseDeploymentsPageContent() {
               ...typography.caption,
             }}
           >
-            {sortedDeployments.length} deployments
+            {sortedDeployments.length}{" "}{t("deployments")}
           </span>
         </div>
       </div>
 
       {visibleError ? (
-        <div
-          className="rounded-xl border border-(--dashboard-border)"
-          style={{
-            padding: "18px",
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, #ef4444 10%, var(--dashboard-panel) 90%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
-            color: "var(--dashboard-text)",
+        <WorkspaceErrorState
+          title={t("Could not load deployments")}
+          message={visibleError}
+          onRetry={() => {
+            void dispatch(loadDatabaseDeployments());
+            void dispatch(loadClusterDeployments());
           }}
-        >
-          <strong style={{ display: "block", marginBottom: 6 }}>
-            Could not load deployments
-          </strong>
-          <span style={{ color: "var(--dashboard-muted)" }}>
-            {visibleError}
-          </span>
-        </div>
+        />
       ) : null}
 
       {!loadingAny && !visibleError && sortedDeployments.length === 0 ? (
@@ -366,9 +361,8 @@ export function LiveDatabaseDeploymentsPageContent() {
                   padding: "12px 14px",
                   border: "1px solid var(--dashboard-border)",
                   background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 97%, white 3%) 0%, var(--dashboard-panel-soft) 100%)",
-                  boxShadow:
-                    "0 3px 10px color-mix(in srgb, var(--dashboard-shadow) 36%, transparent)",
+                    "var(--dashboard-panel)",
+                  boxShadow: "none",
                 }}
               >
                 <Link
@@ -415,7 +409,7 @@ export function LiveDatabaseDeploymentsPageContent() {
                             ...typography.bodyStrong,
                             margin: 0,
                             color: "var(--dashboard-text)",
-                            fontSize: 16,
+                            fontSize: 14,
                             whiteSpace: "nowrap",
                             textOverflow: "ellipsis",
                             overflow: "hidden",
@@ -427,10 +421,10 @@ export function LiveDatabaseDeploymentsPageContent() {
                           style={{
                             ...typography.bodySm,
                             color: "var(--dashboard-muted)",
-                            fontSize: 16.5,
+                            fontSize: 14,
                           }}
                         >
-                          {deployment.subtitle}
+                          {t(deployment.subtitle)}
                         </span>
                       </div>
                     </div>
@@ -440,16 +434,16 @@ export function LiveDatabaseDeploymentsPageContent() {
                       style={{
                         minHeight: 28,
                         padding: "0 10px",
-                        borderRadius: borderRadius.pill,
+                        borderRadius: 9999,
                         border: `1px solid ${status.border}`,
                         background: status.background,
                         color: status.text,
                         ...typography.caption,
                         flexShrink: 0,
-                        fontSize: 16,
+                        fontSize: 14,
                       }}
                     >
-                      {status.label}
+                      {t(status.label)}
                     </span>
                   </div>
 
@@ -458,13 +452,13 @@ export function LiveDatabaseDeploymentsPageContent() {
                     style={{
                       ...typography.bodySm,
                       color: "var(--dashboard-muted)",
-                      fontSize: 16.5,
+                      fontSize: 14,
                     }}
                   >
                     <span>{deployment.meta}</span>
                     <span style={{ marginLeft: "auto", textAlign: "right" }}>
                       {formatDeploymentTimestamp(deployment.createdAt)} -{" "}
-                      {formatDeploymentAge(deployment.updatedAt)}
+                      {t(formatDeploymentAge(deployment.updatedAt))}
                     </span>
                   </div>
 
@@ -473,12 +467,12 @@ export function LiveDatabaseDeploymentsPageContent() {
                     style={{
                       ...typography.bodySm,
                       color: "var(--dashboard-muted)",
-                      fontSize: 16.5,
+                      fontSize: 14,
                     }}
                   >
-                    <span>{deployment.serviceLabel}</span>
+                    <span>{t(deployment.serviceLabel)}</span>
                     <span style={{ marginLeft: "auto", textAlign: "right" }}>
-                      {deployment.storageLabel}
+                      {t(deployment.storageLabel)}
                     </span>
                   </div>
                 </Link>
@@ -494,8 +488,8 @@ export function LiveDatabaseDeploymentsPageContent() {
                     ariaLabel={`Deployment actions for ${deployment.name}`}
                     actionLabel={
                       deployment.kind === "dbcluster"
-                        ? "Remove cluster"
-                        : "Remove deployment"
+                        ? t("Remove cluster")
+                        : t("Remove deployment")
                     }
                     removing={deletingDeploymentId === deployment.id}
                     onRemove={() =>

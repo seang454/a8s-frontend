@@ -88,6 +88,7 @@ export interface SecurityFinding {
   fixVersion: string;
   filePath: string;
   serviceName: string;
+  versionLabel?: string;
   date: string;
   slaExpirationDate?: string;
   slaDaysRemaining?: number | null;
@@ -118,6 +119,7 @@ export interface SecurityFindingsResponse {
     severities: Record<string, number>;
     statuses: Record<string, number>;
     services: Record<string, number>;
+    versions?: Record<string, number>;
   };
 }
 
@@ -176,4 +178,50 @@ export interface SecurityRiskAcceptancesResponse {
   configured: boolean;
   hasData: boolean;
   riskAcceptances: RiskAcceptanceRecord[];
+}
+
+export interface SignedImageServiceInfo {
+  serviceName: string;
+  signed: boolean;
+  tag: string;
+  digest: string;
+}
+
+export interface SecurityPostureResponse {
+  workspaceNamespace: string;
+  projectName: string;
+  addonState?: {
+    status: "NOT_INSTALLED" | "REQUESTED" | "DECLINED" | "INSTALLING" | "INSTALLED_HIDDEN" | "ACTIVE" | "FAILED" | string;
+    clientVisible: boolean;
+    clusterId?: string;
+    clusterName?: string;
+    requestedAt?: string;
+    installedAt?: string;
+    declinedReason?: string;
+    declinedBy?: string;
+    declinedAt?: string;
+  };
+  signedImages: {
+    configured: boolean;
+    signedCount: number;
+    totalServices: number;
+    services: Record<string, SignedImageServiceInfo>;
+  };
+  policyCompliance: {
+    configured: boolean;
+    visibleToClient?: boolean;
+    namespace: string;
+    clusterName?: string;
+    enforcementMode: string;
+    passCount: number;
+    failCount: number;
+    warnCount: number;
+    policies: Array<{
+      name?: string;
+      status?: string;
+      message?: string;
+      severity?: string;
+    }>;
+    updatedAt?: string;
+  };
 }

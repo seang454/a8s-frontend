@@ -43,6 +43,7 @@ function isKubernetesPodSummaryRecord(
 }
 
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function isConsoleReadyDatabaseDeployment(status: string | null | undefined) {
   return status?.trim().toUpperCase() === "DEPLOYED";
@@ -53,6 +54,7 @@ export function ProjectConsoleRedirectPageContent({
 }: {
   projectId: string;
 }) {
+  const { t } = useDashboardI18n();
   const router = useRouter();
   const {
     databaseProject,
@@ -199,7 +201,7 @@ export function ProjectConsoleRedirectPageContent({
               borderRadius: borderRadius.xl,
               border: "1px solid var(--dashboard-border)",
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-accent-soft) 10%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 24%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+                "var(--dashboard-accent-soft)",
             }}
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -210,7 +212,7 @@ export function ProjectConsoleRedirectPageContent({
                     width: "fit-content",
                     minHeight: 30,
                     padding: "0 10px",
-                    borderRadius: borderRadius.pill,
+                    borderRadius: 9999,
                     border: "1px solid var(--dashboard-border)",
                     background: "var(--dashboard-accent-soft)",
                     color: "var(--dashboard-accent)",
@@ -218,7 +220,7 @@ export function ProjectConsoleRedirectPageContent({
                   }}
                 >
                   <Boxes size={14} />
-                  Cluster console
+                  {t("Cluster console")}
                 </span>
                 <h1
                   style={{
@@ -237,8 +239,7 @@ export function ProjectConsoleRedirectPageContent({
                     maxWidth: 620,
                   }}
                 >
-                  Runtime view for this database cluster. Use the project page for
-                  full details, and this console page for the live namespace and pod state.
+                  {t("Runtime view for this database cluster. Use the project page for full details, and this console page for the live namespace and pod state.")}
                 </p>
               </div>
 
@@ -251,13 +252,13 @@ export function ProjectConsoleRedirectPageContent({
                     borderRadius: borderRadius.lg,
                     border: "1px solid var(--dashboard-border)",
                     background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                      "var(--dashboard-panel)",
                     color: "var(--dashboard-text)",
                     ...typography.button,
                   }}
                 >
                   <FolderKanban size={16} />
-                  View Details
+                  {t("View Details")}
                 </Link>
                 <button
                   type="button"
@@ -267,21 +268,21 @@ export function ProjectConsoleRedirectPageContent({
                     padding: "0 16px",
                     borderRadius: borderRadius.lg,
                     backgroundImage:
-                      "linear-gradient(135deg, var(--primary), var(--secondary))",
+                      "var(--brand-gradient)",
                     color: "#fff7ed",
-                    boxShadow: "0 12px 24px rgb(255 106 24 / 0.18)",
+                    boxShadow: "none",
                     cursor: "pointer",
                     ...typography.button,
                   }}
                 >
                   <RefreshCcw size={16} />
-                  Refresh Runtime
+                  {t("Refresh Runtime")}
                 </button>
               </div>
             </div>
 
             <div
-              className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+              className="a8s-stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
               style={{ paddingTop: 6 }}
             >
               {[
@@ -298,18 +299,17 @@ export function ProjectConsoleRedirectPageContent({
                     borderRadius: borderRadius.lg,
                     border: "1px solid var(--dashboard-border)",
                     background:
-                      "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                      "var(--dashboard-panel)",
                   }}
                 >
                   <span
                     style={{
                       ...typography.caption,
                       color: "var(--dashboard-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
+                      letterSpacing: 0,
                     }}
                   >
-                    {label}
+                    {t(label)}
                   </span>
                   <span
                     style={{
@@ -332,7 +332,7 @@ export function ProjectConsoleRedirectPageContent({
               borderRadius: borderRadius.xl,
               border: "1px solid var(--dashboard-border)",
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+                "var(--dashboard-panel-soft)",
             }}
           >
             <div className="grid gap-1">
@@ -343,7 +343,7 @@ export function ProjectConsoleRedirectPageContent({
                   color: "var(--dashboard-text)",
                 }}
               >
-                Runtime pods
+                {t("Runtime pods")}
               </h2>
               <p
                 style={{
@@ -353,8 +353,8 @@ export function ProjectConsoleRedirectPageContent({
                 }}
               >
                 {podsLoading
-                  ? "Refreshing live pods in this namespace."
-                  : "Latest pod list for the cluster namespace."}
+                  ? t("Refreshing live pods in this namespace.")
+                  : t("Latest pod list for the cluster namespace.")}
               </p>
             </div>
 
@@ -365,12 +365,12 @@ export function ProjectConsoleRedirectPageContent({
                   borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
                   background:
-                    "linear-gradient(180deg, color-mix(in srgb, #ef4444 8%, var(--dashboard-panel) 92%) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 92%, transparent) 100%)",
+                    "var(--danger-bg)",
                   color: "var(--dashboard-text)",
                   ...typography.bodySm,
                 }}
               >
-                {podsError}
+                {t(podsError)}
               </div>
             ) : null}
 
@@ -380,7 +380,7 @@ export function ProjectConsoleRedirectPageContent({
                 style={{ color: "var(--dashboard-muted)" }}
               >
                 <LoaderCircle size={18} className="animate-spin" />
-                <span style={typography.bodySm}>Loading pods…</span>
+                <span style={typography.bodySm}>{t("Loading pods…")}</span>
               </div>
             ) : podSummary?.pods.length ? (
               <div className="grid gap-2">
@@ -393,7 +393,7 @@ export function ProjectConsoleRedirectPageContent({
                       borderRadius: borderRadius.lg,
                       border: "1px solid var(--dashboard-border)",
                       background:
-                        "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                        "var(--dashboard-panel)",
                     }}
                   >
                     <div className="grid gap-1">
@@ -412,7 +412,7 @@ export function ProjectConsoleRedirectPageContent({
                           color: "var(--dashboard-muted)",
                         }}
                       >
-                        {pod.nodeName || "Node pending"}
+                        {pod.nodeName || t("Node pending")}
                       </span>
                     </div>
                     <span
@@ -420,15 +420,15 @@ export function ProjectConsoleRedirectPageContent({
                       style={{
                         minHeight: 30,
                         padding: "0 10px",
-                        borderRadius: borderRadius.pill,
+                        borderRadius: 9999,
                         border: "1px solid var(--dashboard-border)",
                         background:
                           pod.phase.toLowerCase() === "running"
-                            ? "color-mix(in srgb, #45d0bd 12%, transparent)"
+                            ? "var(--success-bg)"
                             : "color-mix(in srgb, var(--dashboard-accent) 10%, transparent)",
                         color:
                           pod.phase.toLowerCase() === "running"
-                            ? "#45d0bd"
+                            ? "var(--success-fg)"
                             : "var(--dashboard-accent)",
                         ...typography.caption,
                       }}
@@ -442,7 +442,7 @@ export function ProjectConsoleRedirectPageContent({
                         justifySelf: "end",
                       }}
                     >
-                      {pod.podIP || "No IP yet"}
+                      {pod.podIP || t("No IP yet")}
                     </span>
                   </div>
                 ))}
@@ -454,12 +454,12 @@ export function ProjectConsoleRedirectPageContent({
                   borderRadius: borderRadius.lg,
                   border: "1px solid var(--dashboard-border)",
                   background:
-                    "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                    "var(--dashboard-panel)",
                   color: "var(--dashboard-muted)",
                   ...typography.bodySm,
                 }}
               >
-                No pods are reported for this namespace yet.
+                {t("No pods are reported for this namespace yet.")}
               </div>
             )}
           </div>
@@ -484,7 +484,7 @@ export function ProjectConsoleRedirectPageContent({
             borderRadius: borderRadius.xl,
             border: "1px solid var(--dashboard-border)",
             background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+              "var(--dashboard-panel-soft)",
             textAlign: "center",
           }}
         >
@@ -509,7 +509,7 @@ export function ProjectConsoleRedirectPageContent({
                 color: "var(--dashboard-text)",
               }}
             >
-              Could not open project console
+              {t("Could not open project console")}
             </h1>
             <p
               style={{
@@ -518,7 +518,7 @@ export function ProjectConsoleRedirectPageContent({
                 color: "var(--dashboard-muted)",
               }}
             >
-              {workspaceError}
+              {t(workspaceError)}
             </p>
           </div>
           <div className="flex justify-center">
@@ -530,13 +530,13 @@ export function ProjectConsoleRedirectPageContent({
                 borderRadius: 9999,
                 border: "1px solid var(--dashboard-border)",
                 background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                  "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
                 ...typography.button,
               }}
             >
               <FolderKanban size={16} />
-              Back to Project
+              {t("Back to Project")}
             </Link>
           </div>
         </div>
@@ -561,7 +561,7 @@ export function ProjectConsoleRedirectPageContent({
             borderRadius: borderRadius.xl,
             border: "1px solid var(--dashboard-border)",
             background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel-soft) 88%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel) 98%, transparent) 100%)",
+              "var(--dashboard-panel-soft)",
             textAlign: "center",
           }}
         >
@@ -586,7 +586,7 @@ export function ProjectConsoleRedirectPageContent({
                 color: "var(--dashboard-text)",
               }}
             >
-              Console is not ready yet
+              {t("Console is not ready yet")}
             </h1>
             <p
               style={{
@@ -595,7 +595,7 @@ export function ProjectConsoleRedirectPageContent({
                 color: "var(--dashboard-muted)",
               }}
             >
-              {databaseConsoleError}
+              {t(databaseConsoleError)}
             </p>
           </div>
           <div className="flex justify-center">
@@ -607,13 +607,13 @@ export function ProjectConsoleRedirectPageContent({
                 borderRadius: 9999,
                 border: "1px solid var(--dashboard-border)",
                 background:
-                  "linear-gradient(180deg, color-mix(in srgb, var(--dashboard-panel) 92%, transparent) 0%, color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent) 100%)",
+                  "var(--dashboard-panel)",
                 color: "var(--dashboard-text)",
                 ...typography.button,
               }}
             >
               <FolderKanban size={16} />
-              Back to Project
+              {t("Back to Project")}
             </Link>
           </div>
         </div>
@@ -636,7 +636,7 @@ export function ProjectConsoleRedirectPageContent({
         }}
       >
         <LoaderCircle size={24} className="animate-spin" />
-        <span style={typography.body}>Opening database console…</span>
+        <span style={typography.body}>{t("Opening database console…")}</span>
       </div>
     </section>
   );

@@ -420,11 +420,11 @@ function normalizeLiveMonolithProjectRecord(
 
   const id = readRequiredString(payload.id);
   const name = readRequiredString(payload.name);
-  const status = readRequiredString(payload.status);
-  const createdAt = readTimestampString(payload.createdAt);
-  const updatedAt = readTimestampString(payload.updatedAt);
+  const status = readRequiredString(payload.status) || "PENDING";
+  const createdAt = readTimestampString(payload.createdAt) || new Date().toISOString();
+  const updatedAt = readTimestampString(payload.updatedAt) || createdAt;
 
-  if (!id || !name || !status || !createdAt || !updatedAt) {
+  if (!id || !name) {
     return null;
   }
 
@@ -877,11 +877,11 @@ function normalizeLiveMicroserviceProjectRecord(
 
   const id = readRequiredString(payload.id);
   const name = readRequiredString(payload.name);
-  const status = readRequiredString(payload.status);
-  const createdAt = readTimestampString(payload.createdAt);
-  const updatedAt = readTimestampString(payload.updatedAt);
+  const status = readRequiredString(payload.status) || "PENDING";
+  const createdAt = readTimestampString(payload.createdAt) || new Date().toISOString();
+  const updatedAt = readTimestampString(payload.updatedAt) || createdAt;
 
-  if (!id || !name || !status || !createdAt || !updatedAt) {
+  if (!id || !name) {
     return null;
   }
 
@@ -1158,12 +1158,12 @@ function normalizeLiveMonolithProjectReleaseRecord(
 
   const id = readRequiredString(payload.id);
   const projectId = readRequiredString(payload.projectId);
-  const appName = readRequiredString(payload.appName);
-  const status = readRequiredString(payload.status);
-  const createdAt = readTimestampString(payload.createdAt);
-  const updatedAt = readTimestampString(payload.updatedAt);
+  const appName = readRequiredString(payload.appName) || "monolith-app";
+  const status = readRequiredString(payload.status) || "PENDING";
+  const createdAt = readTimestampString(payload.createdAt) || new Date().toISOString();
+  const updatedAt = readTimestampString(payload.updatedAt) || createdAt;
 
-  if (!id || !projectId || !appName || !status || !createdAt || !updatedAt) {
+  if (!id || !projectId) {
     return null;
   }
 
@@ -2134,9 +2134,9 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
     case "RUNNING":
       return {
         label: "Ready",
-        text: "#45d0bd",
-        border: "color-mix(in srgb, #45d0bd 26%, var(--dashboard-border) 74%)",
-        background: "color-mix(in srgb, #45d0bd 10%, transparent)",
+        text: "var(--success-fg)",
+        border: "color-mix(in srgb, var(--success-fg) 24%, transparent)",
+        background: "var(--success-bg)",
       };
     case "FAILED":
     case "FAIL":
@@ -2150,9 +2150,9 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
     case "LAST_DEPLOY_FAILED":
       return {
         label: "Failed",
-        text: "#ff6b6b",
-        border: "color-mix(in srgb, #ff6b6b 28%, var(--dashboard-border) 72%)",
-        background: "color-mix(in srgb, #ff6b6b 10%, transparent)",
+        text: "var(--danger-fg)",
+        border: "color-mix(in srgb, var(--danger-fg) 24%, transparent)",
+        background: "var(--danger-bg)",
       };
     case "BUILDING":
     case "DEPLOYING":
@@ -2162,18 +2162,16 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
     case "WAITING":
       return {
         label: "Pending",
-        text: "var(--dashboard-accent)",
-        border:
-          "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
-        background: "var(--dashboard-accent-soft)",
+        text: "var(--warning-fg)",
+        border: "color-mix(in srgb, var(--warning-fg) 24%, transparent)",
+        background: "var(--warning-bg)",
       };
     default:
       return {
         label: "Pending",
-        text: "var(--dashboard-accent)",
-        border:
-          "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
-        background: "var(--dashboard-accent-soft)",
+        text: "var(--warning-fg)",
+        border: "color-mix(in srgb, var(--warning-fg) 24%, transparent)",
+        background: "var(--warning-bg)",
       };
   }
 }

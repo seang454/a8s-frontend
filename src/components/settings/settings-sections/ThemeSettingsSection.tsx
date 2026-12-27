@@ -1,26 +1,29 @@
 "use client";
 
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SettingsRow } from "@/components/ui/settings-section";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { useTheme } from "@/hooks/useTheme";
-import { SettingSection, ThemeCard } from "@/components/settings/settings-sections/SettingsShared";
 
 export function ThemeSettingsSection() {
+  const { t } = useDashboardI18n();
   const { theme, setTheme } = useTheme();
 
   return (
-    <SettingSection
-      title="Interface Theme"
-      description="Choose a more expressive interface style. Your selection is stored in app preferences and applied across the whole app immediately."
-    >
-      <div
-        className="grid gap-4.5"
-        style={{
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
-        }}
-      >
-        <ThemeCard mode="light" currentTheme={theme} onSelect={setTheme} />
-        <ThemeCard mode="dark" currentTheme={theme} onSelect={setTheme} />
-      </div>
-    </SettingSection>
+    <SettingsRow
+      title={t("Interface Theme")}
+      description={t("Applies to every page on this device.")}
+      control={
+        <SegmentedControl
+          label={t("Interface Theme")}
+          value={theme}
+          onChange={setTheme}
+          options={[
+            { value: "light", label: t("Light") },
+            { value: "dark", label: t("Dark") },
+          ]}
+        />
+      }
+    />
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   FileSpreadsheet,
@@ -13,13 +13,18 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { fetchLiveDefectDojoDashboardAccess } from "@/lib/live-project-client";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import { WorkspaceErrorState } from "./ProjectWorkspaceShared";
+import { toast } from "sonner";
 import type { LiveDefectDojoDashboardAccessRecord } from "@/types/live-project";
 import {
   fetchSecurityDependencies,
   fetchSecurityFindings,
   fetchSecurityOverview,
+  fetchSecurityPosture,
   fetchSecurityRiskAcceptances,
   fetchSecurityScans,
+  requestClusterSecurityAddon,
 } from "./security-report/api";
 import { SecurityGradeBadge } from "./security-report/SecurityBadges";
 import { DependenciesTab } from "./security-report/tabs/DependenciesTab";
@@ -31,10 +36,13 @@ import type {
   SecurityDependenciesResponse,
   SecurityFindingsResponse,
   SecurityOverviewResponse,
+  SecurityPostureResponse,
   SecurityReportTab,
   SecurityRiskAcceptancesResponse,
   SecurityScansResponse,
 } from "./security-report/types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 const TABS: Array<{
   id: SecurityReportTab;
@@ -55,6 +63,7 @@ export function ProjectSecurityReportSection({
   projectId: string;
   projectName: string;
 }) {
+  const { t: translate } = useDashboardI18n();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -68,6 +77,7 @@ export function ProjectSecurityReportSection({
   const [severity, setSeverity] = useState(searchParams.get("severity") || "");
   const [status, setStatus] = useState(searchParams.get("status") || "");
   const [service, setService] = useState(searchParams.get("service") || "");
+  const [version, setVersion] = useState(searchParams.get("version") || "");
   const [slaBreached, setSlaBreached] = useState(searchParams.get("slaBreached") === "true");
   const [hasFix, setHasFix] = useState(searchParams.get("hasFix") === "true");
   const [query, setQuery] = useState(searchParams.get("q") || "");
@@ -76,6 +86,7 @@ export function ProjectSecurityReportSection({
   const [access, setAccess] = useState<LiveDefectDojoDashboardAccessRecord | null>(null);
   const [productName, setProductName] = useState("");
   const [overview, setOverview] = useState<SecurityOverviewResponse | null>(null);
+  const [posture, setPosture] = useState<SecurityPostureResponse | null>(null);
   const [findingsData, setFindingsData] = useState<SecurityFindingsResponse | null>(null);
   const [depsData, setDepsData] = useState<SecurityDependenciesResponse | null>(null);
   const [scansData, setScansData] = useState<SecurityScansResponse | null>(null);
@@ -83,6 +94,11 @@ export function ProjectSecurityReportSection({
 
   const [loadingOverview, setLoadingOverview] = useState(true);
   const [loadingTab, setLoadingTab] = useState(false);
+  const [requestingAddon, setRequestingAddon] = useState(false);
+  const [availableClusters, setAvailableClusters] = useState<
+    Array<{ id: string; name: string; clusterType: string }>
+  >([]);
+  const [selectedClusterId, setSelectedClusterId] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -121,6 +137,40 @@ export function ProjectSecurityReportSection({
     };
   }, [projectId]);
 
+  // Load user's accessible clusters so Request Cluster Security targets the exact cluster UUID
+  useEffect(() => {
+    let active = true;
+    fetch("/api/clusters?includeManaged=true", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active || !payload) return;
+        const list: Array<Record<string, unknown>> = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload.clusters)
+            ? payload.clusters
+            : Array.isArray(payload.content)
+              ? payload.content
+              : [];
+        const normalized = list
+          .map((c) => ({
+            id: String(c.id ?? c.clusterId ?? "").trim(),
+            name: String(c.name ?? c.clusterName ?? "").trim(),
+            clusterType: String(c.clusterType ?? c.source ?? c.provider ?? "IMPORTED").toUpperCase(),
+          }))
+          .filter((c) => c.id && c.name);
+        setAvailableClusters(normalized);
+        if (normalized.length > 0) {
+          setSelectedClusterId((prev) => prev || normalized[0].id);
+        }
+      })
+      .catch(() => {
+        // Non-blocking fallback
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const effectiveProductName = productName || projectName || "";
 
   // Load Overview
@@ -142,10 +192,44 @@ export function ProjectSecurityReportSection({
       .finally(() => {
         if (active) setLoadingOverview(false);
       });
+    fetchSecurityPosture(projectId, effectiveProductName, projectName)
+      .then((res) => {
+        if (active) setPosture(res);
+      })
+      .catch(() => {
+        // Optional posture telemetry (signatures + pod policy compliance)
+      });
     return () => {
       active = false;
     };
   }, [projectId, effectiveProductName, projectName, refreshTick]);
+
+  // Silent real-time refresh for Security Posture & Overview (WebSocket + focus + adaptive polling)
+  const silentSyncPostureAndOverview = useCallback(async () => {
+    try {
+      const [nextPosture, nextOverview] = await Promise.all([
+        fetchSecurityPosture(projectId, effectiveProductName, projectName).catch(() => null),
+        fetchSecurityOverview(projectId, effectiveProductName, projectName).catch(() => null),
+      ]);
+      if (nextPosture) setPosture(nextPosture);
+      if (nextOverview) setOverview(nextOverview);
+    } catch {
+      // Non-blocking silent sync
+    }
+  }, [projectId, effectiveProductName, projectName]);
+
+  const addonStatus = posture?.addonState?.status?.toUpperCase() || "";
+  const isWaitingForAdminOrAgent =
+    addonStatus === "REQUESTED" ||
+    addonStatus === "INSTALLING" ||
+    addonStatus === "INSTALLED_HIDDEN";
+
+  useLiveRefresh(silentSyncPostureAndOverview, {
+    intervalMs: isWaitingForAdminOrAgent ? 5000 : 20000,
+    enabled: Boolean(projectId),
+    refreshOnFocus: true,
+    listenToNotifications: true,
+  });
 
   // Load active tab data on demand
   useEffect(() => {
@@ -160,6 +244,7 @@ export function ProjectSecurityReportSection({
         severity,
         status,
         service,
+        version,
         slaBreached: slaBreached || undefined,
         hasFix: hasFix || undefined,
         query,
@@ -221,6 +306,7 @@ export function ProjectSecurityReportSection({
     severity,
     status,
     service,
+    version,
     slaBreached,
     hasFix,
     query,
@@ -231,11 +317,13 @@ export function ProjectSecurityReportSection({
   const jumpToVulnerabilities = (patch: {
     severity?: string;
     service?: string;
+    version?: string;
     slaBreached?: boolean;
     query?: string;
   }) => {
     setSeverity(patch.severity ?? "");
     setService(patch.service ?? "");
+    setVersion(patch.version ?? "");
     setSlaBreached(Boolean(patch.slaBreached));
     setQuery(patch.query ?? "");
     setStatus("");
@@ -244,10 +332,24 @@ export function ProjectSecurityReportSection({
     handleTabSelect("vulnerabilities");
   };
 
+  // The tab bar wraps on narrow screens, so panels that stick below it need its
+  // real height.
+  const sectionRef = useRef<HTMLElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+    if (!toolbar) return;
+    const observer = new ResizeObserver(() => {
+      sectionRef.current?.style.setProperty("--report-bar-h", `${toolbar.offsetHeight}px`);
+    });
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section className="grid w-full min-w-0 gap-4">
+    <section ref={sectionRef} className="grid w-full min-w-0 gap-4">
       {/* Sticky Top Header & Navigation */}
-      <div className="sticky top-0 z-20 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel)/95 p-4 shadow-sm backdrop-blur-md">
+      <div ref={toolbarRef} className="a8s-frost-toolbar sticky top-[calc(var(--a8s-bar-h,0px)+8px)] z-20 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-(--dashboard-border) bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
@@ -255,15 +357,15 @@ export function ProjectSecurityReportSection({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-(--dashboard-text)">
-                  Security Report
+                <h2 className="text-sm font-semibold text-(--dashboard-text)">
+                  {translate("Security Report")}
                 </h2>
                 {overview?.configured && (
                   <SecurityGradeBadge grade={overview.grade} size="sm" />
                 )}
               </div>
               <p className="text-xs text-(--dashboard-muted)">
-                {projectName || "Workspace"} · Container, Dependency & Secret Security Posture
+                {projectName || "Workspace"}{" "}{translate("· Container, Dependency & Secret Security Posture")}
               </p>
             </div>
           </div>
@@ -271,10 +373,10 @@ export function ProjectSecurityReportSection({
           <button
             type="button"
             onClick={() => setRefreshTick((t) => t + 1)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 py-1.5 text-xs font-medium text-(--dashboard-text) transition hover:border-(--dashboard-accent)"
+            className="inline-flex items-center gap-1.5 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-3 py-1.5 text-xs font-medium text-(--dashboard-text) transition hover:border-(--dashboard-accent)"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingOverview || loadingTab ? "animate-spin" : ""}`} />
-            Refresh
+            {translate("Refresh")}
           </button>
         </div>
 
@@ -295,17 +397,17 @@ export function ProjectSecurityReportSection({
                 key={tab.id}
                 type="button"
                 onClick={() => handleTabSelect(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                   isActive
-                    ? "bg-(--dashboard-accent) text-white shadow-sm"
+                    ? "bg-(--dashboard-accent) text-white "
                     : "text-(--dashboard-muted) hover:bg-(--dashboard-panel-soft) hover:text-(--dashboard-text)"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
+                <span>{translate(tab.label)}</span>
                 {typeof badgeCount === "number" && badgeCount > 0 && (
                   <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold ${
+                    className={`rounded-full px-1.5 py-0.2 text-[11px] font-semibold ${
                       isActive
                         ? "bg-white/20 text-white"
                         : "bg-(--dashboard-panel-soft) text-(--dashboard-text)"
@@ -322,24 +424,55 @@ export function ProjectSecurityReportSection({
 
       {/* Main Content */}
       {errorMessage ? (
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-700 dark:text-rose-300">
-          {errorMessage}
-        </div>
+        <WorkspaceErrorState
+          title={translate("Could not load security report")}
+          message={errorMessage}
+          onRetry={() => setRefreshTick((t) => t + 1)}
+        />
       ) : loadingOverview && !overview ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) py-16 text-xs text-(--dashboard-muted)">
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) py-16 text-xs text-(--dashboard-muted)">
           <LoaderCircle className="h-4 w-4 animate-spin" />
-          Loading real-time security posture...
+          {translate("Loading real-time security posture...")}
         </div>
       ) : overview && !overview.configured ? (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center text-xs text-amber-800 dark:text-amber-200">
-          {overview.message ||
-            "Security Report Engine is not configured yet. Set DEFECTDOJO_URL and DEFECTDOJO_TOKEN in your backend secrets."}
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-center text-xs text-amber-700 dark:text-amber-300">
+          {translate(overview.message) ||
+            translate("Security Report Engine is not configured yet. Set DEFECTDOJO_URL and DEFECTDOJO_TOKEN in your backend secrets.")}
         </div>
       ) : (
         <>
           {activeTab === "overview" && overview && (
             <OverviewTab
               overview={overview}
+              posture={posture}
+              availableClusters={availableClusters}
+              selectedClusterId={selectedClusterId}
+              onSelectClusterId={setSelectedClusterId}
+              requestingAddon={requestingAddon}
+              onRequestAddon={async () => {
+                setRequestingAddon(true);
+                try {
+                  const chosen = availableClusters.find((c) => c.id === selectedClusterId);
+                  const targetName = chosen?.name ?? projectName ?? effectiveProductName;
+                  await requestClusterSecurityAddon(projectId, {
+                    productName: effectiveProductName,
+                    clusterId: chosen?.id ?? "",
+                    clusterName: targetName,
+                    clusterType: chosen?.clusterType ?? "IMPORTED",
+                  });
+                  toast.success(translateNow("Security monitoring request submitted"), {
+                    description: translateNow("Requested cluster security for {0}. A platform admin will dispatch installation and activate access.", [targetName]),
+                  });
+                  setRefreshTick((t) => t + 1);
+                } catch (err) {
+                  toast.error(translateNow("Could not submit security request"), {
+                    description:
+                      err instanceof Error ? err.message : translateNow("Please try again in a moment."),
+                  });
+                } finally {
+                  setRequestingAddon(false);
+                }
+              }}
               onSelectSeverity={(sev) => jumpToVulnerabilities({ severity: sev })}
               onSelectService={(svc) => jumpToVulnerabilities({ service: svc })}
               onSelectSlaBreached={() => jumpToVulnerabilities({ slaBreached: true })}
@@ -356,6 +489,7 @@ export function ProjectSecurityReportSection({
               severity={severity}
               status={status}
               service={service}
+              version={version}
               slaBreached={slaBreached}
               hasFix={hasFix}
               query={query}
@@ -364,6 +498,7 @@ export function ProjectSecurityReportSection({
                 if (patch.severity !== undefined) setSeverity(patch.severity);
                 if (patch.status !== undefined) setStatus(patch.status);
                 if (patch.service !== undefined) setService(patch.service);
+                if (patch.version !== undefined) setVersion(patch.version);
                 if (patch.slaBreached !== undefined) setSlaBreached(patch.slaBreached);
                 if (patch.hasFix !== undefined) setHasFix(patch.hasFix);
                 if (patch.query !== undefined) setQuery(patch.query);
@@ -385,6 +520,7 @@ export function ProjectSecurityReportSection({
           {activeTab === "scans" && (
             <ScanHistoryTab
               scans={scansData?.scans ?? []}
+              signedServices={posture?.signedImages?.services}
               loading={loadingTab}
               onInspectService={(svc) => jumpToVulnerabilities({ service: svc })}
             />

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { LocalizedText } from "@/components/LocalizedText";
 import { borderRadius } from "@/styles/border";
 import { fontWeights, typography } from "@/styles/typography";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function renderToastNode(value: ReactNode) {
   return typeof value === "string" ? <LocalizedText text={value} /> : value;
@@ -27,6 +28,7 @@ export function AppStatusToast({
   onAction?: () => void;
   onDismiss: () => void;
 }) {
+  const { t } = useDashboardI18n();
   const palette =
     tone === "error"
       ? {
@@ -35,7 +37,7 @@ export function AppStatusToast({
           border:
             "color-mix(in srgb, var(--primary) 24%, var(--app-border) 76%)",
           background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--app-surface-strong) 94%, var(--primary) 6%) 0%, color-mix(in srgb, var(--app-surface) 96%, var(--primary) 4%) 100%)",
+            "var(--app-surface-strong)",
         }
       : {
           accent: "#6bcf8c",
@@ -43,7 +45,7 @@ export function AppStatusToast({
           border:
             "color-mix(in srgb, #6bcf8c 24%, var(--app-border) 76%)",
           background:
-            "linear-gradient(180deg, color-mix(in srgb, var(--app-surface-strong) 94%, #6bcf8c 6%) 0%, color-mix(in srgb, var(--app-surface) 96%, #6bcf8c 4%) 100%)",
+            "var(--app-surface-strong)",
         };
 
   const hasAction = Boolean(actionLabel && onAction);
@@ -59,8 +61,7 @@ export function AppStatusToast({
         border: `1px solid ${palette.border}`,
         background: palette.background,
         color: "var(--app-text)",
-        boxShadow: "0 14px 32px rgb(var(--app-shadow-rgb) / 0.16)",
-        backdropFilter: "blur(12px)",
+        boxShadow: "none",
       }}
     >
       <div
@@ -93,10 +94,10 @@ export function AppStatusToast({
           }}
         >
           <span
-            className="type-caption uppercase"
+            className="type-caption "
             style={{
               color: palette.accent,
-              letterSpacing: "0.08em",
+              letterSpacing: 0,
               fontWeight: fontWeights.bold,
               lineHeight: isCompact ? 1 : 1.1,
             }}
@@ -146,7 +147,7 @@ export function AppStatusToast({
 
         <button
           type="button"
-          aria-label="Dismiss message"
+          aria-label={t("Dismiss message")}
           onClick={onDismiss}
           style={{
             width: 28,

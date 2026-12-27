@@ -4,6 +4,7 @@ import { Check, Layers3, Maximize2, Minimize2, Plus, Search, X } from "lucide-re
 import { renderServiceTypeIcon } from "@/components/projects/canvas/service-card-helpers";
 import { getCanvasNodeId, getImportedServiceKey } from "@/lib/project-canvas-identity";
 import type { CanvasFlowNode, CanvasImportedService } from "@/types/project-canvas";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type CanvasPaletteProps = {
   className?: string;
@@ -34,6 +35,7 @@ export function CanvasPalette({
   showCloseButton = false,
   services,
 }: CanvasPaletteProps) {
+  const { t } = useDashboardI18n();
   if (collapsed) {
     return null;
   }
@@ -63,30 +65,30 @@ export function CanvasPalette({
       >
         <div className="flex min-w-0 items-center gap-3">
           {isExpanded ? (
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
               <Layers3 size={18} />
             </span>
           ) : null}
           <div className="grid gap-0.5">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+              <span className="text-[11px] font-semibold text-primary">
                 Services
               </span>
-              <span className="a8s-glass-elevated inline-flex h-5 items-center rounded-full px-2 text-[10px] font-semibold text-muted">
+              <span className="a8s-glass-elevated inline-flex h-5 items-center rounded-full px-2 text-[11px] font-semibold text-muted">
                 {placedCount}/{services.length}
               </span>
             </div>
             <span
               className={
                 isExpanded
-                  ? "text-[17px] font-extrabold tracking-[-0.02em] text-content"
-                  : "text-[15px] font-bold text-content"
+                  ? "text-sm font-semibold tracking-[-0.02em] text-content"
+                  : "text-[15px] font-semibold text-content"
               }
             >
-              Detected Services
+              {t("Detected Services")}
             </span>
             <span className="text-xs leading-relaxed text-muted">
-              Drag or click a service to place it on the architecture canvas.
+              {t("Drag or click a service to place it on the architecture canvas.")}
             </span>
           </div>
         </div>
@@ -96,8 +98,8 @@ export function CanvasPalette({
             <button
               type="button"
               onClick={onToggleExpand}
-              title={isExpanded ? "Minimize services" : "Expand services"}
-              aria-label={isExpanded ? "Minimize services" : "Expand services"}
+              title={isExpanded ? t("Minimize services") : t("Expand services")}
+              aria-label={isExpanded ? t("Minimize services") : t("Expand services")}
               className="a8s-btn-glass h-8 w-8 shrink-0"
             >
               {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
@@ -108,7 +110,7 @@ export function CanvasPalette({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close services panel"
+              aria-label={t("Close services panel")}
               className="a8s-btn-glass h-8 w-8 shrink-0"
             >
               <X size={14} />
@@ -133,9 +135,9 @@ export function CanvasPalette({
           <input
             value={searchValue}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search services..."
+            placeholder={t("Search services...")}
             style={{ paddingLeft: "2.35rem" }}
-            className="a8s-form-input h-9.5 w-full rounded-[12px] pr-3 text-xs"
+            className="a8s-form-input h-9.5 w-full rounded-full pr-3 text-xs"
           />
         </div>
 
@@ -149,7 +151,7 @@ export function CanvasPalette({
           }
         >
           <Plus size={13} className="text-primary" />
-          Add All Services
+          {t("Add All Services")}
         </button>
       </div>
 
@@ -177,7 +179,7 @@ export function CanvasPalette({
               }}
               onClick={() => onAddService(service)}
               title={`${service.name} (${service.serviceType} · ${service.framework})`}
-              className={`flex w-full shrink-0 items-center gap-2.5 rounded-[14px] px-3 py-2.5 text-left transition-all cursor-pointer ${
+              className={`flex w-full shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-all cursor-pointer ${
                 added
                   ? "a8s-card-selected"
                   : "a8s-glass-subcard hover:border-primary/35"
@@ -188,7 +190,7 @@ export function CanvasPalette({
               </span>
 
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-[13px] font-bold leading-snug text-content">
+                <span className="truncate text-[13px] font-semibold leading-snug text-content">
                   {service.name}
                 </span>
                 <span className="truncate text-[11px] leading-snug text-muted">
@@ -214,16 +216,16 @@ export function CanvasPalette({
       {isExpanded && onToggleExpand ? (
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--app-border)] px-6 py-3.5">
           <span className="text-xs text-muted">
-            <strong className="font-semibold text-content">{placedCount}</strong> of{" "}
+            <strong className="font-semibold text-content">{placedCount}</strong>{" "}{t("of")}{" "}
             <strong className="font-semibold text-content">{services.length}</strong>{" "}
-            services placed on canvas
+            {t("services placed on canvas")}
           </span>
           <button
             type="button"
             onClick={onToggleExpand}
-            className="a8s-btn-primary h-9 px-5 text-xs font-semibold"
+            className="a8s-btn-primary h-9 px-4 text-xs font-semibold"
           >
-            Done
+            {t("Done")}
           </button>
         </div>
       ) : null}

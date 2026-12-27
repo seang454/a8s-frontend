@@ -1,16 +1,9 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import {
-  Check,
-  CheckCircle2,
-  FolderKanban,
-  Globe2,
-  Search,
-  Trash2,
-} from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Globe2, Rocket, Search, Trash2 } from "lucide-react";
 import { useProjects } from "@/hooks/use-projects";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -31,82 +24,27 @@ import {
   selectDatabaseDeploymentsError,
   selectDatabaseDeploymentsLoading,
 } from "@/store/selectors/database-deployments-selectors";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DeploymentActionMenu } from "./DeploymentActionMenu";
-import { FilterDropdown } from "./FilterDropdown";
-import { DeploymentKindFilter, DeploymentListItem, OpenFilter, PendingDeploymentRemoval, StatusFilter } from "@/types/live-deployment";
+import { DeploymentKindFilter, DeploymentListItem, PendingDeploymentRemoval, StatusFilter } from "@/types/live-deployment";
 import { KIND_FILTER_OPTIONS, STATUS_FILTER_OPTIONS } from "@/data/deployments/live-deployment-data";
 import { buildDatabaseHistoryItem, buildDeploymentListItem, buildMicroserviceSnapshotHistoryItem, buildMonolithReleaseHistoryItem } from "@/lib/live-deployment/builder";
-import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import { DeploymentRemovalConfirmModal } from "./DeploymentRemovalConfirmModal";
 import { LiveMonolithProjectReleaseRecord, LiveMicroserviceProjectRollbackOptionRecord } from "@/types/live-project";
-
-function SummaryPill({ label, value }: { label: string; value: string }) {
-  return (
-    <span
-      className="a8s-glass-elevated inline-flex items-center justify-center gap-1.5 min-h-7 rounded-full type-body-sm"
-      style={{
-        padding: "0 11px",
-        color: "var(--app-text-soft)",
-        lineHeight: 1,
-        fontSize: 14,
-      }}
-    >
-      <strong
-        style={{
-          color: "var(--app-text)",
-          fontWeight: 700,
-        }}
-      >
-        {value}
-      </strong>
-      {label}
-    </span>
-  );
-}
-
-function EmptyDeploymentsState() {
-  return (
-    <div
-      className="a8s-glass-card grid gap-3 rounded-[24px]"
-      style={{
-        padding: "24px",
-      }}
-    >
-      <span
-        className="a8s-glass-elevated inline-flex items-center justify-center text-primary"
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 14,
-        }}
-      >
-        <FolderKanban size={20} />
-      </span>
-      <div className="grid gap-1.5">
-        <h3 style={{ ...typography.bodyStrong, margin: 0, color: "var(--dashboard-text)" }}>
-          No deployments yet
-        </h3>
-        <p style={{ ...typography.bodySm, margin: 0, color: "var(--dashboard-muted)" }}>
-          Your live database deployments, monolith apps, and microservice workspaces appear here as soon as they are created.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function NoMatchState() {
-  return (
-    <div className="py-12 text-center text-(--dashboard-muted)">
-      <p className="type-body-sm mb-1">No deployments match your current filters.</p>
-      <p className="text-base opacity-60">Try adjusting your search query or filters.</p>
-    </div>
-  );
-}
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function LiveDeploymentsPageContent() {
-  const router = useRouter();
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const { projects, isLoading: projectsLoading, error: projectsError } = useProjects();
 
@@ -121,9 +59,6 @@ export function LiveDeploymentsPageContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedKind, setSelectedKind] = useState<DeploymentKindFilter>("all");
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>("all");
-  const [openFilter, setOpenFilter] = useState<OpenFilter>(null);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const filtersRef = useRef<HTMLDivElement>(null);
 
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [pendingDeploymentRemoval, setPendingDeploymentRemoval] = useState<PendingDeploymentRemoval | null>(null);
@@ -232,8 +167,10 @@ export function LiveDeploymentsPageContent() {
     });
   }, [deploymentItems, searchQuery, selectedKind, selectedStatus]);
 
-  const readyCount = deploymentItems.filter((i) => i.statusGroup === "ready").length;
-  const activeCount = deploymentItems.filter((i) => i.statusGroup === "building").length;
+  const statusCount = (status: StatusFilter) =>
+    status === "all"
+      ? deploymentItems.length
+      : deploymentItems.filter((item) => item.statusGroup === status).length;
 
   const isLoading = projectsLoading || databaseLoading || (!historyHydrated && projects.length > 0);
   const pageError = projectsError || databaseError;
@@ -274,271 +211,176 @@ export function LiveDeploymentsPageContent() {
 
 
   return (
-    <section className="grid gap-5 w-full">
-      <WorkspacePageHeader
-        title="Live deployments"
-        description="Monitor active rollouts, inspect deployment logs, and review historical releases across your entire workspace."
+    <section className="grid w-full grid-cols-1 gap-6">
+      <PageHeader
+        title={t("Live deployments")}
+        description={t("Every rollout and release across your projects, newest first.")}
       />
 
-      <div className="a8s-glass-card grid gap-4 rounded-[24px]" ref={filtersRef} style={{ padding: "16px 20px" }}>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[1fr_200px_200px]">
-          <div
-            className="a8s-glass-tray flex items-center gap-3 rounded-full"
-            style={{
-              minHeight: 40,
-              padding: "0 14px",
-            }}
-          >
-            <Search size={15} color="var(--dashboard-muted)" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter deployments..."
-              style={{
-                width: "100%",
-                border: "none",
-                outline: "none",
-                background: "transparent",
-                color: "var(--dashboard-text)",
-                fontSize: 16,
-                fontWeight: 500,
-              }}
+      {isLoading ? (
+        <div role="status" aria-label={t("Loading deployments")} className="a8s-glass-card grid gap-6 rounded-2xl p-6">
+          {[0, 1, 2, 3].map((row) => (
+            <div key={row} className="flex items-center gap-4">
+              <Skeleton className="size-10 shrink-0 rounded-xl" />
+              <div className="grid flex-1 gap-2">
+                <Skeleton className="h-3.5 w-48" />
+                <Skeleton className="h-3 w-72 max-w-full" />
+              </div>
+              <Skeleton className="h-3.5 w-24" />
+            </div>
+          ))}
+        </div>
+      ) : pageError ? (
+        <EmptyState
+          framed
+          tone="danger"
+          icon={AlertTriangle}
+          title={t("Could not load deployments")}
+          description={t(pageError)}
+        />
+      ) : deploymentItems.length === 0 ? (
+        <EmptyState
+          framed
+          icon={Rocket}
+          title={t("No deployments yet")}
+          description={t("Your live database deployments, monolith apps, and microservice workspaces appear here as soon as they are created.")}
+          action={
+            <Link href="/project/new" className="a8s-btn-primary h-9 px-4 text-[13px] no-underline">
+              {t("Create Project")}
+            </Link>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SegmentedControl
+              label={t("Status")}
+              value={selectedStatus}
+              onChange={setSelectedStatus}
+              options={STATUS_FILTER_OPTIONS.map((option) => ({
+                value: option.value,
+                label: option.value === "all" ? t("All") : t(option.label),
+                count: statusCount(option.value),
+              }))}
             />
+            <div className="flex w-full min-w-0 items-center gap-2.5 sm:ml-auto sm:w-auto">
+              <label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+                <span className="sr-only">{t("Filter deployments")}</span>
+                <Search
+                  size={14}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t("Filter deployments...")}
+                  className="a8s-form-input pl-9"
+                />
+              </label>
+              <Select
+                value={selectedKind}
+                onValueChange={(value) => setSelectedKind(value as DeploymentKindFilter)}
+              >
+                <SelectTrigger aria-label={t("Project type")} className="pl-4">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  {KIND_FILTER_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {t(option.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          <FilterDropdown
-            id="kind"
-            icon={Globe2}
-            value={KIND_FILTER_OPTIONS.find(o => o.value === selectedKind)?.label || "All types"}
-            isOpen={openFilter === "kind"}
-            onToggle={(id) => setOpenFilter(current => (current === id ? null : id))}
-          >
-            <div className="grid gap-1.5">
-              {KIND_FILTER_OPTIONS.map((option) => {
-                const isActive = selectedKind === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => { setSelectedKind(option.value); setOpenFilter(null); }}
-                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-base font-medium transition-colors hover:bg-[var(--glass-elevated-bg)]"
-                    style={{
-                      padding: "0 12px",
-                      borderRadius: borderRadius.md,
-                      border: "none",
-                      background: isActive ? "var(--dashboard-accent-soft)" : "transparent",
-                      color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
-                    }}
-                  >
-                    {option.label}
-                    {isActive ? <Check size={14} /> : null}
-                  </button>
-                );
-              })}
-            </div>
-          </FilterDropdown>
-
-          <FilterDropdown
-            id="status"
-            icon={CheckCircle2}
-            value={STATUS_FILTER_OPTIONS.find(o => o.value === selectedStatus)?.label || "All statuses"}
-            badge={`${filteredItems.length}/${deploymentItems.length}`}
-            isOpen={openFilter === "status"}
-            onToggle={(id) => setOpenFilter(current => (current === id ? null : id))}
-          >
-            <div className="grid gap-1.5">
-              {STATUS_FILTER_OPTIONS.map((option) => {
-                const isActive = selectedStatus === option.value;
-                const matchCount = option.value === "all" ? deploymentItems.length : deploymentItems.filter(i => i.statusGroup === option.value).length;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => { setSelectedStatus(option.value); setOpenFilter(null); }}
-                    className="min-h-9 flex items-center justify-between gap-3 cursor-pointer text-base font-medium transition-colors hover:bg-[var(--glass-elevated-bg)]"
-                    style={{
-                      padding: "0 12px",
-                      borderRadius: borderRadius.md,
-                      border: "none",
-                      background: isActive ? "var(--dashboard-accent-soft)" : "transparent",
-                      color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-text)",
-                    }}
-                  >
-                    <span>{option.label}</span>
-                    <span className="inline-flex items-center gap-2">
-                      <span style={{ color: isActive ? "var(--dashboard-accent)" : "var(--dashboard-muted)" }}>{matchCount}</span>
-                      {isActive ? <Check size={14} /> : null}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </FilterDropdown>
-        </div>
-
-        <div className="flex items-center gap-3 flex-wrap">
-          <SummaryPill label="Projects" value={String(projects.length)} />
-          <SummaryPill label="Ready" value={String(readyCount)} />
-          <SummaryPill label="Active" value={String(activeCount)} />
-        </div>
-      </div>
-
-      {!isLoading && !pageError ? (
-        deploymentItems.length > 0 ? (
-          <div className="grid gap-3">
-            {filteredItems.length > 0 ? (
-              filteredItems.map((item) => (
-                <article
-                  key={item.id}
-                  className="group relative a8s-glass-card rounded-[20px] transition-transform duration-200 hover:-translate-y-0.5"
-                  style={{
-                    overflow: "visible",
-                    zIndex: openMenuId === item.id ? 20 : 1,
+          {filteredItems.length === 0 ? (
+            <EmptyState
+              framed
+              icon={Search}
+              title={t("No deployments match your current filters.")}
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedKind("all");
+                    setSelectedStatus("all");
                   }}
+                  className="a8s-btn-glass h-9 px-4 text-[13px]"
                 >
-                  <div
-                    className="flex flex-col lg:grid lg:grid-cols-[1fr_110px_220px_160px_40px] lg:items-center gap-4 p-4"
-                    role="link"
-                    tabIndex={0}
-                    onClick={() => router.push(item.href)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        router.push(item.href);
-                      }
-                    }}
-                    style={{
-                      borderRadius: borderRadius.xl,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                      <span
-                        className="inline-flex items-center justify-center shrink-0"
-                        style={{
-                          width: 36,
-                          height: 36,
-                          borderRadius: borderRadius.lg,
-                          border: "1px solid var(--dashboard-border)",
-                          background: "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)",
-                        }}
+                  {t("Reset filters")}
+                </button>
+              }
+            />
+          ) : (
+            <ul className="a8s-glass-card m-0 list-none overflow-hidden rounded-2xl p-0">
+              {filteredItems.map((item) => (
+                <li
+                  key={item.id}
+                  className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 border-b border-(--app-border) px-5 py-3.5 transition-colors last:border-b-0 hover:bg-(--glass-tray-bg) lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_110px_150px_36px]"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-strong)">
+                      {item.iconLogoSrc ? (
+                        <Image src={item.iconLogoSrc} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain" }} />
+                      ) : (
+                        <Globe2 size={18} strokeWidth={1.75} className="text-soft" />
+                      )}
+                    </span>
+                    <div className="grid min-w-0 grid-cols-1 gap-0.5">
+                      {/* The link covers the whole row; the menu sits above it. */}
+                      <Link
+                        href={item.href}
+                        className="truncate text-[13.5px] font-medium text-content no-underline after:absolute after:inset-0"
                       >
-                        {item.iconLogoSrc ? (
-                          <Image src={item.iconLogoSrc} alt="" width={20} height={20} style={{ width: 20, height: 20, objectFit: "contain" }} />
-                        ) : (
-                          <Globe2 size={20} className="text-(--dashboard-muted)" />
-                        )}
-                      </span>
-
-                      <div className="grid gap-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className="group-hover:text-(--dashboard-accent) transition-colors"
-                            style={{
-                              ...typography.bodyStrong,
-                              margin: 0,
-                              color: "var(--dashboard-text)",
-                              fontSize: 16.5,
-                              textDecoration: "none",
-                              fontWeight: 700,
-                            }}
-                          >
-                            {item.title}
-                          </span>
-                          <span
-                            className="inline-flex items-center justify-center font-bold"
-                            style={{
-                              minHeight: 18,
-                              padding: "0 6px",
-                              borderRadius: borderRadius.sm,
-                              border: "1px solid var(--dashboard-border)",
-                              background: "var(--dashboard-panel-soft)",
-                              color: "var(--dashboard-muted-strong)",
-                              ...typography.caption,
-                              fontSize: 16,
-                              textTransform: "uppercase",
-                              letterSpacing: "0.02em",
-                            }}
-                          >
-                            {item.kindLabel}
-                          </span>
-                        </div>
-                        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted-strong)", fontSize: 16 }}>
-                          {item.subtitle}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-6 lg:contents">
-                      <div className="flex lg:justify-center">
-                        <div
-                          className="inline-flex items-center justify-center font-bold px-3 py-1.25"
-                          style={{
-                            borderRadius: borderRadius.pill,
-                            border: `1px solid ${item.statusPalette.border}`,
-                            background: item.statusPalette.background,
-                            color: item.statusPalette.text,
-                            fontSize: 16,
-                            textTransform: "uppercase",
-                            letterSpacing: "0.05em",
-                            minWidth: 80,
-                          }}
-                        >
-                          {item.statusPalette.label}
-                        </div>
-                      </div>
-
-                      <div className="hidden lg:grid gap-0.5 min-w-0 text-right">
-                        <span className="text-base uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Runtime</span>
-                        <span className="text-base text-(--dashboard-text) truncate font-medium">{item.runtimeLabel}</span>
-                      </div>
-
-                      <div className="hidden lg:grid gap-0.5 min-w-0 text-right">
-                        <span className="text-base uppercase tracking-widest text-(--dashboard-muted-strong) font-bold">Updated</span>
-                        <span className="text-base text-(--dashboard-muted) font-medium">{item.timestamp}</span>
-                      </div>
-
-                      <div
-                        className="flex justify-end"
-                        onClick={(event) => event.stopPropagation()}
-                        onKeyDown={(event) => event.stopPropagation()}
-                      >
-                        <DeploymentActionMenu
-                          removing={deletingProjectId === item.id}
-                          onOpenChange={(isOpen) => setOpenMenuId(isOpen ? item.id : null)}
-                          items={[
-                            ...(item.deleteAction
-                              ? [
-                                  {
-                                    key: "delete",
-                                    label: item.deleteAction.label,
-                                    icon: Trash2,
-                                    tone: "danger" as const,
-                                    onSelect: () => handleDeleteItemRequest(item),
-                                  },
-                                ]
-                              : []),
-                          ]}
-                        />
-                      </div>
+                        {t(item.title)}
+                      </Link>
+                      <span className="truncate text-[13px] text-muted">{t(item.subtitle)}</span>
                     </div>
                   </div>
-                </article>
-              ))
-            ) : (
-              <NoMatchState />
-            )}
-          </div>
-        ) : (
-          <EmptyDeploymentsState />
-        )
-      ) : null}
+                  <span className="hidden truncate text-[13px] text-soft lg:block">{t(item.kindLabel)}</span>
+                  <span className="hidden truncate text-[13px] text-soft lg:block">{t(item.runtimeLabel).replace(/^https?:\/\//, "")}</span>
+                  <span
+                    className="inline-flex items-center gap-1.5 text-[13px] font-medium"
+                    style={{ color: item.statusPalette.text }}
+                  >
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                    {t(item.statusPalette.label)}
+                  </span>
+                  <span className="hidden text-right text-[13px] tabular-nums text-muted lg:block">
+                    {item.timestamp}
+                  </span>
+                  <div className="relative hidden justify-end lg:flex">
+                    {item.deleteAction ? (
+                      <DeploymentActionMenu
+                        removing={deletingProjectId === item.id}
+                        items={[
+                          {
+                            key: "delete",
+                            label: item.deleteAction.label,
+                            icon: Trash2,
+                            tone: "danger",
+                            onSelect: () => handleDeleteItemRequest(item),
+                          },
+                        ]}
+                      />
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {pendingDeploymentRemoval && (
         <DeploymentRemovalConfirmModal
           open={true}
           deploymentName={pendingDeploymentRemoval.item.title}
-          description={pendingDeploymentRemoval.item.deleteAction?.description || "This action cannot be undone."}
+          description={pendingDeploymentRemoval.item.deleteAction?.description || t("This action cannot be undone.")}
           loading={deletingProjectId === pendingDeploymentRemoval.item.id}
           onCancel={() => setPendingDeploymentRemoval(null)}
           onConfirm={handleDeleteDeploymentConfirm}

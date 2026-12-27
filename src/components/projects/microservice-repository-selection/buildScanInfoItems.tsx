@@ -1,5 +1,8 @@
+"use client";
+
 import { FolderGit2, GitBranch, ShieldCheck, type LucideIcon } from "lucide-react";
 import type { CanvasImportMode } from "@/types/project-canvas";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 interface ScanInfoItem {
   icon: LucideIcon;
@@ -41,6 +44,7 @@ interface ScanInfoListProps {
 }
 
 export function ScanInfoList({ importMode }: ScanInfoListProps) {
+  const { t } = useDashboardI18n();
   const items = buildScanInfoItems(importMode);
 
   return (
@@ -49,14 +53,14 @@ export function ScanInfoList({ importMode }: ScanInfoListProps) {
         const Icon = item.icon;
         return (
           <div key={item.label} className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
               <Icon size={18} />
             </span>
             <div className="grid gap-1">
-              <span className="text-[16px] font-bold text-(--dashboard-text)">
-                {item.label}
+              <span className="text-sm font-semibold text-(--dashboard-text)">
+                {t(item.label)}
               </span>
-              <span className="text-[16px] leading-6 text-(--dashboard-muted)">
+              <span className="text-sm leading-6 text-(--dashboard-muted)">
                 {item.value}
               </span>
             </div>

@@ -10,6 +10,8 @@ import {
   postCodeQualityMutation,
 } from "../api";
 import type { HotspotDetailResponse, SecurityHotspot, SourceLine } from "../types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 export function HotspotsTab({
   projectId,
@@ -20,6 +22,7 @@ export function HotspotsTab({
   componentKey: string;
   refreshTick: number;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [statusFilter, setStatusFilter] = useState<"TO_REVIEW" | "REVIEWED">("TO_REVIEW");
   const [inNewCode, setInNewCode] = useState(false);
   const [hotspots, setHotspots] = useState<SecurityHotspot[]>([]);
@@ -88,10 +91,10 @@ export function HotspotsTab({
     });
     setUpdating(false);
     if (res.ok) {
-      toast.success("Security hotspot status updated.");
+      toast.success(translateNow("Security hotspot status updated."));
       void loadList();
     } else {
-      toast.error(res.message || "Could not update security hotspot status.");
+      toast.error(res.message || translateNow("Could not update security hotspot status."));
     }
   };
 
@@ -105,57 +108,61 @@ export function HotspotsTab({
     <div className="space-y-4">
       <div className="a8s-glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--app-border)] p-3.5">
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5 text-xs">
+          <div className="inline-flex rounded-full border border-[var(--app-border)] bg-[var(--app-surface)] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setStatusFilter("TO_REVIEW")}
-              className={`rounded-lg px-3 py-1 font-semibold ${
+              className={`rounded-full px-3 py-1 font-semibold ${
                 statusFilter === "TO_REVIEW" ? "bg-primary text-white" : "text-muted"
               }`}
             >
-              To Review
+              {translate("To Review")}
             </button>
             <button
               type="button"
               onClick={() => setStatusFilter("REVIEWED")}
-              className={`rounded-lg px-3 py-1 font-semibold ${
+              className={`rounded-full px-3 py-1 font-semibold ${
                 statusFilter === "REVIEWED" ? "bg-primary text-white" : "text-muted"
               }`}
             >
-              Reviewed
+              {translate("Reviewed")}
             </button>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--app-border)] px-3 py-1.5 text-xs font-semibold text-content">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--app-border)] px-3 py-1.5 text-xs font-semibold text-content">
             <input
               type="checkbox"
               checked={inNewCode}
               onChange={(e) => setInNewCode(e.target.checked)}
               className="accent-primary"
             />
-            New Code Only
+            {translate("New Code Only")}
           </label>
         </div>
-        <span className="text-xs font-bold text-muted">{hotspots.length} hotspot(s)</span>
+        <span className="text-xs font-semibold text-muted">{hotspots.length} hotspot(s)</span>
       </div>
 
       {loading ? (
         <div className="a8s-glass-card flex items-center justify-center gap-2 rounded-2xl border border-[var(--app-border)] p-12 text-xs text-muted">
-          <LoaderCircle size={15} className="animate-spin text-primary" /> Loading security hotspots...
+          <LoaderCircle size={15} className="animate-spin text-primary" />{" "}{translate("Loading security hotspots...")}
         </div>
       ) : hotspots.length === 0 ? (
         <div className="a8s-glass-card flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--app-border)] p-12 text-center">
-          <ShieldCheck size={32} className="text-emerald-500" />
-          <p className="text-sm font-bold text-content">
-            No {statusFilter === "TO_REVIEW" ? "unreviewed" : "reviewed"} security hotspots found.
+          <ShieldCheck size={32} className="text-emerald-700 dark:text-emerald-300" />
+          <p className="text-sm font-semibold text-content">
+            {translate(
+              statusFilter === "TO_REVIEW"
+                ? "No unreviewed security hotspots found."
+                : "No reviewed security hotspots found.",
+            )}
           </p>
           <p className="text-xs text-muted">
-            Security-sensitive code patterns requiring manual review will appear here.
+            {translate("Security-sensitive code patterns requiring manual review will appear here.")}
           </p>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* Left Risk-Grouped List (Sticky) */}
-          <div className="a8s-glass-card h-fit max-h-[calc(100vh-12rem)] space-y-4 overflow-y-auto rounded-2xl border border-[var(--app-border)] p-3.5 lg:sticky lg:top-[152px]">
+          <div className="a8s-glass-card h-fit max-h-[calc(100vh-16rem)] space-y-4 overflow-y-auto rounded-2xl border border-[var(--app-border)] p-3.5 lg:sticky lg:top-[calc(var(--a8s-bar-h,0px)+160px)]">
             {(["HIGH", "MEDIUM", "LOW"] as const).map((prob) => {
               const items = grouped[prob];
               if (items.length === 0) return null;
@@ -163,17 +170,17 @@ export function HotspotsTab({
                 <div key={prob} className="space-y-1.5">
                   <div className="flex items-center justify-between px-1">
                     <span
-                      className={`text-[11px] font-extrabold uppercase tracking-wider ${
+                      className={`text-[11px] font-semibold ${
                         prob === "HIGH"
-                          ? "text-rose-500"
+                          ? "text-rose-700 dark:text-rose-300"
                           : prob === "MEDIUM"
-                            ? "text-amber-500"
-                            : "text-sky-500"
+                            ? "text-amber-700 dark:text-amber-300"
+                            : "text-sky-700 dark:text-sky-300"
                       }`}
                     >
-                      {prob} Priority
+                      {prob}{" "}{translate("Priority")}
                     </span>
-                    <span className="text-[11px] font-bold text-muted">{items.length}</span>
+                    <span className="text-[11px] font-semibold text-muted">{items.length}</span>
                   </div>
                   {items.map((h) => (
                     <button
@@ -186,7 +193,7 @@ export function HotspotsTab({
                           : "border-[var(--app-border)] hover:bg-[var(--app-surface-subtle)]"
                       }`}
                     >
-                      <p className="line-clamp-2 text-xs font-semibold text-content">{h.message}</p>
+                      <p className="line-clamp-2 text-xs font-semibold text-content">{translate(h.message)}</p>
                       <p className="mt-1 truncate text-[11px] text-muted">
                         {h.securityCategory} · L{h.line ?? 1}
                       </p>
@@ -204,11 +211,11 @@ export function HotspotsTab({
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--app-border)] pb-3.5">
                   <div>
                     <div className="flex items-center gap-2">
-                      <ShieldAlert size={16} className="text-amber-500" />
-                      <h3 className="text-sm font-bold text-content">{detail.message}</h3>
+                      <ShieldAlert size={16} className="text-amber-700 dark:text-amber-300" />
+                      <h3 className="text-sm font-semibold text-content">{detail.message}</h3>
                     </div>
                     <p className="mt-1 text-xs text-muted">
-                      {detail.component?.path || detail.component?.name} · Line {detail.line ?? 1} ·{" "}
+                      {detail.component?.path || detail.component?.name}{" "}{translate("· Line")}{" "}{detail.line ?? 1} ·{" "}
                       <span className="font-mono">{detail.rule?.key}</span>
                     </p>
                   </div>
@@ -220,23 +227,23 @@ export function HotspotsTab({
                       onClick={() => handleStatusChange("REVIEWED", "ACKNOWLEDGED")}
                       className="a8s-btn-glass h-8 px-2.5 text-xs font-semibold"
                     >
-                      Acknowledge
+                      {translate("Acknowledge")}
                     </button>
                     <button
                       type="button"
                       disabled={updating}
                       onClick={() => handleStatusChange("REVIEWED", "SAFE")}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/12 px-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400"
+                      className="inline-flex h-8 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
                     >
-                      <CheckCircle2 size={13} /> Mark Safe
+                      <CheckCircle2 size={13} />{" "}{translate("Mark Safe")}
                     </button>
                     <button
                       type="button"
                       disabled={updating}
                       onClick={() => handleStatusChange("REVIEWED", "FIXED")}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl bg-primary px-2.5 text-xs font-semibold text-white"
+                      className="inline-flex h-8 items-center gap-1 rounded-full bg-primary px-2.5 text-xs font-semibold text-white"
                     >
-                      Mark Fixed
+                      {translate("Mark Fixed")}
                     </button>
                   </div>
                 </div>
@@ -255,13 +262,13 @@ export function HotspotsTab({
                       onClick={() =>
                         setInspectorTab(t.id as "code" | "risk" | "vulnerable" | "fix")
                       }
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                         inspectorTab === t.id
                           ? "bg-primary/12 text-primary"
                           : "text-muted hover:text-content"
                       }`}
                     >
-                      {t.label}
+                      {translate(t.label)}
                     </button>
                   ))}
                 </div>
@@ -269,18 +276,18 @@ export function HotspotsTab({
                 {inspectorTab === "code" ? (
                   <div className="max-h-[420px] overflow-auto rounded-xl border border-[var(--app-border)] bg-slate-950 p-3 font-mono text-xs text-slate-200">
                     {sourceLines.length === 0 ? (
-                      <p className="text-slate-400">Source lines not available.</p>
+                      <p className="text-slate-400">{translate("Source lines not available.")}</p>
                     ) : (
                       sourceLines.map((line) => (
                         <div
                           key={line.line}
                           className={`flex gap-3 px-2 py-0.5 ${
                             line.line === detail.line
-                              ? "border-l-2 border-amber-400 bg-amber-500/15"
+                              ? "bg-amber-500/10"
                               : ""
                           }`}
                         >
-                          <span className="w-10 shrink-0 select-none text-right text-slate-500">
+                          <span className="w-10 shrink-0 select-none text-right text-soft">
                             {line.line}
                           </span>
                           <span

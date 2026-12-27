@@ -24,6 +24,8 @@ import {
   PlugZap,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 export interface FreshClusterTarget {
   provisionedClusterId: string;
@@ -42,6 +44,7 @@ interface ImportClusterModalProps {
 
 type ImportMode = "AGENT" | "KUBECONFIG";
 type StorageProviderType = "LOCAL_STORAGE" | "LONGHORN";
+type MetricsModeType = "thanos_sidecar" | "remote_write";
 
 interface AgentRegistration {
   id: string;
@@ -68,6 +71,7 @@ export function ImportClusterModal({
   defaultWorkspaceId = "e1f133bc-2236-476c-a81d-e59e9846b450",
   freshClusterTarget = null,
 }: ImportClusterModalProps) {
+  const { t } = useDashboardI18n();
   const [mode, setMode] = useState<ImportMode>("AGENT");
   const [clusterName, setClusterName] = useState("k8s-prod-cluster");
   const [apiServerEndpoint, setApiServerEndpoint] = useState("");
@@ -76,6 +80,7 @@ export function ImportClusterModal({
   const [environment, setEnvironment] = useState("PRODUCTION");
   const [ingressDomain, setIngressDomain] = useState("seang.shop");
   const [storageProvider, setStorageProvider] = useState<StorageProviderType>("LOCAL_STORAGE");
+  const [metricsMode, setMetricsMode] = useState<MetricsModeType>("thanos_sidecar");
   const [workspaceId, setWorkspaceId] = useState(defaultWorkspaceId);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -124,7 +129,7 @@ export function ImportClusterModal({
         if (cancelled) return;
         setArgoCdAgentStatus(data);
         if (data.status === "CONNECTED") {
-          toast.success(`Cluster "${agentReg.name}" connected to Central Argo CD Hub!`);
+          toast.success(translateNow("Cluster \"{0}\" connected to Central Argo CD Hub!", [agentReg.name]));
           onSuccess?.();
         }
       } catch {
@@ -157,7 +162,7 @@ export function ImportClusterModal({
         setAgentStatus(data);
 
         if (data.status === "ACTIVE") {
-          toast.success(`Cluster "${agentReg.name}" connected & bootstrapped!`);
+          toast.success(translateNow("Cluster \"{0}\" connected & bootstrapped!", [agentReg.name]));
           onSuccess?.();
         }
       } catch {
@@ -200,7 +205,7 @@ export function ImportClusterModal({
     reader.onload = (event) => {
       const content = event.target?.result as string;
       handleKubeconfigChange(content);
-      toast.success(`Loaded ${file.name}`);
+      toast.success(translateNow("Loaded {0}", [file.name]));
     };
     reader.readAsText(file);
   };
@@ -221,7 +226,7 @@ export function ImportClusterModal({
     if (!agentReg?.installCommand) return;
     await navigator.clipboard.writeText(agentReg.installCommand);
     setCopiedCommand(true);
-    toast.success("Copied kubectl command!");
+    toast.success(translateNow("Copied kubectl command!"));
     setTimeout(() => setCopiedCommand(false), 2000);
   };
 
@@ -238,7 +243,7 @@ export function ImportClusterModal({
         throw new Error(body.message || "Failed to start bootstrap");
       }
       setAgentStatus(body as AgentStatusData);
-      toast.success("Bootstrap pipeline started!");
+      toast.success(translateNow("Bootstrap pipeline started!"));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to start bootstrap.";
       setError(msg);
@@ -268,6 +273,7 @@ export function ImportClusterModal({
           environment,
           defaultIngressDomain: ingressDomain.trim(),
           storageProvider,
+          spokeMetricsMode: metricsMode,
           planTierTag: freshClusterTarget ? "SELL" : undefined,
           autoBootstrap: freshClusterTarget ? true : undefined,
         }),
@@ -297,7 +303,7 @@ export function ImportClusterModal({
         connected: false,
         logs: ["Waiting for a8s-agent pod to connect..."],
       });
-      toast.success("Install command generated! Run it in your cluster.");
+      toast.success(translateNow("Install command generated! Run it in your cluster."));
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to generate agent command.";
       setError(msg);
@@ -333,6 +339,7 @@ export function ImportClusterModal({
           kubeconfigEncrypted: kubeconfig,
           defaultIngressDomain: ingressDomain.trim(),
           storageProvider,
+          spokeMetricsMode: metricsMode,
           planTierTag: freshClusterTarget ? "SELL" : undefined,
         }),
       });
@@ -353,7 +360,7 @@ export function ImportClusterModal({
         ).catch(() => {});
       }
 
-      toast.success(`Cluster "${clusterName}" registered! Automated bootstrap initiated.`);
+      toast.success(translateNow("Cluster \"{0}\" registered! Automated bootstrap initiated.", [clusterName]));
       onSuccess?.();
       handleClose();
     } catch (err: unknown) {
@@ -370,11 +377,11 @@ export function ImportClusterModal({
 
   return (
     <ViewportPortal>
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 backdrop-blur-[6px] p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 dark:bg-black/55 p-4 animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-2xl a8s-glass-panel a8s-dot-grid-surface shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="relative w-full max-w-2xl a8s-glass-panel overflow-hidden max-h-[90vh] flex flex-col"
         style={{
-          borderRadius: 26,
+          borderRadius: 16,
         }}
       >
         <FormGridBackdrop />
@@ -385,7 +392,7 @@ export function ImportClusterModal({
         >
           <div className="flex items-center gap-3.5">
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0"
+              className="w-11 h-11 rounded-xl flex items-center justify-center font-semibold shrink-0"
               style={{
                 background: "rgb(var(--primary-rgb) / 0.12)",
                 color: "var(--primary)",
@@ -395,11 +402,11 @@ export function ImportClusterModal({
               <Server size={20} />
             </div>
             <div>
-              <h2 className="text-[17px] font-bold m-0 tracking-tight" style={{ color: "var(--dashboard-text)" }}>
-                Import Kubernetes Cluster
+              <h2 className="text-sm font-semibold m-0 tracking-tight" style={{ color: "var(--dashboard-text)" }}>
+                {t("Import Kubernetes Cluster")}
               </h2>
               <p className="text-xs m-0 mt-0.5" style={{ color: "var(--dashboard-muted)" }}>
-                Connect any private or cloud cluster to run the automated bootstrap pipeline.
+                {t("Connect any private or cloud cluster to run the automated bootstrap pipeline.")}
               </p>
             </div>
           </div>
@@ -407,7 +414,7 @@ export function ImportClusterModal({
             type="button"
             onClick={handleClose}
             className="a8s-form-close-btn shrink-0"
-            aria-label="Close modal"
+            aria-label={t("Close modal")}
           >
             <X size={18} />
           </button>
@@ -415,15 +422,15 @@ export function ImportClusterModal({
 
         {error && (
           <div
-            className="relative z-10 mx-6 mt-4 p-3 rounded-[14px] text-xs flex items-center gap-2 shrink-0"
+            className="relative z-10 mx-6 mt-4 p-3 rounded-xl text-xs flex items-center gap-2 shrink-0"
             style={{
-              background: "rgba(239, 68, 68, 0.1)",
-              border: "1px solid rgba(239, 68, 68, 0.22)",
-              color: "#ef4444",
+              background: "rgba(225, 29, 72, 0.1)",
+              border: "1px solid rgba(225, 29, 72, 0.22)",
+              color: "#e11d48",
             }}
           >
             <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
+            <span>{t(error)}</span>
           </div>
         )}
 
@@ -451,43 +458,43 @@ export function ImportClusterModal({
               >
                 <div className="flex items-center gap-2.5">
                   {currentStatus === "ACTIVE" ? (
-                    <CheckCircle2 size={18} className="text-emerald-500 shrink-0" />
+                    <CheckCircle2 size={18} className="text-emerald-700 dark:text-emerald-300 shrink-0" />
                   ) : (
                     <Radio
                       size={18}
-                      className={`shrink-0 ${isConnected ? "text-primary animate-pulse" : "text-amber-500 animate-pulse"}`}
+                      className={`shrink-0 ${isConnected ? "text-primary animate-pulse" : "text-amber-700 dark:text-amber-300 animate-pulse"}`}
                     />
                   )}
                   <div>
-                    <div className="text-xs font-bold" style={{ color: "var(--dashboard-text)" }}>
+                    <div className="text-xs font-semibold" style={{ color: "var(--dashboard-text)" }}>
                       {currentStatus === "ACTIVE"
-                        ? `Cluster "${agentReg.name}" is Connected & Ready`
+                        ? t("Cluster \"{0}\" is Connected & Ready", [agentReg.name])
                         : currentStatus === "BOOTSTRAPPING"
-                          ? "Agent Connected! Running Automated Bootstrap..."
+                          ? t("Agent Connected! Running Automated Bootstrap...")
                           : isConnected
-                            ? "Agent Connected! Ready to Start Bootstrap"
-                            : "Waiting for a8s-agent to connect..."}
+                            ? t("Agent Connected! Ready to Start Bootstrap")
+                            : t("Waiting for a8s-agent to connect...")}
                     </div>
                     <div className="text-[11px]" style={{ color: "var(--dashboard-muted)" }}>
                       {currentStatus === "ACTIVE"
-                        ? "All platform namespaces and ingress configs are ready."
+                        ? t("All platform namespaces and ingress configs are ready.")
                         : currentStatus === "BOOTSTRAPPING"
-                          ? "Provisioning namespaces, cluster identity, and platform tools..."
+                          ? t("Provisioning namespaces, cluster identity, and platform tools...")
                           : isConnected
-                            ? "Click 'Start Bootstrap' below when you are ready to provision tools."
-                            : "Run the command below inside any terminal with kubectl access to your cluster."}
+                            ? t("Click 'Start Bootstrap' below when you are ready to provision tools.")
+                            : t("Run the command below inside any terminal with kubectl access to your cluster.")}
                     </div>
                   </div>
                 </div>
                 <span
-                  className="text-[10px] font-mono font-bold px-2 py-1 rounded-md shrink-0"
+                  className="text-[11px] font-mono font-semibold px-2 py-1 rounded-full shrink-0"
                   style={{
                     background: "var(--dashboard-panel)",
                     color: currentStatus === "ACTIVE" ? "#10b981" : "var(--dashboard-text)",
                     border: "1px solid var(--dashboard-border)",
                   }}
                 >
-                  {currentStatus}
+                  {t(currentStatus)}
                 </span>
               </div>
 
@@ -495,7 +502,7 @@ export function ImportClusterModal({
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-semibold" style={{ color: "var(--dashboard-text)" }}>
-                    1. Run this command on your Kubernetes cluster
+                    {t("1. Run this command on your Kubernetes cluster")}
                   </label>
                   <button
                     type="button"
@@ -507,7 +514,7 @@ export function ImportClusterModal({
                     }}
                   >
                     {copiedCommand ? <Check size={12} /> : <Copy size={12} />}
-                    {copiedCommand ? "Copied" : "Copy Command"}
+                    {copiedCommand ? t("Copied") : t("Copy Command")}
                   </button>
                 </div>
                 <div
@@ -525,7 +532,7 @@ export function ImportClusterModal({
               {/* Live Bootstrap Log Terminal */}
               <div>
                 <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
-                  2. Live Bootstrap Output
+                  {t("2. Live Bootstrap Output")}
                 </label>
                 <div
                   className="p-3 rounded-xl font-mono text-[11px] space-y-1 max-h-44 overflow-y-auto"
@@ -540,9 +547,9 @@ export function ImportClusterModal({
                       key={idx}
                       className={
                         line.includes("SUCCESS")
-                          ? "text-emerald-400"
+                          ? "text-emerald-700 dark:text-emerald-300"
                           : line.includes("FAILED") || line.includes("error")
-                            ? "text-red-400"
+                            ? "text-rose-700 dark:text-rose-300"
                             : "text-slate-300"
                       }
                     >
@@ -561,13 +568,13 @@ export function ImportClusterModal({
                   }}
                 >
                   <div className="text-xs">
-                    <div className="font-semibold text-emerald-400">Longhorn Dashboard Ready</div>
+                    <div className="font-semibold text-emerald-700 dark:text-emerald-300">{t("Longhorn Dashboard Ready")}</div>
                     {ingressDomain.trim() && (
                       <a
                         href={`http://longhorn.${ingressDomain.trim()}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] text-sky-400 hover:underline inline-flex items-center gap-1 mt-0.5 font-mono"
+                        className="text-[11px] text-sky-700 dark:text-sky-300 hover:underline inline-flex items-center gap-1 mt-0.5 font-mono"
                       >
                         http://longhorn.{ingressDomain.trim()}
                         <ExternalLink size={11} />
@@ -583,19 +590,19 @@ export function ImportClusterModal({
                         });
                         const data = await res.json().catch(() => ({}));
                         if (res.ok && data.url) {
-                          toast.success(`Longhorn UI ready at ${data.url}`);
+                          toast.success(translateNow("Longhorn UI ready at {0}", [data.url]));
                           window.open(data.url, "_blank", "noopener,noreferrer");
                         } else {
-                          toast.error(data.message || "Failed to start Longhorn port-forward.");
+                          toast.error(data.message || translateNow("Failed to start Longhorn port-forward."));
                         }
                       } catch {
-                        toast.error("Failed to start Longhorn port-forward.");
+                        toast.error(translateNow("Failed to start Longhorn port-forward."));
                       }
                     }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 flex items-center gap-1.5 transition cursor-pointer"
+                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 hover:bg-sky-500/30 flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <PlugZap size={13} />
-                    Open Longhorn UI (Port-Forward)
+                    {t("Open Longhorn UI (Port-Forward)")}
                   </button>
                 </div>
               )}
@@ -610,13 +617,13 @@ export function ImportClusterModal({
                 >
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div className="text-xs">
-                      <div className="font-semibold text-indigo-300 flex items-center gap-1.5">
+                      <div className="font-semibold text-slate-300 flex items-center gap-1.5">
                         <Radio size={13} />
-                        Stage 2: Central Argo CD Hub & Local Argo CD UI
+                        {t("Stage 2: Central Argo CD Hub & Local Argo CD UI")}
                       </div>
                       <div className="text-[11px] mt-0.5" style={{ color: "var(--dashboard-muted)" }}>
-                        {argoCdAgentStatus?.message ||
-                          "Open local Argo CD UI (with admin password) or connect this cluster to your Central Argo CD Hub."}
+                        {t(argoCdAgentStatus?.message) ||
+                          t("Open local Argo CD UI (with admin password) or connect this cluster to your Central Argo CD Hub.")}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -632,25 +639,25 @@ export function ImportClusterModal({
                             const data = await res.json().catch(() => ({}));
                             if (res.ok && data.url) {
                               setArgoCdPortForward(data);
-                              toast.success(`Local Argo CD UI ready at ${data.url}`);
+                              toast.success(translateNow("Local Argo CD UI ready at {0}", [data.url]));
                               window.open(data.url, "_blank", "noopener,noreferrer");
                             } else {
-                              toast.error(data.message || "Failed to start Argo CD port-forward.");
+                              toast.error(data.message || translateNow("Failed to start Argo CD port-forward."));
                             }
                           } catch {
-                            toast.error("Failed to start Argo CD port-forward.");
+                            toast.error(translateNow("Failed to start Argo CD port-forward."));
                           } finally {
                             setIsStartingArgoCdPf(false);
                           }
                         }}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 disabled:opacity-60 flex items-center gap-1.5 transition cursor-pointer"
+                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 hover:bg-sky-500/30 disabled:opacity-60 flex items-center gap-1.5 transition cursor-pointer"
                       >
                         {isStartingArgoCdPf ? (
                           <Loader2 size={13} className="animate-spin" />
                         ) : (
                           <ExternalLink size={13} />
                         )}
-                        Open Local Argo CD UI
+                        {t("Open Local Argo CD UI")}
                       </button>
                       <button
                         type="button"
@@ -668,36 +675,36 @@ export function ImportClusterModal({
                             const data = await res.json().catch(() => ({}));
                             if (res.ok) {
                               setArgoCdAgentStatus(data);
-                              toast.success(data.message || "argocd-agent deployed and connecting to Central Argo CD!");
+                              toast.success(data.message || translateNow("argocd-agent deployed and connecting to Central Argo CD!"));
                               onSuccess?.();
                             } else {
-                              toast.error(data.message || "Failed to connect to Central Argo CD.");
+                              toast.error(data.message || translateNow("Failed to connect to Central Argo CD."));
                             }
                           } catch {
-                            toast.error("Failed to connect to Central Argo CD.");
+                            toast.error(translateNow("Failed to connect to Central Argo CD."));
                           } finally {
                             setIsConnectingArgoCd(false);
                           }
                         }}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 disabled:opacity-60 flex items-center gap-1.5 transition cursor-pointer"
+                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-500/20 text-slate-300 hover:bg-slate-500/30 disabled:opacity-60 flex items-center gap-1.5 transition cursor-pointer"
                       >
                         {isConnectingArgoCd || argoCdAgentStatus?.status === "CONNECTING" ? (
                           <Loader2 size={13} className="animate-spin" />
                         ) : argoCdAgentStatus?.status === "CONNECTED" ? (
-                          <CheckCircle2 size={13} className="text-emerald-400" />
+                          <CheckCircle2 size={13} className="text-emerald-700 dark:text-emerald-300" />
                         ) : (
                           <PlugZap size={13} />
                         )}
                         {argoCdAgentStatus?.status === "CONNECTED"
-                          ? "Connected to Central Argo CD"
+                          ? t("Connected to Central Argo CD")
                           : isConnectingArgoCd || argoCdAgentStatus?.status === "CONNECTING"
-                            ? "Connecting to Central Argo CD..."
-                            : "Connect to Central Argo CD"}
+                            ? t("Connecting to Central Argo CD...")
+                            : t("Connect to Central Argo CD")}
                       </button>
                     </div>
                   </div>
                   {argoCdPortForward && (
-                    <div className="p-2.5 rounded-lg bg-black/30 border border-white/10 text-[11px] font-mono flex items-center justify-between gap-2 flex-wrap">
+                    <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 text-[11px] font-mono flex items-center justify-between gap-2 flex-wrap">
                       <div className="space-y-0.5">
                         <div>
                           <span className="text-slate-400">URL: </span>
@@ -705,18 +712,18 @@ export function ImportClusterModal({
                             href={argoCdPortForward.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sky-400 hover:underline"
+                            className="text-sky-700 dark:text-sky-300 hover:underline"
                           >
                             {argoCdPortForward.url}
                           </a>
                         </div>
                         <div>
-                          <span className="text-slate-400">Username: </span>
+                          <span className="text-slate-400">{t("Username:")}{" "}</span>
                           <span className="text-emerald-300">{argoCdPortForward.username || "admin"}</span>
-                          <span className="text-slate-500 mx-2">|</span>
-                          <span className="text-slate-400">Password: </span>
+                          <span className="text-soft mx-2">|</span>
+                          <span className="text-slate-400">{t("Password:")}{" "}</span>
                           <span className="text-amber-300">
-                            {argoCdPortForward.password || "(argocd-initial-admin-secret not found)"}
+                            {argoCdPortForward.password || t("(argocd-initial-admin-secret not found)")}
                           </span>
                         </div>
                       </div>
@@ -725,12 +732,12 @@ export function ImportClusterModal({
                           type="button"
                           onClick={() => {
                             navigator.clipboard.writeText(argoCdPortForward.password || "");
-                            toast.success("Argo CD admin password copied!");
+                            toast.success(translateNow("Argo CD admin password copied!"));
                           }}
-                          className="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-slate-200 flex items-center gap-1 cursor-pointer"
+                          className="px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center gap-1 cursor-pointer"
                         >
                           <Copy size={11} />
-                          Copy Password
+                          {t("Copy Password")}
                         </button>
                       )}
                     </div>
@@ -744,13 +751,13 @@ export function ImportClusterModal({
               <div className="a8s-form-section space-y-3.5">
                 <div className="flex items-center gap-2.5">
                   <span className="a8s-form-step-badge">1</span>
-                  <h3 className="text-sm font-bold m-0" style={{ color: "var(--dashboard-text)" }}>
-                    Connection Method
+                  <h3 className="text-sm font-semibold m-0" style={{ color: "var(--dashboard-text)" }}>
+                    {t("Connection Method")}
                   </h3>
                 </div>
 
                 <div
-                  className="grid grid-cols-2 gap-1.5 p-1 rounded-full"
+                  className="grid grid-cols-2 gap-1.5 p-1 rounded-xl"
                   style={{
                     background: "rgb(var(--primary-rgb) / 0.06)",
                     border: "1px solid var(--form-section-border)",
@@ -762,7 +769,7 @@ export function ImportClusterModal({
                       setMode("AGENT");
                       setError(null);
                     }}
-                    className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-[11px] text-xs font-semibold transition cursor-pointer"
+                    className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-full text-xs font-semibold transition cursor-pointer"
                     style={{
                       background: mode === "AGENT" ? "var(--form-input-bg)" : "transparent",
                       color: mode === "AGENT" ? "var(--dashboard-text)" : "var(--dashboard-muted)",
@@ -774,9 +781,9 @@ export function ImportClusterModal({
                     }}
                   >
                     <Terminal size={14} style={{ color: mode === "AGENT" ? "var(--primary)" : undefined }} />
-                    <span>Agent Command</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">
-                      Recommended
+                    <span>{t("Agent Command")}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
+                      {t("Recommended")}
                     </span>
                   </button>
 
@@ -786,7 +793,7 @@ export function ImportClusterModal({
                       setMode("KUBECONFIG");
                       setError(null);
                     }}
-                    className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-[11px] text-xs font-semibold transition cursor-pointer"
+                    className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-full text-xs font-semibold transition cursor-pointer"
                     style={{
                       background: mode === "KUBECONFIG" ? "var(--form-input-bg)" : "transparent",
                       color: mode === "KUBECONFIG" ? "var(--dashboard-text)" : "var(--dashboard-muted)",
@@ -798,13 +805,13 @@ export function ImportClusterModal({
                     }}
                   >
                     <FileCode size={14} style={{ color: mode === "KUBECONFIG" ? "var(--primary)" : undefined }} />
-                    <span>Direct Kubeconfig</span>
+                    <span>{t("Direct Kubeconfig")}</span>
                   </button>
                 </div>
 
                 {mode === "AGENT" && (
                   <div
-                    className="p-3.5 rounded-[14px] flex items-start gap-3"
+                    className="p-3.5 rounded-xl flex items-start gap-3"
                     style={{
                       background: "rgb(var(--primary-rgb) / 0.07)",
                       border: "1px solid rgb(var(--primary-rgb) / 0.18)",
@@ -812,11 +819,9 @@ export function ImportClusterModal({
                   >
                     <ShieldCheck size={18} className="text-primary shrink-0 mt-0.5" />
                     <div className="text-xs space-y-1" style={{ color: "var(--dashboard-text)" }}>
-                      <div className="font-bold">Zero Open Ports &amp; No Kubeconfig Upload</div>
+                      <div className="font-semibold">{t("Zero Open Ports & No Kubeconfig Upload")}</div>
                       <div style={{ color: "var(--dashboard-muted)" }}>
-                        Deploys a lightweight <code className="font-mono font-semibold">a8s-agent</code> pod inside your
-                        cluster that connects outbound over HTTPS/WSS (port 443). Works behind home Wi-Fi, NAT, and
-                        firewalls.
+                        {t("Deploys a lightweight")}{" "}<code className="font-mono font-semibold">a8s-agent</code>{" "}{t("pod inside your cluster that connects outbound over HTTPS/WSS (port 443). Works behind home Wi-Fi, NAT, and firewalls.")}
                       </div>
                     </div>
                   </div>
@@ -826,7 +831,7 @@ export function ImportClusterModal({
                   <div className="space-y-3.5">
                     <div>
                       <label className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
-                        Upload admin.conf or kubeconfig <span className="text-rose-500">*</span>
+                        {t("Upload admin.conf or kubeconfig")}{" "}<span className="text-rose-700 dark:text-rose-300">*</span>
                       </label>
                       <div
                         onDragOver={(e) => {
@@ -835,7 +840,7 @@ export function ImportClusterModal({
                         }}
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={handleDrop}
-                        className="border-2 border-dashed rounded-[14px] p-4 text-center cursor-pointer transition flex flex-col items-center justify-center gap-1.5"
+                        className="border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition flex flex-col items-center justify-center gap-1.5"
                         style={{
                           borderColor: isDragging ? "var(--primary)" : "var(--form-input-border)",
                           background: isDragging ? "rgb(var(--primary-rgb) / 0.08)" : "var(--form-input-bg)",
@@ -844,7 +849,7 @@ export function ImportClusterModal({
                         <label className="cursor-pointer flex flex-col items-center gap-1">
                           <UploadCloud size={22} style={{ color: "var(--primary)" }} />
                           <span className="text-xs font-medium" style={{ color: "var(--dashboard-text)" }}>
-                            Click to browse or drop <code className="font-mono text-primary font-bold">admin.conf</code>
+                            {t("Click to browse or drop")}{" "}<code className="font-mono text-primary font-semibold">admin.conf</code>
                           </span>
                           <input
                             type="file"
@@ -859,11 +864,11 @@ export function ImportClusterModal({
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="text-[13px] font-semibold" style={{ color: "var(--dashboard-text)" }}>
-                          Raw Kubeconfig Content
+                          {t("Raw Kubeconfig Content")}
                         </label>
                         {apiServerEndpoint && (
-                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                            <CheckCircle2 size={12} /> Server endpoint detected
+                          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                            <CheckCircle2 size={12} />{" "}{t("Server endpoint detected")}
                           </span>
                         )}
                       </div>
@@ -883,28 +888,28 @@ export function ImportClusterModal({
               <div className="a8s-form-section space-y-4">
                 <div className="flex items-center gap-2.5">
                   <span className="a8s-form-step-badge">2</span>
-                  <h3 className="text-sm font-bold m-0" style={{ color: "var(--dashboard-text)" }}>
-                    Cluster Information
+                  <h3 className="text-sm font-semibold m-0" style={{ color: "var(--dashboard-text)" }}>
+                    {t("Cluster Information")}
                   </h3>
                 </div>
 
                 <div className={`grid grid-cols-1 ${mode === "KUBECONFIG" ? "sm:grid-cols-2" : ""} gap-3.5`}>
                   <div>
                     <label className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
-                      Cluster Name <span className="text-rose-500">*</span>
+                      {t("Cluster Name")}{" "}<span className="text-rose-700 dark:text-rose-300">*</span>
                     </label>
                     <input
                       type="text"
                       value={clusterName}
                       onChange={(e) => setClusterName(e.target.value)}
-                      placeholder="e.g. k8s-prod-cluster"
+                      placeholder={t("e.g. k8s-prod-cluster")}
                       className="a8s-form-input"
                     />
                   </div>
                   {mode === "KUBECONFIG" && (
                     <div>
                       <label className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
-                        API Server Endpoint <span className="text-rose-500">*</span>
+                        API Server Endpoint <span className="text-rose-700 dark:text-rose-300">*</span>
                       </label>
                       <input
                         type="text"
@@ -920,13 +925,13 @@ export function ImportClusterModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
-                      Provider
+                      {t("Provider")}
                     </label>
                     <SearchableSelect
                       value={provider}
                       onChange={setProvider}
-                      placeholder="Select provider..."
-                      searchPlaceholder="Search provider..."
+                      placeholder={t("Select provider...")}
+                      searchPlaceholder={t("Search provider...")}
                       options={[
                         { value: "BYOK", label: "Custom / Bare Metal (BYOK)", description: "Self-hosted or private VM cluster" },
                         { value: "K3S", label: "K3s / Local", description: "Lightweight Kubernetes distribution" },
@@ -942,8 +947,8 @@ export function ImportClusterModal({
                     <SearchableSelect
                       value={environment}
                       onChange={setEnvironment}
-                      placeholder="Select environment..."
-                      searchPlaceholder="Search environment..."
+                      placeholder={t("Select environment...")}
+                      searchPlaceholder={t("Search environment...")}
                       options={[
                         { value: "PRODUCTION", label: "Production", badge: "Live" },
                         { value: "STAGING", label: "Staging", badge: "Pre-prod" },
@@ -953,7 +958,7 @@ export function ImportClusterModal({
                   </div>
                   <div>
                     <label className="block text-[13px] font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
-                      Default Ingress Domain
+                      {t("Default Ingress Domain")}
                     </label>
                     <input
                       type="text"
@@ -982,8 +987,8 @@ export function ImportClusterModal({
               <div className="a8s-form-section space-y-3.5">
                 <div className="flex items-center gap-2.5">
                   <span className="a8s-form-step-badge">3</span>
-                  <h3 className="text-sm font-bold m-0" style={{ color: "var(--dashboard-text)" }}>
-                    Persistent Volume (PV) Storage Provider
+                  <h3 className="text-sm font-semibold m-0" style={{ color: "var(--dashboard-text)" }}>
+                    {t("Persistent Volume (PV) Storage Provider")}
                   </h3>
                 </div>
 
@@ -991,7 +996,7 @@ export function ImportClusterModal({
                   <button
                     type="button"
                     onClick={() => setStorageProvider("LOCAL_STORAGE")}
-                    className="flex items-start gap-3 p-3.5 rounded-[14px] text-left transition-all cursor-pointer"
+                    className="flex items-start gap-3 p-3.5 rounded-xl text-left transition-all cursor-pointer"
                     style={{
                       background: "var(--form-input-bg)",
                       border:
@@ -1013,17 +1018,17 @@ export function ImportClusterModal({
                           Local Path Storage
                         </span>
                         <span
-                          className="text-[10px] px-2 py-0.5 rounded-full font-semibold"
+                          className="text-[11px] px-2 py-0.5 rounded-full font-semibold"
                           style={{
                             background: "rgb(var(--primary-rgb) / 0.14)",
                             color: "var(--primary)",
                           }}
                         >
-                          Default
+                          {t("Default")}
                         </span>
                       </div>
-                      <p className="text-[11.5px] mt-1 mb-0 leading-snug" style={{ color: "var(--dashboard-muted)" }}>
-                        Maximum NVMe/SSD speed for databases. Best for DBaaS workloads.
+                      <p className="text-[11px] mt-1 mb-0 leading-snug" style={{ color: "var(--dashboard-muted)" }}>
+                        {t("Maximum NVMe/SSD speed for databases. Best for DBaaS workloads.")}
                       </p>
                     </div>
                   </button>
@@ -1031,7 +1036,7 @@ export function ImportClusterModal({
                   <button
                     type="button"
                     onClick={() => setStorageProvider("LONGHORN")}
-                    className="flex items-start gap-3 p-3.5 rounded-[14px] text-left transition-all cursor-pointer"
+                    className="flex items-start gap-3 p-3.5 rounded-xl text-left transition-all cursor-pointer"
                     style={{
                       background: "var(--form-input-bg)",
                       border:
@@ -1052,16 +1057,115 @@ export function ImportClusterModal({
                         <span className="text-[13px] font-semibold" style={{ color: "var(--dashboard-text)" }}>
                           Longhorn v1.13.0
                         </span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold">
-                          Replicated
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
+                          {t("Replicated")}
                         </span>
                       </div>
-                      <p className="text-[11.5px] mt-1 mb-0 leading-snug" style={{ color: "var(--dashboard-muted)" }}>
-                        Distributed replicated block storage with Web UI dashboard.
+                      <p className="text-[11px] mt-1 mb-0 leading-snug" style={{ color: "var(--dashboard-muted)" }}>
+                        {t("Distributed replicated block storage with Web UI dashboard.")}
                       </p>
                     </div>
                   </button>
                 </div>
+              </div>
+
+              {/* Metrics Transport Mode (Thanos Sidecar gRPC vs Remote Write) */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Radio className="w-4 h-4" style={{ color: "var(--primary)" }} />
+                  <h3 className="text-sm font-semibold m-0" style={{ color: "var(--dashboard-text)" }}>
+                    {t("Observability Metrics Mode")}
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setMetricsMode("thanos_sidecar")}
+                    className="flex items-start gap-3 p-3.5 rounded-xl text-left transition-all cursor-pointer"
+                    style={{
+                      background: "var(--form-input-bg)",
+                      border:
+                        metricsMode === "thanos_sidecar"
+                          ? "1.5px solid var(--primary)"
+                          : "1px solid var(--form-input-border)",
+                      boxShadow: "none",
+                    }}
+                  >
+                    <Server
+                      className="w-4 h-4 mt-0.5 shrink-0"
+                      style={{
+                        color: metricsMode === "thanos_sidecar" ? "var(--primary)" : "var(--dashboard-muted)",
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[13px] font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                          Thanos Sidecar gRPC
+                        </span>
+                        <span
+                          className="text-[11px] px-2 py-0.5 rounded-full font-semibold"
+                          style={{
+                            background: "rgb(var(--primary-rgb) / 0.14)",
+                            color: "var(--primary)",
+                          }}
+                        >
+                          Port 30901
+                        </span>
+                      </div>
+                      <p className="text-[11px] mt-1 mb-0 leading-snug" style={{ color: "var(--dashboard-muted)" }}>
+                        {t("Uploads 2h TSDB blocks to MinIO + serves live gRPC queries.")}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMetricsMode("remote_write")}
+                    className="flex items-start gap-3 p-3.5 rounded-xl text-left transition-all cursor-pointer"
+                    style={{
+                      background: "var(--form-input-bg)",
+                      border:
+                        metricsMode === "remote_write"
+                          ? "1.5px solid var(--primary)"
+                          : "1px solid var(--form-input-border)",
+                      boxShadow: "none",
+                    }}
+                  >
+                    <ShieldCheck
+                      className="w-4 h-4 mt-0.5 shrink-0"
+                      style={{
+                        color: metricsMode === "remote_write" ? "var(--primary)" : "var(--dashboard-muted)",
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[13px] font-semibold" style={{ color: "var(--dashboard-text)" }}>
+                          Prometheus Remote Write
+                        </span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
+                          {t("No Inbound Port")}
+                        </span>
+                      </div>
+                      <p className="text-[11px] mt-1 mb-0 leading-snug" style={{ color: "var(--dashboard-muted)" }}>
+                        {t("Pushes outbound over HTTPS every 15s. Best behind NAT/firewalls.")}
+                      </p>
+                    </div>
+                  </button>
+                </div>
+
+                {metricsMode === "thanos_sidecar" && (
+                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs leading-relaxed">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <div>
+                      <strong>{t("Action Required — Open Port 30901 (TCP):")}</strong>{" "}{t("Please allow inbound")}{" "}
+                      <code className="px-1 py-0.5 rounded bg-amber-500/10 font-mono">30901/TCP</code>{" "}
+                      (<code className="px-1 py-0.5 rounded bg-amber-500/10 font-mono">prometheus-thanos-grpc</code>{t(") on your cluster firewall/router so Central Thanos Querier can read live metrics. If you cannot open port")}{" "}
+                      <code className="px-1 py-0.5 rounded bg-amber-500/10 font-mono">30901</code>{t(", select")}{" "}
+                      <strong>Prometheus Remote Write</strong>{" "}{t("instead.")}
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -1079,7 +1183,7 @@ export function ImportClusterModal({
                 onClick={handleClose}
                 className="a8s-form-cancel-btn"
               >
-                {currentStatus === "ACTIVE" ? "Done" : "Close"}
+                {currentStatus === "ACTIVE" ? t("Done") : t("Close")}
               </button>
               {currentStatus !== "ACTIVE" && (
                 <button
@@ -1091,15 +1195,15 @@ export function ImportClusterModal({
                   {currentStatus === "BOOTSTRAPPING" || isTriggeringBootstrap ? (
                     <>
                       <Loader2 size={15} className="animate-spin" />
-                      Bootstrapping...
+                      {t("Bootstrapping...")}
                     </>
                   ) : isConnected ? (
                     <>
                       <Check size={15} />
-                      Start Bootstrap
+                      {t("Start Bootstrap")}
                     </>
                   ) : (
-                    "Waiting for Agent..."
+                    t("Waiting for Agent...")
                   )}
                 </button>
               )}
@@ -1111,7 +1215,7 @@ export function ImportClusterModal({
                 onClick={handleClose}
                 className="a8s-form-cancel-btn"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
@@ -1122,17 +1226,17 @@ export function ImportClusterModal({
                 {isSubmitting ? (
                   <>
                     <Loader2 size={15} className="animate-spin" />
-                    {mode === "AGENT" ? "Generating Command..." : "Bootstrapping Cluster..."}
+                    {mode === "AGENT" ? t("Generating Command...") : t("Bootstrapping Cluster...")}
                   </>
                 ) : mode === "AGENT" ? (
                   <>
                     <Check size={15} />
-                    Generate Install Command
+                    {t("Generate Install Command")}
                   </>
                 ) : (
                   <>
                     <Check size={15} />
-                    Import &amp; Bootstrap
+                    {t("Import & Bootstrap")}
                   </>
                 )}
               </button>

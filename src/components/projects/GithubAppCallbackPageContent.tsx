@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RouteLoader } from "@/components/loading/RouteLoader";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 const githubAppReturnStorageKey = "a8s:github-app-return-url";
 
@@ -42,6 +43,7 @@ function buildReturnUrl(returnPath: string, searchParams: URLSearchParams) {
 }
 
 export function GithubAppCallbackPageContent() {
+  const { t } = useDashboardI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -78,8 +80,8 @@ export function GithubAppCallbackPageContent() {
 
   return (
     <RouteLoader
-      title="finishing GitHub connection"
-      description="Taking you back to your project setup."
+      title={t("finishing GitHub connection")}
+      description={t("Taking you back to your project setup.")}
     />
   );
 }

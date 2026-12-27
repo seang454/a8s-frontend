@@ -5,8 +5,10 @@ import { NamespaceLogsWorkspace } from "@/components/dashboard/workspace-pages/L
 import { WorkspacePageHeader } from "@/components/dashboard/workspace-pages/WorkspacePagePrimitives";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { resolveExistingWorkspaceNamespace } from "@/lib/workspace-namespace-client";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function LogsPageContent() {
+  const { t } = useDashboardI18n();
   const workspaceNamespace = useAppSelector((state) => state.workspace.namespace);
   const [fetchedNamespace, setFetchedNamespace] = useState<string | null>(null);
   const resolvedNamespace = workspaceNamespace || fetchedNamespace;
@@ -50,8 +52,8 @@ export function LogsPageContent() {
   return (
     <section className="grid gap-5 w-full">
       <WorkspacePageHeader
-        title="Logs explorer"
-        description="Stream live logs from running project pods and containers."
+        title={t("Logs explorer")}
+        description={t("Stream live logs from running project pods and containers.")}
       />
 
       <NamespaceLogsWorkspace namespace={resolvedNamespace} />

@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Cpu, MemoryStick, RotateCcw, ShieldCheck } from "lucide-react";
+import { ServerCrash } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { fetchMonitoringOverview } from "@/lib/monitoring-client";
 import type { MonitoringProjectMetrics } from "@/types/monitoring";
-import {
-  WorkspaceSectionHeader,
-  WorkspaceSurface,
-} from "@/components/projects/workspace/ProjectWorkspaceShared";
-import { borderRadius } from "@/styles/border";
-import { typography } from "@/styles/typography";
 import { useMonitoringWebSocket } from "@/hooks/useMonitoringWebSocket";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { cn } from "@/lib/utils";
 
 type ProjectMonitoringCardProps = {
   projectIds?: Array<string | null | undefined>;
@@ -69,202 +67,22 @@ function healthMeta(project: MonitoringProjectMetrics) {
   const total = safeNumber(project.totalPods);
   const running = safeNumber(project.runningPods);
   if (failed > 0 || pending > 0) {
-    return { label: "Attention", tone: "#e24d42" };
+    return { label: "Attention", className: "text-rose-700 dark:text-rose-300" };
   }
   if (total > 0 && running >= total) {
-    return { label: "Healthy", tone: "#73bf69" };
+    return { label: "Healthy", className: "text-emerald-700 dark:text-emerald-300" };
   }
   if (total > 0) {
-    return { label: "Starting", tone: "#f2cc0c" };
+    return { label: "Starting", className: "text-amber-700 dark:text-amber-300" };
   }
-  return { label: "No pods", tone: "#5794f2" };
-}
-
-function miniSeries(value: number, variant: number) {
-  const base = Math.max(value, 0.08);
-  return Array.from({ length: 28 }, (_, index) => {
-    const wave = Math.sin((index + variant) * 0.65) * 0.18;
-    const pulse = Math.cos((index + variant) * 0.23) * 0.1;
-    const lift = index > 20 && variant % 2 === 0 ? 0.16 : 0;
-    return Math.max(0.04, base * (0.78 + wave + pulse + lift));
-  });
-}
-
-function miniPath(values: number[], width: number, height: number) {
-  const max = Math.max(...values, 1);
-  const coords = values.map((value, index) => {
-    const x = values.length === 1 ? width : (index / (values.length - 1)) * width;
-    const y = height - 8 - (value / max) * (height - 16);
-    return `${x.toFixed(1)} ${y.toFixed(1)}`;
-  });
-  return {
-    line: `M ${coords.join(" L ")}`,
-    area: `M ${coords[0]} L ${coords.slice(1).join(" L ")} L ${width} ${height} L 0 ${height} Z`,
-  };
-}
-
-function MiniGraph({ value, tone, variant }: { value: number; tone: string; variant: number }) {
-  const chart = miniPath(miniSeries(value, variant), 220, 86);
-  const gradientId = `project-mini-graph-${variant}`;
-
-  return (
-    <svg viewBox="0 0 220 86" preserveAspectRatio="none" style={{ width: "100%", height: 86, display: "block" }}>
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={tone} stopOpacity="0.32" />
-          <stop offset="100%" stopColor={tone} stopOpacity="0.03" />
-        </linearGradient>
-      </defs>
-      {[18, 36, 54, 72].map((lineY) => (
-        <line key={lineY} x1="0" y1={lineY} x2="220" y2={lineY} stroke="var(--dashboard-border)" strokeOpacity="0.45" />
-      ))}
-      {[55, 110, 165].map((lineX) => (
-        <line key={lineX} x1={lineX} y1="0" x2={lineX} y2="86" stroke="var(--dashboard-border)" strokeOpacity="0.28" />
-      ))}
-      <path d={chart.area} fill={`url(#${gradientId})`} />
-      <path d={chart.line} fill="none" stroke={tone} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function ChartPanel({
-  title,
-  value,
-  caption,
-  tone,
-  icon,
-  variant,
-  children,
-}: {
-  title: string;
-  value: string;
-  caption: string;
-  tone: string;
-  icon?: React.ReactNode;
-  variant?: number;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div
-      className="grid gap-3 overflow-hidden"
-      style={{
-        minHeight: 178,
-        padding: "12px 14px",
-        borderRadius: borderRadius.md,
-        border: "1px solid color-mix(in srgb, var(--dashboard-border) 86%, white 14%)",
-        background: "color-mix(in srgb, var(--dashboard-panel) 94%, black 6%)",
-      }}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="grid gap-1">
-          <span style={{ ...typography.caption, color: "var(--dashboard-muted)", fontWeight: 800 }}>
-            {title}
-          </span>
-          <strong style={{ color: tone, fontSize: 24, lineHeight: 1.05 }}>
-            {value}
-          </strong>
-        </div>
-        {icon ? (
-          <span
-            className="inline-flex items-center justify-center"
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: borderRadius.md,
-              background: `color-mix(in srgb, ${tone} 10%, transparent)`,
-              color: tone,
-            }}
-          >
-            {icon}
-          </span>
-        ) : null}
-      </div>
-      {children ?? <MiniGraph value={safeNumber(Number.parseFloat(value)) || 1} tone={tone} variant={variant ?? 0} />}
-      <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>{caption}</span>
-    </div>
-  );
-}
-
-function PodStatusBar({ project }: { project: MonitoringProjectMetrics }) {
-  const total = Math.max(safeNumber(project.totalPods), 1);
-  const segments = [
-    { label: "Running", value: safeNumber(project.runningPods), color: "#73bf69" },
-    { label: "Pending", value: safeNumber(project.pendingPods), color: "#f2cc0c" },
-    { label: "Failed", value: safeNumber(project.failedPods), color: "#e24d42" },
-  ];
-
-  return (
-    <div className="grid gap-2">
-      <div
-        className="flex overflow-hidden"
-        style={{
-          height: 10,
-          borderRadius: borderRadius.pill,
-          background: "var(--dashboard-border)",
-        }}
-      >
-        {segments.map((segment) => (
-          <span
-            key={segment.label}
-            style={{
-              width: `${Math.min((segment.value / total) * 100, 100)}%`,
-              background: segment.color,
-            }}
-          />
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        {segments.map((segment) => (
-          <span
-            key={segment.label}
-            className="inline-flex items-center gap-1.5"
-            style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
-          >
-            <span
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: borderRadius.pill,
-                background: segment.color,
-              }}
-            />
-            {segment.label} {compactNumber(segment.value)}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function HealthGauge({ project, tone }: { project: MonitoringProjectMetrics; tone: string }) {
-  const total = Math.max(safeNumber(project.totalPods), 1);
-  const ratio = Math.min(safeNumber(project.runningPods) / total, 1);
-  const circumference = 155;
-
-  return (
-    <div className="grid place-items-center" style={{ minHeight: 86 }}>
-      <svg viewBox="0 0 120 74" style={{ width: "min(100%, 160px)", height: 86 }}>
-        <path d="M 18 62 A 42 42 0 0 1 102 62" fill="none" stroke="var(--dashboard-border)" strokeWidth="12" strokeLinecap="round" />
-        <path
-          d="M 18 62 A 42 42 0 0 1 102 62"
-          fill="none"
-          stroke={tone}
-          strokeWidth="12"
-          strokeLinecap="round"
-          strokeDasharray={`${circumference * ratio} ${circumference}`}
-        />
-        <text x="60" y="54" textAnchor="middle" fill={tone} style={{ fontSize: 18, fontWeight: 800 }}>
-          {Math.round(ratio * 100)}%
-        </text>
-      </svg>
-    </div>
-  );
+  return { label: "No pods", className: "text-muted" };
 }
 
 export function ProjectMonitoringCard({
   projectIds = [],
   projectName,
 }: ProjectMonitoringCardProps) {
+  const { t } = useDashboardI18n();
   const [project, setProject] = useState<MonitoringProjectMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -322,115 +140,70 @@ export function ProjectMonitoringCard({
 
   const meta = project ? healthMeta(project) : null;
 
+  const restarts = safeNumber(project?.restartsLastHour);
+
   return (
-    <WorkspaceSurface className="grid gap-4" padding="14px">
-      <WorkspaceSectionHeader
-        title="Project Monitoring"
-        description="Live pod, CPU, memory, and restart signals from Thanos."
-        actions={
-          meta ? (
-            <span
-              className="inline-flex items-center gap-2"
-              style={{
-                minHeight: 28,
-                padding: "0 10px",
-                borderRadius: borderRadius.md,
-                border: `1px solid color-mix(in srgb, ${meta.tone} 36%, var(--dashboard-border) 64%)`,
-                background: `color-mix(in srgb, ${meta.tone} 12%, transparent)`,
-                color: meta.tone,
-                ...typography.caption,
-                fontWeight: 800,
-              }}
-            >
-              <Activity size={13} />
-              {meta.label}
-            </span>
-          ) : null
-        }
-      />
+    <section className="a8s-glass-card overflow-hidden rounded-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--app-border) px-5 py-3.5">
+        <h3 className="m-0 text-[15px] font-semibold text-content">{t("Project Monitoring")}</h3>
+        {meta ? (
+          <span className={cn("inline-flex items-center gap-1.5 text-[13px] font-medium", meta.className)}>
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+            {t(meta.label)}
+          </span>
+        ) : null}
+      </div>
 
       {loading ? (
-        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-          Loading project monitoring...
-        </span>
-      ) : error ? (
-        <span style={{ ...typography.bodySm, color: "#e24d42" }}>{error}</span>
-      ) : !project || !meta ? (
-        <span style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
-          No live monitoring data has been returned for this project yet.
-        </span>
-      ) : (
-        <div className="grid gap-3">
-          <div
-            className="grid gap-3"
-            style={{
-              gridTemplateColumns: "repeat(12, minmax(0, 1fr))",
-            }}
-          >
-            <div className="col-span-12 md:col-span-3">
-              <ChartPanel
-                title="Health"
-                value={meta.label === "Healthy" ? "Healthy" : "Unhealthy"}
-                caption={`${compactNumber(project.runningPods)} / ${compactNumber(project.totalPods)} pods running`}
-                tone={meta.tone}
-                icon={<ShieldCheck size={15} />}
-              >
-                <HealthGauge project={project} tone={meta.tone} />
-              </ChartPanel>
+        <div role="status" aria-label={t("Loading project monitoring...")} className="grid grid-cols-2 gap-6 p-5 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="grid grid-cols-1 gap-2.5">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-5 w-20" />
             </div>
-            <div className="col-span-12 md:col-span-3">
-              <ChartPanel
-                title="CPU"
-                value={formatCpu(project.cpuCores)}
-                caption="Current usage trend"
-                tone="#5794f2"
-                icon={<Cpu size={15} />}
-                variant={1}
-              />
-            </div>
-            <div className="col-span-12 md:col-span-3">
-              <ChartPanel
-                title="Memory"
-                value={formatBytes(project.memoryBytes)}
-                caption="Working set trend"
-                tone="#b877d9"
-                icon={<MemoryStick size={15} />}
-                variant={2}
-              />
-            </div>
-            <div className="col-span-12 md:col-span-3">
-              <ChartPanel
-                title="Restarts"
-                value={compactNumber(project.restartsLastHour, 1)}
-                caption="Last hour signal"
-                tone={safeNumber(project.restartsLastHour) > 0 ? "#e24d42" : "#73bf69"}
-                icon={<RotateCcw size={15} />}
-                variant={3}
-              />
-            </div>
-          </div>
-
-          <div
-            className="grid gap-2"
-            style={{
-              padding: "12px 14px",
-              borderRadius: borderRadius.md,
-              border: "1px solid var(--dashboard-border)",
-              background: "var(--dashboard-panel)",
-            }}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span style={{ ...typography.caption, color: "var(--dashboard-muted)", fontWeight: 800 }}>
-                Pod readiness
-              </span>
-              <span style={{ ...typography.caption, color: meta.tone, fontWeight: 800 }}>
-                {meta.label}
-              </span>
-            </div>
-            <PodStatusBar project={project} />
-          </div>
+          ))}
         </div>
+      ) : error ? (
+        <EmptyState compact tone="danger" icon={ServerCrash} title={t("Metrics are unavailable")} description={t(error)} />
+      ) : !project || !meta ? (
+        <EmptyState
+          compact
+          title={t("No metrics yet")}
+          description={t("No live monitoring data has been returned for this project yet.")}
+        />
+      ) : (
+        <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">
+          {[
+            {
+              label: t("Running Pods"),
+              value: compactNumber(project.runningPods),
+              hint: t("of {0}", [compactNumber(project.totalPods)]),
+            },
+            { label: "CPU", value: formatCpu(project.cpuCores) },
+            { label: t("Memory"), value: formatBytes(project.memoryBytes) },
+            {
+              label: t("Restarts (1h)"),
+              value: compactNumber(restarts, 1),
+              className: restarts > 0 ? "text-amber-700 dark:text-amber-300" : undefined,
+            },
+          ].map((stat) => (
+            <div key={stat.label} className="min-w-0">
+              <dt className="text-xs text-muted">{stat.label}</dt>
+              <dd
+                className={cn(
+                  "m-0 mt-1 text-xl font-semibold leading-tight tabular-nums text-content",
+                  stat.className,
+                )}
+              >
+                {stat.value}
+                {stat.hint ? (
+                  <span className="ml-1.5 text-xs font-normal text-muted">{stat.hint}</span>
+                ) : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
-    </WorkspaceSurface>
+    </section>
   );
 }

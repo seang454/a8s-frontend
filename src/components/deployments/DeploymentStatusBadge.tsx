@@ -1,3 +1,7 @@
+"use client";
+
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+
 export function DeploymentStatusBadge({
   label,
   tone = "neutral",
@@ -5,6 +9,7 @@ export function DeploymentStatusBadge({
   label: string;
   tone?: "neutral" | "success" | "warning";
 }) {
+  const { t } = useDashboardI18n();
   const palette =
     tone === "success"
       ? {
@@ -35,7 +40,7 @@ export function DeploymentStatusBadge({
         lineHeight: 1,
       }}
     >
-      {label}
+      {t(label)}
     </span>
   );
 }

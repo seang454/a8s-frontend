@@ -13,6 +13,7 @@ import { getLiveMonolithProjectStatusPalette } from "@/lib/live-project-client";
 import { formatDeploymentAge } from "@/lib/database-deployment-ui";
 import { typography } from "@/styles/typography";
 import { normalizeWebTarget } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type MetricBoxProps = {
   label: string;
@@ -29,14 +30,15 @@ function MetricBox({
   actionButtons,
   className,
 }: MetricBoxProps) {
+  const { t } = useDashboardI18n();
   return (
     <div
-      className={`a8s-glass-subcard rounded-[16px] flex flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:border-[var(--app-border-strong)] relative ${className || ""}`}
+      className={`a8s-glass-subcard rounded-xl flex flex-col justify-between gap-1.5 px-4 py-3 transition-colors hover:border-[var(--app-border-strong)] relative ${className || ""}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
           {icon}
-          <span>{label}</span>
+          <span>{t(label)}</span>
         </div>
         {actionButtons ? (
           <div className="flex items-center gap-1">{actionButtons}</div>
@@ -137,6 +139,7 @@ export function MicroserviceProjectOverviewCard({
   metaSummary,
   readinessReady = null,
 }: MicroserviceProjectOverviewCardProps) {
+  const { t } = useDashboardI18n();
   const statusPalette = getLiveMonolithProjectStatusPalette(status);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const frameworkLogo = useMemo(() => getFrameworkLogoPath(framework), [framework]);
@@ -161,10 +164,10 @@ export function MicroserviceProjectOverviewCard({
   };
 
   return (
-    <div className="a8s-glass-card relative rounded-[24px] p-5 flex flex-col gap-4">
+    <div className="a8s-glass-card relative rounded-2xl p-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
-          <div className="a8s-glass-elevated rounded-2xl flex items-center justify-center overflow-hidden w-12 h-12 shrink-0 relative">
+          <div className="a8s-glass-elevated rounded-xl flex items-center justify-center overflow-hidden w-12 h-12 shrink-0 relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={frameworkLogo || "/logo/a8s-cloud-logo.png"}
@@ -178,7 +181,7 @@ export function MicroserviceProjectOverviewCard({
             <div className="flex flex-wrap items-center gap-2.5">
               <h1
                 className="m-0 truncate tracking-tight"
-                style={{ ...typography.title, fontSize: 21, fontWeight: 700, lineHeight: 1.2 }}
+                style={{ ...typography.title, fontSize: 20, fontWeight: 600, lineHeight: 1.2 }}
               >
                 {projectName}
                 {alias ? (
@@ -199,15 +202,15 @@ export function MicroserviceProjectOverviewCard({
                   className="h-1.5 w-1.5 rounded-full"
                   style={{ background: statusPalette.text }}
                 />
-                {statusPalette.label}
+                {t(statusPalette.label)}
               </span>
-              <span className="inline-flex items-center rounded-full border border-sky-500/25 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+              <span className="inline-flex items-center rounded-full border border-sky-500/25 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
                 Microservices
               </span>
             </div>
 
             <div className="text-xs text-muted">
-              {metaSummary || `Microservices Workspace · Version ${version || "N/A"}`}
+              {t(metaSummary) || t("Microservices Workspace · Version {0}", [version || "N/A"])}
             </div>
           </div>
         </div>
@@ -217,15 +220,15 @@ export function MicroserviceProjectOverviewCard({
 
       {operatorNote ? (
         <div className="a8s-glass-tray text-xs text-[var(--app-text)] px-3.5 py-2.5 rounded-xl">
-          <span className="font-semibold text-[var(--app-text-muted)] mr-2">Operator Note:</span>
-          {operatorNote}
+          <span className="font-semibold text-[var(--app-text-muted)] mr-2">{t("Operator Note:")}</span>
+          {t(operatorNote)}
         </div>
       ) : null}
 
       <div className="grid grid-cols-1 sm:grid-cols-6 gap-3 w-full">
         <MetricBox
           className="sm:col-span-4"
-          label="Public Endpoint"
+          label={t("Public Endpoint")}
           value={
             <div className="flex items-center gap-2 min-w-0">
               {endpointState.tone === "ready" && deployUrl ? (
@@ -242,29 +245,29 @@ export function MicroserviceProjectOverviewCard({
                   <span className="truncate font-mono text-xs opacity-80">
                     {deployUrl}
                   </span>
-                  <span className="shrink-0 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-2 py-0.2 text-[10px] font-medium text-muted">
-                    {endpointState.tone === "failed" ? "Not live" : "Preparing"}
+                  <span className="shrink-0 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-2 py-0.2 text-[11px] font-medium text-muted">
+                    {endpointState.tone === "failed" ? t("Not live") : t("Preparing")}
                   </span>
                 </div>
               ) : (
                 <span className="truncate text-xs font-medium text-muted">
-                  {endpointState.summary}
+                  {t(endpointState.summary)}
                 </span>
               )}
             </div>
           }
-          icon={<Globe size={12} className="text-emerald-500" />}
+          icon={<Globe size={12} className="text-emerald-700 dark:text-emerald-300" />}
           actionButtons={
             deployUrl ? (
               <>
                 <button
                   type="button"
                   onClick={handleCopyEndpoint}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-[var(--glass-tray-bg)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors cursor-pointer"
-                  title={copiedEndpoint ? "Copied" : "Copy URL"}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-[var(--glass-tray-bg)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors cursor-pointer"
+                  title={copiedEndpoint ? t("Copied") : t("Copy URL")}
                 >
                   {copiedEndpoint ? (
-                    <Check size={12} className="text-emerald-500" />
+                    <Check size={12} className="text-emerald-700 dark:text-emerald-300" />
                   ) : (
                     <Copy size={12} />
                   )}
@@ -274,8 +277,8 @@ export function MicroserviceProjectOverviewCard({
                     href={formattedDeployUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-[var(--glass-tray-bg)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors"
-                    title="Open public endpoint"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-[var(--glass-tray-bg)] text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors"
+                    title={t("Open public endpoint")}
                   >
                     <ExternalLink size={12} />
                   </a>
@@ -286,15 +289,15 @@ export function MicroserviceProjectOverviewCard({
         />
         <MetricBox
           className="sm:col-span-1"
-          label="Source Branch"
+          label={t("Source Branch")}
           value={<span className="font-mono text-xs">{branch}</span>}
-          icon={<GitBranch size={12} className="text-violet-500" />}
+          icon={<GitBranch size={12} className="text-soft" />}
         />
         <MetricBox
           className="sm:col-span-1"
-          label="Last Updated"
-          value={<span className="text-xs">{updatedAt ? formatDeploymentAge(updatedAt) : "Unknown"}</span>}
-          icon={<Clock size={12} className="text-sky-500" />}
+          label={t("Last Updated")}
+          value={<span className="text-xs">{updatedAt ? t(formatDeploymentAge(updatedAt)) : t("Unknown")}</span>}
+          icon={<Clock size={12} className="text-sky-700 dark:text-sky-300" />}
         />
       </div>
     </div>

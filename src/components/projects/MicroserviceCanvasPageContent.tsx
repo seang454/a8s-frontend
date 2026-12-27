@@ -102,6 +102,8 @@ import "@xyflow/react/dist/style.css";
 import { parsePositiveInteger, resolveJenkinsJobName } from "@/lib/monolith-deployment";
 import { storeMicroserviceJenkinsContext } from "@/lib/microservice-jenkins-context";
 import { RouteLoader } from "../loading/RouteLoader";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 const dragTransferType = "application/a8s-canvas-service";
 
@@ -330,7 +332,7 @@ function buildCanvasFlowEdge(
     labelStyle: {
       fill: "var(--dashboard-muted-strong)",
       fontSize: 11,
-      fontWeight: 700,
+      fontWeight: 600,
     },
     labelBgStyle: {
       fill: "var(--dashboard-panel)",
@@ -896,8 +898,8 @@ function buildCanvasWorkspaceFromLiveProject(project: LiveMicroserviceProjectRec
         },
         labelStyle: {
           fill: "var(--dashboard-muted-strong)",
-          fontSize: 16,
-          fontWeight: 700,
+          fontSize: 14,
+          fontWeight: 600,
         },
         labelBgStyle: {
           fill: "var(--dashboard-panel)",
@@ -940,6 +942,7 @@ export function MicroserviceCanvasPageContent({
   initialProject = null,
   projectIdOverride = null,
 }: MicroserviceCanvasPageContentProps = {}) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1115,7 +1118,7 @@ export function MicroserviceCanvasPageContent({
         const result = await fetchLiveApplicationProjectDetail(editingProjectId);
 
         if (!result.ok || !result.data || result.data.kind !== "microservices") {
-          toast.error(result.message || "Could not load the saved microservice canvas.");
+          toast.error(result.message || translateNow("Could not load the saved microservice canvas."));
           router.replace(`/project/${encodeURIComponent(editingProjectId)}`);
           setHydrated(true);
           setLoadingProjectCanvas(false);
@@ -1400,8 +1403,8 @@ export function MicroserviceCanvasPageContent({
           },
           labelStyle: {
             fill: "var(--dashboard-muted-strong)",
-            fontSize: 16,
-            fontWeight: 700,
+            fontSize: 14,
+            fontWeight: 600,
           },
           labelBgStyle: {
             fill: "var(--dashboard-panel)",
@@ -1641,7 +1644,7 @@ export function MicroserviceCanvasPageContent({
     try {
       const importedEntries = parseCanvasEnvFile(await file.text());
       if (importedEntries.length === 0) {
-        toast.error("No valid environment variables were found in that file.");
+        toast.error(translateNow("No valid environment variables were found in that file."));
         return;
       }
 
@@ -1672,9 +1675,9 @@ export function MicroserviceCanvasPageContent({
         };
       });
 
-      toast.success(`Imported ${importedEntries.length} environment variable${importedEntries.length === 1 ? "" : "s"}.`);
+      toast.success(translateNow("Imported {0} environment variable{1}.", [importedEntries.length, importedEntries.length === 1 ? "" : "s"]));
     } catch {
-      toast.error("Could not read that environment file.");
+      toast.error(translateNow("Could not read that environment file."));
     }
   };
 
@@ -1885,19 +1888,19 @@ export function MicroserviceCanvasPageContent({
     const resolvedBranch = (currentBranch || "main").trim();
     if (!trimmedProjectName) {
       setDeployStatus("error");
-      toast.error("Finish the import step with a project name before deploying.");
+      toast.error(translateNow("Finish the import step with a project name before deploying."));
       return;
     }
 
     if (!resolvedUserId || resolvedUserId.trim().length === 0) {
       setDeployStatus("error");
-      toast.error("A valid authenticated backend user was not found for this session.");
+      toast.error(translateNow("A valid authenticated backend user was not found for this session."));
       return;
     }
 
     if (nodes.length === 0) {
       setDeployStatus("error");
-      toast.error("Add at least one detected service to the architecture before deploying.");
+      toast.error(translateNow("Add at least one detected service to the architecture before deploying."));
       return;
     }
 
@@ -1924,7 +1927,7 @@ export function MicroserviceCanvasPageContent({
     if (privateRepoServicesMissingCredentials.length > 0) {
       setDeployStatus("error");
       toast.error(
-        `Set Repo Credentials ID before deploy for private repo service${privateRepoServicesMissingCredentials.length > 1 ? "s" : ""}: ${privateRepoServicesMissingCredentials.map((node) => node.data.name).join(", ")}.`,
+        translateNow("Set Repo Credentials ID before deploy for private repo service{0}: {1}.", [privateRepoServicesMissingCredentials.length > 1 ? "s" : "", privateRepoServicesMissingCredentials.map((node) => node.data.name).join(", ")]),
       );
       return;
     }
@@ -1939,7 +1942,7 @@ export function MicroserviceCanvasPageContent({
     setGuardrailWarnings([]);
 
     setDeployStatus("loading");
-    deployToastIdRef.current = toast.loading("Sending deployment request to the backend...");
+    deployToastIdRef.current = toast.loading(translateNow("Sending deployment request to the backend..."));
 
     const redirectToDeploymentLogs = (
       projectId: string,
@@ -2050,7 +2053,7 @@ export function MicroserviceCanvasPageContent({
           try {
             if (await waitForQueuedProjectRedirect(editingProjectId)) {
               setDeployStatus("success");
-              toast.success("Redeploy queued.", {
+              toast.success(translateNow("Redeploy queued."), {
                 id: deployToastIdRef.current ?? undefined,
               });
               deployToastIdRef.current = null;
@@ -2065,7 +2068,7 @@ export function MicroserviceCanvasPageContent({
         toast.error(
           payload && "message" in payload && typeof payload.message === "string"
             ? payload.message
-            : "The backend did not accept the microservice deployment payload.",
+            : translateNow("The backend did not accept the microservice deployment payload."),
           {
             id: deployToastIdRef.current ?? undefined,
           },
@@ -2079,7 +2082,7 @@ export function MicroserviceCanvasPageContent({
         if (embedded && payload.projectId) {
           if (await waitForQueuedProjectRedirect(payload.projectId)) {
             setDeployStatus("success");
-            toast.success(`Redeploy queued for ${payload.name}.`, {
+            toast.success(translateNow("Redeploy queued for {0}.", [payload.name]), {
               id: deployToastIdRef.current ?? undefined,
             });
             deployToastIdRef.current = null;
@@ -2088,7 +2091,7 @@ export function MicroserviceCanvasPageContent({
         }
 
         setDeployStatus("error");
-        toast.error("Deployment started, but the Jenkins queue item is missing.", {
+        toast.error(translateNow("Deployment started, but the Jenkins queue item is missing."), {
           id: deployToastIdRef.current ?? undefined,
         });
         deployToastIdRef.current = null;
@@ -2098,8 +2101,8 @@ export function MicroserviceCanvasPageContent({
       setDeployStatus("success");
       toast.success(
         embedded
-          ? `Redeploy queued for ${payload.name}.`
-          : `Deployment queued for ${payload.name}. Opening live logs...`,
+          ? translateNow("Redeploy queued for {0}.", [payload.name])
+          : translateNow("Deployment queued for {0}. Opening live logs...", [payload.name]),
         {
         id: deployToastIdRef.current ?? undefined,
         },
@@ -2118,7 +2121,7 @@ export function MicroserviceCanvasPageContent({
       router.refresh();
     } catch {
       setDeployStatus("error");
-      toast.error("The deployment request could not reach the backend.", {
+      toast.error(translateNow("The deployment request could not reach the backend."), {
         id: deployToastIdRef.current ?? undefined,
       });
       deployToastIdRef.current = null;
@@ -2181,7 +2184,7 @@ const handleImportMoreServices = (
   }
 
   toast.success(
-    `Added ${payload.services.length} service${payload.services.length === 1 ? "" : "s"} from ${payload.repository.fullName}.`,
+    translateNow("Added {0} service{1} from {2}.", [payload.services.length, payload.services.length === 1 ? "" : "s", payload.repository.fullName]),
   );
   setDeployStatus("idle");
 };
@@ -2243,10 +2246,10 @@ const handleImportMoreServices = (
   if (!hydrated) {
     return (
       <RouteLoader
-      title="Preparing Architecture"
+      title={t("Preparing Architecture")}
       description={loadingProjectCanvas
-              ? "Loading the saved project architecture..."
-              : "Loading your saved microservice workspace..."}
+              ? t("Loading the saved project architecture...")
+              : t("Loading your saved microservice workspace...")}
     />
     );
   }
@@ -2254,19 +2257,19 @@ const handleImportMoreServices = (
   if (availableServices.length === 0) {
     return (
       <section className="grid min-h-[calc(100vh-220px)] w-full place-items-center">
-        <div className="a8s-glass-card grid max-w-2xl gap-5 rounded-[24px] px-8 py-8 text-center">
-          <span className="mx-auto inline-flex h-17 w-17 items-center justify-center rounded-3xl bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
+        <div className="a8s-glass-card grid max-w-2xl gap-5 rounded-2xl px-8 py-8 text-center">
+          <span className="mx-auto inline-flex h-17 w-17 items-center justify-center rounded-xl bg-(--dashboard-accent-soft) text-(--dashboard-accent)">
             <ScanLine size={30} />
           </span>
 
           <div className="grid gap-2">
-            <h1 className="text-[34px] font-extrabold tracking-[-0.04em] text-(--dashboard-text)">
-              {embedded ? "No saved services yet" : "Scan a repository first"}
+            <h1 className="text-[34px] font-semibold tracking-[-0.04em] text-(--dashboard-text)">
+              {embedded ? t("No saved services yet") : t("Scan a repository first")}
             </h1>
-            <p className="text-[16px] leading-7 text-(--dashboard-muted)">
+            <p className="text-sm leading-7 text-(--dashboard-muted)">
               {embedded
-                ? "This project does not have a saved architecture yet. Add services here or return to the import flow if you want to rebuild it from repositories."
-                : "The architecture view only shows detected microservice services now. Start from the import step, scan the repository, then come back here to map relationships and deploy."}
+                ? t("This project does not have a saved architecture yet. Add services here or return to the import flow if you want to rebuild it from repositories.")
+                : t("The architecture view only shows detected microservice services now. Start from the import step, scan the repository, then come back here to map relationships and deploy.")}
             </p>
           </div>
 
@@ -2274,17 +2277,17 @@ const handleImportMoreServices = (
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/project/new/import"
-                className="a8s-btn-primary min-h-11 px-4 text-[16px] no-underline"
+                className="a8s-btn-primary min-h-9 px-4 text-[13px] no-underline"
               >
                 <Workflow size={16} />
-                Go to Import Scan
+                {t("Go to Import Scan")}
               </Link>
               <Link
                 href="/project/new/setup?architecture=microservice"
-                className="a8s-btn-glass min-h-11 px-4 text-[16px] font-bold no-underline"
+                className="a8s-btn-glass min-h-9 px-4 text-[13px] font-semibold no-underline"
               >
                 <ArrowLeft size={16} />
-                Back to Setup
+                {t("Back to Setup")}
               </Link>
             </div>
           )}
@@ -2303,7 +2306,7 @@ const handleImportMoreServices = (
     >
       <CanvasWorkspaceHeader
         description={embedded
-          ? "Keep the service map up to date here. Redeploy when you want the latest architecture to roll out."
+          ? t("Keep the service map up to date here. Redeploy when you want the latest architecture to roll out.")
           : undefined}
         onAddServices={() => setIsAddServicesOpen(true)}
         canDeploy={canDeploy}
@@ -2314,7 +2317,7 @@ const handleImportMoreServices = (
         onToggleCodeQualityScan={handleToggleCodeQualityScan}
         enableSecurityReport={enableSecurityReport}
         onToggleSecurityReport={handleToggleSecurityReport}
-        title={embedded ? "Project Architecture" : undefined}
+        title={embedded ? t("Project Architecture") : undefined}
         variant={embedded ? "embedded" : "standalone"}
       />
 
@@ -2332,7 +2335,7 @@ const handleImportMoreServices = (
         {expandedPanel && typeof document !== "undefined"
           ? createPortal(
               <div
-                className="fixed inset-0 bg-slate-900/40 backdrop-blur-md dark:bg-black/65"
+                className="fixed inset-0 bg-slate-900/40 dark:bg-black/65"
                 style={{ zIndex: 9990 }}
                 onClick={() => setExpandedPanel(null)}
                 aria-hidden="true"
@@ -2355,7 +2358,7 @@ const handleImportMoreServices = (
                 <CanvasPalette
                   className={
                     expandedPanel === "palette"
-                      ? "h-full w-full shadow-2xl"
+                      ? "h-full w-full"
                       : "h-full w-full min-w-0 max-w-full"
                   }
                   collapsed={false}
@@ -2393,8 +2396,8 @@ const handleImportMoreServices = (
             <div
               className={
                 isFullscreen
-                  ? "a8s-glass-card fixed inset-3 flex flex-col overflow-hidden rounded-[24px] shadow-2xl md:inset-5"
-                  : "a8s-glass-card relative flex h-full min-h-0 min-w-0 max-w-full flex-col overflow-hidden rounded-[20px]"
+                  ? "a8s-glass-card fixed inset-3 flex flex-col overflow-hidden rounded-2xl shadow-[var(--glass-panel-shadow)] md:inset-5"
+                  : "a8s-glass-card relative flex h-full min-h-0 min-w-0 max-w-full flex-col overflow-hidden rounded-2xl"
               }
               style={
                 isFullscreen
@@ -2472,20 +2475,20 @@ const handleImportMoreServices = (
             <div
               className={`pointer-events-none absolute inset-4 z-10 rounded-7.5 border-2 border-dashed transition-all duration-200 ${
                 isCanvasDropActive
-                  ? "border-[color-mix(in_srgb,var(--dashboard-accent)_44%,var(--dashboard-border)_56%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_18%,transparent)] opacity-100 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--dashboard-accent)_14%,transparent)]"
+                  ? "border-[color-mix(in_srgb,var(--dashboard-accent)_44%,var(--dashboard-border)_56%)] bg-[color-mix(in_srgb,var(--dashboard-accent-soft)_18%,transparent)] opacity-100 shadow-[var(--glass-panel-shadow)]"
                   : "border-transparent bg-transparent opacity-0"
               }`}
             >
               <div className="grid h-full place-items-center px-6 text-center">
-                <div className="a8s-glass-panel grid gap-2 rounded-[20px] px-6 py-5">
-                  <span className="text-base font-bold uppercase tracking-[0.18em] text-(--dashboard-accent)">
-                    Drop Target Ready
+                <div className="a8s-glass-panel grid gap-2 rounded-2xl px-6 py-5">
+                  <span className="text-sm font-semibold text-(--dashboard-accent)">
+                    {t("Drop Target Ready")}
                   </span>
-                  <span className="text-[18px] font-extrabold text-(--dashboard-text)">
-                    Drop the service anywhere in the architecture
+                  <span className="text-sm font-semibold text-(--dashboard-text)">
+                    {t("Drop the service anywhere in the architecture")}
                   </span>
-                  <span className="text-[16px] leading-6 text-(--dashboard-muted)">
-                    We&apos;ll place it there and keep the deployment flow ready for the next connection.
+                  <span className="text-sm leading-6 text-(--dashboard-muted)">
+                    {t("We'll place it there and keep the deployment flow ready for the next connection.")}
                   </span>
                 </div>
               </div>
@@ -2534,7 +2537,7 @@ const handleImportMoreServices = (
                 <MiniMap
                   pannable
                   zoomable
-                  className="bottom-20! right-3! h-36! w-56! rounded-[18px]! border! border-(--glass-elevated-border)! bg-(--glass-elevated-bg)! shadow-(--glass-elevated-shadow)!"
+                  className="bottom-20! right-3! h-36! w-56! rounded-xl! border! border-(--glass-elevated-border)! bg-(--glass-elevated-bg)! shadow-(--glass-elevated-shadow)!"
                   maskColor="color-mix(in srgb, var(--dashboard-panel-soft) 30%, transparent)"
                   nodeBorderRadius={18}
                   nodeColor="var(--dashboard-accent)"
@@ -2548,16 +2551,16 @@ const handleImportMoreServices = (
               <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Pre-Deploy localhost Guardrail"
-                className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 p-4 backdrop-blur-[6px] dark:bg-black/55"
+                aria-label={t("Pre-Deploy localhost Guardrail")}
+                className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 p-4 dark:bg-black/55"
               >
-                <div className="a8s-glass-card w-full max-w-lg rounded-3xl p-6 shadow-2xl">
+                <div className="a8s-glass-card w-full max-w-lg rounded-2xl p-6">
                   <div className="space-y-1.5">
-                    <p className="text-base font-extrabold text-content">
-                      Pre-Deploy Localhost Guardrail ({guardrailWarnings.length})
+                    <p className="text-sm font-semibold text-content">
+                      {t("Pre-Deploy Localhost Guardrail (")}{guardrailWarnings.length})
                     </p>
                     <p className="text-xs leading-relaxed text-content/75">
-                      These scanned config entries still point to <code>localhost</code> or <code>127.0.0.1</code> without a matching canvas arrow or Environment Variable override. In Kubernetes, pods cannot reach other services on localhost.
+                      {t("These scanned config entries still point to")}{" "}<code>localhost</code>{" "}{t("or")}{" "}<code>127.0.0.1</code>{" "}{t("without a matching canvas arrow or Environment Variable override. In Kubernetes, pods cannot reach other services on localhost.")}
                     </p>
                   </div>
 
@@ -2565,11 +2568,11 @@ const handleImportMoreServices = (
                     {guardrailWarnings.map((warning, idx) => (
                       <div
                         key={`${warning.serviceId}-${warning.key}-${idx}`}
-                        className="rounded-2xl border border-amber-500/25 bg-amber-500/5 px-3.5 py-2.5 text-xs"
+                        className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-3.5 py-2.5 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-content">{warning.serviceName}</span>
-                          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                          <span className="font-semibold text-content">{warning.serviceName}</span>
+                          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                             {warning.key}
                           </span>
                         </div>
@@ -2591,18 +2594,18 @@ const handleImportMoreServices = (
                           setSelectedEdgeId(null);
                         }
                       }}
-                      className="rounded-xl border border-border bg-background/80 px-4 py-2 text-xs font-bold text-content transition hover:bg-background"
+                      className="rounded-full border border-border bg-background/80 px-4 py-2 text-xs font-semibold text-content transition hover:bg-background"
                     >
-                      Go Fix in Inspector
+                      {t("Go Fix in Inspector")}
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         void handleDeploy(true);
                       }}
-                      className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition hover:opacity-90"
+                      className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90"
                     >
-                      Deploy Anyway
+                      {t("Deploy Anyway")}
                     </button>
                   </div>
                 </div>
@@ -2615,19 +2618,19 @@ const handleImportMoreServices = (
               <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Deploying microservices"
-                className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 p-4 backdrop-blur-[6px] dark:bg-black/55"
+                aria-label={t("Deploying microservices")}
+                className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/20 p-4 dark:bg-black/55"
               >
-                <div className="a8s-glass-card flex w-full max-w-sm flex-col items-center gap-3 rounded-3xl px-6 py-7 text-center shadow-2xl">
-                  <div className="grid h-12 w-12 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+                <div className="a8s-glass-card flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl px-6 py-7 text-center">
+                  <div className="grid h-12 w-12 place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
                     <LoaderCircle size={22} className="animate-spin" />
                   </div>
                   <div className="space-y-1">
-                    <p className="text-base font-extrabold text-content">
-                      Deploying microservices...
+                    <p className="text-sm font-semibold text-content">
+                      {t("Deploying microservices...")}
                     </p>
                     <p className="text-xs leading-relaxed text-content/70">
-                      Submitting stack to workspace &amp; queuing Jenkins pipeline...
+                      {t("Submitting stack to workspace & queuing Jenkins pipeline...")}
                     </p>
                   </div>
                 </div>
@@ -2655,7 +2658,7 @@ const handleImportMoreServices = (
                 <CanvasInspector
                   className={
                     expandedPanel === "inspector"
-                      ? "h-full w-full shadow-2xl"
+                      ? "h-full w-full"
                       : "h-full w-full min-w-0 max-w-full"
                   }
                   isExpanded={expandedPanel === "inspector"}
@@ -2699,18 +2702,18 @@ const handleImportMoreServices = (
 
       {!isDesktop ? (
         <div
-          className={`fixed inset-0 z-40 xl:hidden transition-opacity duration-300 ${
+          className={`fixed inset-0 z-40 xl:hidden transition-opacity duration-200 ${
             showMobilePalette ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
           }`}
         >
           <button
             type="button"
-            aria-label="Close components drawer"
+            aria-label={t("Close components drawer")}
             onClick={() => setShowMobilePalette(false)}
             className="absolute inset-0 bg-black/32"
           />
           <div
-            className={`absolute inset-y-0 left-0 w-[min(24rem,100vw)] transform bg-transparent p-3 transition-transform duration-300 ${
+            className={`absolute inset-y-0 left-0 w-[min(24rem,100vw)] transform bg-transparent p-3 transition-transform duration-200 ${
               showMobilePalette ? "translate-x-0" : "-translate-x-full"
             }`}
           >
@@ -2734,13 +2737,13 @@ const handleImportMoreServices = (
         <div className="fixed inset-0 z-40 xl:hidden">
           <button
             type="button"
-            aria-label="Close inspector drawer"
+            aria-label={t("Close inspector drawer")}
             onClick={clearSelection}
             className="absolute inset-0 bg-black/32"
           />
-          <div className="absolute inset-y-0 right-0 w-[min(26rem,100vw)] transform p-3 transition-transform duration-300 translate-x-0">
+          <div className="absolute inset-y-0 right-0 w-[min(26rem,100vw)] transform p-3 transition-transform duration-200 translate-x-0">
             <CanvasInspector
-              className="h-full max-h-full overflow-y-auto rounded-3xl scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              className="h-full max-h-full overflow-y-auto rounded-xl scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               nodes={nodes}
               onClose={clearSelection}
               onAddEnv={handleAddEnv}

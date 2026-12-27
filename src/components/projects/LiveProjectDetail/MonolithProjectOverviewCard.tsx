@@ -1,49 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { 
-  Globe, 
-  GitBranch, 
-  Clock, 
-  Copy, 
-  Check, 
-  ExternalLink 
-} from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { getLiveMonolithProjectStatusPalette } from "@/lib/live-project-client";
 import { formatDeploymentAge } from "@/lib/database-deployment-ui";
-import { typography } from "@/styles/typography";
 import { normalizeWebTarget } from "@/components/projects/LiveProjectDetail/ProjectLinkMetric";
-
-type MetricBoxProps = {
-  label: string;
-  value: React.ReactNode;
-  icon: React.ReactNode;
-  actionButtons?: React.ReactNode;
-  className?: string;
-};
-
-function MetricBox({ label, value, icon, actionButtons, className }: MetricBoxProps) {
-  return (
-    <div
-      className={`a8s-glass-subcard rounded-[16px] flex flex-col gap-1 p-3 transition-colors hover:border-[var(--app-border-strong)] relative group/metric ${className || ""}`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[var(--app-text-muted)]" style={{ ...typography.caption, fontSize: 16 }}>
-          {icon}
-          <span>{label}</span>
-        </div>
-        {actionButtons && (
-          <div className="flex items-center gap-1 opacity-0 group-hover/metric:opacity-100 transition-opacity">
-            {actionButtons}
-          </div>
-        )}
-      </div>
-      <div style={{ ...typography.bodySm, fontWeight: 500, color: "var(--dashboard-text)", fontSize: 16, minHeight: 20 }} className="truncate">
-        {value}
-      </div>
-    </div>
-  );
-}
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function getFrameworkLogoPath(framework: string | null | undefined): string | null {
   if (!framework) return null;
@@ -92,7 +54,8 @@ type MonolithProjectOverviewCardProps = {
   actions?: React.ReactNode;
   version?: string | null;
   framework?: string | null;
-  metaSummary?: string | null;
+  runtime?: string | null;
+  autoDeploy?: boolean;
 };
 
 export function MonolithProjectOverviewCard({
@@ -106,8 +69,10 @@ export function MonolithProjectOverviewCard({
   actions,
   version,
   framework,
-  metaSummary,
+  runtime,
+  autoDeploy,
 }: MonolithProjectOverviewCardProps) {
+  const { t } = useDashboardI18n();
   const statusPalette = getLiveMonolithProjectStatusPalette(status);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
   const frameworkLogo = useMemo(() => getFrameworkLogoPath(framework), [framework]);
@@ -201,120 +166,88 @@ export function MonolithProjectOverviewCard({
   };
 
 
+  const facts = [
+    { label: "Branch", value: branch },
+    { label: t("Version"), value: version || t("No builds yet") },
+    ...(runtime ? [{ label: "Runtime", value: runtime }] : []),
+    ...(autoDeploy === undefined
+      ? []
+      : [{ label: t("Auto Deploy"), value: autoDeploy ? t("Enabled") : t("Manual") }]),
+    { label: t("Last Updated"), value: t(updatedAt ? formatDeploymentAge(updatedAt) : "Unknown") },
+  ];
+
   return (
-    <div className="a8s-glass-card rounded-[24px] p-5 flex flex-col gap-5">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-4 w-full sm:w-auto">
-            <div className="a8s-glass-elevated rounded-[16px] flex items-center justify-center overflow-hidden w-14 h-14 relative">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img 
-                src={currentLogoSrc}
-                alt="Project Logo"
-                className="w-8 h-8 object-contain"
-                onError={handleLogoError}
-                loading="lazy"
-              />
+    <section className="a8s-glass-card rounded-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-5 sm:p-6">
+        <div className="flex min-w-0 flex-[1_1_320px] items-center gap-4">
+          <span className="inline-flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-(--app-surface-strong)">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={currentLogoSrc}
+              alt=""
+              className="size-8 object-contain"
+              onError={handleLogoError}
+              loading="lazy"
+            />
+          </span>
+          <div className="grid min-w-0 grid-cols-1 gap-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+              <h2 className="m-0 truncate text-xl font-semibold tracking-[-0.01em] text-content">
+                {projectName}
+                {alias ? <span className="font-normal text-muted"> ({alias})</span> : null}
+              </h2>
+              <span
+                className="inline-flex items-center gap-1.5 text-[13px] font-medium"
+                style={{ color: statusPalette.text }}
+              >
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                {t(statusPalette.label)}
+              </span>
             </div>
-            
-            <div className="flex flex-col flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="m-0 truncate" style={{ ...typography.title, fontSize: 22, fontWeight: 700 }}>
-                  {projectName}
-                  {alias && (
-                    <span className="ml-3 text-lg font-medium text-muted-foreground opacity-70">
-                      ({alias})
-                    </span>
-                  )}
-                </h1>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span 
-                    className="px-2 py-0.5 rounded-full type-caption weight-bold"
-                    style={{
-                      background: statusPalette.background,
-                      color: statusPalette.text,
-                      border: `1px solid ${statusPalette.border}`,
-                      fontSize: 16,
-                    }}
-                  >
-                    {statusPalette.label}
-                  </span>
-                </div>
+            {deployUrl ? (
+              <div className="flex min-w-0 items-center gap-1.5 text-[13.5px]">
+                <a
+                  href={formattedDeployUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="truncate text-primary hover:underline"
+                >
+                  {deployUrl.replace(/^https?:\/\//i, "")}
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyEndpoint}
+                  className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-muted transition-colors hover:bg-(--app-surface-strong) hover:text-content"
+                  aria-label={copiedEndpoint ? t("Copied") : t("Copy URL")}
+                  title={copiedEndpoint ? t("Copied") : t("Copy URL")}
+                >
+                  {copiedEndpoint ? <Check size={13} /> : <Copy size={13} />}
+                </button>
               </div>
-              <div style={{ ...typography.bodySm, opacity: 0.6, fontSize: 16, marginTop: 2 }}>
-                {metaSummary || `Monolith Application · Version ${version || "N/A"}`}
-              </div>
-            </div>
-          </div>
-          {actions}
-        </div>
-        
-        {operatorNote && (
-          <div className="a8s-glass-tray text-base text-[var(--app-text)] p-3.5 rounded-[14px]">
-            <span className="font-semibold text-[var(--app-text-muted)] mr-2">Operator Note:</span>
-            {operatorNote}
-          </div>
-        )}
-        
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 mt-2">
-          <div className="grid grid-cols-1 sm:grid-cols-5 lg:grid-cols-6 gap-2.5 w-full">
-            <MetricBox 
-              className="sm:col-span-3 lg:col-span-4"
-              label="Public Endpoint" 
-              value={
-                deployUrl ? (
-                  <a 
-                    href={formattedDeployUrl} 
-                    target="_blank" 
-                    rel="noreferrer"
-                    className="hover:underline text-[var(--dashboard-accent)] transition-colors"
-                  >
-                    {deployUrl}
-                  </a>
-                ) : (
-                  "Resolving..."
-                )
-              } 
-              icon={<Globe size={14} />} 
-              actionButtons={
-                deployUrl ? (
-                  <>
-                    <a
-                      href={formattedDeployUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex h-5 w-5 items-center justify-center border-0 text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors"
-                      title="Open external link"
-                    >
-                      <ExternalLink size={12} />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleCopyEndpoint}
-                      className="inline-flex h-5 w-5 items-center justify-center border-0 text-[var(--app-text-muted)] hover:text-[var(--app-text)] transition-colors"
-                      title={copiedEndpoint ? "Copied" : "Copy URL"}
-                    >
-                      {copiedEndpoint ? <Check size={12} className="text-(--dashboard-accent)" /> : <Copy size={12} />}
-                    </button>
-                  </>
-                ) : undefined
-              }
-            />
-            <MetricBox 
-              className="sm:col-span-1 lg:col-span-1"
-              label="Source Branch" 
-              value={branch} 
-              icon={<GitBranch size={14} />} 
-            />
-            <MetricBox 
-              className="sm:col-span-1 lg:col-span-1"
-              label="Last Updated" 
-              value={updatedAt ? formatDeploymentAge(updatedAt) : "Unknown"} 
-              icon={<Clock size={14} />} 
-            />
+            ) : (
+              <span className="text-[13.5px] text-muted">{t("Preparing HTTPS host")}</span>
+            )}
           </div>
         </div>
+        {actions ? <div className="flex flex-wrap items-center gap-2.5">{actions}</div> : null}
       </div>
-    </div>
+
+      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-(--app-border) px-5 py-4 sm:grid-cols-3 sm:px-6 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+        {facts.map((fact) => (
+          <div key={fact.label} className="min-w-0">
+            <dt className="text-xs text-muted">{fact.label}</dt>
+            <dd className="m-0 mt-0.5 truncate text-[13px] font-medium tabular-nums text-content">
+              {fact.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      {operatorNote ? (
+        <p className="m-0 border-t border-(--app-border) px-5 py-4 text-[13px] text-soft sm:px-6">
+          <span className="font-medium text-content">{t("Operator Note:")}</span> {t(operatorNote)}
+        </p>
+      ) : null}
+    </section>
   );
 }

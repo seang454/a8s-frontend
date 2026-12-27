@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
 import { TargetClusterSelector } from "@/components/projects/TargetClusterSelector";
 import {
   AlertCircle,
@@ -83,6 +84,7 @@ import type {
   DatabaseDeploymentSizeSelection,
 } from "@/types/database-deployment";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type DatabaseEngineOption = DatabaseEngineCatalogEntry;
 
@@ -127,8 +129,8 @@ type ConfigureFieldErrors = Partial<
 
 type RedisAclUserMode = DatabaseSetupState["redisAclUserMode"];
 
-const configureErrorBorderColor = "color-mix(in srgb, #ef4444 30%, var(--dashboard-border) 70%)";
-const configureErrorTextColor = "#ef4444";
+const configureErrorBorderColor = "color-mix(in srgb, #e11d48 30%, var(--dashboard-border) 70%)";
+const configureErrorTextColor = "#e11d48";
 const clusterDefaultTargetName = "k8s-cluster2";
 const redisReservedAclUsers = new Set(["default", "readonly", "admin"]);
 const redisDefaultAclPermissions = [
@@ -241,6 +243,7 @@ function getClusterPortHint(engine: DatabaseEngineId) {
 }
 
 function ValidationMessage({ message }: { message?: string | null }) {
+  const { t } = useDashboardI18n();
   if (!message) return null;
 
   return (
@@ -248,13 +251,13 @@ function ValidationMessage({ message }: { message?: string | null }) {
       aria-live="polite"
       style={{
         ...typography.caption,
-        fontSize: 16,
+        fontSize: 14,
         lineHeight: 1.25,
         color: configureErrorTextColor,
         marginTop: 2,
       }}
     >
-      {message}
+      {t(message)}
     </span>
   );
 }
@@ -274,20 +277,16 @@ function ConfigField({
   className?: string;
   style?: CSSProperties;
 }) {
+  const { t } = useDashboardI18n();
   return (
-    <div className={`flex flex-col gap-2.5 ${className || ""}`} style={style}>
-      <span style={fieldLabelStyle}>{label}</span>
-      <div className="flex flex-col gap-2">
+    <div className={`flex flex-col gap-2 ${className || ""}`} style={style}>
+      <span style={fieldLabelStyle}>{t(label)}</span>
+      <div className="flex flex-col gap-1.5">
         {children}
         <ValidationMessage message={error} />
         {helper && !error ? (
-          <span
-            style={{
-              ...typography.caption,
-              color: "var(--dashboard-muted-strong)",
-            }}
-          >
-            {helper}
+          <span className="text-xs font-normal text-(--dashboard-muted)">
+            {t(helper)}
           </span>
         ) : null}
       </div>
@@ -872,7 +871,7 @@ const controlSurfaceStyle: CSSProperties = {
   minHeight: 52,
   width: "100%",
   padding: "0 14px",
-  borderRadius: 14,
+  borderRadius: 16,
   border: "1px solid var(--form-input-border)",
   background: "var(--form-input-bg)",
   color: "var(--app-text)",
@@ -886,11 +885,11 @@ const controlSurfaceStyle: CSSProperties = {
 const fieldLabelStyle: CSSProperties = {
   ...typography.caption,
   color: "var(--dashboard-muted)",
-  textTransform: "uppercase",
-  letterSpacing: "0.08em",
+  letterSpacing: 0,
 };
 
 function StepRail({ currentStep }: { currentStep: number }) {
+  const { t } = useDashboardI18n();
   return (
     <div
       className="flex w-full flex-wrap items-center justify-center gap-y-3"
@@ -918,7 +917,7 @@ function StepRail({ currentStep }: { currentStep: number }) {
               }}
             >
               <span
-                className="inline-flex items-center justify-center transition-all duration-300"
+                className="inline-flex items-center justify-center transition-all duration-200"
                 style={{
                   width: 32,
                   height: 32,
@@ -943,8 +942,8 @@ function StepRail({ currentStep }: { currentStep: number }) {
                         ? "var(--dashboard-accent)"
                         : "var(--dashboard-muted)",
                   ...typography.caption,
-                  fontWeight: 800,
-                  fontSize: 16,
+                  fontWeight: 600,
+                  fontSize: 14,
                 }}
               >
                 {isComplete ? <Check size={16} strokeWidth={3} /> : step.number}
@@ -952,10 +951,9 @@ function StepRail({ currentStep }: { currentStep: number }) {
               <span
                 style={{
                   ...typography.caption,
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: isCurrent ? 700 : 500,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
+                  letterSpacing: 0,
                   color:
                     isComplete
                       ? "#10b981"
@@ -965,7 +963,7 @@ function StepRail({ currentStep }: { currentStep: number }) {
                   opacity: isUpcoming ? 0.6 : 1,
                 }}
               >
-                {step.label}
+                {t(step.label)}
               </span>
             </div>
 
@@ -995,6 +993,7 @@ function EngineBadge({
   engine: DatabaseEngineOption;
   size?: "regular" | "large";
 }) {
+  const { t } = useDashboardI18n();
   const dimension = size === "large" ? 44 : 38;
   const logoSrc = resolveDatabaseEngineLogoSrc(engine.id);
 
@@ -1010,8 +1009,8 @@ function EngineBadge({
         border: `1px solid color-mix(in srgb, ${engine.accent} 42%, var(--dashboard-border) 58%)`,
         color: engine.accent,
         ...typography.caption,
-        fontWeight: 800,
-        letterSpacing: "0.06em",
+        fontWeight: 600,
+        letterSpacing: 0,
         overflow: "hidden",
       }}
     >
@@ -1028,7 +1027,7 @@ function EngineBadge({
           }}
         />
       ) : (
-        engine.shortLabel
+        t(engine.shortLabel)
       )}
     </span>
   );
@@ -1045,6 +1044,7 @@ function DatabaseSelectionCard({
   disabled: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useDashboardI18n();
   const Icon = option.icon;
 
   return (
@@ -1052,7 +1052,7 @@ function DatabaseSelectionCard({
       type="button"
       onClick={onSelect}
       disabled={disabled}
-      className={`grid gap-3 rounded-[20px] text-left transition-all ${
+      className={`grid gap-3 rounded-xl text-left transition-all ${
         selected
           ? "a8s-glass-card ring-2 ring-(--primary)/45"
           : "a8s-glass-card hover:ring-1 hover:ring-(--app-border-strong)"
@@ -1066,7 +1066,7 @@ function DatabaseSelectionCard({
     >
       <div className="flex items-start gap-3">
         <span
-          className={`inline-flex items-center justify-center rounded-[12px] ${
+          className={`inline-flex items-center justify-center rounded-xl ${
             selected ? "a8s-glass-elevated" : "a8s-glass-tray"
           }`}
           style={{
@@ -1087,10 +1087,10 @@ function DatabaseSelectionCard({
               style={{
                 ...typography.bodyStrong,
                 color: "var(--dashboard-text)",
-                fontSize: 18,
+                fontSize: 16,
               }}
             >
-              {option.label}
+              {t(option.label)}
             </span>
 
             {selected ? (
@@ -1100,7 +1100,7 @@ function DatabaseSelectionCard({
                   width: 20,
                   height: 20,
                   borderRadius: borderRadius.circle,
-                  background: "var(--dashboard-accent)",
+                  background: "var(--primary-fill)",
                   color: "#ffffff",
                   flexShrink: 0,
                 }}
@@ -1109,7 +1109,7 @@ function DatabaseSelectionCard({
               </span>
             ) : disabled ? (
               <span
-                className="a8s-glass-tray inline-flex items-center justify-center rounded-full"
+                className="a8s-glass-tray inline-flex items-center justify-center rounded-xl"
                 style={{
                   minHeight: 20,
                   padding: "0 8px",
@@ -1117,7 +1117,7 @@ function DatabaseSelectionCard({
                   ...typography.caption,
                 }}
               >
-                Unavailable
+                {t("Unavailable")}
               </span>
             ) : null}
           </div>
@@ -1128,7 +1128,7 @@ function DatabaseSelectionCard({
               color: "var(--dashboard-muted-strong)",
             }}
           >
-            {option.description}
+            {t(option.description)}
           </span>
         </div>
       </div>
@@ -1139,7 +1139,7 @@ function DatabaseSelectionCard({
           color: "var(--dashboard-muted)",
         }}
       >
-        {option.helper}
+        {t(option.helper)}
       </span>
     </button>
   );
@@ -1168,6 +1168,7 @@ function DatabaseStagePanel({
   onTargetClusterChange: (value: string) => void;
   onContinue: () => void;
 }) {
+  const { t } = useDashboardI18n();
   const engineOptions = databaseEngineOptions.map((option) =>
     deploymentMode === "cluster" && !canUseClusterEngine(option.id, planTier)
       ? { ...option, available: false }
@@ -1175,344 +1176,203 @@ function DatabaseStagePanel({
   );
   const selectedEngine =
     engineOptions.find((option) => option.id === engine) ?? engineOptions[0];
-  const [engineMenuOpen, setEngineMenuOpen] = useState(false);
-  const [hoveredEngineOption, setHoveredEngineOption] =
-    useState<DatabaseEngineId | null>(null);
-  const engineMenuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!engineMenuOpen) {
-      return;
-    }
-
-    function handlePointerDown(event: MouseEvent) {
-      if (!engineMenuRef.current?.contains(event.target as Node)) {
-        setEngineMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-    };
-  }, [engineMenuOpen]);
+  const isClusterMode = deploymentMode === "cluster";
 
   return (
     <div className="grid gap-5">
-      <div className="grid gap-1.5">
-        <h2
-          style={{
-            ...typography.subtitle,
-            margin: 0,
-            color: "var(--dashboard-text)",
-            fontSize: "clamp(24px, 2.5vw, 30px)",
-            lineHeight: 1.14,
-            fontWeight: 800,
-          }}
-        >
-          Choose your database
-        </h2>
-        <p
-          style={{
-            ...typography.bodySm,
-            margin: 0,
-            color: "var(--dashboard-muted)",
-          }}
-        >
-          Select a database engine and deployment mode. Each deploy becomes a
-          new version under the same project.
-        </p>
-      </div>
-
-      <div className="grid gap-3.5">
-        <span style={fieldLabelStyle}>Engine</span>
-
-        <div className="grid gap-2.5">
-          <div className="relative" ref={engineMenuRef}>
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={engineMenuOpen}
-              onClick={() => setEngineMenuOpen((current) => !current)}
-              className="relative flex w-full items-center gap-3 text-left"
-              style={{
-                ...controlSurfaceStyle,
-                minHeight: 50,
-                paddingLeft: 12,
-                paddingRight: 42,
-                borderRadius: borderRadius.lg,
-                border: engineMenuOpen
-                  ? `1px solid color-mix(in srgb, ${selectedEngine.accent} 34%, var(--dashboard-border) 66%)`
-                  : `1px solid color-mix(in srgb, ${selectedEngine.accent} 18%, var(--dashboard-border) 82%)`,
-                background: engineMenuOpen
-                  ? `color-mix(in srgb, ${selectedEngine.accent} 8%, var(--dashboard-panel) 92%)`
-                  : "var(--dashboard-panel)",
-                boxShadow: engineMenuOpen
-                  ? `0 0 0 3px color-mix(in srgb, ${selectedEngine.accent} 10%, transparent)`
-                  : "none",
-              }}
-            >
-              <EngineBadge engine={selectedEngine} size="regular" />
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 1,
-                  height: 24,
-                  background: "var(--dashboard-border)",
-                  flexShrink: 0,
-                }}
-              />
-              <span className="grid min-w-0 gap-0.5">
-                <span
-                  style={{
-                    ...typography.bodyStrong,
-                    color: "var(--dashboard-text)",
-                    fontSize: 16,
-                    lineHeight: 1.05,
-                  }}
-                >
-                  {selectedEngine.label}
-                </span>
-                <span
-                  style={{
-                    ...typography.caption,
-                    color: "var(--dashboard-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.08em",
-                  }}
-                >
-                  {selectedEngine.versions.join(" / ")}
-                </span>
-              </span>
-
-              <span
-                className="pointer-events-none absolute right-2.5 top-1/2 inline-flex h-5.5 w-5.5 -translate-y-1/2 items-center justify-center rounded-full border"
-                style={{
-                  borderColor: "var(--dashboard-border)",
-                  background: "var(--dashboard-panel-soft)",
-                  color: "var(--dashboard-muted-strong)",
-                }}
-              >
-                <ChevronDown size={13} strokeWidth={2.25} />
-              </span>
-            </button>
-
-            {engineMenuOpen ? (
-              <div
-                role="listbox"
-                aria-label="Database engine"
-                className="a8s-glass-panel a8s-dropdown-scroll absolute top-[calc(100%+8px)] z-20 grid w-full gap-2 rounded-[16px] p-2.5"
-                style={{
-                  maxHeight: 262,
-                  overflowY: "auto",
-                  scrollbarGutter: "stable",
-                }}
-              >
-                {engineOptions
-                  .filter((option) => option.id !== engine)
-                  .map((option) => {
-                    const active = option.id === engine;
-                    const hovered = hoveredEngineOption === option.id;
-
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        disabled={option.available === false}
-                        onMouseEnter={() => setHoveredEngineOption(option.id)}
-                        onMouseLeave={() => setHoveredEngineOption(null)}
-                        onClick={() => {
-                          if (option.available === false) {
-                            return;
-                          }
-                          onEngineChange(option.id);
-                          setEngineMenuOpen(false);
-                        }}
-                        className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border px-3 py-2.5 text-left"
-                        style={{
-                          borderRadius: borderRadius.lg,
-                          opacity: option.available === false ? 0.52 : 1,
-                          cursor:
-                            option.available === false
-                              ? "not-allowed"
-                              : "pointer",
-                          borderColor: active
-                            ? "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)"
-                            : hovered
-                              ? "color-mix(in srgb, var(--dashboard-border) 82%, white 18%)"
-                              : "transparent",
-                          background: active
-                            ? "var(--dashboard-accent-soft)"
-                            : hovered
-                              ? "var(--dashboard-panel-soft)"
-                              : "transparent",
-                        }}
-                      >
-                        <EngineBadge engine={option} size="regular" />
-                        <div className="grid min-w-0 gap-0.75">
-                          <span
-                            style={{
-                              ...typography.bodyStrong,
-                              color: "var(--dashboard-text)",
-                              fontSize: 16,
-                              lineHeight: 1.1,
-                            }}
-                          >
-                            {option.label}
-                          </span>
-                          <span
-                            style={{
-                              ...typography.bodySm,
-                              color: "var(--dashboard-muted)",
-                              fontSize: 16,
-                            }}
-                          >
-                            {option.description}
-                          </span>
-                        </div>
-                        {active ? (
-                          <span
-                            className="inline-flex h-6.5 w-6.5 items-center justify-center rounded-full border"
-                            style={{
-                              borderColor:
-                                "color-mix(in srgb, var(--dashboard-accent) 26%, transparent)",
-                              background: "var(--dashboard-panel)",
-                              color: "var(--dashboard-accent)",
-                            }}
-                          >
-                            <Check size={13} strokeWidth={2.4} />
-                          </span>
-                        ) : option.available === false ? (
-                          <span
-                            className="inline-flex items-center justify-center rounded-full border px-2"
-                            style={{
-                              minHeight: 24,
-                              borderColor: "var(--dashboard-border)",
-                              color: "var(--dashboard-muted)",
-                              ...typography.caption,
-                            }}
-                          >
-                            Not supported
-                          </span>
-                        ) : (
-                          <span />
-                        )}
-                      </button>
-                    );
-                  })}
-              </div>
-            ) : null}
-          </div>
-
-          <p
-            style={{
-              ...typography.bodySm,
-              margin: 0,
-              color: "var(--dashboard-muted)",
-            }}
-          >
-            {selectedEngine.description}
+      <div className="a8s-glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5">
+        <div className="min-w-0">
+          <p className="m-0 text-sm font-semibold text-(--dashboard-text)">
+            {t("Deployment Target Cluster")}
+          </p>
+          <p className="m-0 text-xs text-(--dashboard-muted)">
+            {t("Choose A8S Shared Quota or any of your Bought / Imported clusters before deploying.")}
           </p>
         </div>
+        <TargetClusterSelector
+          variant="compact"
+          workloadKind={isClusterMode ? "database-cluster" : "database"}
+          value={selectedTargetCluster}
+          onChange={(sel) => onTargetClusterChange(sel.agentName || "")}
+        />
       </div>
 
-      <div className="grid gap-3.5">
-        <span style={fieldLabelStyle}>Deployment mode</span>
+      <div className="a8s-glass-card grid gap-6 rounded-2xl p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-(--dashboard-border-soft) pb-4">
+          <div className="grid gap-1">
+            <h2
+              style={{
+                ...typography.subtitle,
+                margin: 0,
+                color: "var(--dashboard-text)",
+                fontSize: "clamp(19px, 1.9vw, 22px)",
+                lineHeight: 1.2,
+                fontWeight: 600,
+              }}
+            >
+              {t("Choose your database engine")}
+            </h2>
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              {isClusterMode
+                ? t("Select the engine for your high-availability database cluster. Each deploy creates a versioned release.")
+                : t("Select the engine for your single database instance. Each deploy becomes a new version under the same project.")}
+            </p>
+          </div>
 
-        <div
-          className="grid gap-3"
-          style={{
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-          }}
-        >
-          {deploymentModeOptions.map((option) => {
-            const locked = option.id === "cluster" && !clusterUnlocked;
-            return (
-              <DatabaseSelectionCard
-                key={option.id}
-                option={{
-                  ...option,
-                  helper: locked
-                    ? `Available on ${featureRequiredPlanLabel("DATABASE_CLUSTER")}.`
-                    : option.helper,
-                }}
-                selected={option.id === deploymentMode}
-                disabled={locked}
-                onSelect={() => {
-                  if (!locked) {
-                    onDeploymentModeChange(option.id);
-                  }
-                }}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      <TargetClusterSelector
-        variant="panel"
-        workloadKind={deploymentMode === "cluster" ? "database-cluster" : "database"}
-        value={selectedTargetCluster}
-        onChange={(sel) => onTargetClusterChange(sel.agentName || "")}
-      />
-
-      <div
-        className="flex flex-wrap items-start gap-3"
-        style={{
-          padding: "2px 2px 0",
-        }}
-      >
-        <span
-          className="inline-flex items-center justify-center"
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: borderRadius.circle,
-            background:
-              "color-mix(in srgb, var(--dashboard-accent-soft) 72%, transparent)",
-            color: "var(--dashboard-accent)",
-            flexShrink: 0,
-          }}
-        >
-          <Layers3 size={16} />
-        </span>
-
-        <div className="grid gap-1">
           <span
+            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold shrink-0"
             style={{
-              ...typography.bodyStrong,
+              borderColor:
+                "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+              background:
+                "color-mix(in srgb, var(--dashboard-accent-soft) 72%, var(--dashboard-panel) 28%)",
               color: "var(--dashboard-text)",
             }}
           >
-            Project-based deployments
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ background: "var(--primary-fill)" }}
+            />
+            {isClusterMode ? "HA Database Cluster" : t("Single Instance")}
           </span>
-          <p
+        </div>
+
+        <div className="grid gap-3">
+          <span style={fieldLabelStyle}>Database engine</span>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {engineOptions.map((option) => {
+              const active = option.id === engine;
+              const disabled = option.available === false;
+
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={disabled}
+                  onClick={() => {
+                    if (!disabled) {
+                      onEngineChange(option.id);
+                    }
+                  }}
+                  className="group relative flex flex-col justify-between gap-3 rounded-2xl border p-4 text-left transition-all"
+                  style={{
+                    opacity: disabled ? 0.5 : 1,
+                    cursor: disabled ? "not-allowed" : "pointer",
+                    borderColor: active
+                      ? `color-mix(in srgb, ${option.accent} 48%, var(--dashboard-border) 52%)`
+                      : "var(--dashboard-border)",
+                    background: active
+                      ? `color-mix(in srgb, ${option.accent} 9%, var(--dashboard-panel) 91%)`
+                      : "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+                    boxShadow: active
+                      ? `0 0 0 3px color-mix(in srgb, ${option.accent} 14%, transparent)`
+                      : "none",
+                  }}
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <EngineBadge engine={option} size="regular" />
+                      <div className="grid min-w-0 gap-0.5">
+                        <span className="truncate text-[15px] font-semibold text-(--dashboard-text)">
+                          {t(option.label)}
+                        </span>
+                        <span className="truncate text-[11px] font-semibold text-(--dashboard-muted)">
+                          v{option.versions.join(" · ")}
+                        </span>
+                      </div>
+                    </div>
+
+                    {active ? (
+                      <span
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+                        style={{
+                          background: "var(--dashboard-text)",
+                          color: "var(--dashboard-panel)",
+                        }}
+                      >
+                        <Check size={13} strokeWidth={2.6} />
+                      </span>
+                    ) : disabled ? (
+                      <span
+                        className="inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold text-(--dashboard-muted)"
+                        style={{
+                          borderColor: "var(--dashboard-border)",
+                          background: "var(--dashboard-panel-soft)",
+                        }}
+                      >
+                        {t("Unavailable")}
+                      </span>
+                    ) : (
+                      <span
+                        className="inline-flex h-6 w-6 shrink-0 rounded-lg border transition-colors group-hover:border-(--dashboard-muted)"
+                        style={{
+                          borderColor: "var(--dashboard-border)",
+                        }}
+                      />
+                    )}
+                  </div>
+
+                  <p className="m-0 text-xs leading-relaxed text-(--dashboard-muted)">
+                    {t(option.description)}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+      <div
+        className="flex flex-wrap items-center justify-between gap-4 border-t border-(--dashboard-border-soft) pt-4"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span
+            className="inline-flex items-center justify-center"
             style={{
-              ...typography.bodySm,
-              margin: 0,
-              color: "var(--dashboard-muted)",
+              width: 34,
+              height: 34,
+              borderRadius: borderRadius.circle,
+              background:
+                "color-mix(in srgb, var(--dashboard-accent-soft) 72%, transparent)",
+              color: "var(--dashboard-accent)",
+              flexShrink: 0,
             }}
           >
-            {selectedEngine.label} stays grouped under one project, while each
-            deploy becomes a separate version with its own release and port.
-          </p>
-        </div>
-      </div>
+            <Layers3 size={16} />
+          </span>
 
-      <button
-        type="button"
-        onClick={onContinue}
-        className="a8s-btn-primary w-full min-h-12"
-        style={{
-          ...typography.button,
-          fontWeight: 700,
-        }}
-      >
-        Continue
-      </button>
+          <div className="grid gap-0.5 min-w-0">
+            <span
+              className="text-xs font-semibold text-(--dashboard-text)"
+            >
+              {t("Project-based deployments")}
+            </span>
+            <p className="m-0 text-xs text-(--dashboard-muted)">
+              {t(selectedEngine.label)}{" "}{t("stays grouped under one project, while each deploy becomes a separate version with its own release and port.")}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onContinue}
+          className="a8s-btn-primary inline-flex items-center gap-2 min-h-9 px-4 shrink-0 cursor-pointer"
+          style={{
+            ...typography.bodyStrong,
+          }}
+        >
+          {t("Continue")}
+          <ArrowRight size={15} />
+        </button>
+      </div>
+      </div>
     </div>
   );
 }
@@ -1570,6 +1430,7 @@ function ConfigureStagePanel({
   onBack: () => void;
   onContinue: () => void;
 }) {
+  const { t } = useDashboardI18n();
   const selectedEngine =
     databaseEngineOptions.find((option) => option.id === engine) ??
     databaseEngineOptions[0];
@@ -1578,14 +1439,10 @@ function ConfigureStagePanel({
   const selectedMode =
     deploymentModeOptions.find((option) => option.id === deploymentMode) ??
     deploymentModeOptions[1];
+  const isClusterMode = deploymentMode === "cluster";
 
-  const [versionMenuOpen, setVersionMenuOpen] = useState(false);
-
-  const versionMenuRef = useRef<HTMLDivElement | null>(null);
   const [redisAclUserMenuOpen, setRedisAclUserMenuOpen] = useState(false);
   const redisAclUserMenuRef = useRef<HTMLDivElement | null>(null);
-  const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
-  const sizeMenuRef = useRef<HTMLDivElement | null>(null);
   const [showValidation, setShowValidation] = useState(false);
   const fieldErrors = validateConfigureFields({
     engine,
@@ -1607,34 +1464,16 @@ function ConfigureStagePanel({
   const canContinue =
     Object.keys(fieldErrors).length === 0 && !duplicateProjectName;
 
-  const selectedSizeOption = sizeProfile === "" ? null : sizeProfile;
   const selectedRedisAclUserType =
     redisAclUserTypeOptions.find((option) => option.id === redisAclUserMode) ??
     redisAclUserTypeOptions[0];
   const clusterResourceOptions =
     deploymentMode === "cluster" ? getClusterResourceProfiles(engine) : [];
-  const selectedResourceSummary = selectedSizeOption
-    ? deploymentMode === "cluster"
-      ? getClusterResourceProfileSummary(engine, selectedSizeOption)
-      : getDatabaseDeploymentPresetStorage(engine, selectedSizeOption)
-    : "";
-
-  useEffect(() => {
-    if (!versionMenuOpen) {
-      return;
-    }
-
-    function handlePointerDown(event: MouseEvent) {
-      if (!versionMenuRef.current?.contains(event.target as Node)) {
-        setVersionMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-    };
-  }, [versionMenuOpen]);
+  const singleTierDescriptions: Record<DatabaseDeploymentSizeProfile, string> = {
+    small: "Dev, staging & lightweight apps",
+    medium: "Balanced production workloads",
+    large: "High-throughput & larger datasets",
+  };
 
   useEffect(() => {
     if (!redisAclUserMenuOpen) {
@@ -1653,23 +1492,6 @@ function ConfigureStagePanel({
     };
   }, [redisAclUserMenuOpen]);
 
-  useEffect(() => {
-    if (!sizeMenuOpen) {
-      return;
-    }
-
-    function handlePointerDown(event: MouseEvent) {
-      if (!sizeMenuRef.current?.contains(event.target as Node)) {
-        setSizeMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-    };
-  }, [sizeMenuOpen]);
-
   const handleContinueClick = () => {
     setShowValidation(true);
     if (canContinue) {
@@ -1677,232 +1499,190 @@ function ConfigureStagePanel({
     }
   };
 
-  return (
-    <div className="grid gap-5">
-      <div className="grid gap-1.5">
-        <h2
-          style={{
-            ...typography.subtitle,
-            margin: 0,
-            color: "var(--dashboard-text)",
-            fontSize: "clamp(24px, 2.5vw, 30px)",
-            lineHeight: 1.14,
-            fontWeight: 800,
-          }}
-        >
-          Configure your database
-        </h2>
-        <p
-          style={{
-            ...typography.bodySm,
-            margin: 0,
-            color: "var(--dashboard-muted)",
-          }}
-        >
-          {deploymentMode === "cluster"
-            ? requireIdentity
-              ? `Use the real ${selectedEngine.label} cluster bootstrap fields. Port and wildcard DNS are handled automatically.`
-              : `This ${selectedEngine.label} cluster only needs a password here. Port and wildcard DNS are handled automatically.`
-            : `Fields adapt automatically to ${selectedEngine.label}.`}
-        </p>
-      </div>
+  const inputBaseClass =
+    "w-full min-h-12 rounded-full border bg-(--form-input-bg) px-3.5 py-2.5 text-sm font-medium text-(--app-text) placeholder:text-(--dashboard-muted)/65 outline-none transition focus:border-(--dashboard-accent) focus:ring-2 focus:ring-(--dashboard-accent)/15";
 
-      <div
-        className="a8s-glass-card grid gap-6 rounded-[24px]"
-        style={{
-          padding: "22px",
-        }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <EngineBadge engine={selectedEngine} size="regular" />
-            <div className="grid gap-0.5">
-              <span
-                style={{
-                  ...typography.bodyStrong,
-                  color: "var(--dashboard-text)",
-                  fontSize: 16,
-                }}
-              >
-                {selectedEngine.label}
-              </span>
-              <span
-                style={{
-                  ...typography.caption,
-                  color: "var(--dashboard-muted)",
-                }}
-              >
-                {selectedMode.label}
-              </span>
-            </div>
-          </div>
-          {deploymentMode === "cluster" ? (
-            <span
-              className="inline-flex min-h-8 items-center justify-center"
+  return (
+    <div className="a8s-glass-card grid gap-6 rounded-2xl p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-(--dashboard-border-soft) pb-4">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <EngineBadge engine={selectedEngine} size="regular" />
+          <div className="grid gap-0.5">
+            <h2
               style={{
-                padding: "0 14px",
-                borderRadius: borderRadius.pill,
-                border:
-                  "1px solid color-mix(in srgb, var(--dashboard-accent) 34%, var(--dashboard-border) 66%)",
-                background: "var(--dashboard-accent-soft)",
+                ...typography.subtitle,
+                margin: 0,
+                color: "var(--dashboard-text)",
+                fontSize: "clamp(19px, 1.9vw, 22px)",
+                lineHeight: 1.2,
+                fontWeight: 600,
+              }}
+            >
+              {t("Configure")}{" "}{t(selectedEngine.label)}
+            </h2>
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              {isClusterMode
+                ? requireIdentity
+                  ? t("Set up your {0} cluster credentials and sizing. Port and DNS are handled automatically.", [selectedEngine.label])
+                  : t("This {0} cluster only requires a password and sizing. Port and DNS are handled automatically.", [selectedEngine.label])
+                : t("Set your project name, credentials, version, and storage tier for {0}.", [selectedEngine.label])}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+            style={{
+              borderColor:
+                "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+              background:
+                "color-mix(in srgb, var(--dashboard-accent-soft) 72%, var(--dashboard-panel) 28%)",
+              color: "var(--dashboard-text)",
+            }}
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ background: "var(--primary-fill)" }}
+            />
+            {isClusterMode ? "HA Database Cluster" : t(selectedMode.label)}
+          </span>
+          {isClusterMode ? (
+            <span
+              className="inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold"
+              style={{
+                borderColor: "var(--dashboard-border)",
+                background: "var(--dashboard-panel-soft)",
                 color: "var(--dashboard-accent)",
-                ...typography.caption,
-                fontWeight: 800,
               }}
             >
               {getClusterPortHint(engine)}
             </span>
           ) : null}
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
-          <ConfigField
-            label="Project name"
-            error={visibleFieldErrors.projectName}
-            helper={
-              isCheckingProjectNames
-                ? "Checking existing project names..."
-                : duplicateProjectName
-                  ? undefined
-                  : deploymentMode === "cluster"
-                    ? "Spring uses this name to generate a short release name."
-                    : "This becomes your main project label."
-            }
-          >
-            <input
-              type="text"
-              aria-label="Project name"
-              value={projectName}
-              onChange={(event) => onProjectNameChange(event.target.value)}
-              placeholder="Project name"
-              style={{
-                ...controlSurfaceStyle,
-                borderColor:
-                  duplicateProjectName || visibleFieldErrors.projectName
-                    ? configureErrorBorderColor
-                    : "var(--dashboard-border)",
-              }}
-            />
-            {duplicateProjectName ? (
-              <div className="grid gap-1 mt-0.5">
-                <span
-                  aria-live="polite"
-                  style={{
-                    ...typography.caption,
-                    fontSize: 16,
-                    lineHeight: 1.25,
-                    color: configureErrorTextColor,
-                  }}
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+        <ConfigField
+          label={t("Project name")}
+          error={visibleFieldErrors.projectName}
+          helper={
+            isCheckingProjectNames
+              ? t("Checking existing project names...")
+              : duplicateProjectName
+                ? undefined
+                : isClusterMode
+                  ? t("Used to generate your cluster release name.")
+                  : t("This becomes your main project label.")
+          }
+        >
+          <input
+            type="text"
+            aria-label={t("Project name")}
+            value={projectName}
+            onChange={(event) => onProjectNameChange(event.target.value)}
+            placeholder={t("e.g. orders-db")}
+            className={inputBaseClass}
+            style={{
+              borderColor:
+                duplicateProjectName || visibleFieldErrors.projectName
+                  ? configureErrorBorderColor
+                  : "var(--form-input-border)",
+            }}
+          />
+          {duplicateProjectName ? (
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <span
+                aria-live="polite"
+                className="text-xs font-semibold"
+                style={{ color: configureErrorTextColor }}
+              >
+                {t("This project name already exists.")}
+              </span>
+              {duplicateProjectHref ? (
+                <Link
+                  href={duplicateProjectHref}
+                  className="text-xs font-semibold no-underline hover:underline"
+                  style={{ color: "var(--dashboard-accent)" }}
                 >
-                  This project name already exists.
-                </span>
-                {duplicateProjectHref ? (
-                  <Link
-                    href={duplicateProjectHref}
-                    className="no-underline hover:underline"
-                    style={{
-                      ...typography.caption,
-                      fontSize: 16,
-                      lineHeight: 1.25,
-                      color: "var(--dashboard-accent)",
-                    }}
-                  >
-                    Open the existing project →
-                  </Link>
-                ) : null}
-              </div>
-            ) : null}
-          </ConfigField>
-
-          {deploymentMode === "cluster" ? (
-            <div
-              className="a8s-glass-subcard md:col-span-2 rounded-[16px]"
-              style={{
-                padding: "16px 18px",
-              }}
-            >
-              <p
-                className="m-0 uppercase tracking-[0.22em]"
-                style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
-              >
-                Public hostname
-              </p>
-              <p
-                className="m-0 mt-2"
-                style={{ ...typography.body, color: "var(--dashboard-text)" }}
-              >
-                Generated automatically from the project name and wildcard DNS.
-              </p>
-              <p
-                className="m-0 mt-1"
-                style={{ ...typography.caption, color: "var(--dashboard-muted)" }}
-              >
-                Spring will create the cluster request without manual hostnames. The
-                backend fills the wildcard-covered hostnames before GitOps and
-                Traefik routing.
-              </p>
+                  {t("Open existing project →")}
+                </Link>
+              ) : null}
             </div>
           ) : null}
+        </ConfigField>
 
-          {requireIdentity ? (
-            <>
-              <ConfigField
-                label={fieldProfile.databaseLabel}
-                error={visibleFieldErrors.databaseName}
-                helper={fieldProfile.databaseHelper}
-              >
-                <input
-                  type="text"
-                  value={databaseName}
-                  onChange={(e) => onDatabaseNameChange(e.target.value)}
-                  placeholder={fieldProfile.databasePlaceholder}
-                  style={{
-                    ...controlSurfaceStyle,
-                    borderColor: visibleFieldErrors.databaseName
-                      ? configureErrorBorderColor
-                      : "var(--dashboard-border)",
-                  }}
-                />
-              </ConfigField>
+        {isClusterMode ? (
+          <div className="a8s-glass-subcard md:col-span-2 rounded-xl px-4 py-3.5">
+            <p className="m-0 text-[11px] font-semibold text-(--dashboard-muted)">
+              {t("Automatic Endpoint & DNS")}
+            </p>
+            <p className="m-0 mt-1 text-xs leading-relaxed text-(--dashboard-text)">
+              {t("Cluster hostnames and internal/external ports are provisioned automatically on your selected target cluster.")}
+            </p>
+          </div>
+        ) : null}
 
-              {engine === "redis" ? (
-                <div className="grid gap-3 md:col-span-2">
-                  <div className="grid gap-4 md:grid-cols-2">
-                    {deploymentMode === "cluster" ? (
-                      <ConfigField
-                        label="ACL user type"
-                        helper="Use `default` for the application user, or choose a managed/debug/admin/custom ACL user."
-                      >
-                        <div className="relative" ref={redisAclUserMenuRef}>
+        {requireIdentity ? (
+          <>
+            <ConfigField
+              label={fieldProfile.databaseLabel}
+              error={visibleFieldErrors.databaseName}
+              helper={fieldProfile.databaseHelper}
+            >
+              <input
+                type="text"
+                value={databaseName}
+                onChange={(e) => onDatabaseNameChange(e.target.value)}
+                placeholder={t(fieldProfile.databasePlaceholder)}
+                className={inputBaseClass}
+                style={{
+                  borderColor: visibleFieldErrors.databaseName
+                    ? configureErrorBorderColor
+                    : "var(--form-input-border)",
+                }}
+              />
+            </ConfigField>
+
+            {engine === "redis" ? (
+              <div className="grid gap-3 md:col-span-2">
+                <div className="grid gap-4 md:grid-cols-2">
+                  {isClusterMode ? (
+                    <ConfigField
+                      label={t("ACL user type")}
+                      helper={t("Use `default` for the application user, or choose a managed/debug/admin/custom ACL user.")}
+                    >
+                      <div className="relative" ref={redisAclUserMenuRef}>
                         <button
                           type="button"
                           onClick={() =>
                             setRedisAclUserMenuOpen((current) => !current)
                           }
-                          className="relative flex w-full items-center justify-between gap-3 text-left"
+                          className={`${inputBaseClass} flex items-center justify-between gap-3 text-left cursor-pointer`}
                           style={{
-                            ...controlSurfaceStyle,
-                            border: redisAclUserMenuOpen
-                              ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                              : "1px solid var(--dashboard-border)",
+                            borderColor: redisAclUserMenuOpen
+                              ? "var(--dashboard-accent)"
+                              : "var(--form-input-border)",
                           }}
                         >
-                          <span
-                            style={{
-                              ...typography.bodyStrong,
-                              color: "var(--dashboard-text)",
-                              fontSize: 16,
-                            }}
-                          >
-                            {selectedRedisAclUserType.label}
+                          <span className="truncate font-semibold text-(--dashboard-text)">
+                            {t(selectedRedisAclUserType.label)}
                           </span>
                           <ChevronDown size={14} />
                         </button>
                         {redisAclUserMenuOpen ? (
                           <div
-                            className="absolute top-[calc(100%+8px)] z-30 grid w-full gap-1 rounded-[16px] border p-2"
+                            className="absolute top-[calc(100%+8px)] z-30 grid w-full gap-1 rounded-xl border p-2"
                             style={{
-                              background: "var(--form-popover-bg)",
+                              background: "var(--frost-panel-bg)",
+                              backdropFilter: "var(--frost-panel-blur)",
+                              WebkitBackdropFilter: "var(--frost-panel-blur)",
                               borderColor: "var(--glass-panel-border)",
                               boxShadow: "var(--glass-panel-shadow)",
                             }}
@@ -1927,36 +1707,15 @@ function ConfigureStagePanel({
                                     );
                                     setRedisAclUserMenuOpen(false);
                                   }}
-                                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left"
+                                  className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold transition hover:bg-(--dashboard-panel-soft)"
                                   style={{
-                                    borderRadius: borderRadius.md,
                                     background: selected
                                       ? "var(--dashboard-accent-soft)"
                                       : "transparent",
                                     color: "var(--dashboard-text)",
                                   }}
-                                  onMouseEnter={(event) => {
-                                    if (!selected) {
-                                      event.currentTarget.style.background =
-                                        "var(--dashboard-panel-soft)";
-                                    }
-                                  }}
-                                  onMouseLeave={(event) => {
-                                    if (!selected) {
-                                      event.currentTarget.style.background =
-                                        "transparent";
-                                    }
-                                  }}
                                 >
-                                  <span
-                                    style={{
-                                      ...typography.bodyStrong,
-                                      color: "var(--dashboard-text)",
-                                      fontSize: 16,
-                                    }}
-                                  >
-                                    {option.label}
-                                  </span>
+                                  <span>{t(option.label)}</span>
                                   {selected ? (
                                     <Check
                                       size={14}
@@ -1970,70 +1729,53 @@ function ConfigureStagePanel({
                         ) : null}
                       </div>
                     </ConfigField>
-                    ) : null}
+                  ) : null}
 
-                    <ConfigField
-                      label={fieldProfile.usernameLabel}
-                      error={visibleFieldErrors.databaseUsername}
-                      helper={
-                        redisAclUserMode === "custom"
-                          ? "Custom users cannot be default, readonly, or admin."
-                          : fieldProfile.usernameHelper
-                      }
-                    >
-                      <input
-                        type="text"
-                        value={databaseUsername}
-                        readOnly={redisAclUserMode !== "custom"}
-                        onChange={(e) => onDatabaseUsernameChange(e.target.value)}
-                        placeholder={
-                          redisAclUserMode === "custom"
-                            ? "app_cache"
-                            : fieldProfile.usernamePlaceholder
-                        }
-                        style={{
-                          ...controlSurfaceStyle,
-                          borderColor: visibleFieldErrors.databaseUsername
-                            ? configureErrorBorderColor
-                            : "var(--dashboard-border)",
-                          opacity: redisAclUserMode === "custom" ? 1 : 0.82,
-                        }}
-                      />
-                    </ConfigField>
-                  </div>
-
-                  {deploymentMode === "cluster" ? (
-                    <div
-                      className="a8s-glass-subcard grid gap-3 rounded-[16px]"
-                    style={{
-                      padding: "14px",
-                    }}
+                  <ConfigField
+                    label={fieldProfile.usernameLabel}
+                    error={visibleFieldErrors.databaseUsername}
+                    helper={
+                      redisAclUserMode === "custom"
+                        ? t("Custom users cannot be default, readonly, or admin.")
+                        : fieldProfile.usernameHelper
+                    }
                   >
+                    <input
+                      type="text"
+                      value={databaseUsername}
+                      readOnly={redisAclUserMode !== "custom"}
+                      onChange={(e) => onDatabaseUsernameChange(e.target.value)}
+                      placeholder={
+                        redisAclUserMode === "custom"
+                          ? "app_cache"
+                          : t(fieldProfile.usernamePlaceholder)
+                      }
+                      className={inputBaseClass}
+                      style={{
+                        borderColor: visibleFieldErrors.databaseUsername
+                          ? configureErrorBorderColor
+                          : "var(--form-input-border)",
+                        opacity: redisAclUserMode === "custom" ? 1 : 0.82,
+                      }}
+                    />
+                  </ConfigField>
+                </div>
+
+                {isClusterMode ? (
+                  <div className="a8s-glass-subcard grid gap-3 rounded-xl p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="grid gap-1">
-                        <span
-                          className="uppercase tracking-[0.22em]"
-                          style={{
-                            ...typography.caption,
-                            color: "var(--dashboard-muted)",
-                          }}
-                        >
-                          ACL permissions
+                      <div className="grid gap-0.5">
+                        <span className="text-[11px] font-semibold text-(--dashboard-muted)">
+                          {t("ACL permissions")}
                         </span>
-                        <span
-                          style={{
-                            ...typography.caption,
-                            color: "var(--dashboard-muted)",
-                          }}
-                        >
-                          Applied to the selected Redis ACL user during cluster bootstrap.
+                        <span className="text-xs text-(--dashboard-muted)">
+                          {t("Applied to the selected Redis ACL user during cluster bootstrap.")}
                         </span>
                       </div>
                       {redisAclUserMode === "admin" ? (
                         <span
-                          className="rounded-full px-3 py-1"
+                          className="rounded-full px-3 py-1 text-xs font-semibold"
                           style={{
-                            ...typography.caption,
                             color: "var(--dashboard-accent)",
                             background: "var(--dashboard-accent-soft)",
                           }}
@@ -2053,11 +1795,12 @@ function ConfigureStagePanel({
                         return (
                           <label
                             key={permission.value}
-                            className={`flex items-start gap-3 rounded-[14px] transition-colors ${
-                              checked ? "a8s-glass-elevated ring-1 ring-(--primary)/35" : "a8s-glass-tray"
+                            className={`flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors ${
+                              checked
+                                ? "a8s-glass-elevated ring-1 ring-(--primary)/35"
+                                : "a8s-glass-tray"
                             }`}
                             style={{
-                              padding: "11px 12px",
                               cursor: disabled ? "not-allowed" : "pointer",
                               opacity: disabled ? 0.78 : 1,
                             }}
@@ -2081,353 +1824,258 @@ function ConfigureStagePanel({
                               }}
                               className="mt-1"
                             />
-                            <span className="grid gap-1">
-                              <span
-                                style={{
-                                  ...typography.bodyStrong,
-                                  color: "var(--dashboard-text)",
-                                  fontSize: 16,
-                                }}
-                              >
-                                {permission.label}
+                            <span className="grid gap-0.5">
+                              <span className="text-sm font-semibold text-(--dashboard-text)">
+                                {t(permission.label)}
                               </span>
-                              <span
-                                style={{
-                                  ...typography.caption,
-                                  color: "var(--dashboard-muted)",
-                                  lineHeight: 1.45,
-                                }}
-                              >
-                                {permission.value} - {permission.description}
+                              <span className="text-xs leading-snug text-(--dashboard-muted)">
+                                {permission.value} — {t(permission.description)}
                               </span>
                             </span>
                           </label>
                         );
                       })}
-                      </div>
                     </div>
-                  ) : null}
+                  </div>
+                ) : null}
 
-                  {deploymentMode === "cluster" ? (
-                    <label
-                      className={`flex items-start gap-3 rounded-[16px] transition-colors ${
-                        redisFollowersEnabled
-                          ? "a8s-glass-elevated ring-1 ring-(--primary)/35"
-                          : "a8s-glass-subcard"
-                      }`}
-                      style={{
-                        padding: "14px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={redisFollowersEnabled}
-                        onChange={(event) =>
-                          onRedisFollowersEnabledChange(event.target.checked)
-                        }
-                        className="mt-1"
-                      />
-                      <span className="grid gap-1">
-                        <span
-                          style={{
-                            ...typography.bodyStrong,
-                            color: "var(--dashboard-text)",
-                            fontSize: 16,
-                          }}
-                        >
-                          Enable follower replicas
-                        </span>
-                        <span
-                          style={{
-                            ...typography.caption,
-                            color: "var(--dashboard-muted)",
-                            lineHeight: 1.45,
-                          }}
-                        >
-                          Create one Redis follower for each leader. With 3 leaders,
-                          this deploys 3 followers for failover, so the namespace
-                          needs enough memory quota for 6 Redis pods.
-                        </span>
+                {isClusterMode ? (
+                  <label
+                    className={`flex items-start gap-3 rounded-2xl p-4 transition-colors ${
+                      redisFollowersEnabled
+                        ? "a8s-glass-elevated ring-1 ring-(--primary)/35"
+                        : "a8s-glass-subcard"
+                    }`}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={redisFollowersEnabled}
+                      onChange={(event) =>
+                        onRedisFollowersEnabledChange(event.target.checked)
+                      }
+                      className="mt-1"
+                    />
+                    <span className="grid gap-0.5">
+                      <span className="text-sm font-semibold text-(--dashboard-text)">
+                        {t("Enable follower replicas")}
                       </span>
-                    </label>
-                  ) : null}
-                </div>
-              ) : (
-                <ConfigField
-                  label={fieldProfile.usernameLabel}
-                  error={visibleFieldErrors.databaseUsername}
-                  helper={fieldProfile.usernameHelper}
-                >
-                  <input
-                    type="text"
-                    value={databaseUsername}
-                    onChange={(e) => onDatabaseUsernameChange(e.target.value)}
-                    placeholder={fieldProfile.usernamePlaceholder}
-                    style={{
-                      ...controlSurfaceStyle,
-                      borderColor: visibleFieldErrors.databaseUsername
-                        ? configureErrorBorderColor
-                        : "var(--dashboard-border)",
-                    }}
-                  />
-                </ConfigField>
-              )}
-            </>
-          ) : null}
+                      <span className="text-xs leading-relaxed text-(--dashboard-muted)">
+                        {t("Create one Redis follower for each leader (6 Redis pods total for failover).")}
+                      </span>
+                    </span>
+                  </label>
+                ) : null}
+              </div>
+            ) : (
+              <ConfigField
+                label={fieldProfile.usernameLabel}
+                error={visibleFieldErrors.databaseUsername}
+                helper={fieldProfile.usernameHelper}
+              >
+                <input
+                  type="text"
+                  value={databaseUsername}
+                  onChange={(e) => onDatabaseUsernameChange(e.target.value)}
+                  placeholder={t(fieldProfile.usernamePlaceholder)}
+                  className={inputBaseClass}
+                  style={{
+                    borderColor: visibleFieldErrors.databaseUsername
+                      ? configureErrorBorderColor
+                      : "var(--form-input-border)",
+                  }}
+                />
+              </ConfigField>
+            )}
+          </>
+        ) : null}
 
+        <ConfigField
+          label={fieldProfile.passwordLabel}
+          error={visibleFieldErrors.databasePassword}
+          helper={fieldProfile.passwordHelper}
+        >
+          <input
+            type="password"
+            name="database_password"
+            value={databasePassword}
+            onChange={(event) => onDatabasePasswordChange(event.target.value)}
+            placeholder={t(fieldProfile.passwordPlaceholder)}
+            autoComplete="new-password"
+            className={inputBaseClass}
+            style={{
+              borderColor: visibleFieldErrors.databasePassword
+                ? configureErrorBorderColor
+                : "var(--form-input-border)",
+            }}
+          />
+        </ConfigField>
+
+        <div className="md:col-span-2 border-t border-(--dashboard-border-soft) pt-5">
           <ConfigField
-            label={fieldProfile.passwordLabel}
-            error={visibleFieldErrors.databasePassword}
-            helper={fieldProfile.passwordHelper}
+            label={t("Engine Version")}
+            error={visibleFieldErrors.version}
+            helper={t("Choose a supported {0} release.", [selectedEngine.label])}
           >
-            <input
-              type="password"
-              name="database_password"
-              value={databasePassword}
-              onChange={(event) => onDatabasePasswordChange(event.target.value)}
-              placeholder={fieldProfile.passwordPlaceholder}
-              autoComplete="new-password"
-              style={{
-                ...controlSurfaceStyle,
-                borderColor: visibleFieldErrors.databasePassword
-                  ? configureErrorBorderColor
-                  : "var(--dashboard-border)",
-              }}
-            />
-          </ConfigField>
-
-          <div className="relative" ref={versionMenuRef}>
-            <ConfigField label="Version" error={visibleFieldErrors.version}>
-              <button
-                type="button"
-                onClick={() => setVersionMenuOpen((current) => !current)}
-                className="relative flex w-full items-center justify-between gap-3 text-left"
-                style={{
-                  ...controlSurfaceStyle,
-                  border: versionMenuOpen
-                    ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                    : `1px solid ${visibleFieldErrors.version ? configureErrorBorderColor : "var(--dashboard-border)"}`,
-                }}
-              >
-                <span
-                  style={{
-                    ...typography.bodyStrong,
-                    color: version
-                      ? "var(--dashboard-text)"
-                      : "var(--dashboard-muted)",
-                    fontSize: 16,
-                  }}
-                >
-                  {version || "Version"}
-                </span>
-                <ChevronDown size={14} />
-              </button>
-              {versionMenuOpen && (
-                <div
-                  className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 rounded-[16px] border p-2"
-                  style={{
-                    background: "var(--form-popover-bg)",
-                    borderColor: "var(--glass-panel-border)",
-                    boxShadow: "var(--glass-panel-shadow)",
-                  }}
-                >
-                  {selectedEngine.versions.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => {
-                        onVersionChange(option);
-                        setVersionMenuOpen(false);
-                      }}
-                      className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
-                      style={{
-                        borderRadius: borderRadius.md,
-                        background:
-                          option === version
-                            ? "var(--dashboard-accent-soft)"
-                            : "transparent",
-                      }}
-                    >
-                      <span
-                        style={{
-                          ...typography.bodyStrong,
-                          color: "var(--dashboard-text)",
-                          fontSize: 16,
-                        }}
-                      >
-                        {option}
-                      </span>
-                      {option === version && (
-                        <Check size={14} color="var(--dashboard-accent)" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </ConfigField>
-          </div>
-
-          <div
-            className={`relative ${deploymentMode === "cluster" ? "md:col-span-2" : ""}`}
-            ref={sizeMenuRef}
-          >
-            <ConfigField
-              label="Resources"
-              error={visibleFieldErrors.sizeProfile}
-            >
-              <button
-                type="button"
-                onClick={() => setSizeMenuOpen((current) => !current)}
-                className="relative flex w-full items-center justify-between gap-3 text-left"
-                style={{
-                  ...controlSurfaceStyle,
-                  border: sizeMenuOpen
-                    ? "1px solid color-mix(in srgb, var(--dashboard-accent) 30%, var(--dashboard-border) 70%)"
-                    : `1px solid ${visibleFieldErrors.sizeProfile ? configureErrorBorderColor : "var(--dashboard-border)"}`,
-                }}
-              >
-                <div className="grid gap-0.5">
-                  <span
+            <div className="flex flex-wrap gap-2.5">
+              {selectedEngine.versions.map((option, index) => {
+                const isSelected = option === version;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onVersionChange(option)}
+                    className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all cursor-pointer"
                     style={{
-                      ...typography.bodyStrong,
-                      color: selectedSizeOption
-                        ? "var(--dashboard-text)"
-                        : "var(--dashboard-muted)",
-                      fontSize: 16,
+                      borderColor: isSelected
+                        ? `color-mix(in srgb, ${selectedEngine.accent} 48%, var(--dashboard-border) 52%)`
+                        : "var(--dashboard-border)",
+                      background: isSelected
+                        ? `color-mix(in srgb, ${selectedEngine.accent} 10%, var(--dashboard-panel) 90%)`
+                        : "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+                      color: "var(--dashboard-text)",
+                      boxShadow: isSelected
+                        ? `0 0 0 3px color-mix(in srgb, ${selectedEngine.accent} 14%, transparent)`
+                        : "none",
                     }}
                   >
-                    {selectedSizeOption
-                      ? deploymentMode === "cluster"
-                        ? getClusterResourceProfile(engine, selectedSizeOption)
-                            .label
-                        : getDatabaseDeploymentSizeLabel(selectedSizeOption)
-                      : "Select resources"}
-                  </span>
-                  {selectedSizeOption && (
-                    <span
-                      style={{
-                        ...typography.caption,
-                        color: "var(--dashboard-muted)",
-                      }}
-                    >
-                      {selectedResourceSummary}
-                    </span>
-                  )}
-                </div>
-                <ChevronDown size={14} />
-              </button>
-              {sizeMenuOpen && (
-                <div
-                  className="absolute top-[calc(100%+8px)] z-20 grid w-full gap-1 rounded-[16px] border p-2"
-                  style={{
-                    background: "var(--form-popover-bg)",
-                    borderColor: "var(--glass-panel-border)",
-                    boxShadow: "var(--glass-panel-shadow)",
-                  }}
-                >
-                  {(deploymentMode === "cluster"
-                    ? clusterResourceOptions
-                    : deploymentSizeOptions
-                  ).map((option) => {
-                    const optionId =
-                      typeof option === "string" ? option : option.id;
-                    const optionLabel =
-                      typeof option === "string"
-                        ? getDatabaseDeploymentSizeLabel(option)
-                        : option.label;
-                    const optionSummary =
-                      typeof option === "string"
-                        ? getDatabaseDeploymentPresetStorage(engine, option)
-                        : `${option.storageSize}/node, ${option.cpuRequest}-${option.cpuLimit} CPU, ${option.memRequest}-${option.memLimit} RAM`;
-                    const optionHelper =
-                      typeof option === "string" ? null : option.helper;
-
-                    return (
-                      <button
-                        key={optionId}
-                        type="button"
-                        onClick={() => {
-                          onSizeProfileChange(optionId);
-                          setSizeMenuOpen(false);
-                        }}
-                        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-(--dashboard-panel-soft)"
+                    <span>{option}</span>
+                    {index === 0 ? (
+                      <span
+                        className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold"
                         style={{
-                          borderRadius: borderRadius.md,
-                          background:
-                            optionId === sizeProfile
-                              ? "var(--dashboard-accent-soft)"
-                              : "transparent",
+                          background: "var(--dashboard-accent-soft)",
+                          color: "var(--dashboard-accent)",
                         }}
                       >
-                        <div className="grid gap-0.5">
-                          <span
-                            style={{
-                              ...typography.bodyStrong,
-                              color: "var(--dashboard-text)",
-                              fontSize: 16,
-                            }}
-                          >
-                            {optionLabel}
-                          </span>
-                          <span
-                            style={{
-                              ...typography.caption,
-                              color: "var(--dashboard-muted)",
-                            }}
-                          >
-                            {optionSummary}
-                          </span>
-                          {optionHelper ? (
-                            <span
-                              style={{
-                                ...typography.caption,
-                                color: "var(--dashboard-muted-strong)",
-                              }}
-                            >
-                              {optionHelper}
-                            </span>
-                          ) : null}
-                        </div>
-                        {optionId === sizeProfile && (
-                          <Check size={14} color="var(--dashboard-accent)" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </ConfigField>
-          </div>
+                        {t("Latest")}
+                      </span>
+                    ) : null}
+                    {isSelected ? (
+                      <Check size={14} strokeWidth={2.8} style={{ color: "var(--dashboard-accent)" }} />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </ConfigField>
+        </div>
+
+        <div className="md:col-span-2">
+          <ConfigField
+            label={t("Resources & Storage Tier")}
+            error={visibleFieldErrors.sizeProfile}
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {(isClusterMode
+                ? clusterResourceOptions
+                : deploymentSizeOptions
+              ).map((option) => {
+                const optionId =
+                  typeof option === "string" ? option : option.id;
+                const optionLabel =
+                  typeof option === "string"
+                    ? getDatabaseDeploymentSizeLabel(option)
+                    : option.label;
+                const optionSummary =
+                  typeof option === "string"
+                    ? `${getDatabaseDeploymentPresetStorage(engine, option)} Storage`
+                    : `${option.storageSize}/node · ${option.cpuRequest}-${option.cpuLimit} CPU · ${option.memRequest}-${option.memLimit}`;
+                const optionHelper =
+                  typeof option === "string"
+                    ? singleTierDescriptions[option]
+                    : option.helper;
+                const isSelected = optionId === sizeProfile;
+
+                return (
+                  <button
+                    key={optionId}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onSizeProfileChange(optionId)}
+                    className="flex flex-col justify-between gap-2.5 rounded-2xl border p-4 text-left transition-all cursor-pointer"
+                    style={{
+                      borderColor: isSelected
+                        ? `color-mix(in srgb, ${selectedEngine.accent} 48%, var(--dashboard-border) 52%)`
+                        : "var(--dashboard-border)",
+                      background: isSelected
+                        ? `color-mix(in srgb, ${selectedEngine.accent} 9%, var(--dashboard-panel) 91%)`
+                        : "color-mix(in srgb, var(--dashboard-panel) 84%, transparent)",
+                      boxShadow: isSelected
+                        ? `0 0 0 3px color-mix(in srgb, ${selectedEngine.accent} 14%, transparent)`
+                        : "none",
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="grid gap-1 min-w-0">
+                        <span className="text-[15px] font-semibold text-(--dashboard-text)">
+                          {t(optionLabel)}
+                        </span>
+                        <span
+                          className="inline-flex w-fit items-center rounded-full px-2 py-0.5 font-mono text-xs font-semibold"
+                          style={{
+                            background: "var(--dashboard-accent-soft)",
+                            color: "var(--dashboard-accent)",
+                          }}
+                        >
+                          {t(optionSummary)}
+                        </span>
+                      </div>
+                      <span
+                        className="mt-0.5 inline-flex h-5.5 w-5.5 shrink-0 items-center justify-center rounded-full border transition"
+                        style={{
+                          borderColor: isSelected
+                            ? "var(--dashboard-text)"
+                            : "var(--dashboard-border)",
+                          background: isSelected
+                            ? "var(--dashboard-text)"
+                            : "transparent",
+                          color: "var(--dashboard-panel)",
+                        }}
+                      >
+                        {isSelected ? <Check size={12} strokeWidth={2.8} /> : null}
+                      </span>
+                    </div>
+                    {optionHelper ? (
+                      <span className="text-xs leading-snug text-(--dashboard-muted)">
+                        {t(optionHelper)}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </ConfigField>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--dashboard-border-soft) pt-4">
         <button
           type="button"
           onClick={onBack}
-          className="a8s-btn-glass min-h-12 px-4"
+          className="a8s-btn-glass inline-flex min-h-9 items-center gap-2 px-4 cursor-pointer"
           style={{
             ...typography.button,
           }}
         >
-          <ArrowLeft size={16} />
-          Back
+          <ArrowLeft size={15} />
+          {t("Back")}
         </button>
 
         <button
           type="button"
           onClick={handleContinueClick}
-          className="a8s-btn-primary min-h-12 px-[18px]"
+          className="a8s-btn-primary inline-flex min-h-9 items-center gap-2 px-4"
           style={{
             cursor: canContinue ? "pointer" : "not-allowed",
             opacity: canContinue ? 1 : 0.65,
             ...typography.button,
-            fontWeight: 700,
+            fontWeight: 600,
           }}
         >
-          Continue
-          <ArrowRight size={16} />
+          {t("Continue")}
+          <ArrowRight size={15} />
         </button>
       </div>
     </div>
@@ -2465,6 +2113,7 @@ function ReviewStagePanel({
   onBack: () => void;
   onDeploy: () => void;
 }) {
+  const { t } = useDashboardI18n();
   const selectedEngine =
     databaseEngineOptions.find((option) => option.id === engine) ??
     databaseEngineOptions[0];
@@ -2505,192 +2154,135 @@ function ReviewStagePanel({
   const deployBlocked = duplicateProjectName || Boolean(quotaBlockedMessage);
 
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-1">
-        <h2
-          style={{
-            ...typography.subtitle,
-            margin: 0,
-            color: "var(--dashboard-text)",
-            fontSize: "clamp(24px, 2.5vw, 30px)",
-            lineHeight: 1.14,
-            fontWeight: 800,
-          }}
-        >
-          Review your setup
-        </h2>
-      </div>
-
-      <section
-        className="a8s-glass-card grid gap-3 rounded-[24px]"
-        style={{
-          padding: "18px",
-        }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <EngineBadge engine={selectedEngine} size="large" />
-            <div className="grid gap-0.5">
-              <span
-                style={{
-                  ...typography.bodyStrong,
-                  color: "var(--dashboard-text)",
-                  fontSize: 24,
-                  lineHeight: 1,
-                }}
-              >
-                {projectName}
-              </span>
-              <span
-                style={{
-                  ...typography.body,
-                  color: "var(--dashboard-muted-strong)",
-                  fontSize: 16,
-                }}
-              >
-                {requireIdentity
-                  ? databaseName
-                  : `${selectedEngine.label} cluster`}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {[selectedEngine.label, selectedMode.label].map((item) => (
-              <span
-                key={item}
-                className="a8s-glass-tray inline-flex min-h-8 items-center justify-center rounded-full"
-                style={{
-                  padding: "0 11px",
-                  color: "var(--dashboard-text)",
-                  ...typography.caption,
-                }}
-              >
-                {item}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="a8s-glass-card grid gap-3 rounded-[24px]"
-        style={{
-          padding: "18px",
-        }}
-      >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {configurationItems.map(([label, value]) => (
-            <div
-              key={label}
-              className="a8s-glass-subcard grid gap-1 rounded-[16px]"
+    <div className="a8s-glass-card grid gap-6 rounded-2xl p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-(--dashboard-border-soft) pb-4">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <EngineBadge engine={selectedEngine} size="large" />
+          <div className="grid gap-0.5">
+            <h2
               style={{
-                padding: "13px 14px",
+                ...typography.subtitle,
+                margin: 0,
+                color: "var(--dashboard-text)",
+                fontSize: "clamp(19px, 1.9vw, 22px)",
+                lineHeight: 1.2,
+                fontWeight: 600,
               }}
             >
-              <span style={fieldLabelStyle}>{label}</span>
-              <span
-                style={{
-                  ...typography.bodyStrong,
-                  color: "var(--dashboard-text)",
-                  fontSize: 16,
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {value}
-              </span>
-            </div>
-          ))}
+              {projectName}
+            </h2>
+            <p
+              style={{
+                ...typography.bodySm,
+                margin: 0,
+                color: "var(--dashboard-muted)",
+              }}
+            >
+              {t("Review your")}{" "}{t(selectedEngine.label)}{" "}{t("configuration before deploying")}
+              {requireIdentity && databaseName ? ` (${databaseName})` : ""}.
+            </p>
+          </div>
         </div>
-      </section>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+            style={{
+              borderColor:
+                "color-mix(in srgb, var(--dashboard-accent) 28%, var(--dashboard-border) 72%)",
+              background:
+                "color-mix(in srgb, var(--dashboard-accent-soft) 72%, var(--dashboard-panel) 28%)",
+              color: "var(--dashboard-text)",
+            }}
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ background: "var(--primary-fill)" }}
+            />
+            {deploymentMode === "cluster"
+              ? "HA Database Cluster"
+              : t(selectedMode.label)}
+          </span>
+          <span
+            className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold"
+            style={{
+              borderColor: "var(--dashboard-border)",
+              background: "var(--dashboard-panel-soft)",
+              color: "var(--dashboard-text)",
+            }}
+          >
+            {t(selectedEngine.label)} {version}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {configurationItems.map(([label, value]) => (
+          <div
+            key={label}
+            className="grid gap-1 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel)/80 px-4 py-3"
+          >
+            <span className="text-[11px] font-semibold text-(--dashboard-muted)">
+              {t(label)}
+            </span>
+            <span
+              className="text-sm font-semibold text-(--dashboard-text)"
+              style={{ overflowWrap: "anywhere" }}
+            >
+              {value}
+            </span>
+          </div>
+        ))}
+      </div>
 
       {duplicateProjectName ? (
-        <div
-          className="a8s-glass-card grid gap-2 rounded-[20px] ring-1 ring-red-500/25"
-          style={{
-            padding: "16px 18px",
-          }}
-        >
-          <span
-            style={{
-              ...typography.bodyStrong,
-              color: "#ef4444",
-            }}
-          >
-            This project name is already taken.
+        <div className="grid gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 py-3.5">
+          <span className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+            {t("This project name is already taken.")}
           </span>
-          <p
-            style={{
-              ...typography.bodySm,
-              margin: 0,
-              color: "var(--dashboard-muted)",
-            }}
-          >
-            Use a different project name here, or open the existing project and
-            add another deployment version from there.
+          <p className="m-0 text-xs text-(--dashboard-muted)">
+            {t("Use a different project name here, or open the existing project and add another deployment version from there.")}
           </p>
           {duplicateProjectHref ? (
             <Link
               href={duplicateProjectHref}
-              className="no-underline"
-              style={{
-                ...typography.caption,
-                fontSize: 16,
-                color: "#ef4444",
-                marginTop: 4,
-              }}
+              className="mt-1 text-xs font-semibold text-rose-700 dark:text-rose-300 no-underline hover:underline"
             >
-              Go to the existing project
+              {t("Go to the existing project →")}
             </Link>
           ) : null}
         </div>
       ) : null}
 
       {quotaBlockedMessage ? (
-        <div
-          className="a8s-glass-card grid gap-2 rounded-[20px] ring-1 ring-amber-500/30"
-          style={{
-            padding: "16px 18px",
-          }}
-        >
-          <span
-            className="text-amber-600 dark:text-amber-400"
-            style={{
-              ...typography.bodyStrong,
-            }}
-          >
-            Resource limit reached
+        <div className="grid gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3.5">
+          <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+            {t("Resource limit reached")}
           </span>
-          <p
-            style={{
-              ...typography.bodySm,
-              margin: 0,
-              color: "var(--dashboard-muted)",
-            }}
-          >
-            {quotaBlockedMessage}
+          <p className="m-0 text-xs text-(--dashboard-muted)">
+            {t(quotaBlockedMessage)}
           </p>
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--dashboard-border-soft) pt-4">
         <button
           type="button"
           onClick={onBack}
-          className="a8s-btn-glass min-h-12 px-4"
+          className="a8s-btn-glass inline-flex min-h-9 items-center gap-2 px-4 cursor-pointer"
           style={{
             ...typography.button,
           }}
         >
-          <ArrowLeft size={16} />
-          Back
+          <ArrowLeft size={15} />
+          {t("Back")}
         </button>
 
         <button
           type="button"
           onClick={onDeploy}
           disabled={isDeploying || deployBlocked}
-          className="a8s-btn-primary min-h-12 px-[18px] disabled:opacity-50"
+          className="a8s-btn-primary inline-flex min-h-9 items-center gap-2 px-4 disabled:opacity-50"
           style={{
             cursor: isDeploying
               ? "wait"
@@ -2698,30 +2290,30 @@ function ReviewStagePanel({
                 ? "not-allowed"
                 : "pointer",
             ...typography.button,
-            fontWeight: 700,
+            fontWeight: 600,
           }}
         >
           {isDeploying ? (
             <>
-              <LoaderCircle size={16} className="animate-spin" />
-              Deploying...
+              <LoaderCircle size={15} className="animate-spin" />
+              {t("Deploying...")}
             </>
           ) : duplicateProjectName ? (
             <>
-              <AlertCircle size={16} />
-              Choose another project name
+              <AlertCircle size={15} />
+              {t("Choose another project name")}
             </>
           ) : quotaBlockedMessage ? (
             <>
-              <AlertCircle size={16} />
-              Resource limit reached
+              <AlertCircle size={15} />
+              {t("Resource limit reached")}
             </>
           ) : (
             <>
-              <Layers3 size={16} />
+              <Layers3 size={15} />
               {deploymentMode === "cluster"
-                ? "Deploy Database Cluster"
-                : "Deploy Database"}
+                ? t("Deploy Database Cluster")
+                : t("Deploy Database")}
             </>
           )}
         </button>
@@ -2744,6 +2336,7 @@ function DeploymentStatusPanel({
   deploymentMode: DatabaseDeploymentMode;
   onReviewAgain: () => void;
 }) {
+  const { t } = useDashboardI18n();
   const isLoading = deployStatus === "loading";
   const isSuccess = deployStatus === "success" && deployResponse;
   const deploymentLogLines = parseDeploymentLogLines(deployResponse?.statusLog);
@@ -2785,12 +2378,12 @@ function DeploymentStatusPanel({
             ? "var(--dashboard-accent-soft)"
             : isLoading
               ? "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)"
-              : "color-mix(in srgb, #ef4444 16%, var(--dashboard-panel) 84%)",
+              : "color-mix(in srgb, #e11d48 16%, var(--dashboard-panel) 84%)",
           color: isSuccess
             ? "var(--dashboard-accent)"
             : isLoading
               ? "var(--dashboard-text)"
-              : "#ef4444",
+              : "#e11d48",
         }}
       >
         {isSuccess ? (
@@ -2816,18 +2409,18 @@ function DeploymentStatusPanel({
             color: "var(--dashboard-text)",
             fontSize: "clamp(24px, 2.5vw, 30px)",
             lineHeight: 1.14,
-            fontWeight: 800,
+            fontWeight: 600,
           }}
         >
           {isSuccess
-            ? "Opening success page"
+            ? t("Opening success page")
             : isLoading
               ? deploymentMode === "cluster"
-                ? "Deploying database cluster"
-                : "Deploying database"
+                ? t("Deploying database cluster")
+                : t("Deploying database")
               : deploymentMode === "cluster"
-                ? "Database cluster deployment failed"
-                : "Database deployment failed"}
+                ? t("Database cluster deployment failed")
+                : t("Database deployment failed")}
         </h2>
         <p
           style={{
@@ -2837,23 +2430,23 @@ function DeploymentStatusPanel({
           }}
         >
           {isSuccess
-            ? "The deployment finished successfully. Redirecting you to the dedicated success page now."
+            ? t("The deployment finished successfully. Redirecting you to the dedicated success page now.")
             : isLoading
-              ? "The backend is rendering Helm values, applying the release, and streaming deployment progress in real time."
-              : userFacingFailureMessage}
+              ? t("The backend is rendering Helm values, applying the release, and streaming deployment progress in real time.")
+              : t(userFacingFailureMessage)}
         </p>
       </div>
 
       {isLoading ? (
         <div
-          className="a8s-glass-card w-full rounded-[24px]"
+          className="a8s-glass-card w-full rounded-2xl"
           style={{
             maxWidth: 780,
             padding: "16px 18px",
           }}
         >
           <div
-            className="rounded-[14px] border border-(--app-border)"
+            className="rounded-xl border border-(--app-border)"
             style={{
               overflow: "hidden",
               background: "#090b0e",
@@ -2876,7 +2469,7 @@ function DeploymentStatusPanel({
                 }}
               >
                 {deployResponse?.statusMessage ||
-                  "Submitting deployment request and waiting for the first backend progress update..."}
+                  t("Submitting deployment request and waiting for the first backend progress update...")}
               </div>
             )}
           </div>
@@ -2884,13 +2477,13 @@ function DeploymentStatusPanel({
           <div className="flex items-center justify-center pt-4 mt-4 border-t border-(--dashboard-border-soft)">
             <Link
               href="/project"
-              className="a8s-btn-glass min-h-10 px-3.5 no-underline"
+              className="a8s-btn-glass min-h-9 px-3.5 no-underline"
               style={{
                 ...typography.bodySm,
               }}
             >
               <ArrowLeft size={16} />
-              Back to dahboard
+              {t("Back to dahboard")}
             </Link>
           </div>
         </div>
@@ -2898,7 +2491,7 @@ function DeploymentStatusPanel({
 
       {showFailureLogs ? (
         <div
-          className="a8s-glass-card w-full rounded-[24px]"
+          className="a8s-glass-card w-full rounded-2xl"
           style={{
             maxWidth: 780,
             padding: "16px 18px",
@@ -2918,12 +2511,12 @@ function DeploymentStatusPanel({
                 color: "var(--dashboard-text)",
               }}
             >
-              Deployment logs
+              {t("Deployment logs")}
             </strong>
             <span
               style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
             >
-              Review the latest backend output for the failure details.
+              {t("Review the latest backend output for the failure details.")}
             </span>
           </div>
 
@@ -2942,12 +2535,12 @@ function DeploymentStatusPanel({
           <button
             type="button"
             onClick={onReviewAgain}
-            className="a8s-btn-glass min-h-12 px-4"
+            className="a8s-btn-glass min-h-9 px-4"
             style={{
               ...typography.button,
             }}
           >
-            Back to Review
+            {t("Back to Review")}
           </button>
         ) : null}
       </div>
@@ -2956,6 +2549,7 @@ function DeploymentStatusPanel({
 }
 
 export function DatabaseProjectSetupContent() {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
   const { data: entitlements } = useWorkspaceEntitlements();
@@ -3742,64 +3336,34 @@ export function DatabaseProjectSetupContent() {
   }, [deployResponse, deployStatus, router, deploymentMode, projectName, databaseName, databaseUsername, databasePassword, version, engine]);
 
   return (
-    <section className="grid w-full gap-2.5">
-      <article className="grid w-full gap-4">
-        <div className="grid gap-4 border-b border-(--dashboard-border-soft) pb-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <Link
-                href="/project/new"
-                className="a8s-btn-glass h-9 w-9 shrink-0 no-underline"
-                aria-label="Back to project type"
-              >
-                <ArrowLeft size={16} />
-              </Link>
+    <section
+      className="grid w-full gap-5"
+      style={{
+        maxWidth: 1080,
+        margin: "0 auto",
+        padding: "8px 0 36px",
+      }}
+    >
+      <SetupFlowHeader
+        backHref="/project/new"
+        title={
+          stage === "database"
+            ? t("Select Database")
+            : stage === "configure"
+              ? t("Configure Database")
+              : t("Review & Deploy")
+        }
+        description={t("Set up the database engine, target cluster, credentials, and resources.")}
+        currentStep={currentStep}
+        steps={[
+          { number: 1, label: "Type" },
+          { number: 2, label: "Database" },
+          { number: 3, label: "Configure" },
+          { number: 4, label: "Review" },
+        ]}
+      />
 
-              <div className="grid gap-1">
-                <h1
-                  className="type-title m-0"
-                  style={{
-                    color: "var(--dashboard-text)",
-                    ...getResponsiveTitleTypography(1280, {
-                      fontSize: {
-                        desktop: "clamp(28px, 4vw, 40px)",
-                      },
-                      lineHeight: {
-                        default: 1.05,
-                      },
-                      letterSpacing: "-0.04em",
-                    }),
-                  }}
-                >
-                  New Project
-                </h1>
-                <p className="m-0 text-[16px] leading-6 text-(--dashboard-muted)">
-                  Set up the database engine, topology, and starter
-                  configuration.
-                </p>
-              </div>
-            </div>
-
-            <span
-              className="a8s-glass-tray inline-flex min-h-8.5 w-fit items-center justify-center gap-2 rounded-full"
-              style={{
-                padding: "0 12px",
-                color: "var(--dashboard-accent)",
-                ...typography.caption,
-                fontWeight: 700,
-                lineHeight: 1,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-              }}
-            >
-              <Sparkles size={14} />
-              Step {currentStep} of 4
-            </span>
-          </div>
-
-          <StepRail currentStep={currentStep} />
-        </div>
-
+      <article className="grid w-full gap-5">
         <div
           className="grid w-full gap-5 justify-self-center"
           style={{

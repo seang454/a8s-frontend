@@ -1,0 +1,704 @@
+/* ============================================================================
+   A8S component layer
+   Two kinds of surface, never mixed:
+   - Frost: only for things that float or stick (header, sidebar, menus,
+     modals, drawers, toasts, sticky toolbars). See the --frost-* tokens.
+   - Content: opaque cards, tables, logs and forms, so text stays sharp. The
+     a8s-glass-card / -subcard / -tray names are historic; they do not blur.
+   Pill controls, 16px cards, 12px inner tiles, one filled colour for primary.
+   Lives in @layer components so Tailwind utilities on an element still win.
+   ============================================================================ */
+
+:root {
+  --frost-bar-bg: rgb(255 255 255 / 0.75);
+  --frost-panel-bg: rgb(255 255 255 / 0.86);
+  --frost-border: rgb(23 43 61 / 0.11);
+  --frost-bar-blur: blur(12px) saturate(1.25);
+  --frost-panel-blur: blur(20px) saturate(1.25);
+}
+
+html[data-theme="dark"] {
+  --frost-bar-bg: rgb(20 27 34 / 0.75);
+  --frost-panel-bg: rgb(28 37 46 / 0.88);
+  --frost-border: rgb(214 228 240 / 0.12);
+}
+
+/* No blur available, or the reader asked for less: fall back to solid. */
+@supports not (backdrop-filter: blur(1px)) {
+  :root,
+  html[data-theme] {
+    --frost-bar-bg: var(--app-nav-background);
+    --frost-panel-bg: var(--glass-panel-bg);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  html[data-theme] {
+    --frost-bar-bg: var(--app-nav-background);
+    --frost-panel-bg: var(--glass-panel-bg);
+    --frost-bar-blur: none;
+    --frost-panel-blur: none;
+  }
+}
+
+@layer components {
+  /* --- Frost -------------------------------------------------------------- */
+  /* Bars paint their glass on a pseudo-element: a backdrop-filter on the bar
+     itself would trap position: fixed menus and stop nested menus blurring. */
+  .a8s-frost-bar {
+    isolation: isolate;
+  }
+
+  .a8s-frost-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--frost-bar-bg);
+    -webkit-backdrop-filter: var(--frost-bar-blur);
+    backdrop-filter: var(--frost-bar-blur);
+    pointer-events: none;
+  }
+
+  /* --- Surfaces ---------------------------------------------------------- */
+  .a8s-glass-card,
+  .a8s-table-card {
+    background: var(--glass-card-bg);
+    border: 1px solid var(--glass-card-border);
+    border-radius: 16px;
+    box-shadow: var(--glass-card-shadow);
+  }
+
+  .a8s-table-card {
+    overflow: hidden;
+  }
+
+  .a8s-glass-elevated {
+    background: var(--glass-elevated-bg);
+    border: 1px solid var(--glass-elevated-border);
+    border-radius: 12px;
+  }
+
+  .a8s-glass-subcard {
+    background: var(--glass-subcard-bg);
+    border: 1px solid var(--glass-subcard-border);
+    border-radius: 12px;
+  }
+
+  .a8s-glass-tray {
+    background: var(--glass-tray-bg);
+    border: 1px solid var(--glass-tray-border);
+  }
+
+  .a8s-glass-panel,
+  .a8s-frost-panel {
+    background: var(--frost-panel-bg);
+    border: 1px solid var(--frost-border);
+    border-radius: 20px;
+    box-shadow: var(--glass-panel-shadow);
+    -webkit-backdrop-filter: var(--frost-panel-blur);
+    backdrop-filter: var(--frost-panel-blur);
+  }
+
+  /* Toolbars that stay put while the page scrolls beneath them. */
+  .a8s-frost-toolbar {
+    background: var(--frost-panel-bg);
+    border: 1px solid var(--frost-border);
+    border-radius: 16px;
+    box-shadow: var(--glass-card-shadow);
+    -webkit-backdrop-filter: var(--frost-panel-blur);
+    backdrop-filter: var(--frost-panel-blur);
+  }
+
+  .a8s-glass-pill {
+    background: var(--glass-tray-bg);
+    border: 1px solid var(--glass-tray-border);
+    border-radius: 9999px;
+  }
+
+  .a8s-glass-input {
+    background: var(--form-input-bg);
+    border: 1px solid var(--form-input-border);
+    border-radius: 9999px;
+  }
+
+  /* A surface inside a surface is a tinted region, never a second card. */
+  :is(.a8s-glass-card, .a8s-glass-panel, .a8s-table-card) :is(.a8s-glass-card, .a8s-table-card) {
+    box-shadow: none;
+  }
+
+  :is(.a8s-glass-card, .a8s-glass-panel, .a8s-table-card) .a8s-glass-subcard {
+    border-color: transparent;
+  }
+
+  .a8s-glass-subcard .a8s-glass-subcard {
+    background: transparent;
+  }
+
+  .a8s-glass-divider {
+    border-color: var(--app-border);
+  }
+
+  .a8s-card-selected {
+    border-color: var(--primary) !important;
+    background: color-mix(in srgb, var(--primary) 7%, var(--glass-card-bg)) !important;
+    box-shadow: 0 0 0 1px var(--primary) !important;
+  }
+
+  /* --- Tables ------------------------------------------------------------ */
+  .a8s-glass-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--app-border);
+    border-radius: 16px;
+    background: var(--glass-card-bg);
+  }
+
+  .a8s-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .a8s-table thead tr {
+    border-bottom: 1px solid var(--app-border);
+    background: var(--glass-subcard-bg);
+  }
+
+  .a8s-table th {
+    padding: 11px 18px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--app-text-muted);
+    white-space: nowrap;
+  }
+
+  .a8s-table tbody tr {
+    border-bottom: 1px solid var(--app-border);
+    transition: background-color 180ms ease-out;
+  }
+
+  .a8s-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .a8s-table tbody tr:hover {
+    background: var(--app-surface-subtle);
+  }
+
+  .a8s-table tbody tr[data-selected="true"] {
+    background: rgb(var(--primary-rgb) / 0.1);
+  }
+
+  .a8s-table td {
+    padding: 14px 18px;
+    vertical-align: middle;
+    color: var(--app-text);
+  }
+
+  /* --- Buttons ----------------------------------------------------------- */
+  .a8s-btn-glass,
+  .a8s-btn-primary,
+  .a8s-btn-warning,
+  .a8s-btn-danger,
+  .a8s-btn-danger-solid,
+  .a8s-form-cancel-btn,
+  .a8s-form-submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      color 180ms ease-out;
+  }
+
+  .a8s-btn-glass,
+  .a8s-form-cancel-btn {
+    border-color: var(--app-border-strong);
+    background: var(--glass-elevated-bg);
+    color: var(--app-text);
+  }
+
+  .a8s-btn-glass:hover:not(:disabled),
+  .a8s-form-cancel-btn:hover:not(:disabled) {
+    border-color: var(--form-input-border-hover);
+    background: var(--app-surface-strong);
+  }
+
+  .a8s-btn-primary,
+  .a8s-form-submit-btn {
+    background: var(--primary-fill);
+    color: #ffffff;
+  }
+
+  .a8s-btn-primary:hover:not(:disabled),
+  .a8s-form-submit-btn:hover:not(:disabled) {
+    background: var(--primary-fill-hover);
+  }
+
+  .a8s-btn-warning {
+    border-color: color-mix(in srgb, var(--warning-fg) 32%, transparent);
+    background: var(--warning-bg);
+    color: var(--warning-fg);
+  }
+
+  .a8s-btn-warning:hover:not(:disabled) {
+    border-color: var(--warning-fg);
+  }
+
+  .a8s-btn-danger {
+    border-color: color-mix(in srgb, var(--danger-fg) 32%, transparent);
+    background: var(--glass-elevated-bg);
+    color: var(--danger-fg);
+  }
+
+  .a8s-btn-danger:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--danger-fg) 55%, transparent);
+    background: var(--danger-bg);
+  }
+
+  .a8s-btn-danger-solid {
+    background: #be123c;
+    color: #ffffff;
+  }
+
+  .a8s-btn-danger-solid:hover:not(:disabled) {
+    background: #9f1239;
+  }
+
+  :is(.a8s-btn-glass, .a8s-btn-primary, .a8s-btn-warning, .a8s-btn-danger, .a8s-btn-danger-solid, .a8s-form-cancel-btn, .a8s-form-submit-btn):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .a8s-form-cancel-btn,
+  .a8s-form-submit-btn {
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 13px;
+  }
+
+  .a8s-form-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--app-text-muted);
+    cursor: pointer;
+    transition: background-color 180ms ease-out, color 180ms ease-out;
+  }
+
+  .a8s-form-close-btn:hover {
+    background: var(--app-surface-strong);
+    color: var(--app-text);
+  }
+
+  /* --- Segmented controls ------------------------------------------------ */
+  .a8s-pill-tray {
+    padding: 3px;
+    border: 1px solid var(--app-border);
+    border-radius: 9999px;
+    background: var(--pill-tray-bg);
+  }
+
+  .a8s-pill-active {
+    border-radius: 9999px;
+    background: var(--pill-active-bg);
+    color: var(--pill-active-fg);
+    font-weight: 600;
+  }
+
+  /* Thumb of a two-way switch (theme, language). */
+  .a8s-toggle-thumb {
+    background: var(--app-surface-solid);
+    box-shadow: var(--glass-card-shadow);
+  }
+
+  html[data-theme="dark"] .a8s-toggle-thumb {
+    background: var(--app-border-strong);
+    box-shadow: none;
+  }
+
+  /* --- Forms ------------------------------------------------------------- */
+  .a8s-form-section {
+    position: relative;
+    padding: 20px;
+    border: 1px solid var(--form-section-border);
+    border-radius: 16px;
+    background: var(--form-section-bg);
+  }
+
+  .a8s-form-step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: var(--app-surface-strong);
+    color: var(--app-text-soft);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .a8s-form-input {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 16px;
+    border: 1px solid var(--form-input-border);
+    border-radius: 9999px;
+    background-color: var(--form-input-bg);
+    color: var(--app-text);
+    font-size: 13px;
+    line-height: 1.45;
+    transition: border-color 180ms ease-out, box-shadow 180ms ease-out;
+  }
+
+  textarea.a8s-form-input {
+    border-radius: 16px;
+  }
+
+  .a8s-form-input::placeholder {
+    color: var(--app-text-muted);
+    opacity: 1;
+  }
+
+  .a8s-form-input:hover:not(:disabled) {
+    border-color: var(--form-input-border-hover);
+  }
+
+  .a8s-form-input:is(:focus, :focus-visible) {
+    outline: none;
+    border-color: var(--form-input-focus-border);
+    box-shadow: var(--form-input-focus-ring);
+  }
+}
+
+/*
+ * No visible scrollbars anywhere; every area still scrolls by wheel, touch and
+ * keyboard. !important because some components set their own thin scrollbar.
+ */
+* {
+  scrollbar-width: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* Browser surfaces follow the palette instead of the defaults. */
+::selection {
+  background: rgb(var(--primary-rgb) / 0.24);
+}
+
+:where(input, textarea) {
+  caret-color: var(--primary);
+}
+
+:where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) {
+  accent-color: var(--primary-fill);
+}
+
+:where(a, button, summary, [role="button"], [role="tab"], [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Toasts: neutral frost; only the icon carries the status colour. */
+[data-sonner-toaster] {
+  --border-radius: 16px !important;
+  font-family: var(--font-body), system-ui, sans-serif !important;
+}
+
+[data-sonner-toast][data-styled="true"] {
+  background: var(--frost-panel-bg) !important;
+  border: 1px solid var(--frost-border) !important;
+  color: var(--app-text) !important;
+  box-shadow: var(--glass-panel-shadow) !important;
+  -webkit-backdrop-filter: var(--frost-panel-blur);
+  backdrop-filter: var(--frost-panel-blur);
+}
+
+[data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--app-text-muted) !important;
+}
+
+[data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--success-fg);
+}
+[data-sonner-toast][data-type="warning"] [data-icon] {
+  color: var(--warning-fg);
+}
+[data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--danger-fg);
+}
+[data-sonner-toast][data-type="info"] [data-icon] {
+  color: var(--info-fg);
+}
+
+/* ============================================================================
+   Motion
+   Transform and opacity only. Uses the individual translate/scale properties so
+   it never overrides an element's own transform. 180-240ms, ease-out.
+   ============================================================================ */
+:root {
+  --a8s-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --a8s-sheen: rgb(255 255 255 / 0.6);
+}
+
+html[data-theme="dark"] {
+  --a8s-sheen: rgb(255 255 255 / 0.05);
+}
+
+@keyframes a8s-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes a8s-pop {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes a8s-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@layer components {
+  /* KPI rows and card lists: 30ms steps, everything settled within 300ms. */
+  .a8s-stagger > * {
+    animation: a8s-rise 220ms var(--a8s-ease) backwards;
+  }
+  .a8s-stagger > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .a8s-stagger > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .a8s-stagger > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .a8s-stagger > :nth-child(n + 5) {
+    animation-delay: 120ms;
+  }
+
+  /* Dropdowns, popovers, tooltips and panels. */
+  .a8s-pop,
+  .a8s-glass-panel {
+    animation: a8s-pop 200ms var(--a8s-ease) backwards;
+  }
+  [aria-hidden="true"] .a8s-glass-panel {
+    animation: none;
+  }
+
+  .a8s-btn-glass,
+  .a8s-btn-primary,
+  .a8s-btn-warning,
+  .a8s-form-cancel-btn,
+  .a8s-form-submit-btn,
+  .a8s-form-close-btn {
+    transition:
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      color 180ms ease-out,
+      scale 180ms ease-out;
+  }
+  :is(.a8s-btn-glass, .a8s-btn-primary, .a8s-btn-warning, .a8s-form-cancel-btn, .a8s-form-submit-btn, .a8s-form-close-btn):active:not(:disabled) {
+    scale: 0.98;
+  }
+
+  /* Elevation on hover: the shadow is painted once and only its opacity moves. */
+  .a8s-card-hover {
+    position: relative;
+    transition: border-color 180ms ease-out;
+  }
+  .a8s-card-hover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: 0 8px 24px -8px rgb(var(--app-shadow-rgb) / 0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease-out;
+  }
+  .a8s-card-hover:hover {
+    border-color: var(--app-border-strong);
+  }
+  .a8s-card-hover:hover::after {
+    opacity: 1;
+  }
+
+  .a8s-skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--app-surface-strong);
+  }
+  .a8s-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--a8s-sheen), transparent);
+    transform: translateX(-100%);
+    animation: a8s-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes a8s-rise {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes a8s-pop {
+    from {
+      opacity: 0;
+    }
+  }
+  .a8s-stagger > * {
+    animation-delay: 0ms !important;
+  }
+  .a8s-skeleton::after {
+    animation: none;
+  }
+  :is(button, a, .a8s-btn-glass, .a8s-btn-primary):active {
+    scale: none !important;
+  }
+}
+
+/* ============================================================================
+   Ambience
+   Three wide, very faint cool washes behind the app canvas. Each one drifts on
+   a 20s loop using transform only, each offset in time. 8-14% in both themes.
+   ============================================================================ */
+:root {
+  --a8s-wash-ice: rgb(125 190 235 / 0.14);
+  --a8s-wash-sky: rgb(103 200 220 / 0.1);
+  --a8s-wash-slate: rgb(150 170 206 / 0.12);
+}
+
+html[data-theme="dark"] {
+  --a8s-wash-ice: rgb(96 156 206 / 0.14);
+  --a8s-wash-sky: rgb(72 160 180 / 0.1);
+  --a8s-wash-slate: rgb(128 146 186 / 0.12);
+}
+
+.a8s-ambience {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.a8s-ambience > span {
+  position: absolute;
+  width: 70vw;
+  height: 80vh;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--wash),
+    color-mix(in srgb, var(--wash) 72%, transparent) 30%,
+    color-mix(in srgb, var(--wash) 34%, transparent) 58%,
+    color-mix(in srgb, var(--wash) 9%, transparent) 82%,
+    transparent
+  );
+  animation-duration: 20s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+/* Fine static grain. At these opacities 8-bit colour bands into visible rings;
+   the noise dithers the steps away. */
+.a8s-ambience::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.a8s-ambience > :nth-child(1) {
+  --wash: var(--a8s-wash-ice);
+  top: -30vh;
+  right: -14vw;
+  animation-name: a8s-drift-a;
+}
+
+.a8s-ambience > :nth-child(2) {
+  --wash: var(--a8s-wash-sky);
+  bottom: -36vh;
+  left: 4vw;
+  animation-name: a8s-drift-b;
+  animation-delay: -7s;
+}
+
+.a8s-ambience > :nth-child(3) {
+  --wash: var(--a8s-wash-slate);
+  bottom: -30vh;
+  right: -20vw;
+  animation-name: a8s-drift-c;
+  animation-delay: -13s;
+}
+
+@keyframes a8s-drift-a {
+  to {
+    transform: translate3d(-9vw, 8vh, 0) scale(1.08);
+  }
+}
+
+@keyframes a8s-drift-b {
+  to {
+    transform: translate3d(8vw, -7vh, 0) scale(1.06);
+  }
+}
+
+@keyframes a8s-drift-c {
+  to {
+    transform: translate3d(-7vw, -8vh, 0) scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .a8s-ambience > span {
+    animation-play-state: paused;
+  }
+}
+
+/* Chart axis labels follow the theme instead of recharts' fixed grey. */
+.recharts-cartesian-axis-tick-value {
+  fill: var(--app-text-muted);
+}
+
+/* Bar chart hover band: a faint wash instead of recharts' solid grey. */
+.recharts-rectangle.recharts-tooltip-cursor {
+  fill: var(--app-text-muted);
+  fill-opacity: 0.1;
+}

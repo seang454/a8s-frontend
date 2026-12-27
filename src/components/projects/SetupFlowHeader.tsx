@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { ArrowLeft, Check, CircleDashed } from "lucide-react";
+import { LanguageToggle } from "@/components/dashboard/LanguageToggle";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type SetupFlowStep = {
   number: number;
@@ -56,11 +58,12 @@ function StepRail({
   currentStep: number;
   steps: SetupFlowStep[];
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div className="flex w-full justify-center overflow-x-auto py-0.5 [scrollbar-width:none]">
       <nav
-        aria-label="Setup steps"
-        className="inline-flex min-w-max items-center gap-1 rounded-[12px] border border-[var(--app-border)] bg-[var(--app-surface-strong)]/70 p-1 shadow-xs"
+        aria-label={t("Setup steps")}
+        className="inline-flex min-w-max items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-surface-strong)]/70 p-1"
       >
         {steps.map((step, index) => {
           const isComplete = step.number < currentStep;
@@ -78,7 +81,7 @@ function StepRail({
                 isCurrent
                   ? "text-white"
                   : isComplete
-                    ? "text-emerald-700 dark:text-emerald-400"
+                    ? "text-emerald-700 dark:text-emerald-300"
                     : "text-muted"
               }`}
             >
@@ -87,9 +90,9 @@ function StepRail({
                 isLast={isLast}
                 className={
                   isCurrent
-                    ? "bg-primary shadow-sm"
+                    ? "bg-primary"
                     : isComplete
-                      ? "bg-emerald-500/18 dark:bg-emerald-500/20"
+                      ? "bg-emerald-500/10 dark:bg-emerald-500/20"
                       : "bg-[var(--app-surface)]/85"
                 }
               />
@@ -102,8 +105,8 @@ function StepRail({
                 )}
               </span>
 
-              <span className="whitespace-nowrap">{step.label}</span>
-              {isComplete ? <span className="sr-only">, completed</span> : null}
+              <span className="whitespace-nowrap">{t(step.label)}</span>
+              {isComplete ? <span className="sr-only">{t(", completed")}</span> : null}
             </div>
           );
         })}
@@ -125,9 +128,10 @@ export function SetupFlowHeader({
   currentStep: number;
   steps: SetupFlowStep[];
 }) {
+  const { t } = useDashboardI18n();
   return (
     <div
-      className="a8s-glass-card grid gap-4 rounded-[24px]"
+      className="a8s-glass-card grid gap-4 rounded-2xl"
       style={{ padding: "18px 22px" }}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -135,30 +139,33 @@ export function SetupFlowHeader({
           <Link
             className="a8s-btn-glass inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full no-underline"
             href={backHref}
-            aria-label="Back"
+            aria-label={t("Back")}
           >
             <ArrowLeft size={16} />
           </Link>
 
           <div className="grid gap-0.5">
             <h1
-              className="m-0 font-extrabold tracking-[-0.025em] text-content"
+              className="m-0 font-semibold tracking-[-0.025em] text-content"
               style={{
                 fontSize: "var(--type-size-title)",
                 lineHeight: 1.18,
               }}
             >
-              {title}
+              {t(title)}
             </h1>
             <p className="m-0 text-[13px] leading-relaxed text-muted">
-              {description}
+              {t(description)}
             </p>
           </div>
         </div>
 
-        <span className="inline-flex h-7 w-fit items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 text-[11px] font-bold uppercase tracking-[0.08em] text-primary">
-          Step {currentStep} of {steps.length}
-        </span>
+        <div className="flex items-center gap-2.5">
+          <LanguageToggle id="setup" className="w-[116px]" />
+          <span className="inline-flex h-7 w-fit items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 text-[11px] font-semibold text-primary">
+            {t("Step {0} of {1}", [currentStep, steps.length])}
+          </span>
+        </div>
       </div>
 
       <StepRail currentStep={currentStep} steps={steps} />

@@ -2,21 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Check,
-  ChevronDown,
-  Cloud,
-  ExternalLink,
-  Globe,
-  Layers,
-  Loader2,
-  Plus,
-  Search,
-  Server,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { Check, ChevronDown, Cloud, ExternalLink, Loader2, Search } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useWorkspaceEntitlements } from "@/hooks/use-workspace-entitlements";
@@ -30,6 +19,8 @@ import {
   setProjectSetupTargetCluster,
   type TargetClusterMode,
 } from "@/store/slices/project-setup-slice";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { cn } from "@/lib/utils";
 
 const LAST_CLUSTER_STORAGE_KEY = "a8s:last-target-cluster";
 
@@ -73,6 +64,7 @@ export function TargetClusterSelector({
   value,
   onChange,
 }: TargetClusterSelectorProps) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const reduxClusterId = useAppSelector(selectProjectSetupTargetClusterId);
   const reduxClusterName = useAppSelector(selectProjectSetupTargetClusterName);
@@ -289,113 +281,53 @@ export function TargetClusterSelector({
   const maxProjects = entitlements?.limits?.maxProjects;
   const maxClusters = entitlements?.limits?.maxClusters;
 
-  const renderCard = (opt: ClusterOptionItem) => {
+  const renderRow = (opt: ClusterOptionItem) => {
     const isSelected = opt.id === selectedOption.id;
     const isShared = opt.mode === "PLATFORM_QUOTA";
-    const isBought = opt.mode === "BOUGHT_DEDICATED";
+    const details = isShared
+      ? [
+          `${t("Plan:")} ${planTier}`,
+          typeof maxProjects === "number"
+            ? `${t("Projects:")} ${maxProjects > 0 ? maxProjects : t("Unlimited")}`
+            : null,
+          typeof maxClusters === "number"
+            ? `${t("Clusters:")} ${maxClusters > 0 ? maxClusters : t("Unlimited")}`
+            : null,
+        ]
+      : [
+          opt.mode === "BOUGHT_DEDICATED" ? t("Bought Dedicated") : t("Imported / BYOC"),
+          opt.ingressDomain ? `*.${opt.ingressDomain}` : opt.provider,
+        ];
 
     return (
       <button
         key={opt.id}
         type="button"
+        role="radio"
+        aria-checked={isSelected}
         onClick={() => handleSelect(opt)}
-        className={`w-full text-left rounded-[16px] p-4 transition-all cursor-pointer border ${
-          isSelected
-            ? "a8s-card-selected"
-            : "a8s-glass-subcard hover:border-primary/40"
-        } ${!opt.ready ? "opacity-75" : ""}`}
+        className={cn(
+          "flex w-full cursor-pointer items-center gap-4 border-0 border-b border-solid border-(--app-border) bg-transparent px-5 py-3.5 text-left transition-colors last:border-b-0",
+          isSelected ? "bg-(--app-surface-strong)" : "hover:bg-(--glass-tray-bg)",
+        )}
       >
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex items-start gap-3 min-w-0">
-            <div
-              className={`w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0 mt-0.5 ${
-                isSelected
-                  ? "bg-primary text-white"
-                  : "a8s-glass-elevated text-primary"
-              }`}
-            >
-              {isShared ? <Sparkles size={16} /> : isBought ? <Layers size={16} /> : <Server size={16} />}
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-bold text-content truncate">{opt.name}</span>
-                <span
-                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
-                    isShared
-                      ? "bg-primary/12 text-primary"
-                      : isBought
-                        ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
-                        : "bg-sky-500/12 text-sky-700 dark:text-sky-400"
-                  }`}
-                >
-                  {isShared ? "A8S Shared Quota" : isBought ? "Bought Dedicated" : "Imported / BYOC"}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
-                    opt.ready ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      opt.ready ? "bg-emerald-500" : "bg-amber-500"
-                    }`}
-                  />
-                  {opt.status}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2.5 flex-wrap mt-1 text-[13px] text-muted">
-                {isShared ? (
-                  <>
-                    <span>Plan: <strong className="text-content">{planTier}</strong></span>
-                    {typeof maxProjects === "number" && (
-                      <span>· Max Projects: <strong className="text-content">{maxProjects > 0 ? maxProjects : "Unlimited"}</strong></span>
-                    )}
-                    {typeof maxClusters === "number" && (
-                      <span>· Max Clusters: <strong className="text-content">{maxClusters > 0 ? maxClusters : "Unlimited"}</strong></span>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    {opt.provider && <span>{opt.provider}</span>}
-                    {opt.ingressDomain && (
-                      <span className="inline-flex items-center gap-1 font-mono">
-                        <Globe size={10} />
-                        *.{opt.ingressDomain}
-                      </span>
-                    )}
-                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                      · Dedicated Capacity
-                    </span>
-                    {opt.argocdAgentStatus === "CONNECTED" && (
-                      <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
-                        <ShieldCheck size={11} /> Argo CD
-                      </span>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {opt.warning && (
-                <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400">
-                  <AlertTriangle size={11} className="shrink-0" />
-                  <span>{opt.warning}</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div
-            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
-              isSelected
-                ? "bg-primary border-primary text-white"
-                : "border-[var(--app-border)]"
-            }`}
-          >
-            {isSelected && <Check size={12} />}
-          </div>
-        </div>
+        <RadioDot checked={isSelected} />
+        <span className="grid min-w-0 flex-1 gap-0.5">
+          <span className="truncate text-[13.5px] font-medium text-content">{opt.name}</span>
+          <span className="truncate text-[13px] text-muted">{details.filter(Boolean).join(" · ")}</span>
+          {opt.warning ? (
+            <span className="text-[13px] text-amber-700 dark:text-amber-300">{t(opt.warning)}</span>
+          ) : null}
+        </span>
+        <span
+          className={cn(
+            "inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium",
+            opt.ready ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300",
+          )}
+        >
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+          {opt.ready ? t("Ready") : t("Not ready")}
+        </span>
       </button>
     );
   };
@@ -412,13 +344,13 @@ export function TargetClusterSelector({
         <button
           type="button"
           onClick={() => setPopoverOpen((prev) => !prev)}
-          className="a8s-btn-glass h-9 px-3 text-xs gap-2 max-w-[300px]"
-          title="Switch target Kubernetes cluster for this deployment"
+          className="a8s-btn-glass h-9 max-w-[300px] gap-2 px-4 text-[13px]"
+          title={t("Switch target Kubernetes cluster for this deployment")}
         >
           <Cloud size={13} className="text-primary shrink-0" />
-          <span className="truncate font-semibold text-content">{label}</span>
+          <span className="truncate font-semibold text-content">{t(label)}</span>
           {subDomain && (
-            <span className="hidden sm:inline text-[10px] font-mono text-muted truncate">
+            <span className="hidden sm:inline text-[11px] font-mono text-muted truncate">
               ({subDomain})
             </span>
           )}
@@ -426,14 +358,14 @@ export function TargetClusterSelector({
         </button>
 
         {popoverOpen && (
-          <div className="absolute right-0 mt-2 z-[900] w-[380px] max-w-[92vw] rounded-[20px] a8s-glass-panel p-4 shadow-2xl space-y-3">
+          <div className="absolute right-0 mt-2 z-[900] w-[380px] max-w-[92vw] rounded-xl a8s-glass-panel p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-bold text-content">Select Target Cluster</div>
+              <div className="text-xs font-semibold text-content">{t("Select Target Cluster")}</div>
               <Link
                 href="/clusters"
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary no-underline hover:underline"
               >
-                Manage <ExternalLink size={10} />
+                {t("Manage")}{" "}<ExternalLink size={10} />
               </Link>
             </div>
 
@@ -444,22 +376,22 @@ export function TargetClusterSelector({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search clusters..."
+                  placeholder={t("Search clusters...")}
                   className="a8s-form-input w-full pl-8 py-1.5 text-xs"
                 />
               </div>
             )}
 
-            <div className="max-h-[300px] overflow-y-auto space-y-2 pr-0.5">
+            <div role="radiogroup" aria-label={t("Select Target Cluster")} className="-mx-4 max-h-[300px] overflow-y-auto border-y border-(--app-border)">
               {loading ? (
                 <div className="py-6 flex items-center justify-center gap-2 text-xs text-muted">
                   <Loader2 size={14} className="animate-spin text-primary" />
-                  Loading clusters...
+                  {t("Loading clusters...")}
                 </div>
               ) : filteredOptions.length === 0 ? (
-                <div className="py-4 text-center text-xs text-muted">No matching clusters.</div>
+                <div className="py-4 text-center text-xs text-muted">{t("No matching clusters.")}</div>
               ) : (
-                filteredOptions.map(renderCard)
+                filteredOptions.map(renderRow)
               )}
             </div>
           </div>
@@ -470,90 +402,81 @@ export function TargetClusterSelector({
 
   // Full Panel Variant
   return (
-    <div className="a8s-glass-card rounded-[24px] p-6 space-y-4">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <div className="flex items-center gap-2">
-            <Cloud size={17} className="text-primary" />
-            <h3 className="text-[18px] font-bold text-content m-0">
-              Deployment Target Cluster
-            </h3>
-          </div>
-          <p className="text-[13px] text-muted m-0 mt-1">
-            Deploy using your <strong>A8S Platform Quota</strong>, or target any of your{" "}
-            <strong>Bought Dedicated</strong> or <strong>Imported / BYOC</strong> clusters.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/clusters"
-            className="a8s-btn-glass px-3.5 py-2 text-[13px] no-underline"
-          >
-            <Plus size={13} className="text-primary" />
-            Buy / Connect Cluster
-          </Link>
-        </div>
-      </div>
-
-      {/* Filter Pills + Search */}
-      <div className="flex items-center justify-between gap-2.5 flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap">
-          {(
-            [
-              { id: "ALL", label: `All (${counts.ALL})` },
-              { id: "PLATFORM_QUOTA", label: `A8S Quota (${counts.PLATFORM_QUOTA})` },
-              { id: "BOUGHT_DEDICATED", label: `Bought (${counts.BOUGHT_DEDICATED})` },
-              { id: "IMPORTED_BYOC", label: `Imported / BYOC (${counts.IMPORTED_BYOC})` },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilterTab(tab.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
-                filterTab === tab.id
-                  ? "bg-primary text-white"
-                  : "a8s-glass-subcard text-muted hover:text-content"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {options.length > 3 && (
-          <div className="relative min-w-[200px]">
-            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+    <div className="a8s-glass-card overflow-hidden rounded-2xl">
+      {options.length > 3 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-(--app-border) px-5 py-3.5">
+          <SegmentedControl
+            label={t("Cluster type")}
+            value={filterTab}
+            onChange={setFilterTab}
+            options={[
+              { value: "ALL", label: t("All"), count: counts.ALL },
+              { value: "PLATFORM_QUOTA", label: "A8S Quota", count: counts.PLATFORM_QUOTA },
+              { value: "BOUGHT_DEDICATED", label: t("Bought"), count: counts.BOUGHT_DEDICATED },
+              { value: "IMPORTED_BYOC", label: t("Imported"), count: counts.IMPORTED_BYOC },
+            ]}
+          />
+          <label className="relative w-full sm:w-60">
+            <span className="sr-only">{t("Search cluster name or domain...")}</span>
+            <Search
+              size={14}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+            />
             <input
-              type="text"
+              type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search cluster name or domain..."
-              className="a8s-form-input w-full pl-8 py-1.5 text-xs"
+              placeholder={t("Search clusters...")}
+              className="a8s-form-input pl-9"
             />
-          </div>
-        )}
-      </div>
+          </label>
+        </div>
+      ) : null}
 
-      {/* Cluster Grid */}
       {loading ? (
-        <div className="py-8 flex items-center justify-center gap-2 text-xs text-muted">
-          <Loader2 size={15} className="animate-spin text-primary" />
-          Loading your clusters &amp; A8S quota...
+        <div role="status" aria-label={t("Loading your clusters & A8S quota...")} className="grid grid-cols-1 gap-5 p-5">
+          {[0, 1].map((row) => (
+            <div key={row} className="flex items-center gap-4">
+              <Skeleton className="size-5 rounded-full" />
+              <div className="grid flex-1 gap-2">
+                <Skeleton className="h-3.5 w-52" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : filteredOptions.length === 0 ? (
-        <div className="py-6 text-center text-xs text-muted">
-          No clusters match this filter.{" "}
-          <Link href="/clusters" className="text-primary font-semibold no-underline hover:underline">
-            Buy or connect a cluster
-          </Link>
-        </div>
+        <EmptyState
+          compact
+          title={t("No clusters match this filter.")}
+          action={
+            <Link href="/clusters" className="a8s-btn-glass h-9 px-4 text-[13px] no-underline">
+              {t("Buy or connect a cluster")}
+            </Link>
+          }
+        />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[300px] overflow-y-auto pr-1">
-          {filteredOptions.map(renderCard)}
+        <div role="radiogroup" aria-label={t("Deployment Target Cluster")} className="max-h-[340px] overflow-y-auto">
+          {filteredOptions.map(renderRow)}
         </div>
       )}
     </div>
+  );
+}
+
+/** The mark at the start of a selectable row. */
+export function RadioDot({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-flex size-5 shrink-0 items-center justify-center rounded-full border",
+        checked
+          ? "border-transparent bg-(--primary-fill) text-white"
+          : "border-(--app-border-strong) bg-(--glass-elevated-bg)",
+      )}
+    >
+      {checked ? <Check size={12} /> : null}
+    </span>
   );
 }

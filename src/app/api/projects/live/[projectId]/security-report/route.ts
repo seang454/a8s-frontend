@@ -12,6 +12,7 @@ const projectIdPattern =
 
 const GET_VIEWS = new Set([
   "overview",
+  "posture",
   "findings",
   "finding",
   "dependencies",
@@ -127,25 +128,30 @@ export async function POST(
       );
     }
 
-    const findingId = Number(body.findingId);
-    if (!Number.isFinite(findingId) || findingId <= 0) {
-      return NextResponse.json(
-        { message: "Valid findingId is required." },
-        { status: 400 },
-      );
-    }
-
     const action = body.action.trim().toLowerCase();
-    const base = `/api/v1/projects/${encodeURIComponent(projectId)}/security-report/findings/${findingId}`;
+    const projectBase = `/api/v1/projects/${encodeURIComponent(projectId)}/security-report`;
     let endpoint = "";
-    if (action === "triage") endpoint = `${base}/triage`;
-    else if (action === "risk-accept") endpoint = `${base}/risk-accept`;
-    else if (action === "note") endpoint = `${base}/notes`;
-    else {
-      return NextResponse.json(
-        { message: "Unsupported security report mutation action." },
-        { status: 400 },
-      );
+
+    if (action === "request-addon") {
+      endpoint = `${projectBase}/request-addon`;
+    } else {
+      const findingId = Number(body.findingId);
+      if (!Number.isFinite(findingId) || findingId <= 0) {
+        return NextResponse.json(
+          { message: "Valid findingId is required." },
+          { status: 400 },
+        );
+      }
+      const base = `${projectBase}/findings/${findingId}`;
+      if (action === "triage") endpoint = `${base}/triage`;
+      else if (action === "risk-accept") endpoint = `${base}/risk-accept`;
+      else if (action === "note") endpoint = `${base}/notes`;
+      else {
+        return NextResponse.json(
+          { message: "Unsupported security report mutation action." },
+          { status: 400 },
+        );
+      }
     }
 
     const requestHeaders = await headers();

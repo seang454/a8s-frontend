@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from "react";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   ArrowRight,
   CheckCircle2,
   FileCode2,
@@ -27,6 +34,8 @@ import {
   SlaPill,
 } from "../SecurityBadges";
 import type { SecurityFinding, SecurityFindingsResponse } from "../types";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 const SEVERITY_ORDER = ["Critical", "High", "Medium", "Low", "Info"];
 const STATUS_OPTIONS = [
@@ -46,6 +55,7 @@ export function VulnerabilitiesTab({
   severity,
   status,
   service,
+  version,
   slaBreached,
   hasFix,
   query,
@@ -61,6 +71,7 @@ export function VulnerabilitiesTab({
   severity: string;
   status: string;
   service: string;
+  version: string;
   slaBreached: boolean;
   hasFix: boolean;
   query: string;
@@ -69,6 +80,7 @@ export function VulnerabilitiesTab({
     severity?: string;
     status?: string;
     service?: string;
+    version?: string;
     slaBreached?: boolean;
     hasFix?: boolean;
     query?: string;
@@ -76,6 +88,7 @@ export function VulnerabilitiesTab({
   }) => void;
   onRefresh: () => void;
 }) {
+  const { t: translate } = useDashboardI18n();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<SecurityFinding | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -102,7 +115,7 @@ export function VulnerabilitiesTab({
         if (active) setDetail(res);
       })
       .catch((err) => {
-        if (active) toast.error(err instanceof Error ? err.message : "Failed to load finding details.");
+        if (active) toast.error(err instanceof Error ? err.message : translateNow("Failed to load finding details."));
       })
       .finally(() => {
         if (active) setDetailLoading(false);
@@ -125,10 +138,10 @@ export function VulnerabilitiesTab({
         triageAction,
       });
       setDetail(updated);
-      toast.success(`Finding marked as ${triageAction.replace("_", " ")}.`);
+      toast.success(translateNow("Finding marked as {0}.", [triageAction.replace("_", " ")]));
       onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update finding.");
+      toast.error(err instanceof Error ? err.message : translateNow("Failed to update finding."));
     } finally {
       setBusyAction(false);
     }
@@ -137,7 +150,7 @@ export function VulnerabilitiesTab({
   const handleAcceptRisk = async () => {
     if (!detail || busyAction) return;
     if (!riskJustification.trim()) {
-      toast.error("Please enter a justification for accepting this risk.");
+      toast.error(translateNow("Please enter a justification for accepting this risk."));
       return;
     }
     setBusyAction(true);
@@ -152,10 +165,10 @@ export function VulnerabilitiesTab({
       setDetail(updated);
       setRiskOpen(false);
       setRiskJustification("");
-      toast.success(`Risk accepted for ${riskDays} days.`);
+      toast.success(translateNow("Risk accepted for {0} days.", [riskDays]));
       onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to accept risk.");
+      toast.error(err instanceof Error ? err.message : translateNow("Failed to accept risk."));
     } finally {
       setBusyAction(false);
     }
@@ -173,9 +186,9 @@ export function VulnerabilitiesTab({
       });
       setDetail(updated);
       setNoteText("");
-      toast.success("Audit note added.");
+      toast.success(translateNow("Audit note added."));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add note.");
+      toast.error(err instanceof Error ? err.message : translateNow("Failed to add note."));
     } finally {
       setBusyAction(false);
     }
@@ -188,25 +201,34 @@ export function VulnerabilitiesTab({
   const facets = data?.facets;
 
   const hasActiveFilters = Boolean(
-    severity || status || service || slaBreached || hasFix || query.trim(),
+    severity || status || service || version || slaBreached || hasFix || query.trim(),
   );
+  const versionEntries = Object.entries(facets?.versions ?? {});
+
+  const formatVersionLabel = (raw: string) => {
+    const m = raw.trim().match(/^(\d+)-([0-9a-f]{7,40})$/i);
+    if (m) {
+      return `Build #${m[1]} · ${m[2].slice(0, 7)}`;
+    }
+    return raw;
+  };
 
   const severityAccent = (sev: string) => {
-    if (sev === "Critical") return "border-l-rose-500";
-    if (sev === "High") return "border-l-orange-500";
-    if (sev === "Medium") return "border-l-amber-400";
-    if (sev === "Low") return "border-l-sky-400";
-    return "border-l-slate-400";
+    if (sev === "Critical") return "border-rose-500/40";
+    if (sev === "High") return "border-amber-500/40";
+    if (sev === "Medium") return "border-amber-500/40";
+    if (sev === "Low") return "border-sky-500/40";
+    return "border-slate-500/40";
   };
 
   return (
     <div className="grid w-full min-w-0 grid-cols-1 gap-4 lg:grid-cols-12">
       {/* Left Sticky Facet Sidebar */}
       <aside className="min-w-0 lg:col-span-3">
-        <div className="sticky top-24 grid gap-4 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4 shadow-sm">
+        <div className="grid content-start gap-4 lg:sticky lg:top-[calc(var(--a8s-bar-h,0px)+var(--report-bar-h,132px)+24px)] lg:max-h-[calc(100dvh-var(--a8s-bar-h,0px)-var(--report-bar-h,132px)-40px)] lg:overflow-y-auto rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-(--dashboard-muted)">
-              Filters
+            <span className="text-xs font-semibold text-(--dashboard-muted)">
+              {translate("Filters")}
             </span>
             {hasActiveFilters && (
               <button
@@ -216,23 +238,51 @@ export function VulnerabilitiesTab({
                     severity: "",
                     status: "",
                     service: "",
+                    version: "",
                     slaBreached: false,
                     hasFix: false,
                     query: "",
                     page: 1,
                   })
                 }
-                className="text-xs font-medium text-rose-600 hover:underline dark:text-rose-400"
+                className="text-xs font-medium text-rose-700 hover:underline dark:text-rose-300"
               >
-                Clear All
+                {translate("Clear All")}
               </button>
             )}
           </div>
 
+          {/* Deployment / Build Version Filter */}
+          {versionEntries.length > 0 && (
+            <div className="grid gap-1.5 border-b border-(--dashboard-border-soft) pb-3">
+              <div className="text-xs font-semibold text-(--dashboard-text)">
+                {translate("Build / Version")}
+              </div>
+              <Select
+                value={version || "__all__"}
+                onValueChange={(val) =>
+                  onChangeFilter({ version: val === "__all__" ? "" : val, page: 1 })
+                }
+              >
+                <SelectTrigger className="h-8 w-full rounded-full border-(--dashboard-border) bg-(--dashboard-panel-soft) text-xs text-(--dashboard-text)">
+                  <SelectValue placeholder={translate("All Versions (Current Posture)")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">{translate("All Versions (Current Posture)")}</SelectItem>
+                  {versionEntries.map(([ver, count]) => (
+                    <SelectItem key={ver} value={ver}>
+                      {translate(formatVersionLabel(ver))} ({count.toLocaleString()})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           {/* Quick Flags */}
           <div className="grid gap-2 border-b border-(--dashboard-border-soft) pb-3 text-xs">
             <label className="flex cursor-pointer items-center justify-between gap-2 text-(--dashboard-text)">
-              <span>SLA Breached Only</span>
+              <span>{translate("SLA Breached Only")}</span>
               <input
                 type="checkbox"
                 checked={slaBreached}
@@ -241,7 +291,7 @@ export function VulnerabilitiesTab({
               />
             </label>
             <label className="flex cursor-pointer items-center justify-between gap-2 text-(--dashboard-text)">
-              <span>Fix Version Available</span>
+              <span>{translate("Fix Version Available")}</span>
               <input
                 type="checkbox"
                 checked={hasFix}
@@ -253,7 +303,7 @@ export function VulnerabilitiesTab({
 
           {/* Severity Facet */}
           <div className="grid gap-1 border-b border-(--dashboard-border-soft) pb-3">
-            <div className="mb-1 text-xs font-semibold text-(--dashboard-text)">Severity</div>
+            <div className="mb-1 text-xs font-semibold text-(--dashboard-text)">{translate("Severity")}</div>
             {SEVERITY_ORDER.map((sev) => {
               const count = facets?.severities?.[sev] ?? 0;
               const active = severity.toLowerCase() === sev.toLowerCase();
@@ -262,7 +312,7 @@ export function VulnerabilitiesTab({
                   key={sev}
                   type="button"
                   onClick={() => onChangeFilter({ severity: active ? "" : sev, page: 1 })}
-                  className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-xs transition ${
+                  className={`flex items-center justify-between rounded-full px-2 py-1.5 text-xs transition ${
                     active
                       ? "bg-(--dashboard-accent-soft) font-semibold text-(--dashboard-accent)"
                       : "text-(--dashboard-text) hover:bg-(--dashboard-panel-soft)"
@@ -277,7 +327,7 @@ export function VulnerabilitiesTab({
 
           {/* Status Facet */}
           <div className="grid gap-1 border-b border-(--dashboard-border-soft) pb-3">
-            <div className="mb-1 text-xs font-semibold text-(--dashboard-text)">Status</div>
+            <div className="mb-1 text-xs font-semibold text-(--dashboard-text)">{translate("Status")}</div>
             {STATUS_OPTIONS.map((opt) => {
               const count = facets?.statuses?.[opt.key] ?? 0;
               const active = status.toUpperCase() === opt.key;
@@ -286,13 +336,13 @@ export function VulnerabilitiesTab({
                   key={opt.key}
                   type="button"
                   onClick={() => onChangeFilter({ status: active ? "" : opt.key, page: 1 })}
-                  className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-xs transition ${
+                  className={`flex items-center justify-between rounded-full px-2 py-1.5 text-xs transition ${
                     active
                       ? "bg-(--dashboard-accent-soft) font-semibold text-(--dashboard-accent)"
                       : "text-(--dashboard-text) hover:bg-(--dashboard-panel-soft)"
                   }`}
                 >
-                  <span>{opt.label}</span>
+                  <span>{translate(opt.label)}</span>
                   <span className="text-[11px] text-(--dashboard-muted)">{count}</span>
                 </button>
               );
@@ -310,7 +360,7 @@ export function VulnerabilitiesTab({
                     key={svc}
                     type="button"
                     onClick={() => onChangeFilter({ service: active ? "" : svc, page: 1 })}
-                    className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-xs transition ${
+                    className={`flex items-center justify-between rounded-full px-2 py-1.5 text-xs transition ${
                       active
                         ? "bg-(--dashboard-accent-soft) font-semibold text-(--dashboard-accent)"
                         : "text-(--dashboard-text) hover:bg-(--dashboard-panel-soft)"
@@ -329,36 +379,36 @@ export function VulnerabilitiesTab({
       {/* Main Findings List + Inspector */}
       <div className="grid min-w-0 gap-3 lg:col-span-9">
         {/* Search & Count Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-3.5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) p-3.5">
           <div className="relative min-w-60 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--dashboard-muted)" />
             <input
               type="text"
               value={query}
               onChange={(e) => onChangeFilter({ query: e.target.value, page: 1 })}
-              placeholder="Search CVE, package, title, or file path..."
-              className="w-full rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel-soft) py-2 pl-9 pr-3 text-xs text-(--dashboard-text) outline-none focus:border-(--dashboard-accent)"
+              placeholder={translate("Search CVE, package, title, or file path...")}
+              className="w-full rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) py-2 pl-9 pr-3 text-xs text-(--dashboard-text) outline-none focus:border-(--dashboard-accent)"
             />
           </div>
           <div className="text-xs font-medium text-(--dashboard-muted)">
-            {total} finding{total === 1 ? "" : "s"}
+            {total}{" "}{translate("finding")}{total === 1 ? "" : translate("s")}
           </div>
         </div>
 
         {/* Finding Rows */}
         {loading ? (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) py-12 text-xs text-(--dashboard-muted)">
+          <div className="flex items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) py-12 text-xs text-(--dashboard-muted)">
             <LoaderCircle className="h-4 w-4 animate-spin" />
-            Loading security findings...
+            {translate("Loading security findings...")}
           </div>
         ) : findings.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) py-12 text-center">
-            <ShieldCheck className="h-8 w-8 text-emerald-500" />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) py-12 text-center">
+            <ShieldCheck className="h-8 w-8 text-emerald-700 dark:text-emerald-300" />
             <p className="text-sm font-medium text-(--dashboard-text)">
-              No vulnerabilities match the current filters
+              {translate("No vulnerabilities match the current filters")}
             </p>
             <p className="text-xs text-(--dashboard-muted)">
-              Try clearing filters or deploy a service to generate new security scan findings.
+              {translate("Try clearing filters or deploy a service to generate new security scan findings.")}
             </p>
           </div>
         ) : (
@@ -368,7 +418,7 @@ export function VulnerabilitiesTab({
               return (
                 <div
                   key={finding.id}
-                  className={`min-w-0 overflow-hidden rounded-2xl border border-l-4 transition ${severityAccent(finding.severity)} ${
+                  className={`min-w-0 overflow-hidden rounded-2xl border transition ${severityAccent(finding.severity)} ${
                     isSelected
                       ? "border-(--dashboard-accent) bg-(--dashboard-panel)"
                       : "border-(--dashboard-border) bg-(--dashboard-panel) hover:border-(--dashboard-accent)/60"
@@ -384,7 +434,7 @@ export function VulnerabilitiesTab({
                         <SeverityPill severity={finding.severity} />
                         <FindingStatusPill status={finding.status} />
                         {finding.cve && (
-                          <span className="rounded-md border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-1.5 py-0.5 font-mono text-[11px] font-semibold text-(--dashboard-text)">
+                          <span className="rounded-full border border-(--dashboard-border) bg-(--dashboard-panel-soft) px-1.5 py-0.5 font-mono text-[11px] font-semibold text-(--dashboard-text)">
                             {finding.cve}
                           </span>
                         )}
@@ -398,7 +448,7 @@ export function VulnerabilitiesTab({
                           breached={finding.slaBreached}
                         />
                       </div>
-                      <span className="max-w-full shrink-0 truncate rounded-md bg-(--dashboard-panel-soft) px-2 py-0.5 text-[11px] font-medium text-(--dashboard-muted)">
+                      <span className="max-w-full shrink-0 truncate rounded-full bg-(--dashboard-panel-soft) px-2 py-0.5 text-[11px] font-medium text-(--dashboard-muted)">
                         {finding.serviceName}
                       </span>
                     </div>
@@ -414,7 +464,7 @@ export function VulnerabilitiesTab({
                             {finding.componentName}@{finding.componentVersion || "—"}
                           </span>
                           {finding.fixVersion && (
-                            <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                            <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
                               <ArrowRight className="h-3 w-3" />
                               {finding.fixVersion}
                             </span>
@@ -439,7 +489,7 @@ export function VulnerabilitiesTab({
                       {detailLoading || !detail ? (
                         <div className="flex items-center gap-2 py-4 text-xs text-(--dashboard-muted)">
                           <LoaderCircle className="h-4 w-4 animate-spin" />
-                          Loading full vulnerability details...
+                          {translate("Loading full vulnerability details...")}
                         </div>
                       ) : (
                         <div className="grid gap-4">
@@ -450,45 +500,45 @@ export function VulnerabilitiesTab({
                                 type="button"
                                 disabled={busyAction}
                                 onClick={() => void handleTriage("verify")}
-                                className="inline-flex items-center gap-1 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-orange-500 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-amber-500 disabled:opacity-50"
                               >
-                                <ShieldAlert className="h-3.5 w-3.5 text-orange-500" />
-                                Verify
+                                <ShieldAlert className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" />
+                                {translate("Verify")}
                               </button>
                               <button
                                 type="button"
                                 disabled={busyAction}
                                 onClick={() => void handleTriage("mitigate")}
-                                className="inline-flex items-center gap-1 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-emerald-500 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-emerald-500 disabled:opacity-50"
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                                Mark Mitigated
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+                                {translate("Mark Mitigated")}
                               </button>
                               <button
                                 type="button"
                                 disabled={busyAction}
                                 onClick={() => void handleTriage("false_positive")}
-                                className="inline-flex items-center gap-1 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-slate-500 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-slate-500 disabled:opacity-50"
                               >
-                                <ShieldOff className="h-3.5 w-3.5 text-slate-500" />
-                                False Positive
+                                <ShieldOff className="h-3.5 w-3.5 text-soft" />
+                                {translate("False Positive")}
                               </button>
                               <button
                                 type="button"
                                 disabled={busyAction}
                                 onClick={() => setRiskOpen((prev) => !prev)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300 disabled:opacity-50"
                               >
-                                Accept Risk
+                                {translate("Accept Risk")}
                               </button>
                               {!detail.active && (
                                 <button
                                   type="button"
                                   disabled={busyAction}
                                   onClick={() => void handleTriage("reopen")}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-rose-500 disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-2.5 py-1.5 text-xs font-medium text-(--dashboard-text) hover:border-rose-500 disabled:opacity-50"
                                 >
-                                  Reopen
+                                  {translate("Reopen")}
                                 </button>
                               )}
                             </div>
@@ -496,8 +546,8 @@ export function VulnerabilitiesTab({
                             <button
                               type="button"
                               onClick={() => setSelectedId(null)}
-                              className="rounded-lg p-1 text-(--dashboard-muted) hover:bg-(--dashboard-panel)"
-                              aria-label="Close inspector"
+                              className="rounded-full p-1 text-(--dashboard-muted) hover:bg-(--dashboard-panel)"
+                              aria-label={translate("Close inspector")}
                             >
                               <X className="h-4 w-4" />
                             </button>
@@ -507,44 +557,48 @@ export function VulnerabilitiesTab({
                           {riskOpen && (
                             <div className="grid gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
                               <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                                Formal Risk Acceptance (Auto-reopens upon expiration)
+                                {translate("Formal Risk Acceptance (Auto-reopens upon expiration)")}
                               </div>
                               <textarea
                                 rows={2}
                                 value={riskJustification}
                                 onChange={(e) => setRiskJustification(e.target.value)}
-                                placeholder="Explain why this vulnerability is temporarily accepted (e.g., mitigated by network policy, waiting for upstream patch)..."
-                                className="w-full rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) p-2 text-xs text-(--dashboard-text) outline-none focus:border-amber-500"
+                                placeholder={translate("Explain why this vulnerability is temporarily accepted (e.g., mitigated by network policy, waiting for upstream patch)...")}
+                                className="w-full rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) p-2 text-xs text-(--dashboard-text) outline-none focus:border-amber-500"
                               />
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <label className="flex items-center gap-2 text-xs text-(--dashboard-text)">
-                                  <span>Expires in:</span>
-                                  <select
-                                    value={riskDays}
-                                    onChange={(e) => setRiskDays(Number(e.target.value))}
-                                    className="rounded-lg border border-(--dashboard-border) bg-(--dashboard-panel) px-2 py-1 text-xs"
+                                <div className="flex items-center gap-2 text-xs text-(--dashboard-text)">
+                                  <span>{translate("Expires in:")}</span>
+                                  <Select
+                                    value={String(riskDays)}
+                                    onValueChange={(val) => setRiskDays(Number(val))}
                                   >
-                                    <option value={7}>7 days</option>
-                                    <option value={30}>30 days</option>
-                                    <option value={60}>60 days</option>
-                                    <option value={90}>90 days</option>
-                                  </select>
-                                </label>
+                                    <SelectTrigger size="sm">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="7">{translate("7 days")}</SelectItem>
+                                      <SelectItem value="30">{translate("30 days")}</SelectItem>
+                                      <SelectItem value="60">{translate("60 days")}</SelectItem>
+                                      <SelectItem value="90">{translate("90 days")}</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
                                 <div className="flex items-center gap-2">
                                   <button
                                     type="button"
                                     onClick={() => setRiskOpen(false)}
-                                    className="rounded-lg px-2.5 py-1 text-xs text-(--dashboard-muted) hover:underline"
+                                    className="rounded-full px-2.5 py-1 text-xs text-(--dashboard-muted) hover:underline"
                                   >
-                                    Cancel
+                                    {translate("Cancel")}
                                   </button>
                                   <button
                                     type="button"
                                     disabled={busyAction}
                                     onClick={() => void handleAcceptRisk()}
-                                    className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+                                    className="rounded-full bg-amber-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
                                   >
-                                    Confirm Risk Acceptance
+                                    {translate("Confirm Risk Acceptance")}
                                   </button>
                                 </div>
                               </div>
@@ -567,13 +621,13 @@ export function VulnerabilitiesTab({
                                 key={t.id}
                                 type="button"
                                 onClick={() => setInspectorTab(t.id)}
-                                className={`rounded-lg px-2.5 py-1 font-medium transition ${
+                                className={`rounded-full px-2.5 py-1 font-medium transition ${
                                   inspectorTab === t.id
                                     ? "bg-(--dashboard-accent) text-white"
                                     : "text-(--dashboard-muted) hover:text-(--dashboard-text)"
                                 }`}
                               >
-                                {t.label}
+                                {translate(t.label)}
                               </button>
                             ))}
                           </div>
@@ -581,14 +635,14 @@ export function VulnerabilitiesTab({
                           {inspectorTab === "details" && (
                             <div className="grid gap-3 text-xs">
                               {detail.fixVersion && (
-                                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-emerald-800 dark:text-emerald-200">
+                                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-emerald-700 dark:text-emerald-300">
                                   <Wrench className="h-4 w-4 shrink-0" />
                                   <span>
-                                    Recommended Fix: Upgrade{" "}
+                                    {translate("Recommended Fix: Upgrade")}{" "}
                                     <code className="font-mono font-semibold">
                                       {detail.componentName}
                                     </code>{" "}
-                                    to{" "}
+                                    {translate("to")}{" "}
                                     <code className="font-mono font-semibold">
                                       {detail.fixVersion}
                                     </code>
@@ -598,7 +652,7 @@ export function VulnerabilitiesTab({
                               {detail.description && (
                                 <div className="grid gap-1">
                                   <div className="font-semibold text-(--dashboard-text)">
-                                    Description
+                                    {translate("Description")}
                                   </div>
                                   <pre className="whitespace-pre-wrap rounded-xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-3 font-sans text-xs leading-relaxed text-(--dashboard-text)">
                                     {detail.description}
@@ -608,7 +662,7 @@ export function VulnerabilitiesTab({
                               {detail.mitigation && (
                                 <div className="grid gap-1">
                                   <div className="font-semibold text-(--dashboard-text)">
-                                    Remediation Guidance
+                                    {translate("Remediation Guidance")}
                                   </div>
                                   <pre className="whitespace-pre-wrap rounded-xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-3 font-sans text-xs leading-relaxed text-(--dashboard-text)">
                                     {detail.mitigation}
@@ -628,7 +682,7 @@ export function VulnerabilitiesTab({
                               </div>
                               <div className="rounded-xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-3">
                                 <div className="text-[11px] text-(--dashboard-muted)">
-                                  Installed Version
+                                  {translate("Installed Version")}
                                 </div>
                                 <div className="mt-0.5 font-mono font-semibold text-(--dashboard-text)">
                                   {detail.componentVersion || "—"}
@@ -644,7 +698,7 @@ export function VulnerabilitiesTab({
                               </div>
                               <div className="rounded-xl border border-(--dashboard-border-soft) bg-(--dashboard-panel) p-3">
                                 <div className="text-[11px] text-(--dashboard-muted)">
-                                  File / Artifact Path
+                                  {translate("File / Artifact Path")}
                                 </div>
                                 <div className="mt-0.5 break-all font-mono text-[11px] text-(--dashboard-text)">
                                   {detail.filePath || "—"}
@@ -660,21 +714,21 @@ export function VulnerabilitiesTab({
                                   type="text"
                                   value={noteText}
                                   onChange={(e) => setNoteText(e.target.value)}
-                                  placeholder="Add an audit comment or triage note..."
-                                  className="flex-1 rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-2 text-xs text-(--dashboard-text) outline-none focus:border-(--dashboard-accent)"
+                                  placeholder={translate("Add an audit comment or triage note...")}
+                                  className="flex-1 rounded-full border border-(--dashboard-border) bg-(--dashboard-panel) px-3 py-2 text-xs text-(--dashboard-text) outline-none focus:border-(--dashboard-accent)"
                                 />
                                 <button
                                   type="button"
                                   disabled={busyAction || !noteText.trim()}
                                   onClick={() => void handleAddNote()}
-                                  className="inline-flex items-center gap-1 rounded-xl bg-(--dashboard-accent) px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-full bg-(--dashboard-accent) px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                                 >
                                   <MessageSquare className="h-3.5 w-3.5" />
-                                  Add Note
+                                  {translate("Add Note")}
                                 </button>
                               </div>
                               {(detail.notes?.length ?? 0) === 0 ? (
-                                <p className="text-(--dashboard-muted)">No audit notes yet.</p>
+                                <p className="text-(--dashboard-muted)">{translate("No audit notes yet.")}</p>
                               ) : (
                                 <div className="grid gap-2">
                                   {detail.notes?.map((note) => (
@@ -707,26 +761,26 @@ export function VulnerabilitiesTab({
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between rounded-2xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-2.5 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-(--dashboard-border) bg-(--dashboard-panel) px-4 py-2.5 text-xs">
             <span className="text-(--dashboard-muted)">
-              Page {page} of {totalPages}
+              {translate("Page")}{" "}{page}{" "}{translate("of")}{" "}{totalPages}
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => onChangeFilter({ page: page - 1 })}
-                className="rounded-lg border border-(--dashboard-border) px-2.5 py-1 font-medium text-(--dashboard-text) disabled:opacity-40"
+                className="rounded-full border border-(--dashboard-border) px-2.5 py-1 font-medium text-(--dashboard-text) disabled:opacity-40"
               >
-                Previous
+                {translate("Previous")}
               </button>
               <button
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => onChangeFilter({ page: page + 1 })}
-                className="rounded-lg border border-(--dashboard-border) px-2.5 py-1 font-medium text-(--dashboard-text) disabled:opacity-40"
+                className="rounded-full border border-(--dashboard-border) px-2.5 py-1 font-medium text-(--dashboard-text) disabled:opacity-40"
               >
-                Next
+                {translate("Next")}
               </button>
             </div>
           </div>

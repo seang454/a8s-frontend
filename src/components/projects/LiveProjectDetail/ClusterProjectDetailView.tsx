@@ -37,6 +37,8 @@ import {
 
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { DatabaseDeploymentCredentialsRecord } from "@/types/database-deployment";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type ClusterProjectDetailViewProps = {
   project: ClusterConfigRecord;
@@ -50,6 +52,7 @@ type ClusterQuickAccessRecord = {
 };
 
 export function ClusterProjectDetailView({ project, projectId }: ClusterProjectDetailViewProps) {
+  const { t } = useDashboardI18n();
   const dispatch = useAppDispatch();
   const router = useRouter();
 
@@ -210,7 +213,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
     if (redeploying) return;
     setRedeploying(true);
     
-    const toastId = toast.loading("Initiating cluster redeploy...");
+    const toastId = toast.loading(translateNow("Initiating cluster redeploy..."));
     
     const result = await updateClusterDeployment(
       project.namespace || "default",
@@ -219,10 +222,10 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
     );
     
     if (result.ok) {
-      toast.success("Cluster redeploy initiated.", { id: toastId });
+      toast.success(translateNow("Cluster redeploy initiated."), { id: toastId });
       dispatch(loadClusterDeployment(project.clusterId, { force: true }, project.namespace || "default"));
     } else {
-      toast.error(result.message || "Could not redeploy cluster.", { id: toastId });
+      toast.error(result.message || translateNow("Could not redeploy cluster."), { id: toastId });
     }
 
     setRedeploying(false);
@@ -232,12 +235,12 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
     if (!project.clusterId || triggeringBackup) return;
     setTriggeringBackup(true);
     
-    const toastId = toast.loading("Initiating cluster backup...");
+    const toastId = toast.loading(translateNow("Initiating cluster backup..."));
     
     // Note: Clusters use the same backup API as single DBs but with clusterId
     const result = await triggerDatabaseDeploymentBackup(project.clusterId, "CLUSTER");
     if (result.ok) {
-      toast.success("Backup initiated successfully.", { id: toastId });
+      toast.success(translateNow("Backup initiated successfully."), { id: toastId });
       
       if (result.data?.backup) {
         dispatch(backupStarted({
@@ -251,7 +254,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
       // Background sync backup settings
       dispatch(loadDatabaseBackupSettings(project.clusterId, { force: true, silent: true, targetType: "CLUSTER" }));
     } else {
-      toast.error(result.message || "Could not initiate backup.", { id: toastId });
+      toast.error(result.message || translateNow("Could not initiate backup."), { id: toastId });
     }
 
     setTriggeringBackup(false);
@@ -278,17 +281,17 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             { revalidate: true }
           );
         });
-        toast.success("Project removed.");
+        toast.success(translateNow("Project removed."));
         setRemovalModalOpen(false);
         void dispatch(loadClusterDeployments(true, project.namespace || "default"));
         router.replace("/project");
         return;
       }
 
-      toast.error(result.message || "Could not remove the project.");
+      toast.error(result.message || translateNow("Could not remove the project."));
     } catch (error) {
       console.error("Failed to remove cluster project:", error);
-      toast.error("Could not remove the project.");
+      toast.error(translateNow("Could not remove the project."));
     }
 
     setRemovingProject(false);
@@ -304,11 +307,11 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
         sectionLabel="Overview"
       />
       {project.maintenanceMode && (
-        <div className="p-3.5 rounded-[16px] border border-sky-500/25 bg-sky-500/10 text-base text-sky-700 dark:text-sky-300 flex items-center gap-2">
+        <div className="p-3.5 rounded-xl border border-sky-500/25 bg-sky-500/10 text-sm text-sky-700 dark:text-sky-300 flex items-center gap-2">
           <span className="animate-pulse w-2 h-2 rounded-full bg-sky-500" style={{ flexShrink: 0 }} />
-          <span className="text-base">
-            <strong className="mr-2 opacity-80">Maintenance Mode Active:</strong>
-            This cluster is under active maintenance. Some operations may be suspended.
+          <span className="text-sm">
+            <strong className="mr-2 opacity-80">{t("Maintenance Mode Active:")}</strong>
+            {t("This cluster is under active maintenance. Some operations may be suspended.")}
           </span>
         </div>
       )}
@@ -327,14 +330,14 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
           <div className="relative" ref={actionsMenuRef}>
             <button
               onClick={() => setActionsMenuOpen(!actionsMenuOpen)}
-              className="a8s-btn-glass w-10 h-10 rounded-xl"
+              className="a8s-btn-glass w-9 h-9"
             >
               <MoreHorizontal className="w-4 h-4" />
             </button>
 
             {actionsMenuOpen && (
               <div
-                className="a8s-glass-panel absolute right-0 top-12 w-64 p-1.5 rounded-[18px] z-50 flex flex-col gap-0.5"
+                className="a8s-glass-panel absolute right-0 top-12 w-64 p-1.5 rounded-xl z-50 flex flex-col gap-0.5"
               >
                 <button
                   onClick={() => {
@@ -342,11 +345,11 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
                     handleRedeploy();
                   }}
                   disabled={redeploying}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-full hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
                   style={{ ...typography.bodySm }}
                 >
                   <Rocket className="w-4 h-4" />
-                  <span>Redeploy Cluster</span>
+                  <span>{t("Redeploy Cluster")}</span>
                 </button>
 
                 <div className="h-px my-1 bg-[var(--app-border)]" />
@@ -356,11 +359,11 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
                     setActionsMenuOpen(false);
                     setRemovalModalOpen(true);
                   }}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-red-500/10 text-red-500 transition-colors text-left"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-full hover:bg-rose-500/10 text-rose-700 dark:text-rose-300 transition-colors text-left"
                   style={{ ...typography.bodySm }}
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span>Remove Cluster</span>
+                  <span>{t("Remove Cluster")}</span>
                 </button>
               </div>
             )}
@@ -421,7 +424,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
         <ProjectRemovalConfirmModal
           open={true}
           projectName={project.name}
-          description="This will permanently delete your database cluster. This action cannot be undone."
+          description={t("This will permanently delete your database cluster. This action cannot be undone.")}
           loading={removingProject}
           protectFromDelete={project.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}

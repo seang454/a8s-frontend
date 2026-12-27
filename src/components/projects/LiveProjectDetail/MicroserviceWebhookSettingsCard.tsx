@@ -1,17 +1,21 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { motion } from "motion/react";
 import {
   Check,
+  CheckCircle2,
   Copy,
   Eye,
   EyeOff,
   GitBranch,
+  KeyRound,
   Link2,
   LoaderCircle,
   Radio,
-  Settings2,
+  RefreshCw,
   ShieldCheck,
+  Sparkles,
   Tag,
   Webhook,
   Zap,
@@ -23,6 +27,9 @@ import type {
   MicroserviceReleaseTriggerMode,
   MonolithAutoDeployTrigger,
 } from "@/types/live-project";
+import { ActivePill } from "@/components/ui/active-pill";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 type MicroserviceWebhookSettingsCardProps = {
   projectId: string;
@@ -33,6 +40,29 @@ type MicroserviceWebhookSettingsCardProps = {
   onRefresh: () => void;
 };
 
+const QUICK_BRANCHES = ["main", "master", "develop"] as const;
+const QUICK_TAG_PATTERNS = ["v*", "v1.*", "release-*"] as const;
+
+function getRequiredEventChips(
+  trigger: MonolithAutoDeployTrigger,
+  releaseMode: MicroserviceReleaseTriggerMode,
+  repoProvider?: string | null,
+): string[] {
+  const isGitLab = repoProvider?.trim().toUpperCase() === "GITLAB";
+  if (trigger === "BRANCH") {
+    return [isGitLab ? "Push events" : "push"];
+  }
+  if (releaseMode === "PUBLISHED_RELEASE") {
+    return [isGitLab ? "Releases events" : "release"];
+  }
+  if (releaseMode === "TAG_PUSH") {
+    return [isGitLab ? "Tag push events" : "push (tags)"];
+  }
+  return isGitLab
+    ? ["Releases events", "Tag push events"]
+    : ["release", "push (tags)"];
+}
+
 export function MicroserviceWebhookSettingsCard({
   projectId,
   projectName,
@@ -41,7 +71,9 @@ export function MicroserviceWebhookSettingsCard({
   autoDeployBranch,
   onRefresh,
 }: MicroserviceWebhookSettingsCardProps) {
+  const { t } = useDashboardI18n();
   const [configuring, setConfiguring] = useState(false);
+  const [rotatingSecret, setRotatingSecret] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [secretRevealed, setSecretRevealed] = useState(false);
   const [selectedTrigger, setSelectedTrigger] =
@@ -49,36 +81,47 @@ export function MicroserviceWebhookSettingsCard({
       webhook?.autoDeployTrigger === "RELEASE" ? "RELEASE" : "BRANCH",
     );
   const [branchValue, setBranchValue] = useState(
-    webhook?.branch || autoDeployBranch || "main",
+    webhook?.branch || autoDeployBranch || "master",
   );
   const [tagPatternValue, setTagPatternValue] = useState(
     webhook?.releaseTagPattern || "",
   );
-  const [autoDeployEnabledValue, setAutoDeployEnabledValue] =
-    useState(webhook?.autoDeployEnabled ?? autoDeployEnabled);
+  const [autoDeployEnabledValue, setAutoDeployEnabledValue] = useState(
+    webhook?.autoDeployEnabled ?? autoDeployEnabled,
+  );
   const [releaseTriggerMode, setReleaseTriggerMode] =
     useState<MicroserviceReleaseTriggerMode>(
       webhook?.releaseTriggerMode || "BOTH",
     );
 
-  const handleCopy = async (value: string, field: string) => {
+  const handleCopy = async (value: string, field: string, label: string) => {
+    if (!value || value === "Not configured" || value === "Unavailable") {
+      toast.info(translateNow("{0} is not available yet. Save webhook configuration first.", [label]));
+      return;
+    }
     try {
       await navigator.clipboard.writeText(value);
       setCopiedField(field);
-      window.setTimeout(() => setCopiedField(null), 2000);
+      toast.success(translateNow("Copied {0}", [label]));
+      window.setTimeout(() => setCopiedField(null), 1800);
     } catch {
-      toast.error("Failed to copy");
+      toast.error(translateNow("Failed to copy to clipboard"));
     }
   };
 
-  const handleConfigure = async () => {
+  const handleConfigure = async (rotateSecret = false) => {
     const cleanBranch = branchValue.trim();
     if (!cleanBranch) {
-      toast.error("Branch is required");
+      toast.error(translateNow("Tracked branch is required."));
       return;
     }
 
-    setConfiguring(true);
+    if (rotateSecret) {
+      setRotatingSecret(true);
+    } else {
+      setConfiguring(true);
+    }
+
     try {
       const result = await configureLiveMicroserviceWebhook(projectId, {
         name: `${projectName}-webhook`,
@@ -89,597 +132,596 @@ export function MicroserviceWebhookSettingsCard({
           selectedTrigger === "RELEASE" ? tagPatternValue.trim() : "",
         releaseTriggerMode:
           selectedTrigger === "RELEASE" ? releaseTriggerMode : undefined,
-      });
+        ...(rotateSecret ? { rotateSecret: true } : {}),
+      } as Parameters<typeof configureLiveMicroserviceWebhook>[1]);
 
       if (result.ok) {
         toast.success(
-          selectedTrigger === "RELEASE"
-            ? "Release webhook configured successfully"
-            : "Branch webhook configured successfully",
+          rotateSecret
+            ? translateNow("Webhook signing secret rotated")
+            : selectedTrigger === "RELEASE"
+              ? translateNow("Release webhook configuration saved")
+              : translateNow("Branch webhook configuration saved"),
         );
         onRefresh();
         return;
       }
 
-      toast.error(result.message || "Failed to configure webhook");
+      toast.error(result.message || translateNow("Failed to save webhook configuration."));
     } catch {
-      toast.error("An error occurred");
+      toast.error(translateNow("Could not reach the webhook service."));
     } finally {
       setConfiguring(false);
+      setRotatingSecret(false);
     }
   };
 
-  const webhookUrl = webhook?.webhook?.url || "Not configured";
-  const webhookSecret = webhook?.webhook?.secret || "Unavailable";
-  const webhookEvents =
-    selectedTrigger === "RELEASE"
-      ? releaseEventLabel(webhook?.repoProvider, releaseTriggerMode)
-      : "push";
+  const webhookUrl = webhook?.webhook?.url || "";
+  const webhookSecret = webhook?.webhook?.secret || "";
   const isConfigured = Boolean(webhook?.webhookConfigured);
-  const isActive = autoDeployEnabledValue && isConfigured;
+  const isActive = isConfigured && autoDeployEnabledValue;
+  const providerName =
+    webhook?.repoProvider?.trim().toUpperCase() === "GITLAB"
+      ? "GitLab"
+      : "GitHub";
+  const eventChips = getRequiredEventChips(
+    selectedTrigger,
+    releaseTriggerMode,
+    webhook?.repoProvider,
+  );
+
   const actionLabel =
     selectedTrigger === "RELEASE"
       ? isConfigured
-        ? "Update Release Webhook"
-        : "Create Release Webhook"
+        ? "Save Release Webhook"
+        : "Enable Release Webhook"
       : isConfigured
-        ? "Update Branch Webhook"
-        : "Create Branch Webhook";
+        ? "Save Branch Webhook"
+        : "Enable Branch Webhook";
 
   return (
-    <div className="grid gap-6" style={{ minWidth: 0 }}>
-      <div className="a8s-glass-card rounded-[24px] grid gap-0 overflow-hidden">
-        <div
-          className="flex flex-wrap items-center justify-between gap-4"
-          style={{
-            padding: "20px 24px 16px",
-            borderBottom: "1px solid var(--app-border)",
-          }}
+    <div className="space-y-5">
+      {/* Top 3 KPI Summary Cards */}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24 }}
+          className="a8s-glass-card rounded-2xl p-4"
         >
-          <div className="flex items-center gap-3">
-            <div
-              className="grid rounded-xl"
-              style={{
-                width: 40,
-                height: 40,
-                placeItems: "center",
-                background:
-                  "linear-gradient(135deg, color-mix(in srgb, var(--dashboard-accent) 14%, transparent) 0%, color-mix(in srgb, var(--dashboard-accent) 6%, transparent) 100%)",
-                border:
-                  "1px solid color-mix(in srgb, var(--dashboard-accent) 18%, transparent)",
-                color: "var(--dashboard-accent)",
-                flexShrink: 0,
-              }}
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-muted">
+              {t("Webhook Status")}
+            </span>
+            <span
+              className={`flex h-7 w-7 items-center justify-center rounded-xl ${
+                isActive
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : isConfigured
+                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                    : "a8s-glass-subcard text-muted"
+              }`}
             >
-              <Webhook size={20} strokeWidth={1.8} />
+              <Radio className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isActive
+                  ? "animate-pulse bg-emerald-500"
+                  : isConfigured
+                    ? "bg-amber-400"
+                    : "bg-content-muted/40"
+              }`}
+            />
+            <p className="text-sm font-semibold tracking-tight text-content">
+              {isActive
+                ? t("Active & Listening")
+                : isConfigured
+                  ? t("Configured (Paused)")
+                  : t("Ready to Configure")}
+            </p>
+          </div>
+          <p className="mt-0.5 text-xs text-muted">
+            {isActive
+              ? t("Auto-deploys on matching repository events")
+              : t("Save settings below to activate webhook delivery")}
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.04 }}
+          className="a8s-glass-card rounded-2xl p-4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-muted">
+              {t("Trigger Strategy")}
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300">
+              {selectedTrigger === "RELEASE" ? (
+                <Tag className="h-3.5 w-3.5" />
+              ) : (
+                <GitBranch className="h-3.5 w-3.5" />
+              )}
+            </span>
+          </div>
+          <p className="mt-2 text-sm font-semibold tracking-tight text-content">
+            {selectedTrigger === "RELEASE" ? "Release / Tag" : "Branch Push"}
+          </p>
+          <p className="mt-0.5 truncate text-xs text-muted">
+            Branch:{" "}
+            <code className="a8s-glass-subcard rounded px-1.5 py-0.5 font-mono text-[11px] text-content">
+              {branchValue || "master"}
+            </code>
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.08 }}
+          className="a8s-glass-card rounded-2xl p-4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-muted">
+              {t("Required Events")}
+            </span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-slate-500/12 text-slate-600 dark:text-slate-300">
+              <Zap className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {eventChips.map((ev) => (
+              <code
+                key={ev}
+                className="rounded-md border border-slate-500/25 bg-slate-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {ev}
+              </code>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            {t("Provider:")}{" "}{providerName} · HMAC-SHA256
+          </p>
+        </motion.div>
+      </div>
+
+      {/* Main 2-Column Webhook Studio */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        {/* Left Column: Trigger Configuration */}
+        <div className="a8s-glass-card flex flex-col justify-between rounded-2xl">
+          <div className="space-y-5 p-6">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--dashboard-border-soft)] pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                  <Webhook className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold tracking-tight text-content">
+                    {t("Trigger Configuration")}
+                  </h3>
+                  <p className="text-xs text-muted">
+                    {t("Choose how repository pushes or releases trigger workspace redeploys.")}
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <div className="grid gap-0.5">
-              <h3
-                className="m-0 type-body-strong"
-                style={{
-                  fontSize: 17,
-                  color: "var(--dashboard-text)",
-                  letterSpacing: 0,
-                }}
+            {/* Segmented Mode Switcher */}
+            <div className="a8s-glass-tray grid grid-cols-2 gap-1.5 rounded-full p-1">
+              <button
+                type="button"
+                onClick={() => setSelectedTrigger("BRANCH")}
+                className={`relative isolate flex items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition-[color,scale] duration-200 active:scale-[0.98] cursor-pointer ${
+                  selectedTrigger === "BRANCH" ? "text-white" : "text-muted hover:text-content"
+                }`}
               >
-                Microservice Webhook
-              </h3>
-              <span
-                className="type-body-sm"
-                style={{ color: "var(--dashboard-muted)", fontSize: 16 }}
+                {selectedTrigger === "BRANCH" ? <ActivePill layoutId="microservice-webhook-settings-card-1" /> : null}
+                <GitBranch className="h-3.5 w-3.5" />
+                Branch Push
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedTrigger("RELEASE")}
+                className={`flex items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                  selectedTrigger === "RELEASE"
+                    ? "bg-primary text-primary-foreground "
+                    : "text-muted hover:text-content"
+                }`}
               >
-                Trigger workspace redeploys from branch pushes or release versions.
-              </span>
+                <Tag className="h-3.5 w-3.5" />
+                Release / Tag
+              </button>
             </div>
-          </div>
 
-          {isActive ? (
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-base font-bold uppercase tracking-wider"
-              style={{
-                background:
-                  "linear-gradient(135deg, color-mix(in srgb, #34d399 12%, transparent) 0%, color-mix(in srgb, #10b981 8%, transparent) 100%)",
-                color: "#34d399",
-                border:
-                  "1px solid color-mix(in srgb, #34d399 22%, transparent)",
-                boxShadow:
-                  "0 0 12px color-mix(in srgb, #34d399 10%, transparent)",
-              }}
-            >
-              <Radio size={10} strokeWidth={3} />
-              Active
-            </span>
-          ) : null}
-        </div>
+            {/* Branch Input + Quick Chips */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-muted">
+                  {selectedTrigger === "RELEASE" ? t("Default Branch") : t("Tracked Branch")}
+                </label>
+                <div className="flex items-center gap-1">
+                  {QUICK_BRANCHES.map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      onClick={() => setBranchValue(b)}
+                      className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium transition cursor-pointer ${
+                        branchValue === b
+                          ? "bg-primary text-primary-foreground"
+                          : "a8s-glass-subcard text-muted hover:text-content"
+                      }`}
+                    >
+                      {b}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <input
+                type="text"
+                value={branchValue}
+                onChange={(e) => setBranchValue(e.target.value)}
+                placeholder="master"
+                className="h-10 w-full rounded-full border border-[var(--form-input-border)] bg-[var(--form-input-bg)] px-3.5 font-mono text-sm text-content outline-none transition focus:border-[var(--form-input-focus-border)] focus:ring-2 focus:ring-primary/15"
+              />
+            </div>
 
-        <div
-          className="grid gap-4"
-          style={{
-            padding: "18px 24px",
-            borderBottom: "1px solid var(--app-border)",
-          }}
-        >
-          <div
-            className="a8s-glass-tray rounded-[14px] p-1 grid gap-1.5"
-            style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
-          >
-            <WebhookModeButton
-              active={selectedTrigger === "BRANCH"}
-              icon={<GitBranch size={15} />}
-              label="Branch"
-              onClick={() => setSelectedTrigger("BRANCH")}
-            />
-            <WebhookModeButton
-              active={selectedTrigger === "RELEASE"}
-              icon={<Tag size={15} />}
-              label="Release"
-              onClick={() => setSelectedTrigger("RELEASE")}
-            />
-          </div>
+            {/* Release Mode Options */}
+            {selectedTrigger === "RELEASE" && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <span className="text-xs font-semibold text-muted">
+                    {t("Release Signal Source")}
+                  </span>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    {(
+                      [
+                        {
+                          id: "PUBLISHED_RELEASE" as const,
+                          title: "Published Release",
+                          desc: "Deploy only when a formal release is published.",
+                          events: ["release"],
+                          icon: Sparkles,
+                        },
+                        {
+                          id: "TAG_PUSH" as const,
+                          title: "Version Tag Push",
+                          desc: "Deploy when a git tag like v1.0.0 is pushed.",
+                          events: ["push"],
+                          icon: Tag,
+                        },
+                        {
+                          id: "BOTH" as const,
+                          title: "Release or Tag",
+                          desc: "Accept either a published release or a tag push.",
+                          events: ["release", "push"],
+                          icon: Zap,
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const active = releaseTriggerMode === opt.id;
+                      const Icon = opt.icon;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setReleaseTriggerMode(opt.id)}
+                          className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                            active
+                              ? "border-primary bg-primary text-primary-foreground "
+                              : "a8s-glass-subcard text-content hover:opacity-95"
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`flex h-7 w-7 items-center justify-center rounded-xl ${
+                                  active
+                                    ? "bg-white/15 text-white"
+                                    : "a8s-glass-elevated text-muted"
+                                }`}
+                              >
+                                <Icon className="h-3.5 w-3.5" />
+                              </span>
+                              {active && (
+                                <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+                              )}
+                            </div>
+                            <p className="mt-2.5 text-xs font-semibold">
+                              {t(opt.title)}
+                            </p>
+                            <p
+                              className={`mt-1 text-[11px] leading-relaxed ${
+                                active ? "text-primary-foreground/80" : "text-muted"
+                              }`}
+                            >
+                              {t(opt.desc)}
+                            </p>
+                          </div>
+                          <div className="mt-3 flex flex-wrap gap-1">
+                            {opt.events.map((ev) => (
+                              <code
+                                key={ev}
+                                className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
+                                  active
+                                    ? "bg-white/15 text-emerald-300"
+                                    : "a8s-glass-tray text-muted"
+                                }`}
+                              >
+                                {ev}
+                              </code>
+                            ))}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-          <label className="grid gap-1.5">
-            <span
-              className="text-base font-bold uppercase"
-              style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
-            >
-              {selectedTrigger === "RELEASE" ? "Default Branch" : "Branch"}
-            </span>
-            <input
-              value={branchValue}
-              onChange={(event) => setBranchValue(event.target.value)}
-              className="a8s-form-input text-base"
-            />
-          </label>
-
-          {selectedTrigger === "RELEASE" ? (
-            <>
-              <div className="grid gap-1.5">
-                <span
-                  className="text-base font-bold uppercase"
-                  style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
-                >
-                  Release Source
-                </span>
-                <div
-                  className="a8s-glass-tray grid gap-3 rounded-[18px] p-3"
-                  style={{
-                    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                  }}
-                >
-                  <ReleaseSourceOptionCard
-                    active={releaseTriggerMode === "PUBLISHED_RELEASE"}
-                    icon={<Webhook size={15} />}
-                    label="Published Release"
-                    description="Only deploy when a release is published from the repository provider."
-                    helper={releaseSourceEventRequirement(
-                      webhook?.repoProvider,
-                      "PUBLISHED_RELEASE",
-                    )}
-                    onClick={() => setReleaseTriggerMode("PUBLISHED_RELEASE")}
-                  />
-                  <ReleaseSourceOptionCard
-                    active={releaseTriggerMode === "TAG_PUSH"}
-                    icon={<Tag size={15} />}
-                    label="Version Tag Push"
-                    description="Deploy from pushed tags like `v1.0.0` without needing a formal release."
-                    helper={releaseSourceEventRequirement(
-                      webhook?.repoProvider,
-                      "TAG_PUSH",
-                    )}
-                    onClick={() => setReleaseTriggerMode("TAG_PUSH")}
-                  />
-                  <ReleaseSourceOptionCard
-                    active={releaseTriggerMode === "BOTH"}
-                    icon={<Zap size={15} />}
-                    label="Release Or Tag"
-                    description="Accept either a published release or a pushed version tag."
-                    helper={releaseSourceEventRequirement(
-                      webhook?.repoProvider,
-                      "BOTH",
-                    )}
-                    onClick={() => setReleaseTriggerMode("BOTH")}
+                {/* Version Pattern Input */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-muted">
+                      {t("Version Pattern (Optional)")}
+                    </label>
+                    <div className="flex items-center gap-1">
+                      {QUICK_TAG_PATTERNS.map((pat) => (
+                        <button
+                          key={pat}
+                          type="button"
+                          onClick={() => setTagPatternValue(pat)}
+                          className={`rounded-full px-2 py-0.5 font-mono text-[11px] font-medium transition cursor-pointer ${
+                            tagPatternValue === pat
+                              ? "bg-primary text-primary-foreground"
+                              : "a8s-glass-subcard text-muted hover:text-content"
+                          }`}
+                        >
+                          {pat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={tagPatternValue}
+                    onChange={(e) => setTagPatternValue(e.target.value)}
+                    placeholder={t("Leave blank to accept any version, or e.g. v*")}
+                    className="h-10 w-full rounded-full border border-[var(--form-input-border)] bg-[var(--form-input-bg)] px-3.5 font-mono text-sm text-content outline-none transition focus:border-[var(--form-input-focus-border)] focus:ring-2 focus:ring-primary/15"
                   />
                 </div>
-                <span
-                  className="text-base"
-                  style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
-                >
-                  Choose which signal should count as a release deployment trigger.
-                </span>
               </div>
+            )}
 
-              <label className="grid gap-1.5">
+            {/* Auto-Deploy Toggle Card */}
+            <div className="a8s-glass-subcard flex items-center justify-between gap-4 rounded-xl p-4">
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-content">
+                  {t("Enable Automatic Redeploy")}
+                </p>
+                <p className="text-xs leading-relaxed text-muted">
+                  {selectedTrigger === "BRANCH" ? (
+                    <>
+                      {t("Automatically rebuild and redeploy whenever")}{" "}
+                      <code className="a8s-glass-tray rounded px-1 py-0.5 font-mono text-[11px] text-content">
+                        {branchValue || "master"}
+                      </code>{" "}
+                      {t("receives a")}{" "}
+                      <code className="a8s-glass-tray rounded px-1 py-0.5 font-mono text-[11px] text-content">
+                        push
+                      </code>{" "}
+                      {t("event. Tag pushes are ignored in branch mode.")}
+                    </>
+                  ) : (
+                    <>
+                      {t("Automatically deploy when a matching release or version tag is received from")}{" "}{providerName}.
+                    </>
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoDeployEnabledValue}
+                onClick={() => setAutoDeployEnabledValue((v) => !v)}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                  autoDeployEnabledValue ? "bg-emerald-500" : "bg-content-muted/30"
+                }`}
+              >
                 <span
-                  className="text-base font-bold uppercase"
-                  style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
-                >
-                  Version Pattern
-                </span>
-                <input
-                  value={tagPatternValue}
-                  onChange={(event) => setTagPatternValue(event.target.value)}
-                  placeholder="v* or v1.*"
-                  className="a8s-form-input text-base"
+                  className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+                    autoDeployEnabledValue ? "translate-x-5.5" : "translate-x-1"
+                  }`}
                 />
-                <span
-                  className="text-base"
-                  style={{ color: "var(--dashboard-muted)", letterSpacing: 0 }}
-                >
-                  {releasePatternHelp(releaseTriggerMode)}
-                </span>
-              </label>
-            </>
-          ) : null}
-
-          <label className="a8s-glass-subcard flex items-start justify-between gap-3 rounded-[16px] px-4 py-3">
-            <div className="grid gap-1">
-              <span
-                className="text-base font-semibold"
-                style={{ color: "var(--dashboard-text)" }}
-              >
-                Enable auto deploy
-              </span>
-              <span
-                className="text-base"
-                style={{ color: "var(--dashboard-muted)" }}
-              >
-                {selectedTrigger === "RELEASE"
-                  ? releaseAutoDeployHelp(releaseTriggerMode)
-                  : "Deploy this workspace when the tracked branch receives a push."}
-              </span>
-              {selectedTrigger === "BRANCH" ? (
-                <span
-                  className="text-base"
-                  style={{ color: "var(--dashboard-muted)" }}
-                >
-                  Requires the repository webhook to send the `push` event. Tag pushes are ignored in branch mode.
-                </span>
-              ) : null}
+              </button>
             </div>
+          </div>
 
+          {/* Clean Footer Action Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--dashboard-border-soft)] px-6 py-4 rounded-b-xl">
+            <span className="text-xs text-muted">
+              {isConfigured
+                ? t("Changes take effect immediately on the next delivery.")
+                : t("Generates your live endpoint URL and HMAC signing secret.")}
+            </span>
             <button
               type="button"
-              role="switch"
-              aria-checked={autoDeployEnabledValue}
-              onClick={() => setAutoDeployEnabledValue((current) => !current)}
-              className="inline-flex h-7 w-12 items-center rounded-full border transition-all"
-              style={{
-                borderColor: autoDeployEnabledValue
-                  ? "color-mix(in srgb, var(--dashboard-accent) 52%, var(--dashboard-border) 48%)"
-                  : "var(--dashboard-border)",
-                background: autoDeployEnabledValue
-                  ? "color-mix(in srgb, var(--dashboard-accent) 18%, var(--dashboard-panel) 82%)"
-                  : "var(--dashboard-panel-soft)",
-                justifyContent: autoDeployEnabledValue ? "flex-end" : "flex-start",
-                padding: "2px",
-              }}
+              disabled={configuring}
+              onClick={() => void handleConfigure(false)}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60 cursor-pointer"
             >
-              <span
-                className="block h-5 w-5 rounded-full"
-                style={{
-                  background: autoDeployEnabledValue
-                    ? "var(--dashboard-accent)"
-                    : "color-mix(in srgb, var(--dashboard-text) 28%, white 72%)",
-                }}
-              />
+              {configuring ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : (
+                <Webhook className="h-4 w-4" />
+              )}
+              {configuring ? t("Saving…") : t(actionLabel)}
             </button>
-          </label>
+          </div>
         </div>
 
-        <div
-          className="grid divide-y divide-[var(--app-border)]"
-          style={{
-            gridTemplateColumns: "1fr",
-          }}
-        >
-          <WebhookMetricRow
-            label="Payload URL"
-            value={webhookUrl}
-            icon={<Link2 size={15} strokeWidth={2} />}
-            iconColor="var(--dashboard-accent)"
-            onCopy={() => handleCopy(webhookUrl, "url")}
-            copied={copiedField === "url"}
-          />
-          <WebhookMetricRow
-            label="Events"
-            value={webhookEvents}
-            icon={<Zap size={15} strokeWidth={2} />}
-            iconColor="#a78bfa"
-          />
-          <WebhookMetricRow
-            label="Secret"
-            value={webhookSecret}
-            icon={<ShieldCheck size={15} strokeWidth={2} />}
-            iconColor="#34d399"
-            secret
-            revealed={secretRevealed}
-            onToggleSecret={() => setSecretRevealed((current) => !current)}
-            onCopy={() => handleCopy(webhookSecret, "secret")}
-            copied={copiedField === "secret"}
-          />
+        {/* Right Column: Live Endpoint Credentials + Provider Setup Guide */}
+        <div className="flex flex-col gap-5">
+          {/* Credentials Card */}
+          <div className="a8s-glass-card rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--dashboard-border-soft)] pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                  <ShieldCheck className="h-4 w-4" />
+                </span>
+                <div>
+                  <h4 className="text-sm font-semibold text-content">
+                    {t("Endpoint Credentials")}
+                  </h4>
+                  <p className="text-[11px] text-muted">
+                    {t("Paste these values into your")}{" "}{providerName}{" "}{t("webhook settings.")}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Payload URL */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <Link2 className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300" />
+                  Payload URL
+                </span>
+                <span className="a8s-glass-subcard rounded-full px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted">
+                  application/json
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="a8s-glass-subcard min-w-0 flex-1 truncate rounded-xl px-3 py-2.5 font-mono text-xs text-content">
+                  {webhookUrl || t("Loading endpoint URL…")}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy(webhookUrl, "url", "Payload URL")}
+                  className="a8s-btn-glass inline-flex h-9 w-9 shrink-0 items-center justify-center cursor-pointer"
+                  title={t("Copy Payload URL")}
+                >
+                  {copiedField === "url" ? (
+                    <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Signing Secret */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+                  <KeyRound className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+                  Signing Secret
+                </span>
+                <button
+                  type="button"
+                  disabled={rotatingSecret}
+                  onClick={() => void handleConfigure(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300 transition hover:opacity-80 disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${rotatingSecret ? "animate-spin" : ""}`}
+                  />
+                  {t("Rotate secret")}
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="a8s-glass-subcard min-w-0 flex-1 truncate rounded-xl px-3 py-2.5 font-mono text-xs text-content">
+                  {webhookSecret
+                    ? secretRevealed
+                      ? webhookSecret
+                      : "•".repeat(28)
+                    : t("Loading secret…")}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSecretRevealed((v) => !v)}
+                  className="a8s-btn-glass inline-flex h-9 w-9 shrink-0 items-center justify-center cursor-pointer"
+                  title={secretRevealed ? t("Hide secret") : t("Reveal secret")}
+                >
+                  {secretRevealed ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleCopy(webhookSecret, "secret", "Signing Secret")
+                  }
+                  className="a8s-btn-glass inline-flex h-9 w-9 shrink-0 items-center justify-center cursor-pointer"
+                  title={t("Copy Signing Secret")}
+                >
+                  {copiedField === "secret" ? (
+                    <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 3-Step Quick Setup Guide */}
+          <div className="a8s-glass-card rounded-2xl p-5 space-y-3">
+            <h4 className="text-xs font-semibold text-muted">
+              {providerName}{" "}{t("Quick Setup")}
+            </h4>
+            <ol className="space-y-2.5 text-xs text-muted">
+              <li className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                  1
+                </span>
+                <span>
+                  {t("Open your repository")}{" "}
+                  <strong className="text-content">
+                    Settings → Webhooks → Add webhook
+                  </strong>
+                  .
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                  2
+                </span>
+                <span>
+                  {t("Paste the")}{" "}<strong className="text-content">Payload URL</strong>{t(", set Content type to")}{" "}
+                  <code className="a8s-glass-subcard rounded px-1.5 py-0.5 font-mono text-[11px] text-content">
+                    application/json
+                  </code>
+                  {t(", and paste the")}{" "}
+                  <strong className="text-content">Signing Secret</strong>.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                  3
+                </span>
+                <span>
+                  {t("Select")}{" "}
+                  {eventChips.map((ev, i) => (
+                    <span key={ev}>
+                      {i > 0 ? " and " : ""}
+                      <code className="a8s-glass-subcard rounded px-1.5 py-0.5 font-mono text-[11px] text-content">
+                        {ev}
+                      </code>
+                    </span>
+                  ))}{" "}
+                  {t("events, then click")}{" "}
+                  <strong className="text-content">Add webhook</strong>.
+                </span>
+              </li>
+            </ol>
+          </div>
         </div>
-
-        <div className="grid gap-2" style={{ padding: "16px 24px 20px" }}>
-          <button
-            onClick={handleConfigure}
-            disabled={configuring}
-            className="a8s-btn-primary w-full h-12 rounded-[14px] text-base disabled:opacity-50"
-            style={{
-              cursor: configuring ? "wait" : "pointer",
-            }}
-          >
-            {configuring ? (
-              <LoaderCircle size={17} className="animate-spin" />
-            ) : (
-              <Settings2 size={17} strokeWidth={2} />
-            )}
-            {configuring ? "Saving..." : actionLabel}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function releaseEventLabel(
-  repoProvider: string | null | undefined,
-  mode: MicroserviceReleaseTriggerMode,
-) {
-  const normalizedProvider = (repoProvider || "").trim().toLowerCase();
-  if (normalizedProvider === "gitlab") {
-    if (mode === "PUBLISHED_RELEASE") return "release";
-    if (mode === "TAG_PUSH") return "tag_push";
-    return "release, tag_push";
-  }
-
-  if (mode === "PUBLISHED_RELEASE") return "release";
-  if (mode === "TAG_PUSH") return "push(tags)";
-  return "release, push(tags)";
-}
-
-function releasePatternHelp(mode: MicroserviceReleaseTriggerMode) {
-  if (mode === "PUBLISHED_RELEASE") {
-    return "Leave it blank to accept any published release version.";
-  }
-  if (mode === "TAG_PUSH") {
-    return "Leave it blank to accept any pushed version tag.";
-  }
-  return "Leave it blank to accept any matching published release or pushed tag.";
-}
-
-function releaseAutoDeployHelp(mode: MicroserviceReleaseTriggerMode) {
-  if (mode === "PUBLISHED_RELEASE") {
-    return "Deploy this workspace when a matching published release is created.";
-  }
-  if (mode === "TAG_PUSH") {
-    return "Deploy this workspace when a matching version tag is pushed.";
-  }
-  return "Deploy this workspace when a matching published release or version tag is received.";
-}
-
-function releaseSourceEventRequirement(
-  repoProvider: string | null | undefined,
-  mode: MicroserviceReleaseTriggerMode,
-) {
-  const normalizedProvider = (repoProvider || "").trim().toLowerCase();
-  const releaseEventName =
-    normalizedProvider === "gitlab" ? "`Release Hook`" : "`Release`";
-  const pushEventName =
-    normalizedProvider === "gitlab" ? "`Tag Push Hook`" : "`Push`";
-
-  if (mode === "PUBLISHED_RELEASE") {
-    return `Needs ${releaseEventName}.`;
-  }
-  if (mode === "TAG_PUSH") {
-    return `Needs ${pushEventName}.`;
-  }
-  return `Needs ${releaseEventName} and ${pushEventName}.`;
-}
-
-function WebhookModeButton({
-  active,
-  icon,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-3 text-base font-semibold transition-all cursor-pointer ${
-        active
-          ? "a8s-glass-elevated text-[var(--primary)]"
-          : "border border-transparent bg-transparent text-[var(--app-text-muted)] hover:text-[var(--app-text)]"
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
-function ReleaseSourceOptionCard({
-  active,
-  icon,
-  label,
-  description,
-  helper,
-  onClick,
-}: {
-  active: boolean;
-  icon: ReactNode;
-  label: string;
-  description: string;
-  helper: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`grid gap-2 rounded-[16px] p-4 text-left transition-all cursor-pointer ${
-        active
-          ? "a8s-glass-elevated ring-1 ring-[var(--primary)]/35"
-          : "a8s-glass-subcard hover:border-[var(--app-border-strong)]"
-      }`}
-      style={{
-        minHeight: 124,
-        color: "var(--dashboard-text)",
-      }}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <span
-          className="inline-flex items-center justify-center rounded-lg"
-          style={{
-            width: 32,
-            height: 32,
-            background: active
-              ? "color-mix(in srgb, var(--dashboard-accent) 16%, transparent)"
-              : "color-mix(in srgb, var(--dashboard-text) 8%, transparent)",
-            color: active ? "var(--dashboard-accent)" : "var(--dashboard-muted-strong)",
-            flexShrink: 0,
-          }}
-        >
-          {icon}
-        </span>
-
-        {active ? (
-          <span
-            className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-base font-bold uppercase"
-            style={{
-              background:
-                "color-mix(in srgb, var(--dashboard-accent) 14%, transparent)",
-              color: "var(--dashboard-accent)",
-              letterSpacing: "0.06em",
-            }}
-          >
-            <Check size={12} />
-            Selected
-          </span>
-        ) : null}
-      </div>
-
-      <div className="grid gap-1">
-        <span
-          className="text-base font-semibold"
-          style={{ color: "var(--dashboard-text)" }}
-        >
-          {label}
-        </span>
-        <span
-          className="text-base"
-          style={{ color: "var(--dashboard-muted)", lineHeight: 1.45 }}
-        >
-          {description}
-        </span>
-      </div>
-
-      <span
-        className="text-base"
-        style={{ color: "var(--dashboard-muted-strong)", lineHeight: 1.45 }}
-      >
-        {helper}
-      </span>
-    </button>
-  );
-}
-
-function WebhookMetricRow({
-  label,
-  value,
-  icon,
-  iconColor,
-  secret,
-  revealed,
-  onToggleSecret,
-  onCopy,
-  copied,
-}: {
-  label: string;
-  value: string;
-  icon?: ReactNode;
-  iconColor?: string;
-  secret?: boolean;
-  revealed?: boolean;
-  onToggleSecret?: () => void;
-  onCopy?: () => void;
-  copied?: boolean;
-}) {
-  const displayValue =
-    secret && !revealed ? "•".repeat(Math.max(12, value.length)) : value;
-
-  return (
-    <div
-      className="grid gap-2"
-      style={{
-        padding: "16px 24px",
-        minWidth: 0,
-      }}
-    >
-      <div className="flex items-center gap-2">
-        <span
-          className="inline-flex items-center justify-center rounded-md"
-          style={{
-            width: 26,
-            height: 26,
-            background: `color-mix(in srgb, ${iconColor || "var(--dashboard-accent)"} 10%, transparent)`,
-            color: iconColor || "var(--dashboard-accent)",
-            flexShrink: 0,
-          }}
-        >
-          {icon}
-        </span>
-        <span
-          className="text-base font-bold uppercase tracking-wider"
-          style={{ color: "var(--dashboard-muted)", letterSpacing: "0.08em" }}
-        >
-          {label}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <code
-          className="a8s-glass-tray min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-[12px] px-3 py-2 text-base"
-          style={{
-            color: "var(--dashboard-text)",
-          }}
-        >
-          {displayValue}
-        </code>
-
-        {secret && onToggleSecret ? (
-          <button
-            type="button"
-            onClick={onToggleSecret}
-            className="a8s-btn-glass h-10 w-10 rounded-[12px]"
-            style={{
-              color: "var(--dashboard-muted-strong)",
-            }}
-          >
-            {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
-          </button>
-        ) : null}
-
-        {onCopy ? (
-          <button
-            type="button"
-            onClick={onCopy}
-            className="a8s-btn-glass h-10 w-10 rounded-[12px]"
-            style={{
-              color: copied
-                ? "var(--dashboard-accent)"
-                : "var(--dashboard-muted-strong)",
-            }}
-          >
-            {copied ? <Check size={16} /> : <Copy size={16} />}
-          </button>
-        ) : null}
       </div>
     </div>
   );

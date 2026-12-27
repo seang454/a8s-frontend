@@ -11,6 +11,7 @@ import {
   MinusCircle,
   XCircle,
 } from "lucide-react";
+import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ratingNumberToLetter(raw: string | undefined | null): "A" | "B" | "C" | "D" | "E" | null {
   if (!raw) return null;
@@ -53,10 +54,10 @@ const RATING_STYLES: Record<string, { bg: string; text: string; border: string; 
     hex: "#f97316",
   },
   E: {
-    bg: "rgba(239, 68, 68, 0.16)",
-    text: "#dc2626",
-    border: "rgba(239, 68, 68, 0.35)",
-    hex: "#ef4444",
+    bg: "rgba(225, 29, 72, 0.16)",
+    text: "#be123c",
+    border: "rgba(225, 29, 72, 0.35)",
+    hex: "#e11d48",
   },
 };
 
@@ -74,7 +75,7 @@ export function RatingBadge({
   const letter = ratingNumberToLetter(value);
   if (!letter) {
     return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[var(--app-border)] text-[10px] font-bold text-muted">
+      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[var(--app-border)] text-[11px] font-semibold text-muted">
         —
       </span>
     );
@@ -82,13 +83,13 @@ export function RatingBadge({
   const tone = RATING_STYLES[letter];
   const dim =
     size === "xs"
-      ? "h-5 w-5 text-[10px]"
+      ? "h-5 w-5 text-[11px]"
       : size === "md"
         ? "h-7 w-7 text-xs"
         : "h-6 w-6 text-[11px]";
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-extrabold ${dim}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${dim}`}
       style={{
         background: tone.bg,
         color: tone.text,
@@ -101,35 +102,36 @@ export function RatingBadge({
 }
 
 export function QualityGateBadge({ status }: { status?: string | null }) {
+  const { t } = useDashboardI18n();
   const normalized = (status || "").trim().toUpperCase();
   if (normalized === "OK" || normalized === "PASSED") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
         <CheckCircle2 size={13} />
-        Passed
+        {t("Passed")}
       </span>
     );
   }
   if (normalized === "ERROR" || normalized === "FAILED") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/12 px-2.5 py-1 text-xs font-bold text-rose-600 dark:text-rose-400">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300">
         <XCircle size={13} />
-        Failed
+        {t("Failed")}
       </span>
     );
   }
   if (normalized === "WARN" || normalized === "WARNING") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/12 px-2.5 py-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
         <AlertTriangle size={13} />
-        Warning
+        {t("Warning")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-muted">
       <Clock size={13} />
-      Pending
+      {t("Pending")}
     </span>
   );
 }
@@ -148,7 +150,7 @@ export function CoverageDonut({ value, size = 18 }: { value?: string | number | 
         ? "#10b981"
         : pct >= 50
           ? "#f59e0b"
-          : "#ef4444";
+          : "#e11d48";
   const dash = pct === null || Number.isNaN(pct) ? 0 : (pct / 100) * c;
 
   return (
@@ -158,7 +160,7 @@ export function CoverageDonut({ value, size = 18 }: { value?: string | number | 
         cy={size / 2}
         r={r}
         fill="none"
-        stroke={pct === null ? "rgba(148,163,184,0.35)" : "rgba(239,68,68,0.28)"}
+        stroke={pct === null ? "rgba(148,163,184,0.35)" : "rgba(225, 29, 72,0.28)"}
         strokeWidth={2.5}
       />
       {pct !== null && !Number.isNaN(pct) ? (
@@ -188,7 +190,7 @@ export function DuplicationDot({ value }: { value?: string | number | null }) {
         ? "#10b981"
         : pct < 10
           ? "#f59e0b"
-          : "#ef4444";
+          : "#e11d48";
   return (
     <span
       className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border"
@@ -200,49 +202,51 @@ export function DuplicationDot({ value }: { value?: string | number | null }) {
 }
 
 export function SizeBadge({ ncloc }: { ncloc?: string | number | null }) {
+  const { t } = useDashboardI18n();
   const n = Number(ncloc || 0);
   const label =
     n >= 500_000 ? "XL" : n >= 100_000 ? "L" : n >= 10_000 ? "M" : n >= 1_000 ? "S" : "XS";
   return (
-    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-500/18 px-1.5 text-[10px] font-extrabold text-sky-600 dark:text-sky-400">
-      {label}
+    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-500/10 px-1.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+      {t(label)}
     </span>
   );
 }
 
 export function SeverityPill({ severity }: { severity?: string | null }) {
+  const { t } = useDashboardI18n();
   const norm = (severity || "").toUpperCase();
   if (norm === "BLOCKER") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-rose-600/30 bg-rose-600/12 px-2 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-400">
-        <MinusCircle size={12} /> Blocker
+      <span className="inline-flex items-center gap-1 rounded-full border border-rose-600/30 bg-rose-600/12 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+        <MinusCircle size={12} />{" "}{t("Blocker")}
       </span>
     );
   }
   if (norm === "HIGH" || norm === "CRITICAL") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-red-500/30 bg-red-500/12 px-2 py-0.5 text-[11px] font-bold text-red-600 dark:text-red-400">
-        <AlertCircle size={12} /> High
+      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+        <AlertCircle size={12} />{" "}{t("High")}
       </span>
     );
   }
   if (norm === "MEDIUM" || norm === "MAJOR") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/12 px-2 py-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
-        <ArrowUp size={12} /> Medium
+      <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+        <ArrowUp size={12} />{" "}{t("Medium")}
       </span>
     );
   }
   if (norm === "LOW" || norm === "MINOR") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/12 px-2 py-0.5 text-[11px] font-bold text-sky-600 dark:text-sky-400">
-        <ArrowDown size={12} /> Low
+      <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+        <ArrowDown size={12} />{" "}{t("Low")}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-muted">
-      <Info size={12} /> Info
+    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--app-border)] bg-[var(--app-surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-muted">
+      <Info size={12} />{" "}{t("Info")}
     </span>
   );
 }
