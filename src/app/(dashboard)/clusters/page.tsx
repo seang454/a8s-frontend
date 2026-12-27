@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Server,
   RefreshCw,
-  AlertTriangle,
   Trash2,
   Unplug,
   ExternalLink,
@@ -37,6 +36,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClusterRow, PortForwardLine } from "@/components/clusters/ClusterRow";
+import { RemoveClusterDialog } from "@/components/clusters/RemoveClusterDialog";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { translateNow } from "@/lib/i18n/dashboardCopy";
 
@@ -140,7 +140,6 @@ export default function ClustersPage() {
   const [destroyingFreshId, setDestroyingFreshId] = useState<string | null>(null);
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
   const [clusterToDelete, setClusterToDelete] = useState<ClusterItem | null>(null);
-  const [deletingClusterId, setDeletingClusterId] = useState<string | null>(null);
   const [portForwardingId, setPortForwardingId] = useState<string | null>(null);
   const [portForwards, setPortForwards] = useState<Record<string, PortForwardInfo>>({});
   const [argoCdPortForwardingId, setArgoCdPortForwardingId] = useState<string | null>(null);
@@ -283,28 +282,13 @@ export default function ClustersPage() {
     fetchClusters();
   }, [fetchClusters]);
 
-  const handleConfirmDelete = async () => {
-    if (!clusterToDelete) return;
-    const { id: clusterId, name } = clusterToDelete;
-    setDeletingClusterId(clusterId);
-    try {
-      const res = await fetch(`/api/clusters/${clusterId}`, { method: "DELETE" });
-      if (res.ok) {
-        // Best-effort teardown of any cloud/on-prem VMs if this was a purchased managed cluster
-        await fetch(`/api/provisioner/clusters/customer/${encodeURIComponent(clusterId)}`, { method: "DELETE" }).catch(() => {});
-        toast.success(translateNow("Cluster \"{0}\" removed.", [name]));
-        setClusterToDelete(null);
-        fetchClusters();
-      } else {
-        const data = await res.json().catch(() => null);
-        toast.error(data?.message || translateNow("Failed to delete cluster."));
-      }
-    } catch {
-      toast.error(translateNow("Network error while deleting cluster."));
-    } finally {
-      setDeletingClusterId(null);
-    }
-  };
+  // A removal runs in the background; keep looking until the cluster is gone or needs a retry.
+  const isRemoving = clusters.some((c) => c.status === "DELETING");
+  useEffect(() => {
+    if (!isRemoving) return;
+    const timer = window.setInterval(() => void fetchClusters(), 5000);
+    return () => window.clearInterval(timer);
+  }, [isRemoving, fetchClusters]);
 
   const handleOpenLonghornPortForward = async (clusterId: string) => {
     setPortForwardingId(clusterId);
@@ -500,7 +484,9 @@ export default function ClustersPage() {
   const renderConnectedCluster = (c: ClusterItem) => {
     const isActive = c.status === "ACTIVE";
     const isPending = c.status === "PENDING";
-    const isWorking = c.status === "CONNECTED" || c.status === "BOOTSTRAPPING";
+    const isBeingRemoved = c.status === "DELETING";
+    const cleanupFailed = c.status === "CLEANUP_FAILED";
+    const isWorking = c.status === "CONNECTED" || c.status === "BOOTSTRAPPING" || isBeingRemoved;
     const isLonghorn = c.storageProvider === "LONGHORN";
     const argoConnected = c.argocdAgentStatus === "CONNECTED";
     const argoConnecting = c.argocdAgentStatus === "CONNECTING";
@@ -518,7 +504,11 @@ export default function ClustersPage() {
             ? t("Pending · Waiting for agent")
             : c.status === "DEGRADED"
               ? t("Degraded")
-              : t(c.status || "Unknown");
+              : isBeingRemoved
+                ? t("Removing · Cleaning up tools...")
+                : cleanupFailed
+                  ? t("Cleanup failed · Some tools are still there")
+                  : t(c.status || "Unknown");
 
     const menuItems: ActionMenuItem[] = [
       ...(argoForward
@@ -604,6 +594,7 @@ export default function ClustersPage() {
         label: t("Remove Cluster"),
         icon: Trash2,
         tone: "danger",
+        disabled: isBeingRemoved,
         onSelect: () => setClusterToDelete(c),
       },
     ];
@@ -650,6 +641,11 @@ export default function ClustersPage() {
         ]}
         action={
           <>
+            {cleanupFailed ? (
+              <button type="button" onClick={() => setClusterToDelete(c)} className="a8s-btn-primary h-9 px-4 text-[13px]">
+                {t("Try again")}
+              </button>
+            ) : null}
             {needsBootstrap ? (
               <button
                 type="button"
@@ -1089,76 +1085,16 @@ export default function ClustersPage() {
         freshClusterTarget={freshImportTarget}
       />
 
-      {/* Delete Confirmation Dialog */}
       {clusterToDelete && (
-        <ViewportPortal>
-        <div
-          className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-900/20 dark:bg-black/55"
-          onClick={() => {
-            if (!deletingClusterId) setClusterToDelete(null);
+        <RemoveClusterDialog
+          cluster={clusterToDelete}
+          bought={Boolean(provisionedByClusterId[clusterToDelete.id])}
+          onClose={() => setClusterToDelete(null)}
+          onRemoved={() => {
+            setClusterToDelete(null);
+            void fetchClusters();
           }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-cluster-title"
-            className="w-full max-w-md rounded-2xl a8s-glass-panel p-6 grid gap-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
-                <AlertTriangle size={22} />
-              </div>
-              <div className="grid grid-cols-1 gap-1">
-                <h3
-                  id="delete-cluster-title"
-                  className="text-sm font-semibold text-content m-0"
-                >
-                  {t("Remove Cluster")}
-                </h3>
-                <p
-                  className="text-xs leading-relaxed text-muted m-0"
-                >
-                  {t("Are you sure you want to remove")}{" "}
-                  <span className="font-semibold text-content">
-                    {clusterToDelete.name}
-                  </span>
-                  {t("? This will disconnect the cluster and trigger teardown of its agent resources.")}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-1">
-              <button
-                type="button"
-                disabled={Boolean(deletingClusterId)}
-                onClick={() => setClusterToDelete(null)}
-                className="a8s-form-cancel-btn h-10 text-xs disabled:opacity-50"
-              >
-                {t("Cancel")}
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(deletingClusterId)}
-                onClick={handleConfirmDelete}
-                className="h-10 px-4 rounded-full text-xs font-semibold text-white bg-rose-600 hover:bg-rose-800 transition flex items-center gap-2 disabled:opacity-60 cursor-pointer"
-              >
-                {deletingClusterId ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" />
-                    {t("Removing...")}
-                  </>
-                ) : (
-                  <>
-                    <Trash2 size={14} />
-                    {t("Remove Cluster")}
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-        </ViewportPortal>
+        />
       )}
       <BuyClusterModal
         isOpen={isBuyModalOpen}

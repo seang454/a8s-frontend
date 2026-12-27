@@ -49,7 +49,13 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
-  const backendUrl = `${getBackendApiBaseUrl()}/api/v1/clusters/${encodeURIComponent(id)}`;
+  const incoming = new URL(request.url).searchParams;
+  const query = new URLSearchParams();
+  for (const key of ["confirm", "entryOnly"]) {
+    const value = incoming.get(key);
+    if (value) query.set(key, value);
+  }
+  const backendUrl = `${getBackendApiBaseUrl()}/api/v1/clusters/${encodeURIComponent(id)}?${query}`;
 
   try {
     const backendResponse = await fetch(backendUrl, {
