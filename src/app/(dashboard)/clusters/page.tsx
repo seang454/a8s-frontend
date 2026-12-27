@@ -4,6 +4,7 @@ import { ViewportPortal } from "@/components/ui/viewport-portal";
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import {
+  Activity,
   ArrowLeft,
   Server,
   RefreshCw,
@@ -37,6 +38,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClusterRow, PortForwardLine } from "@/components/clusters/ClusterRow";
 import { LiveMetricsStatus } from "@/components/clusters/LiveMetricsStatus";
+import { MonitoringDialog } from "@/components/clusters/MonitoringDialog";
 import { RemoveClusterDialog } from "@/components/clusters/RemoveClusterDialog";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { translateNow } from "@/lib/i18n/dashboardCopy";
@@ -141,6 +143,8 @@ export default function ClustersPage() {
   const [destroyingFreshId, setDestroyingFreshId] = useState<string | null>(null);
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
   const [clusterToDelete, setClusterToDelete] = useState<ClusterItem | null>(null);
+  const [monitoringTarget, setMonitoringTarget] = useState<ClusterItem | null>(null);
+  const [monitoringVersion, setMonitoringVersion] = useState(0);
   const [portForwardingId, setPortForwardingId] = useState<string | null>(null);
   const [portForwards, setPortForwards] = useState<Record<string, PortForwardInfo>>({});
   const [argoCdPortForwardingId, setArgoCdPortForwardingId] = useState<string | null>(null);
@@ -283,13 +287,13 @@ export default function ClustersPage() {
     fetchClusters();
   }, [fetchClusters]);
 
-  // A removal runs in the background; keep looking until the cluster is gone or needs a retry.
-  const isRemoving = clusters.some((c) => c.status === "DELETING");
+  // Setups and removals run in the background; keep looking until they are done or need a retry.
+  const isChanging = clusters.some((c) => c.status === "DELETING" || c.status === "BOOTSTRAPPING");
   useEffect(() => {
-    if (!isRemoving) return;
+    if (!isChanging) return;
     const timer = window.setInterval(() => void fetchClusters(), 5000);
     return () => window.clearInterval(timer);
-  }, [isRemoving, fetchClusters]);
+  }, [isChanging, fetchClusters]);
 
   const handleOpenLonghornPortForward = async (clusterId: string) => {
     setPortForwardingId(clusterId);
@@ -548,6 +552,9 @@ export default function ClustersPage() {
             isFresh: false,
           }),
       },
+      ...(isActive || c.status === "DEGRADED"
+        ? [{ key: "monitoring", label: t("Monitoring"), icon: Activity, onSelect: () => setMonitoringTarget(c) }]
+        : []),
       {
         key: "alerts",
         label: t("Email Alerts"),
@@ -629,7 +636,7 @@ export default function ClustersPage() {
               </span>
             ),
           },
-          ...(isActive ? [{ label: t("Live metrics"), value: <LiveMetricsStatus clusterId={c.id} /> }] : []),
+          ...(isActive ? [{ label: t("Live metrics"), value: <LiveMetricsStatus key={`${c.id}:${monitoringVersion}`} clusterId={c.id} onEdit={() => setMonitoringTarget(c)} /> }] : []),
           {
             label: "API endpoint",
             mono: true,
@@ -1087,6 +1094,17 @@ export default function ClustersPage() {
         freshClusterTarget={freshImportTarget}
       />
 
+      {monitoringTarget && (
+        <MonitoringDialog
+          cluster={monitoringTarget}
+          onClose={() => setMonitoringTarget(null)}
+          onChanged={() => {
+            setMonitoringTarget(null);
+            setMonitoringVersion((n) => n + 1);
+            void fetchClusters();
+          }}
+        />
+      )}
       {clusterToDelete && (
         <RemoveClusterDialog
           cluster={clusterToDelete}

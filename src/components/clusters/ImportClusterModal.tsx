@@ -3,6 +3,13 @@
 import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import {
+  DEFAULT_MONITORING,
+  MonitoringChoice,
+  monitoringError,
+  monitoringPayload,
+  type MonitoringValue,
+} from "@/components/clusters/MonitoringChoice";
 import { ClusterSetupProgress } from "@/components/clusters/ClusterSetupProgress";
 
 import { useEffect, useState, type ChangeEvent, type DragEvent } from "react";
@@ -16,7 +23,6 @@ import {
   Terminal,
   Check,
   ShieldCheck,
-  Radio,
   FileCode,
   HardDrive,
   Layers,
@@ -42,7 +48,12 @@ interface ImportClusterModalProps {
 
 type ImportMode = "AGENT" | "KUBECONFIG";
 type StorageProviderType = "LOCAL_STORAGE" | "LONGHORN";
-type MetricsModeType = "thanos_sidecar" | "remote_write";
+
+/** The names the create requests use. */
+function monitoringRequest(value: MonitoringValue) {
+  const { mode, host, port } = monitoringPayload(value) as { mode: string; host?: string; port?: number };
+  return { spokeMetricsMode: mode, metricsHost: host, metricsPort: port };
+}
 
 interface AgentRegistration {
   id: string;
@@ -78,7 +89,8 @@ export function ImportClusterModal({
   const [environment, setEnvironment] = useState("PRODUCTION");
   const [ingressDomain, setIngressDomain] = useState("seang.shop");
   const [storageProvider, setStorageProvider] = useState<StorageProviderType>("LOCAL_STORAGE");
-  const [metricsMode, setMetricsMode] = useState<MetricsModeType>("thanos_sidecar");
+  const [monitoring, setMonitoring] = useState<MonitoringValue>(DEFAULT_MONITORING);
+  const [monitoringTried, setMonitoringTried] = useState(false);
   const [workspaceId, setWorkspaceId] = useState(defaultWorkspaceId);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -194,11 +206,19 @@ export function ImportClusterModal({
     }
   };
 
+  const checkMonitoring = () => {
+    setMonitoringTried(true);
+    const problem = monitoringError(monitoring);
+    if (problem) setError(problem);
+    return !problem;
+  };
+
   const handleGenerateAgentCommand = async () => {
     if (!clusterName.trim()) {
       setError("Cluster Name is required.");
       return;
     }
+    if (!checkMonitoring()) return;
 
     setIsSubmitting(true);
     setError(null);
@@ -214,7 +234,7 @@ export function ImportClusterModal({
           environment,
           defaultIngressDomain: ingressDomain.trim(),
           storageProvider,
-          spokeMetricsMode: metricsMode,
+          ...monitoringRequest(monitoring),
           planTierTag: freshClusterTarget ? "SELL" : undefined,
           autoBootstrap: freshClusterTarget ? true : undefined,
         }),
@@ -263,6 +283,7 @@ export function ImportClusterModal({
       setError("Kubernetes API Server Endpoint is required.");
       return;
     }
+    if (!checkMonitoring()) return;
 
     setIsSubmitting(true);
     setError(null);
@@ -280,7 +301,7 @@ export function ImportClusterModal({
           kubeconfigEncrypted: kubeconfig,
           defaultIngressDomain: ingressDomain.trim(),
           storageProvider,
-          spokeMetricsMode: metricsMode,
+          ...monitoringRequest(monitoring),
           planTierTag: freshClusterTarget ? "SELL" : undefined,
         }),
       });
@@ -714,103 +735,14 @@ export function ImportClusterModal({
                 </div>
               </div>
 
-              {/* Metrics Transport Mode (Thanos Sidecar gRPC vs Remote Write) */}
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <Radio className="w-4 h-4" style={{ color: "var(--primary)" }} />
+              <div className="a8s-form-section space-y-3.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="a8s-form-step-badge">4</span>
                   <h3 className="text-sm font-semibold m-0" style={{ color: "var(--dashboard-text)" }}>
-                    {t("Observability Metrics Mode")}
+                    {t("Monitoring")}
                   </h3>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setMetricsMode("thanos_sidecar")}
-                    className="flex items-start gap-3 p-3.5 rounded-xl text-left transition-all cursor-pointer"
-                    style={{
-                      background: "var(--form-input-bg)",
-                      border:
-                        metricsMode === "thanos_sidecar"
-                          ? "1.5px solid var(--primary)"
-                          : "1px solid var(--form-input-border)",
-                      boxShadow: "none",
-                    }}
-                  >
-                    <Server
-                      className="w-4 h-4 mt-0.5 shrink-0"
-                      style={{
-                        color: metricsMode === "thanos_sidecar" ? "var(--primary)" : "var(--dashboard-muted)",
-                      }}
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[13px] font-semibold" style={{ color: "var(--dashboard-text)" }}>
-                          Thanos Sidecar gRPC
-                        </span>
-                        <span
-                          className="text-[11px] px-2 py-0.5 rounded-full font-semibold"
-                          style={{
-                            background: "rgb(var(--primary-rgb) / 0.14)",
-                            color: "var(--primary)",
-                          }}
-                        >
-                          Port 30901
-                        </span>
-                      </div>
-                      <p className="text-[11px] mt-1 mb-0 leading-snug" style={{ color: "var(--dashboard-muted)" }}>
-                        {t("Uploads 2h TSDB blocks to MinIO + serves live gRPC queries.")}
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setMetricsMode("remote_write")}
-                    className="flex items-start gap-3 p-3.5 rounded-xl text-left transition-all cursor-pointer"
-                    style={{
-                      background: "var(--form-input-bg)",
-                      border:
-                        metricsMode === "remote_write"
-                          ? "1.5px solid var(--primary)"
-                          : "1px solid var(--form-input-border)",
-                      boxShadow: "none",
-                    }}
-                  >
-                    <ShieldCheck
-                      className="w-4 h-4 mt-0.5 shrink-0"
-                      style={{
-                        color: metricsMode === "remote_write" ? "var(--primary)" : "var(--dashboard-muted)",
-                      }}
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[13px] font-semibold" style={{ color: "var(--dashboard-text)" }}>
-                          Prometheus Remote Write
-                        </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold">
-                          {t("No Inbound Port")}
-                        </span>
-                      </div>
-                      <p className="text-[11px] mt-1 mb-0 leading-snug" style={{ color: "var(--dashboard-muted)" }}>
-                        {t("Pushes outbound over HTTPS every 15s. Best behind NAT/firewalls.")}
-                      </p>
-                    </div>
-                  </button>
-                </div>
-
-                {metricsMode === "thanos_sidecar" && (
-                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs leading-relaxed">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <div>
-                      <strong>{t("Action Required — Open Port 30901 (TCP):")}</strong>{" "}{t("Please allow inbound")}{" "}
-                      <code className="px-1 py-0.5 rounded bg-amber-500/10 font-mono">30901/TCP</code>{" "}
-                      (<code className="px-1 py-0.5 rounded bg-amber-500/10 font-mono">prometheus-thanos-grpc</code>{t(") on your cluster firewall/router so Central Thanos Querier can read live metrics. If you cannot open port")}{" "}
-                      <code className="px-1 py-0.5 rounded bg-amber-500/10 font-mono">30901</code>{t(", select")}{" "}
-                      <strong>Prometheus Remote Write</strong>{" "}{t("instead.")}
-                    </div>
-                  </div>
-                )}
+                <MonitoringChoice value={monitoring} onChange={setMonitoring} showErrors={monitoringTried} />
               </div>
             </>
           )}

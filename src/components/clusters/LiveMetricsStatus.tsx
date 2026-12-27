@@ -5,15 +5,24 @@ import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { cn } from "@/lib/utils";
 
 type MetricsStatus = {
-  state: "RECEIVING" | "NOT_RECEIVING" | "UNKNOWN";
+  state: "RECEIVING" | "NOT_RECEIVING" | "NO_ADDRESS" | "WAITING" | "UNKNOWN";
   mode: "remote_write" | "thanos_sidecar" | string;
   lastSeenSecondsAgo: number | null;
+  address?: string | null;
 };
 
 const REFRESH_MS = 30_000;
 
+const LABELS: Record<MetricsStatus["state"], string> = {
+  RECEIVING: "Receiving",
+  NOT_RECEIVING: "Not receiving",
+  NO_ADDRESS: "Address missing",
+  WAITING: "Waiting for A8S",
+  UNKNOWN: "Can't tell",
+};
+
 /** Whether central monitoring really receives this cluster's metrics, not just whether a port is open. */
-export function LiveMetricsStatus({ clusterId }: { clusterId: string }) {
+export function LiveMetricsStatus({ clusterId, onEdit }: { clusterId: string; onEdit?: () => void }) {
   const { t } = useDashboardI18n();
   const [status, setStatus] = useState<MetricsStatus | "failed" | null>(null);
 
@@ -54,10 +63,14 @@ export function LiveMetricsStatus({ clusterId }: { clusterId: string }) {
       ? ago
       : state === "UNKNOWN"
         ? t("Central monitoring did not answer.")
-        : [
+        : state === "WAITING"
+          ? t("A8S still has to add this cluster. Nothing to do for you.")
+          : state === "NO_ADDRESS"
+            ? t("Enter your VM's address, or use Remote Write.")
+            : [
             ago ?? t("Nothing in the last 6 hours"),
             status !== "failed" && status.mode === "thanos_sidecar"
-              ? t("Check that port 30901 is open and listed in central monitoring.")
+              ? t("Check the address and that its port is open to central monitoring.")
               : t("Check that the cluster can reach the internet over HTTPS."),
           ].join(" · ");
 
@@ -67,12 +80,22 @@ export function LiveMetricsStatus({ clusterId }: { clusterId: string }) {
         className={cn(
           state === "RECEIVING" && "text-emerald-700 dark:text-emerald-300",
           state === "NOT_RECEIVING" && "text-rose-700 dark:text-rose-300",
+          (state === "WAITING" || state === "NO_ADDRESS") && "text-amber-800 dark:text-amber-300",
           state === "UNKNOWN" && "text-muted",
         )}
       >
-        {state === "RECEIVING" ? t("Receiving") : state === "NOT_RECEIVING" ? t("Not receiving") : t("Can't tell")}
+        {t(LABELS[state])}
       </span>
       <span className="mt-0.5 block whitespace-normal text-xs font-normal leading-snug text-muted">{detail}</span>
+      {onEdit && (state === "NOT_RECEIVING" || state === "NO_ADDRESS") ? (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="mt-1 cursor-pointer text-xs font-medium text-primary underline-offset-2 hover:underline"
+        >
+          {t("Change monitoring")}
+        </button>
+      ) : null}
     </span>
   );
 }
