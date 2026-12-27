@@ -3,6 +3,7 @@
 import { ViewportPortal } from "@/components/ui/viewport-portal";
 import { FormGridBackdrop } from "@/components/ui/form-grid-backdrop";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { ClusterSetupProgress } from "@/components/clusters/ClusterSetupProgress";
 
 import { useEffect, useState, type ChangeEvent, type DragEvent } from "react";
 import {
@@ -13,15 +14,12 @@ import {
   AlertCircle,
   Loader2,
   Terminal,
-  Copy,
   Check,
   ShieldCheck,
   Radio,
   FileCode,
   HardDrive,
   Layers,
-  ExternalLink,
-  PlugZap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
@@ -89,21 +87,7 @@ export function ImportClusterModal({
   // Agent onboarding state
   const [agentReg, setAgentReg] = useState<AgentRegistration | null>(null);
   const [agentStatus, setAgentStatus] = useState<AgentStatusData | null>(null);
-  const [copiedCommand, setCopiedCommand] = useState(false);
   const [isTriggeringBootstrap, setIsTriggeringBootstrap] = useState(false);
-  const [isConnectingArgoCd, setIsConnectingArgoCd] = useState(false);
-  const [argoCdAgentStatus, setArgoCdAgentStatus] = useState<{
-    status: string;
-    message?: string;
-    principalAddress?: string;
-  } | null>(null);
-  const [argoCdPortForward, setArgoCdPortForward] = useState<{
-    url: string;
-    username: string;
-    password?: string | null;
-    kubectlCommand?: string;
-  } | null>(null);
-  const [isStartingArgoCdPf, setIsStartingArgoCdPf] = useState(false);
 
   // Pre-fill when promoting a purchased Fresh K8s cluster into the Full Bootstrapped Platform list
   useEffect(() => {
@@ -114,41 +98,10 @@ export function ImportClusterModal({
     }
   }, [isOpen, freshClusterTarget]);
 
-  // Poll Stage 2 argocd-agent status while CONNECTING so UI flips to CONNECTED automatically
-  useEffect(() => {
-    if (!isOpen || !agentReg?.id || argoCdAgentStatus?.status !== "CONNECTING") return;
-
-    let cancelled = false;
-    const pollArgoCd = async () => {
-      try {
-        const res = await fetch(`/api/clusters/${encodeURIComponent(agentReg.id)}/argocd-agent/status`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (cancelled) return;
-        setArgoCdAgentStatus(data);
-        if (data.status === "CONNECTED") {
-          toast.success(translateNow("Cluster \"{0}\" connected to Central Argo CD Hub!", [agentReg.name]));
-          onSuccess?.();
-        }
-      } catch {
-        // Ignore transient poll errors
-      }
-    };
-
-    const interval = setInterval(() => {
-      void pollArgoCd();
-    }, 3000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, [isOpen, agentReg?.id, agentReg?.name, argoCdAgentStatus?.status, onSuccess]);
-
   // Poll agent status while waiting for connection/bootstrap
   useEffect(() => {
-    if (!isOpen || !agentReg?.id) return;
+    // Once ready there is nothing left to wait for, and asking again would announce it again.
+    if (!isOpen || !agentReg?.id || agentStatus?.status === "ACTIVE") return;
 
     let cancelled = false;
     const poll = async () => {
@@ -171,11 +124,7 @@ export function ImportClusterModal({
     };
 
     poll();
-    const interval = setInterval(() => {
-      if (agentStatus?.status !== "ACTIVE") {
-        poll();
-      }
-    }, 2500);
+    const interval = setInterval(poll, 2500);
 
     return () => {
       cancelled = true;
@@ -220,14 +169,6 @@ export function ImportClusterModal({
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) processFile(file);
-  };
-
-  const handleCopyCommand = async () => {
-    if (!agentReg?.installCommand) return;
-    await navigator.clipboard.writeText(agentReg.installCommand);
-    setCopiedCommand(true);
-    toast.success(translateNow("Copied kubectl command!"));
-    setTimeout(() => setCopiedCommand(false), 2000);
   };
 
   const handleStartBootstrap = async () => {
@@ -437,314 +378,18 @@ export function ImportClusterModal({
         <div className="relative z-10 space-y-4 overflow-y-auto px-6 py-5 flex-1 a8s-dropdown-scroll">
           {/* AGENT MODE - STEP 2: Show Install Command & Live Status */}
           {mode === "AGENT" && agentReg ? (
-            <div className="space-y-4">
-              {/* Live Connection Banner */}
-              <div
-                className="p-3.5 rounded-xl flex items-center justify-between gap-3"
-                style={{
-                  background:
-                    currentStatus === "ACTIVE"
-                      ? "rgba(16, 185, 129, 0.1)"
-                      : isConnected
-                        ? "color-mix(in srgb, var(--primary) 12%, transparent)"
-                        : "rgba(245, 158, 11, 0.1)",
-                  border:
-                    currentStatus === "ACTIVE"
-                      ? "1px solid rgba(16, 185, 129, 0.25)"
-                      : isConnected
-                        ? "1px solid color-mix(in srgb, var(--primary) 30%, transparent)"
-                        : "1px solid rgba(245, 158, 11, 0.25)",
-                }}
-              >
-                <div className="flex items-center gap-2.5">
-                  {currentStatus === "ACTIVE" ? (
-                    <CheckCircle2 size={18} className="text-emerald-700 dark:text-emerald-300 shrink-0" />
-                  ) : (
-                    <Radio
-                      size={18}
-                      className={`shrink-0 ${isConnected ? "text-primary animate-pulse" : "text-amber-700 dark:text-amber-300 animate-pulse"}`}
-                    />
-                  )}
-                  <div>
-                    <div className="text-xs font-semibold" style={{ color: "var(--dashboard-text)" }}>
-                      {currentStatus === "ACTIVE"
-                        ? t("Cluster \"{0}\" is Connected & Ready", [agentReg.name])
-                        : currentStatus === "BOOTSTRAPPING"
-                          ? t("Agent Connected! Running Automated Bootstrap...")
-                          : isConnected
-                            ? t("Agent Connected! Ready to Start Bootstrap")
-                            : t("Waiting for a8s-agent to connect...")}
-                    </div>
-                    <div className="text-[11px]" style={{ color: "var(--dashboard-muted)" }}>
-                      {currentStatus === "ACTIVE"
-                        ? t("All platform namespaces and ingress configs are ready.")
-                        : currentStatus === "BOOTSTRAPPING"
-                          ? t("Provisioning namespaces, cluster identity, and platform tools...")
-                          : isConnected
-                            ? t("Click 'Start Bootstrap' below when you are ready to provision tools.")
-                            : t("Run the command below inside any terminal with kubectl access to your cluster.")}
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className="text-[11px] font-mono font-semibold px-2 py-1 rounded-full shrink-0"
-                  style={{
-                    background: "var(--dashboard-panel)",
-                    color: currentStatus === "ACTIVE" ? "#10b981" : "var(--dashboard-text)",
-                    border: "1px solid var(--dashboard-border)",
-                  }}
-                >
-                  {t(currentStatus)}
-                </span>
-              </div>
-
-              {/* 1-Line kubectl apply command */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold" style={{ color: "var(--dashboard-text)" }}>
-                    {t("1. Run this command on your Kubernetes cluster")}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleCopyCommand}
-                    className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full transition"
-                    style={{
-                      background: "color-mix(in srgb, var(--primary) 15%, transparent)",
-                      color: "var(--primary)",
-                    }}
-                  >
-                    {copiedCommand ? <Check size={12} /> : <Copy size={12} />}
-                    {copiedCommand ? t("Copied") : t("Copy Command")}
-                  </button>
-                </div>
-                <div
-                  className="p-3 rounded-xl font-mono text-xs break-all select-all"
-                  style={{
-                    background: "#0d1117",
-                    color: "#e6edf3",
-                    border: "1px solid var(--dashboard-border)",
-                  }}
-                >
-                  {agentReg.installCommand}
-                </div>
-              </div>
-
-              {/* Live Bootstrap Log Terminal */}
-              <div>
-                <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--dashboard-text)" }}>
-                  {t("2. Live Bootstrap Output")}
-                </label>
-                <div
-                  className="p-3 rounded-xl font-mono text-[11px] space-y-1 max-h-44 overflow-y-auto"
-                  style={{
-                    background: "#0d1117",
-                    color: "#8b949e",
-                    border: "1px solid var(--dashboard-border)",
-                  }}
-                >
-                  {(agentStatus?.logs || []).map((line, idx) => (
-                    <div
-                      key={idx}
-                      className={
-                        line.includes("SUCCESS")
-                          ? "text-emerald-700 dark:text-emerald-300"
-                          : line.includes("FAILED") || line.includes("error")
-                            ? "text-rose-700 dark:text-rose-300"
-                            : "text-slate-300"
-                      }
-                    >
-                      {line}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {storageProvider === "LONGHORN" && agentStatus?.status === "ACTIVE" && (
-                <div
-                  className="p-3 rounded-xl flex items-center justify-between gap-3 flex-wrap"
-                  style={{
-                    background: "rgba(16, 185, 129, 0.08)",
-                    border: "1px solid rgba(16, 185, 129, 0.25)",
-                  }}
-                >
-                  <div className="text-xs">
-                    <div className="font-semibold text-emerald-700 dark:text-emerald-300">{t("Longhorn Dashboard Ready")}</div>
-                    {ingressDomain.trim() && (
-                      <a
-                        href={`http://longhorn.${ingressDomain.trim()}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] text-sky-700 dark:text-sky-300 hover:underline inline-flex items-center gap-1 mt-0.5 font-mono"
-                      >
-                        http://longhorn.{ingressDomain.trim()}
-                        <ExternalLink size={11} />
-                      </a>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const res = await fetch(`/api/clusters/${agentReg.id}/longhorn-port-forward`, {
-                          method: "POST",
-                        });
-                        const data = await res.json().catch(() => ({}));
-                        if (res.ok && data.url) {
-                          toast.success(translateNow("Longhorn UI ready at {0}", [data.url]));
-                          window.open(data.url, "_blank", "noopener,noreferrer");
-                        } else {
-                          toast.error(data.message || translateNow("Failed to start Longhorn port-forward."));
-                        }
-                      } catch {
-                        toast.error(translateNow("Failed to start Longhorn port-forward."));
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 hover:bg-sky-500/30 flex items-center gap-1.5 transition cursor-pointer"
-                  >
-                    <PlugZap size={13} />
-                    {t("Open Longhorn UI (Port-Forward)")}
-                  </button>
-                </div>
-              )}
-
-              {agentStatus?.status === "ACTIVE" && agentReg && (
-                <div
-                  className="p-3 rounded-xl space-y-2.5"
-                  style={{
-                    background: "rgba(99, 102, 241, 0.08)",
-                    border: "1px solid rgba(99, 102, 241, 0.25)",
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div className="text-xs">
-                      <div className="font-semibold text-slate-300 flex items-center gap-1.5">
-                        <Radio size={13} />
-                        {t("Stage 2: Central Argo CD Hub & Local Argo CD UI")}
-                      </div>
-                      <div className="text-[11px] mt-0.5" style={{ color: "var(--dashboard-muted)" }}>
-                        {t(argoCdAgentStatus?.message) ||
-                          t("Open local Argo CD UI (with admin password) or connect this cluster to your Central Argo CD Hub.")}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        disabled={isStartingArgoCdPf}
-                        onClick={async () => {
-                          setIsStartingArgoCdPf(true);
-                          try {
-                            const res = await fetch(`/api/clusters/${encodeURIComponent(agentReg.id)}/argocd-port-forward`, {
-                              method: "POST",
-                            });
-                            const data = await res.json().catch(() => ({}));
-                            if (res.ok && data.url) {
-                              setArgoCdPortForward(data);
-                              toast.success(translateNow("Local Argo CD UI ready at {0}", [data.url]));
-                              window.open(data.url, "_blank", "noopener,noreferrer");
-                            } else {
-                              toast.error(data.message || translateNow("Failed to start Argo CD port-forward."));
-                            }
-                          } catch {
-                            toast.error(translateNow("Failed to start Argo CD port-forward."));
-                          } finally {
-                            setIsStartingArgoCdPf(false);
-                          }
-                        }}
-                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-300 hover:bg-sky-500/30 disabled:opacity-60 flex items-center gap-1.5 transition cursor-pointer"
-                      >
-                        {isStartingArgoCdPf ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <ExternalLink size={13} />
-                        )}
-                        {t("Open Local Argo CD UI")}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={
-                          isConnectingArgoCd ||
-                          argoCdAgentStatus?.status === "CONNECTED" ||
-                          argoCdAgentStatus?.status === "CONNECTING"
-                        }
-                        onClick={async () => {
-                          setIsConnectingArgoCd(true);
-                          try {
-                            const res = await fetch(`/api/clusters/${encodeURIComponent(agentReg.id)}/argocd-agent/connect`, {
-                              method: "POST",
-                            });
-                            const data = await res.json().catch(() => ({}));
-                            if (res.ok) {
-                              setArgoCdAgentStatus(data);
-                              toast.success(data.message || translateNow("argocd-agent deployed and connecting to Central Argo CD!"));
-                              onSuccess?.();
-                            } else {
-                              toast.error(data.message || translateNow("Failed to connect to Central Argo CD."));
-                            }
-                          } catch {
-                            toast.error(translateNow("Failed to connect to Central Argo CD."));
-                          } finally {
-                            setIsConnectingArgoCd(false);
-                          }
-                        }}
-                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-500/20 text-slate-300 hover:bg-slate-500/30 disabled:opacity-60 flex items-center gap-1.5 transition cursor-pointer"
-                      >
-                        {isConnectingArgoCd || argoCdAgentStatus?.status === "CONNECTING" ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : argoCdAgentStatus?.status === "CONNECTED" ? (
-                          <CheckCircle2 size={13} className="text-emerald-700 dark:text-emerald-300" />
-                        ) : (
-                          <PlugZap size={13} />
-                        )}
-                        {argoCdAgentStatus?.status === "CONNECTED"
-                          ? t("Connected to Central Argo CD")
-                          : isConnectingArgoCd || argoCdAgentStatus?.status === "CONNECTING"
-                            ? t("Connecting to Central Argo CD...")
-                            : t("Connect to Central Argo CD")}
-                      </button>
-                    </div>
-                  </div>
-                  {argoCdPortForward && (
-                    <div className="p-2.5 rounded-xl bg-black/30 border border-white/10 text-[11px] font-mono flex items-center justify-between gap-2 flex-wrap">
-                      <div className="space-y-0.5">
-                        <div>
-                          <span className="text-slate-400">URL: </span>
-                          <a
-                            href={argoCdPortForward.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sky-700 dark:text-sky-300 hover:underline"
-                          >
-                            {argoCdPortForward.url}
-                          </a>
-                        </div>
-                        <div>
-                          <span className="text-slate-400">{t("Username:")}{" "}</span>
-                          <span className="text-emerald-300">{argoCdPortForward.username || "admin"}</span>
-                          <span className="text-soft mx-2">|</span>
-                          <span className="text-slate-400">{t("Password:")}{" "}</span>
-                          <span className="text-amber-300">
-                            {argoCdPortForward.password || t("(argocd-initial-admin-secret not found)")}
-                          </span>
-                        </div>
-                      </div>
-                      {argoCdPortForward.password && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(argoCdPortForward.password || "");
-                            toast.success(translateNow("Argo CD admin password copied!"));
-                          }}
-                          className="px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center gap-1 cursor-pointer"
-                        >
-                          <Copy size={11} />
-                          {t("Copy Password")}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <ClusterSetupProgress
+              clusterId={agentReg.id}
+              clusterName={agentReg.name}
+              status={currentStatus}
+              connected={isConnected}
+              command={agentReg.installCommand}
+              logs={agentStatus?.logs || []}
+              longhornHost={
+                storageProvider !== "LONGHORN" ? null : ingressDomain.trim() ? `longhorn.${ingressDomain.trim()}` : ""
+              }
+              onChanged={onSuccess}
+            />
           ) : (
             <>
               {/* Section 1: Connection Method */}
@@ -1200,7 +845,7 @@ export function ImportClusterModal({
                   ) : isConnected ? (
                     <>
                       <Check size={15} />
-                      {t("Start Bootstrap")}
+                      {currentStatus === "DEGRADED" ? t("Try again") : t("Start Bootstrap")}
                     </>
                   ) : (
                     t("Waiting for Agent...")
