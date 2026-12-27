@@ -1166,7 +1166,8 @@
     "A8S agent, Traefik and monitoring": "A8S agent, Traefik និងការតាមដាន",
     "Empty workspace namespaces": "Namespace របស់ Workspace ដែលទទេ",
     "Stored data": "ទិន្នន័យដែលបានរក្សាទុក",
-    "Scheduled job": "Job តាមកាលវិភាគ"
+    "Scheduled job": "Job តាមកាលវិភាគ",
+    "Longhorn's data folder, /var/lib/longhorn, stays on your servers. Delete it yourself if you no longer need it.": "ថតទិន្នន័យរបស់ Longhorn គឺ /var/lib/longhorn នឹងនៅលើ Server របស់អ្នក។ សូមលុបវាដោយខ្លួនឯង ប្រសិនបើអ្នកលែងត្រូវការ។"
   },
   "projectTabs": {
     "Medium": "មធ្យម",

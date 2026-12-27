@@ -80,6 +80,9 @@ export function RemoveClusterDialog({
   // The tools cannot be removed, but the entry in A8S still can.
   const entryOnly = Boolean(plan && !plan.canRemove && !blocked);
 
+  const deletesLonghorn =
+    confirmed.includes("longhorn") || Boolean(plan?.toRemove.some((item) => item.key === "longhorn"));
+
   const remove = async () => {
     setRemoving(true);
     try {
@@ -208,6 +211,11 @@ export function RemoveClusterDialog({
                       </label>
                     ))}
                   </Group>
+                ) : null}
+                {deletesLonghorn ? (
+                  <p className="m-0 break-words">
+                    {t("Longhorn's data folder, /var/lib/longhorn, stays on your servers. Delete it yourself if you no longer need it.")}
+                  </p>
                 ) : null}
                 {plan.toKeep.length ? (
                   <Group title={t("Will stay")}>
