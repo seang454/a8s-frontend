@@ -73,7 +73,7 @@ function inferClusterServiceHost(
   const s = (serviceName || "").trim();
   const n = (namespace || "").trim();
   if (!s || !n) return null;
-  return `${s}.${n}.svc.cluster.local`;
+  return `${s}.${n}.svc`;
 }
 
 export function buildClusterConnectionArtifacts({

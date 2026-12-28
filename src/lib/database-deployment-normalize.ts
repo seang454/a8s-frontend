@@ -104,7 +104,7 @@ export function normalizeDatabaseDeploymentRecord(
     statusLog: asOptionalString(obj.statusLog),
     serviceName: asOptionalString(obj.serviceName) ?? name,
     connectionServiceName: asOptionalString(obj.connectionServiceName) ?? name,
-    serviceHost: asOptionalString(obj.serviceHost) ?? `${name}.${namespace}.svc.cluster.local`,
+    serviceHost: asOptionalString(obj.serviceHost) ?? `${name}.${namespace}.svc`,
     publicHostnames: Array.isArray(obj.publicHostnames) ? (obj.publicHostnames as string[]) : [],
     servicePort: typeof obj.servicePort === "number" ? obj.servicePort : defaultPortForEngine(engine),
     authSecretName: asOptionalString(obj.authSecretName) ?? `${name}-auth`,

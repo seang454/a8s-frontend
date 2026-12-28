@@ -729,7 +729,7 @@ export function CanvasInspector({
                     onChange={(event) =>
                       onEnvChange(entry.id, "value", event.target.value)
                     }
-                    placeholder="postgres.default.svc.cluster.local"
+                    placeholder="postgres.default.svc"
                     className={inputClassName}
                     disabled={Boolean(managedRelationship)}
                   />
