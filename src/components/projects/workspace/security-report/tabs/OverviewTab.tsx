@@ -61,6 +61,7 @@ export function OverviewTab({
   availableClusters,
   selectedClusterId,
   onSelectClusterId,
+  hasNoOwnCluster,
   requestingAddon,
   onRequestAddon,
   onSelectSeverity,
@@ -72,6 +73,8 @@ export function OverviewTab({
   availableClusters?: Array<{ id: string; name: string; clusterType: string }>;
   selectedClusterId?: string;
   onSelectClusterId?: (clusterId: string) => void;
+  /** Security can only be requested for a cluster of one's own. */
+  hasNoOwnCluster?: boolean;
   requestingAddon?: boolean;
   onRequestAddon?: () => void;
   onSelectSeverity: (severity: string) => void;
@@ -678,9 +681,11 @@ export function OverviewTab({
               )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="max-w-md text-xs text-(--dashboard-muted)">
-                  {t("Request cluster-level pod policy & runtime security monitoring for this workspace. An admin will dispatch installation and activate visibility.")}
+                  {hasNoOwnCluster
+                    ? t("Security monitoring can be requested for your own clusters. On shared clusters, A8S decides about it.")
+                    : t("Request cluster-level pod policy & runtime security monitoring for this workspace. An admin will dispatch installation and activate visibility.")}
                 </p>
-                {onRequestAddon && (
+                {onRequestAddon && !hasNoOwnCluster && (
                   <div className="flex flex-wrap items-center gap-2">
                     {availableClusters && availableClusters.length > 0 && onSelectClusterId && (
                       <Select

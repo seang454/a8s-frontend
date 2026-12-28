@@ -99,6 +99,7 @@ export function ProjectSecurityReportSection({
     Array<{ id: string; name: string; clusterType: string }>
   >([]);
   const [selectedClusterId, setSelectedClusterId] = useState("");
+  const [clustersLoaded, setClustersLoaded] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -137,10 +138,10 @@ export function ProjectSecurityReportSection({
     };
   }, [projectId]);
 
-  // Load user's accessible clusters so Request Cluster Security targets the exact cluster UUID
+  // Only the user's own clusters: a shared one can be deployed to, but its security is up to A8S
   useEffect(() => {
     let active = true;
-    fetch("/api/clusters?includeManaged=true", { cache: "no-store" })
+    fetch("/api/clusters", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((payload) => {
         if (!active || !payload) return;
@@ -159,6 +160,7 @@ export function ProjectSecurityReportSection({
           }))
           .filter((c) => c.id && c.name);
         setAvailableClusters(normalized);
+        setClustersLoaded(true);
         if (normalized.length > 0) {
           setSelectedClusterId((prev) => prev || normalized[0].id);
         }
@@ -446,6 +448,7 @@ export function ProjectSecurityReportSection({
               overview={overview}
               posture={posture}
               availableClusters={availableClusters}
+              hasNoOwnCluster={clustersLoaded && availableClusters.length === 0}
               selectedClusterId={selectedClusterId}
               onSelectClusterId={setSelectedClusterId}
               requestingAddon={requestingAddon}

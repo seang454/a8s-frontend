@@ -1738,6 +1738,7 @@
     "Select cluster": "ជ្រើសរើស Cluster",
     "Requesting...": "កំពុងដាក់សំណើ...",
     "Request Again": "ស្នើម្តងទៀត",
+    "Security monitoring can be requested for your own clusters. On shared clusters, A8S decides about it.": "អ្នកអាចស្នើសុំការតាមដានសុវត្ថិភាពសម្រាប់ Cluster ផ្ទាល់ខ្លួនរបស់អ្នក។ សម្រាប់ Cluster រួម A8S ជាអ្នកសម្រេច។",
     "Request Cluster Security": "ស្នើសុវត្ថិភាព Cluster",
     "Executive PDF Report": "របាយការណ៍សង្ខេប PDF",
     "Excel Spreadsheet (.xlsx)": "តារាង Excel (.xlsx)",
