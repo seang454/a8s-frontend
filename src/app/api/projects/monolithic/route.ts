@@ -1,7 +1,7 @@
-import { parseEnv } from "node:util";
 import { NextResponse } from "next/server";
 import { backendAuthorizationHeaders, requireBackendApiSession } from "@/lib/api-security";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
+import { readEnvFile } from "@/lib/env-file";
 
 type CreateMonolithicProjectPayload = {
   architectureType?: string;
@@ -131,11 +131,8 @@ function normalizeEnvVars(value: unknown) {
 function mergeEnvVars(envFileContent: string | undefined, typed: unknown) {
   const typedVars = normalizeEnvVars(typed) ?? [];
   const typedNames = new Set(typedVars.map((envVar) => envVar.name));
-  const fileVars = Object.entries(envFileContent ? parseEnv(envFileContent) : {}).flatMap(
-    ([name, value]) =>
-      /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !typedNames.has(name)
-        ? [{ name, secret: Boolean(value) && !name.startsWith("NEXT_PUBLIC_"), value: value ?? "" }]
-        : [],
+  const fileVars = readEnvFile(envFileContent ?? "").filter(
+    (envVar) => !typedNames.has(envVar.name),
   );
   const envVars = [...fileVars, ...typedVars];
 

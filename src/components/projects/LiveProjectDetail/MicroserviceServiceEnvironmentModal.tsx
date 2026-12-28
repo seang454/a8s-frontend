@@ -159,7 +159,6 @@ export function MicroserviceServiceEnvironmentModal({
               {t("Import .env")}
               <input
                 type="file"
-                accept=".env,text/plain"
                 hidden
                 disabled={busy}
                 onChange={(event) => {
