@@ -138,7 +138,7 @@ export async function GET(
       {
         message: "Could not resolve the project detail route right now.",
       },
-      { status: 502 },
+      { status: 503 },
     );
   }
 }
@@ -267,7 +267,7 @@ export async function DELETE(
       {
         message: "Could not resolve the project removal route right now.",
       },
-      { status: 502 },
+      { status: 503 },
     );
   }
 }

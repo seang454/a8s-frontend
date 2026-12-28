@@ -311,7 +311,7 @@ export async function POST(request: Request) {
       {
         message: `Could not reach backend deployment endpoint at ${backendApiBaseUrl}. Check BACKEND_API_BASE_URL/BACKEND_API_URL/API_URL runtime env.`,
       },
-      { status: 502 },
+      { status: 503 },
     );
   }
 }
