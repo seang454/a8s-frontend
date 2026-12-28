@@ -20,6 +20,8 @@ type MonolithDeployResponse = {
 
 type JenkinsStreamMessage = {
   build?: number;
+  /** What the backend calls `build`. */
+  buildNumber?: number;
   chunk?: string;
   detail?: string;
   job?: string;
@@ -27,6 +29,8 @@ type JenkinsStreamMessage = {
   offset?: number;
   queueItemId?: number;
   result?: string;
+  /** What the backend calls `chunk`. */
+  text?: string;
   timestamp?: string;
   type?: "open" | "queued" | "log" | "heartbeat" | "done" | "error";
 };

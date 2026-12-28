@@ -24,9 +24,9 @@ import type { LiveProjectListItemRecord } from "@/types/live-project";
 import {
   buildJenkinsQueueSseUrl,
   buildJenkinsSseUrl,
-  parseStreamMessage,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
+import { followJenkinsLog } from "@/lib/jenkins-log-stream";
 import type {
   NamespacePodRecord,
   NamespacePodSummaryRecord,
@@ -443,6 +443,15 @@ export function NamespaceLogsWorkspace({
     }
 
     let cancelled = false;
+    // This runs every few seconds. The same build keeps the same object, so its log is not opened again.
+    const followBuild = (next: NonNullable<typeof activeJenkinsBuild>) =>
+      setActiveJenkinsBuild((current) =>
+        current?.jobName === next.jobName &&
+        current.buildNumber === next.buildNumber &&
+        current.queueItemId === next.queueItemId
+          ? current
+          : next,
+      );
     async function loadProjectDetails() {
       try {
         const response = await fetch(`/api/projects/live/${encodeURIComponent(project.id)}`, {
@@ -461,7 +470,7 @@ export function NamespaceLogsWorkspace({
               const buildNumber = typeof release.buildNumber === 'number' ? release.buildNumber : parseInt(release.buildNumber, 10);
               const queueItemId = typeof release.queueItemId === 'number' ? release.queueItemId : parseInt(release.queueItemId, 10);
               
-              setActiveJenkinsBuild({
+              followBuild({
                 buildNumber: isNaN(buildNumber) ? null : buildNumber,
                 jobName: resolveJenkinsJobName(release.jenkinsJobName),
                 queueItemId: isNaN(queueItemId) ? null : queueItemId,
@@ -476,7 +485,7 @@ export function NamespaceLogsWorkspace({
           const statusUpper = (proj.status || "").toUpperCase();
           if (statusUpper === "BUILDING" || statusUpper === "DEPLOYING") {
             const queueItemId = parseInt(proj.queueItemId, 10);
-            setActiveJenkinsBuild({
+            followBuild({
               buildNumber: null,
               jobName: resolveJenkinsJobName(proj.jenkinsJobName),
               queueItemId: isNaN(queueItemId) ? null : queueItemId,
@@ -529,81 +538,46 @@ export function NamespaceLogsWorkspace({
       );
     }, 0);
 
-    const eventSource = new EventSource(streamUrl);
-    let streamDone = false;
-    let receivedFirstLogChunk = false;
+    return followJenkinsLog(streamUrl, {
+      onWaiting: (message) =>
+        setJenkinsStatus(
+          message?.message ||
+          `Waiting for Jenkins queue #${target.queueItemId}`,
+        ),
+      onLog: (chunk, build, fromStart) => {
+        setJenkinsConnecting(false);
+        if (build) {
+          setJenkinsStatus(`Streaming Jenkins build #${build}`);
+        }
 
-    eventSource.addEventListener("queued", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      setJenkinsStatus(
-        message?.message ||
-        `Waiting for Jenkins queue #${target.queueItemId}`,
-      );
+        const nextEntries = chunk
+          .split(/\r?\n/)
+          .filter((line) => line.trim().length > 0)
+          .map((line) => {
+            const sanitizedLine = sanitizeLogText(line);
+            sequenceRef.current += 1;
+            return {
+              id: `jenkins-${sequenceRef.current}`,
+              timestamp: new Date().toLocaleTimeString(),
+              level: inferLogLevel(sanitizedLine),
+              pod: "jenkins-pipeline",
+              message: sanitizedLine,
+            };
+          });
+
+        setJenkinsEntries((current) =>
+          [...(fromStart ? [] : current), ...nextEntries].slice(-500),
+        );
+      },
+      onDone: () => {
+        setJenkinsStatus("Jenkins build completed");
+        setJenkinsConnecting(false);
+      },
+      onError: () => {
+        setJenkinsStatus("Jenkins stream failed");
+        setJenkinsConnecting(false);
+      },
     });
-
-    eventSource.addEventListener("open", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      setJenkinsStatus(
-        typeof message?.build === "number"
-          ? `Streaming Jenkins build #${message.build}`
-          : "Streaming Jenkins logs",
-      );
-    });
-
-    eventSource.addEventListener("log", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      const chunk = message?.chunk || "";
-      if (!chunk) {
-        return;
-      }
-      setJenkinsConnecting(false);
-
-      const nextEntries = chunk
-        .split(/\r?\n/)
-        .filter((line) => line.trim().length > 0)
-        .map((line) => {
-          const sanitizedLine = sanitizeLogText(line);
-          sequenceRef.current += 1;
-          return {
-            id: `jenkins-${sequenceRef.current}`,
-            timestamp: new Date().toLocaleTimeString(),
-            level: inferLogLevel(sanitizedLine),
-            pod: "jenkins-pipeline",
-            message: sanitizedLine,
-          };
-        });
-
-      setJenkinsEntries((current) => {
-        const currentEntries = receivedFirstLogChunk ? current : [];
-        receivedFirstLogChunk = true;
-        return [...currentEntries, ...nextEntries].slice(-500);
-      });
-    });
-
-    eventSource.addEventListener("done", () => {
-      streamDone = true;
-      setJenkinsStatus("Jenkins build completed");
-      setJenkinsConnecting(false);
-      eventSource.close();
-    });
-
-    eventSource.addEventListener("error", () => {
-      if (streamDone) return;
-      setJenkinsStatus("Jenkins stream failed");
-      setJenkinsConnecting(false);
-      eventSource.close();
-    });
-
-    return () => {
-      streamDone = true;
-      eventSource.close();
-    };
   }, [shouldUseJenkinsLogs, activeJenkinsBuild, streaming]);
 
   useEffect(() => {

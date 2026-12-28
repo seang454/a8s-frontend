@@ -38,6 +38,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { borderRadius } from "@/styles/border";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
+import { parseStreamMessage } from "@/lib/monolith-deployment";
 import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
 import {
   fetchRepositoryProviderPreference,
@@ -427,18 +428,6 @@ type MonolithDeployResponse = {
   };
 };
 
-type JenkinsStreamMessage = {
-  type?: "open" | "queued" | "log" | "heartbeat" | "done" | "error";
-  job?: string;
-  build?: number;
-  queueItemId?: number;
-  offset?: number;
-  chunk?: string;
-  timestamp?: string;
-  message?: string;
-  detail?: string;
-};
-
 type JenkinsWsTokenResponse = {
   token?: string;
   wsBaseUrl?: string;
@@ -519,14 +508,6 @@ function buildJenkinsSseUrl(jobName: string, buildNumber: number) {
   endpoint.searchParams.set("job", jobName);
   endpoint.searchParams.set("build", String(buildNumber));
   return endpoint.toString();
-}
-
-function parseStreamMessage(payload: string) {
-  try {
-    return JSON.parse(payload) as JenkinsStreamMessage;
-  } catch {
-    return null;
-  }
 }
 
 function suggestProjectName(repository: RepositoryListItem) {
@@ -732,7 +713,7 @@ function MonolithProjectSetupContent() {
       }
     });
 
-    eventSource.addEventListener("done", (event: Event) => {
+    const handleDone = (event: Event) => {
       const message = parseStreamMessage(
         (event as MessageEvent<string>).data || "",
       );
@@ -747,7 +728,9 @@ function MonolithProjectSetupContent() {
         eventSource.close();
         sseStreamRef.current = null;
       }
-    });
+    };
+    eventSource.addEventListener("done", handleDone);
+    eventSource.addEventListener("complete", handleDone);
 
     eventSource.addEventListener("error", () => {
       if (streamDoneRef.current) {

@@ -476,6 +476,8 @@
     "Streaming Jenkins build #{0}": "កំពុងបញ្ជូន Log ពី Jenkins build #{0}",
     "Streaming Jenkins logs": "កំពុងបញ្ជូន Jenkins log",
     "Jenkins build completed": "Jenkins build បានបញ្ចប់",
+    "This build is not in one of your workspaces, or Jenkins no longer has it.": "Build នេះមិនស្ថិតក្នុង workspace របស់អ្នកទេ ឬ Jenkins លែងមានវាហើយ។",
+    "Waiting for Jenkins to answer...": "កំពុងរង់ចាំ Jenkins ឆ្លើយតប...",
     "Jenkins stream failed": "ការបញ្ជូន Log ពី Jenkins បរាជ័យ",
     "Live Stream": "ផ្សាយផ្ទាល់",
     "Select Project": "ជ្រើសរើសគម្រោង",

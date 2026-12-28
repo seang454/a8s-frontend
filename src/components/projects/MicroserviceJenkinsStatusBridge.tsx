@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 import {
   buildJenkinsQueueSseUrl,
   parsePositiveInteger,
-  parseStreamMessage,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
+import { followJenkinsLog } from "@/lib/jenkins-log-stream";
 import {
   clearMicroserviceDeploymentFailure,
   markMicroserviceDeploymentCompleted,
@@ -79,14 +79,13 @@ export function MicroserviceJenkinsStatusBridge({
   jenkinsJobName,
   onTerminalState,
 }: MicroserviceJenkinsStatusBridgeProps) {
-  const eventSourceRef = useRef<EventSource | null>(null);
+  // Kept in a ref: a page that passes a new function on every render must not open the log again each time.
+  const onTerminalStateRef = useRef(onTerminalState);
+  useEffect(() => {
+    onTerminalStateRef.current = onTerminalState;
+  });
 
   useEffect(() => {
-    if (eventSourceRef.current) {
-      eventSourceRef.current.close();
-      eventSourceRef.current = null;
-    }
-
     if (typeof window === "undefined") {
       return;
     }
@@ -111,86 +110,49 @@ export function MicroserviceJenkinsStatusBridge({
       return;
     }
 
-    const eventSource = new EventSource(
+    return followJenkinsLog(
       buildJenkinsQueueSseUrl(effectiveJobName, effectiveQueueItemId),
+      {
+        onDone: (message) => {
+          const buildResult = normalizeJenkinsBuildResult(message?.result);
+          markMicroserviceDeploymentCompleted(
+            normalizedProjectId,
+            effectiveQueueItemId,
+          );
+
+          if (buildResult === "SUCCESS") {
+            clearMicroserviceDeploymentFailure(normalizedProjectId);
+          } else {
+            storeMicroserviceDeploymentFailure({
+              projectId: normalizedProjectId,
+              jenkinsJobName: effectiveJobName,
+              queueItemId: effectiveQueueItemId,
+              message: `Jenkins finished with ${buildResult}.`,
+            });
+          }
+          onTerminalStateRef.current?.();
+        },
+        onError: (detail) => {
+          const failureMessage = extractJenkinsFailureMessage(detail);
+          if (!failureMessage) {
+            return;
+          }
+
+          markMicroserviceDeploymentCompleted(
+            normalizedProjectId,
+            effectiveQueueItemId,
+          );
+          storeMicroserviceDeploymentFailure({
+            projectId: normalizedProjectId,
+            jenkinsJobName: effectiveJobName,
+            queueItemId: effectiveQueueItemId,
+            message: failureMessage,
+          });
+          onTerminalStateRef.current?.();
+        },
+      },
     );
-    eventSourceRef.current = eventSource;
-    let streamDone = false;
-
-    eventSource.addEventListener("done", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      const buildResult = normalizeJenkinsBuildResult(message?.result);
-      streamDone = true;
-      markMicroserviceDeploymentCompleted(
-        normalizedProjectId,
-        effectiveQueueItemId,
-      );
-
-      if (buildResult === "SUCCESS") {
-        clearMicroserviceDeploymentFailure(normalizedProjectId);
-      } else {
-        storeMicroserviceDeploymentFailure({
-          projectId: normalizedProjectId,
-          jenkinsJobName: effectiveJobName,
-          queueItemId: effectiveQueueItemId,
-          message: `Jenkins finished with ${buildResult}.`,
-        });
-      }
-
-      if (eventSourceRef.current === eventSource) {
-        eventSource.close();
-        eventSourceRef.current = null;
-      }
-      onTerminalState?.();
-    });
-
-    eventSource.addEventListener("error", (event: Event) => {
-      if (streamDone) {
-        return;
-      }
-
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      const detail =
-        message?.detail ||
-        message?.message ||
-        "The Jenkins log stream closed before completion.";
-      const failureMessage = extractJenkinsFailureMessage(detail);
-
-      if (!failureMessage) {
-        return;
-      }
-
-      streamDone = true;
-      markMicroserviceDeploymentCompleted(
-        normalizedProjectId,
-        effectiveQueueItemId,
-      );
-      storeMicroserviceDeploymentFailure({
-        projectId: normalizedProjectId,
-        jenkinsJobName: effectiveJobName,
-        queueItemId: effectiveQueueItemId,
-        message: failureMessage,
-      });
-
-      if (eventSourceRef.current === eventSource) {
-        eventSource.close();
-        eventSourceRef.current = null;
-      }
-      onTerminalState?.();
-    });
-
-    return () => {
-      streamDone = true;
-      if (eventSourceRef.current === eventSource) {
-        eventSourceRef.current = null;
-      }
-      eventSource.close();
-    };
-  }, [jenkinsJobName, onTerminalState, projectId, queueItemId, status]);
+  }, [jenkinsJobName, projectId, queueItemId, status]);
 
   return null;
 }

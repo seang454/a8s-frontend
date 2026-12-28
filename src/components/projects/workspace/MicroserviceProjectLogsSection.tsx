@@ -32,9 +32,9 @@ import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSect
 import {
   buildJenkinsQueueSseUrl,
   parsePositiveInteger,
-  parseStreamMessage,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
+import { followJenkinsLog } from "@/lib/jenkins-log-stream";
 import {
   clearMicroserviceDeploymentFailure,
   clearMicroserviceJenkinsContext,
@@ -323,7 +323,6 @@ export function MicroserviceProjectLogsSection({
     status: "",
   });
 
-  const jenkinsEventSourceRef = useRef<EventSource | null>(null);
   const jenkinsSequenceRef = useRef(0);
   const terminalRef = useRef<HTMLDivElement | null>(null);
 
@@ -533,11 +532,6 @@ export function MicroserviceProjectLogsSection({
 
   // 3. Jenkins SSE build logs when project is BUILDING / DEPLOYING
   useEffect(() => {
-    if (jenkinsEventSourceRef.current) {
-      jenkinsEventSourceRef.current.close();
-      jenkinsEventSourceRef.current = null;
-    }
-
     if (!shouldUseJenkinsLogs || !microserviceJenkinsLogTarget || !livePolling) {
       return;
     }
@@ -550,116 +544,82 @@ export function MicroserviceProjectLogsSection({
     );
     jenkinsSequenceRef.current = 0;
 
-    const eventSource = new EventSource(streamUrl);
-    jenkinsEventSourceRef.current = eventSource;
-    let streamDone = false;
-    let receivedFirstChunk = false;
-
-    eventSource.addEventListener("queued", (event: Event) => {
-      const msg = parseStreamMessage((event as MessageEvent<string>).data || "");
-      setJenkinsEntryState((curr) => ({
-        ...curr,
-        done: false,
-        error: null,
-        jobName: microserviceJenkinsLogTarget.jobName,
-        key: currentKey,
-        queueItemId:
-          typeof msg?.queueItemId === "number"
-            ? msg.queueItemId
-            : microserviceJenkinsLogTarget.queueItemId,
-        status: msg?.message || "Waiting for build pipeline",
-      }));
-    });
-
-    eventSource.addEventListener("log", (event: Event) => {
-      const msg = parseStreamMessage((event as MessageEvent<string>).data || "");
-      const chunk = msg?.chunk || "";
-      if (!chunk) return;
-      const nextEntries = createJenkinsLogEntries(chunk, microserviceProject.id, () => {
-        jenkinsSequenceRef.current += 1;
-        return jenkinsSequenceRef.current;
-      });
-      if (nextEntries.length === 0) return;
-
-      setJenkinsEntryState((curr) => {
-        const base = curr.key === currentKey && receivedFirstChunk ? curr.entries : [];
-        receivedFirstChunk = true;
-        return {
+    return followJenkinsLog(streamUrl, {
+      onWaiting: (msg) =>
+        setJenkinsEntryState((curr) => ({
           ...curr,
-          buildNumber: typeof msg?.build === "number" ? msg.build : curr.buildNumber,
           done: false,
-          entries: [...base, ...nextEntries].slice(-500),
+          error: null,
+          jobName: microserviceJenkinsLogTarget.jobName,
+          key: currentKey,
+          queueItemId: msg?.queueItemId ?? microserviceJenkinsLogTarget.queueItemId,
+          status: msg?.message || "Waiting for build pipeline",
+        })),
+      onLog: (chunk, build, fromStart) => {
+        const nextEntries = createJenkinsLogEntries(chunk, microserviceProject.id, () => {
+          jenkinsSequenceRef.current += 1;
+          return jenkinsSequenceRef.current;
+        });
+        setJenkinsEntryState((curr) => ({
+          ...curr,
+          buildNumber: build ?? curr.buildNumber,
+          done: false,
+          entries: [
+            ...(curr.key === currentKey && !fromStart ? curr.entries : []),
+            ...nextEntries,
+          ].slice(-500),
           error: null,
           key: currentKey,
           status: "Streaming build logs",
-        };
-      });
-    });
-
-    eventSource.addEventListener("done", (event: Event) => {
-      const msg = parseStreamMessage((event as MessageEvent<string>).data || "");
-      const buildResult = normalizeJenkinsBuildResult(msg?.result);
-      streamDone = true;
-      markMicroserviceDeploymentCompleted(
-        microserviceProject.id,
-        microserviceJenkinsLogTarget.queueItemId,
-      );
-      if (buildResult === "SUCCESS") {
-        clearMicroserviceDeploymentFailure(microserviceProject.id);
-      } else {
-        storeMicroserviceDeploymentFailure({
-          projectId: microserviceProject.id,
-          jenkinsJobName: microserviceJenkinsLogTarget.jobName,
-          queueItemId: microserviceJenkinsLogTarget.queueItemId,
-          message: `Build finished with ${buildResult}.`,
-        });
-      }
-      setJenkinsEntryState((curr) => ({
-        ...curr,
-        done: true,
-        error: buildResult === "SUCCESS" ? null : `Build finished with ${buildResult}.`,
-        key: currentKey,
-        status: buildResult === "SUCCESS" ? "Build completed" : "Build failed",
-      }));
-      eventSource.close();
-      jenkinsEventSourceRef.current = null;
-    });
-
-    eventSource.addEventListener("error", (event: Event) => {
-      if (streamDone) return;
-      const msg = parseStreamMessage((event as MessageEvent<string>).data || "");
-      const detail = msg?.detail || msg?.message || "Build log stream closed.";
-      const failureMsg = extractJenkinsFailureMessage(detail);
-      if (failureMsg) {
+        }));
+      },
+      onDone: (msg) => {
+        const buildResult = normalizeJenkinsBuildResult(msg?.result);
         markMicroserviceDeploymentCompleted(
           microserviceProject.id,
           microserviceJenkinsLogTarget.queueItemId,
         );
-        storeMicroserviceDeploymentFailure({
-          projectId: microserviceProject.id,
-          jenkinsJobName: microserviceJenkinsLogTarget.jobName,
-          queueItemId: microserviceJenkinsLogTarget.queueItemId,
-          message: failureMsg,
-        });
-      }
-      setJenkinsEntryState((curr) => ({
-        ...curr,
-        done: true,
-        error: detail,
-        key: currentKey,
-        status: "Build stream disconnected",
-      }));
-      eventSource.close();
-      jenkinsEventSourceRef.current = null;
+        if (buildResult === "SUCCESS") {
+          clearMicroserviceDeploymentFailure(microserviceProject.id);
+        } else {
+          storeMicroserviceDeploymentFailure({
+            projectId: microserviceProject.id,
+            jenkinsJobName: microserviceJenkinsLogTarget.jobName,
+            queueItemId: microserviceJenkinsLogTarget.queueItemId,
+            message: `Build finished with ${buildResult}.`,
+          });
+        }
+        setJenkinsEntryState((curr) => ({
+          ...curr,
+          done: true,
+          error: buildResult === "SUCCESS" ? null : `Build finished with ${buildResult}.`,
+          key: currentKey,
+          status: buildResult === "SUCCESS" ? "Build completed" : "Build failed",
+        }));
+      },
+      onError: (detail) => {
+        const failureMsg = extractJenkinsFailureMessage(detail);
+        if (failureMsg) {
+          markMicroserviceDeploymentCompleted(
+            microserviceProject.id,
+            microserviceJenkinsLogTarget.queueItemId,
+          );
+          storeMicroserviceDeploymentFailure({
+            projectId: microserviceProject.id,
+            jenkinsJobName: microserviceJenkinsLogTarget.jobName,
+            queueItemId: microserviceJenkinsLogTarget.queueItemId,
+            message: failureMsg,
+          });
+        }
+        setJenkinsEntryState((curr) => ({
+          ...curr,
+          done: true,
+          error: detail,
+          key: currentKey,
+          status: "Build stream disconnected",
+        }));
+      },
     });
-
-    return () => {
-      streamDone = true;
-      eventSource.close();
-      if (jenkinsEventSourceRef.current === eventSource) {
-        jenkinsEventSourceRef.current = null;
-      }
-    };
   }, [
     jenkinsLogKey,
     livePolling,

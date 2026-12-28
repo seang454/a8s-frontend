@@ -64,12 +64,11 @@ function buildJenkinsQueueSseUrl(jobName: string, queueItemId: number) {
 function parseStreamMessage(payload: string) {
   try {
     const message = JSON.parse(payload) as JenkinsStreamMessage;
+    const chunk = message.chunk ?? message.text;
     return {
       ...message,
-      chunk:
-        typeof message.chunk === "string"
-          ? sanitizeJenkinsConsoleText(message.chunk)
-          : message.chunk,
+      build: message.build ?? (message.buildNumber || undefined),
+      chunk: typeof chunk === "string" ? sanitizeJenkinsConsoleText(chunk) : chunk,
       detail:
         typeof message.detail === "string"
           ? sanitizeJenkinsConsoleText(message.detail)

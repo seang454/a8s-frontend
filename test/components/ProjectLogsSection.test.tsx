@@ -25,7 +25,9 @@ jest.mock("@/components/logs/EnterpriseLogViewer", () => ({
 type Props = Parameters<typeof ProjectLogsSection>[0];
 
 class FakeEventSource {
+  static readonly CLOSED = 2;
   static opened: FakeEventSource[] = [];
+  readyState = 1;
   listeners: Record<string, (event: { data: string }) => void> = {};
   onerror: (() => void) | null = null;
   constructor(public url: string) {
@@ -34,7 +36,9 @@ class FakeEventSource {
   addEventListener(name: string, listener: (event: { data: string }) => void) {
     this.listeners[name] = listener;
   }
-  close() {}
+  close() {
+    this.readyState = 2;
+  }
 }
 
 const database = {
@@ -143,5 +147,78 @@ describe("ProjectLogsSection shows only real log lines", () => {
     });
     expect((global.fetch as jest.Mock).mock.calls.length).toBeGreaterThan(3);
     expect(FakeEventSource.opened).toHaveLength(1);
+  });
+});
+
+describe("the build log of a monolith", () => {
+  const release = {
+    id: "run-10",
+    buildNumber: 10,
+    queueItemId: "59",
+    jenkinsJobName: "monolith-deploy-pipeline",
+    logText: null,
+    updatedAt: "2026-01-01T00:00:00Z",
+  };
+  const detail = (status: string, updatedAt = release.updatedAt) =>
+    ({ ...monolith, releases: [{ ...release, status, updatedAt }] }) as unknown as Props["monolithDetail"];
+  const view = (monolithDetail: Props["monolithDetail"]) => (
+    <ProjectLogsSection databaseDeployments={[]} monolithDetail={monolithDetail} microserviceProject={null} />
+  );
+  const stream = () => FakeEventSource.opened[FakeEventSource.opened.length - 1];
+  // Exactly the names MicroservicePipelineController sends.
+  const log = (text: string) =>
+    act(() => stream().listeners.log({ data: JSON.stringify({ buildNumber: 10, text, offset: 1 }) }));
+  const complete = (result: string) =>
+    act(() => stream().listeners.complete({ data: JSON.stringify({ buildNumber: 10, result }) }));
+  const lostConnection = () => act(() => stream().listeners.error({} as { data: string }));
+  const lines = () => screen.queryAllByRole("listitem").map((item) => item.textContent?.split("|")[1]);
+
+  beforeEach(() => {
+    localStorage.clear();
+    FakeEventSource.opened = [];
+    (global as unknown as { EventSource: unknown }).EventSource = FakeEventSource;
+  });
+
+  it("shows a finished build and keeps it for the next visit", () => {
+    const first = render(view(detail("DEPLOYED")));
+    log("Started\nPushing image\n");
+    log("Finished: SUCCESS\n");
+    complete("SUCCESS");
+    expect(lines()).toEqual(["Started", "Pushing image", "Finished: SUCCESS"]);
+    expect(screen.queryByText("Could not replay Jenkins logs")).toBeNull();
+
+    first.unmount();
+    render(view(detail("DEPLOYED")));
+    expect(lines()).toEqual(["Started", "Pushing image", "Finished: SUCCESS"]);
+    expect(FakeEventSource.opened).toHaveLength(1);
+  });
+
+  it("shows each line of a running build once", () => {
+    const page = render(view(detail("DEPLOYING")));
+    log("one\n");
+    log("two\n");
+    page.rerender(view(detail("DEPLOYING", "2026-01-01T00:01:00Z")));
+    log("three\n");
+    expect(lines()).toEqual(["one", "two", "three"]);
+    expect(FakeEventSource.opened).toHaveLength(1);
+
+    // After a lost connection the browser connects again and gets the log from the top.
+    lostConnection();
+    expect(screen.queryByText("Could not replay Jenkins logs")).toBeNull();
+    log("one\ntwo\nthree\nfour\n");
+    expect(lines()).toEqual(["one", "two", "three", "four"]);
+  });
+
+  it("stops and says why when the log cannot be read", () => {
+    render(view(detail("DEPLOYED")));
+    act(() => stream().listeners.error({ data: JSON.stringify({ message: "Not your build." }) }));
+    expect(screen.getByText("Not your build.")).toBeTruthy();
+    expect(stream().readyState).toBe(FakeEventSource.CLOSED);
+  });
+
+  it("gives up after several lost connections in a row", () => {
+    render(view(detail("DEPLOYED")));
+    for (let attempt = 0; attempt < 6; attempt++) lostConnection();
+    expect(screen.getByText("Could not replay Jenkins logs")).toBeTruthy();
   });
 });

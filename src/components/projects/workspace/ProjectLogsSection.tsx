@@ -20,9 +20,9 @@ import {
   buildJenkinsQueueSseUrl,
   buildJenkinsSseUrl,
   parsePositiveInteger,
-  parseStreamMessage,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
+import { followJenkinsLog } from "@/lib/jenkins-log-stream";
 import {
   EmptySection,
   WorkspaceStat,
@@ -478,13 +478,12 @@ function buildJenkinsLogTargetKey(target: JenkinsLogTarget | null) {
     target.jobName,
     target.buildNumber || "",
     target.queueItemId || "",
-    target.release.updatedAt,
   ].join("|");
 }
 
 function createJenkinsLogEntries(
   chunk: string,
-  release: LiveMonolithProjectReleaseRecord,
+  releaseId: string,
   nextSequence: () => number,
 ) {
   return chunk
@@ -493,7 +492,7 @@ function createJenkinsLogEntries(
     .map((line) => {
       const sequence = nextSequence();
       return {
-        id: `jenkins-${release.id}-${sequence}`,
+        id: `jenkins-${releaseId}-${sequence}`,
         timestamp: new Date().toLocaleTimeString(),
         source: "jenkins",
         level: inferLogLevel(line),
@@ -609,18 +608,6 @@ function writeBrowserStoredReleaseLog(
   }
 }
 
-function appendBrowserStoredReleaseLog(
-  releaseId: string | null | undefined,
-  chunk: string,
-) {
-  if (!chunk) {
-    return;
-  }
-
-  const currentLog = getBrowserStoredReleaseLog(releaseId) || "";
-  writeBrowserStoredReleaseLog(releaseId, `${currentLog}${chunk}`);
-}
-
 function isTerminalReleaseStatus(status: string | null | undefined) {
   const normalizedStatus = status?.trim().toUpperCase();
   return normalizedStatus === "DEPLOYED" || normalizedStatus === "FAILED";
@@ -675,9 +662,7 @@ export function ProjectLogsSection({
   const [kubernetesStreamResetKey, setKubernetesStreamResetKey] = useState(0);
   const [jenkinsStreamResetKey, setJenkinsStreamResetKey] = useState(0);
   const kubernetesEventSourcesRef = useRef<EventSource[]>([]);
-  const jenkinsEventSourceRef = useRef<EventSource | null>(null);
   const logSequenceRef = useRef(0);
-  const jenkinsSequenceRef = useRef(0);
   const [podDiscoveryState, setPodDiscoveryState] = useState<PodDiscoveryState>(
     {
       key: "",
@@ -747,7 +732,11 @@ export function ProjectLogsSection({
     () => buildJenkinsLogTargetKey(monolithJenkinsLogTarget),
     [monolithJenkinsLogTarget],
   );
+  // Plain values, because the project is loaded again regularly and the log must not be opened again each time.
   const monolithReleaseId = monolithJenkinsLogTarget?.release.id;
+  const jenkinsJobName = monolithJenkinsLogTarget?.jobName;
+  const jenkinsBuildNumber = monolithJenkinsLogTarget?.buildNumber;
+  const jenkinsQueueItemId = monolithJenkinsLogTarget?.queueItemId;
   const subscribeBrowserStoredJenkinsLog = useCallback(
     (onStoreChange: () => void) =>
       subscribeBrowserStoredReleaseLog(monolithReleaseId, onStoreChange),
@@ -1284,197 +1273,103 @@ export function ProjectLogsSection({
     streaming,
   ]);
   useEffect(() => {
-    if (jenkinsEventSourceRef.current) {
-      jenkinsEventSourceRef.current.close();
-      jenkinsEventSourceRef.current = null;
-    }
-
-    if (!shouldUseJenkinsLogs || !monolithJenkinsLogTarget) {
+    if (
+      !shouldUseJenkinsLogs ||
+      !monolithReleaseId ||
+      !jenkinsJobName ||
+      !streaming ||
+      isShowingStoredJenkinsLog
+    ) {
       return;
     }
 
-    const target = monolithJenkinsLogTarget;
     const currentKey = jenkinsLogKey;
-    const hasStoredTerminalLog =
-      storedJenkinsEntries.length > 0 &&
-      isTerminalReleaseStatus(target.release.status);
-
-    if (!streaming || hasStoredTerminalLog) {
-      return;
-    }
-
-    const streamUrl = target.buildNumber
-      ? buildJenkinsSseUrl(target.jobName, target.buildNumber)
-      : target.queueItemId
-        ? buildJenkinsQueueSseUrl(target.jobName, target.queueItemId)
+    const streamUrl = jenkinsBuildNumber
+      ? buildJenkinsSseUrl(jenkinsJobName, jenkinsBuildNumber)
+      : jenkinsQueueItemId
+        ? buildJenkinsQueueSseUrl(jenkinsJobName, jenkinsQueueItemId)
         : null;
 
     if (!streamUrl) {
       return;
     }
 
-    jenkinsSequenceRef.current = storedJenkinsEntries.length;
+    let sequence = 0;
+    let logText = "";
 
-    const eventSource = new EventSource(streamUrl);
-    jenkinsEventSourceRef.current = eventSource;
-    let streamDone = false;
-    let receivedFirstLogChunk = false;
-
-    eventSource.addEventListener("queued", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        key: currentKey,
-        queueItemId:
-          typeof message?.queueItemId === "number"
-            ? message.queueItemId
-            : currentState.queueItemId,
-        status:
-          message?.message ||
-          `Waiting for Jenkins queue #${target.queueItemId}`,
-      }));
-    });
-
-    eventSource.addEventListener("open", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      if (!message) {
-        return;
-      }
-
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        buildNumber:
-          typeof message.build === "number"
-            ? message.build
-            : currentState.buildNumber,
-        jobName:
-          typeof message.job === "string" && message.job.trim()
-            ? message.job.trim()
-            : currentState.jobName,
-        key: currentKey,
-        status:
-          typeof message.build === "number"
-            ? `Streaming Jenkins build #${message.build}`
-            : "Streaming Jenkins logs",
-      }));
-    });
-
-    eventSource.addEventListener("log", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      const chunk = message?.chunk || "";
-      if (!chunk) {
-        return;
-      }
-      appendBrowserStoredReleaseLog(target.release.id, chunk);
-
-      const nextEntries = createJenkinsLogEntries(chunk, target.release, () => {
-        jenkinsSequenceRef.current += 1;
-        return jenkinsSequenceRef.current;
-      });
-
-      if (nextEntries.length === 0) {
-        return;
-      }
-
-      setJenkinsEntryState((currentState) => {
-        const currentEntries =
-          currentState.key === currentKey && receivedFirstLogChunk
-            ? currentState.entries
-            : [];
-        receivedFirstLogChunk = true;
-        return {
+    return followJenkinsLog(streamUrl, {
+      onWaiting: (message) =>
+        setJenkinsEntryState((currentState) => ({
           ...currentState,
-          buildNumber:
-            typeof message?.build === "number"
-              ? message.build
-              : currentState.buildNumber,
-          entries: [...currentEntries, ...nextEntries].slice(-500),
           key: currentKey,
+          queueItemId: message?.queueItemId ?? currentState.queueItemId,
           status:
-            typeof message?.build === "number"
-              ? `Streaming Jenkins build #${message.build}`
-              : currentState.status,
-        };
-      });
+            message?.message ||
+            `Waiting for Jenkins queue #${jenkinsQueueItemId}`,
+        })),
+      onLog: (chunk, build, fromStart) => {
+        logText = fromStart ? chunk : logText + chunk;
+        const nextEntries = createJenkinsLogEntries(
+          chunk,
+          monolithReleaseId,
+          () => (sequence += 1),
+        );
+
+        setJenkinsEntryState((currentState) => ({
+          ...currentState,
+          buildNumber: build ?? currentState.buildNumber,
+          entries: [
+            ...(currentState.key === currentKey && !fromStart
+              ? currentState.entries
+              : []),
+            ...nextEntries,
+          ].slice(-500),
+          error: null,
+          key: currentKey,
+          status: build
+            ? `Streaming Jenkins build #${build}`
+            : currentState.status,
+        }));
+      },
+      onHeartbeat: () =>
+        setJenkinsEntryState((currentState) => ({
+          ...currentState,
+          key: currentKey,
+          status: currentState.buildNumber
+            ? `Streaming Jenkins build #${currentState.buildNumber}`
+            : currentState.status,
+        })),
+      onDone: (message) => {
+        // Only a complete log is kept, so a replay never shows half of one.
+        writeBrowserStoredReleaseLog(monolithReleaseId, logText);
+        setJenkinsEntryState((currentState) => ({
+          ...currentState,
+          buildNumber: message?.build ?? currentState.buildNumber,
+          done: true,
+          error: null,
+          key: currentKey,
+          status: "Jenkins build completed",
+        }));
+      },
+      onError: (detail) =>
+        setJenkinsEntryState((currentState) => ({
+          ...currentState,
+          done: true,
+          entries: currentState.key === currentKey ? currentState.entries : [],
+          error: detail,
+          key: currentKey,
+          status: "Jenkins stream failed",
+        })),
     });
-
-    eventSource.addEventListener("heartbeat", () => {
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        key: currentKey,
-        status: currentState.buildNumber
-          ? `Streaming Jenkins build #${currentState.buildNumber}`
-          : currentState.status,
-      }));
-    });
-
-    eventSource.addEventListener("done", (event: Event) => {
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      streamDone = true;
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        buildNumber:
-          typeof message?.build === "number"
-            ? message.build
-            : currentState.buildNumber,
-        done: true,
-        error: null,
-        key: currentKey,
-        status: "Jenkins build completed",
-      }));
-      if (jenkinsEventSourceRef.current === eventSource) {
-        eventSource.close();
-        jenkinsEventSourceRef.current = null;
-      }
-    });
-
-    eventSource.addEventListener("error", (event: Event) => {
-      if (streamDone) {
-        return;
-      }
-
-      const message = parseStreamMessage(
-        (event as MessageEvent<string>).data || "",
-      );
-      const detail =
-        message?.detail ||
-        message?.message ||
-        "The Jenkins log stream closed before completion.";
-
-      setJenkinsEntryState((currentState) => ({
-        ...currentState,
-        done: true,
-        error: detail,
-        key: currentKey,
-        status: "Jenkins stream failed",
-      }));
-      if (jenkinsEventSourceRef.current === eventSource) {
-        eventSource.close();
-        jenkinsEventSourceRef.current = null;
-      }
-    });
-
-    return () => {
-      streamDone = true;
-      if (jenkinsEventSourceRef.current === eventSource) {
-        jenkinsEventSourceRef.current = null;
-      }
-      eventSource.close();
-    };
   }, [
+    isShowingStoredJenkinsLog,
+    jenkinsBuildNumber,
+    jenkinsJobName,
     jenkinsLogKey,
+    jenkinsQueueItemId,
     jenkinsStreamResetKey,
-    monolithJenkinsLogTarget,
+    monolithReleaseId,
     shouldUseJenkinsLogs,
-    storedJenkinsEntries,
     streaming,
   ]);
 
