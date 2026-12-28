@@ -170,6 +170,11 @@ export function MonolithProjectConfigPageContent() {
 
     try {
       const content = await file.text();
+      // Any file can be picked, because the file window would hide names such as .env.local.
+      if (!/^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*\s*=/m.test(content)) {
+        setEnvFileError("This file has no settings. Each line should look like NAME=value.");
+        return;
+      }
       dispatch(setProjectSetupMonolithEnvFile({ content, name: file.name }));
       setEnvFileError(null);
     } catch {
@@ -626,7 +631,6 @@ export function MonolithProjectConfigPageContent() {
                 <input
                   id="monolith-config-env-file"
                   type="file"
-                  accept=".env,text/plain"
                   tabIndex={-1}
                   onChange={(event) => {
                     void handleEnvFileChange(event);

@@ -3574,6 +3574,7 @@
     "Environment variable name is required.": "ត្រូវបំពេញឈ្មោះ Environment variable។",
     "Environment variable names must start with a letter or underscore and use only letters, numbers, and underscores.": "ឈ្មោះ Environment variable ត្រូវចាប់ផ្តើមដោយអក្សរ ឬ _ ហើយប្រើតែអក្សរ លេខ និង _។",
     "ZIP source": "ប្រភព ZIP",
+    "This file has no settings. Each line should look like NAME=value.": "ឯកសារនេះមិនមានការកំណត់ទេ។ បន្ទាត់នីមួយៗគួរមានទម្រង់ NAME=value។",
     "Could not read this .env file.": "មិនអាចអានឯកសារ .env នេះបានទេ។",
     "Configure Monolith": "កំណត់ Monolith",
     "Choose a repository first, then come back here to confirm branch, name, and port.": "ជ្រើស Repository ជាមុនសិន រួចត្រឡប់មកទីនេះដើម្បីបញ្ជាក់ Branch, ឈ្មោះ និង Port។",
