@@ -678,7 +678,8 @@
     "CPU, memory, pods, and restarts grouped by project.": "CPU, Memory, Pod និង Restart តាមគម្រោង។",
     "Loading projects…": "កំពុងផ្ទុកគម្រោង…",
     "Pod count": "ចំនួន Pod",
-    "Memory usage": "ការប្រើ Memory"
+    "Memory usage": "ការប្រើ Memory",
+    "The metrics could not be loaded right now. Please try again in a minute.": "មិនអាចផ្ទុកទិន្នន័យវាស់វែងបាននៅពេលនេះទេ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលមួយនាទី។"
   },
   "clusters": {
     "Unknown": "មិនស្គាល់",

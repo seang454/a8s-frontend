@@ -332,6 +332,14 @@ function SonarDashboardAction({
   );
 }
 
+/** A8S gives a single app the address "project-namespace.domain". Null for any other address. */
+function namespaceOfDeployUrl(deployUrl: string | null | undefined, projectName: string) {
+  const label = deployUrl?.match(/^https?:\/\/([^./]+)\./)?.[1] ?? "";
+  const prefix = `${projectName.toLowerCase().replace(/[^a-z0-9-]+/g, "-")}-`;
+  // 63 characters is the longest label, so a name that long may have been cut off.
+  return label.startsWith(prefix) && label.length < 63 ? label.slice(prefix.length) : null;
+}
+
 export function ProjectAnalyticsSection({
   projectId,
   projectName,
@@ -627,6 +635,18 @@ export function ProjectAnalyticsSection({
           clusterProject?.clusterId,
         ]}
         projectName={projectName}
+        workloadNames={microserviceProject?.services.map(
+          (service) => `${projectName}-${service.name}`,
+        )}
+        releaseNames={[latestDatabaseDeployment?.releaseName, clusterProject?.releaseName].filter(
+          (name): name is string => Boolean(name),
+        )}
+        namespace={
+          microserviceProject?.workspaceNamespace ??
+          latestDatabaseDeployment?.namespace ??
+          clusterProject?.namespace ??
+          namespaceOfDeployUrl(monolithDetail?.project.deployUrl, projectName)
+        }
       />
     </div>
   );

@@ -156,6 +156,10 @@ export function DatabaseProjectSectionPageContent({
           <ProjectMonitoringCard
             projectIds={monitoringProjectIds}
             projectName={projectName}
+            releaseNames={[latestDeployment?.releaseName, clusterProject?.releaseName].filter(
+              (name): name is string => Boolean(name),
+            )}
+            namespace={latestDeployment?.namespace ?? clusterProject?.namespace}
           />
           <DatabaseMetricsCard
             deploymentId={latestDeploymentId}

@@ -13,6 +13,11 @@ import { cn } from "@/lib/utils";
 type ProjectMonitoringCardProps = {
   projectIds?: Array<string | null | undefined>;
   projectName?: string | null;
+  /** Exact names of the workloads, for a project with several services. */
+  workloadNames?: string[];
+  /** Releases whose workloads get their own suffix, such as a database. */
+  releaseNames?: string[];
+  namespace?: string | null;
 };
 
 function safeNumber(value: number | null | undefined) {
@@ -48,17 +53,38 @@ function normalizeText(value: string | null | undefined) {
   return (value || "").trim().toLowerCase();
 }
 
-function findProjectMetrics(
-  projects: MonitoringProjectMetrics[],
-  ids: string[],
-  projectName: string,
-) {
-  const idSet = new Set(ids.map(normalizeText).filter(Boolean));
-  const normalizedName = normalizeText(projectName);
+function toKey(values: Array<string | null | undefined>) {
+  return values.map(normalizeText).filter(Boolean).join("|");
+}
 
-  return projects.find((project) => idSet.has(normalizeText(project.id)))
-    ?? projects.find((project) => normalizedName && normalizeText(project.name) === normalizedName)
-    ?? null;
+/** A project can run as several workloads, one for each service, so its numbers are their sum. */
+function sumProjectMetrics(
+  workloads: MonitoringProjectMetrics[],
+  names: string[],
+  releases: string[],
+): MonitoringProjectMetrics | null {
+  const parts = workloads.filter((workload) => {
+    const name = normalizeText(workload.name);
+    return (
+      names.includes(name) ||
+      names.includes(normalizeText(workload.id)) ||
+      releases.some((release) => name === release || name.startsWith(`${release}-`))
+    );
+  });
+  if (parts.length === 0) return null;
+
+  const sum = (key: "totalPods" | "runningPods" | "pendingPods" | "failedPods" | "cpuCores" | "memoryBytes" | "restartsLastHour") =>
+    parts.reduce((total, part) => total + safeNumber(part[key]), 0);
+  return {
+    ...parts[0],
+    totalPods: sum("totalPods"),
+    runningPods: sum("runningPods"),
+    pendingPods: sum("pendingPods"),
+    failedPods: sum("failedPods"),
+    cpuCores: sum("cpuCores"),
+    memoryBytes: sum("memoryBytes"),
+    restartsLastHour: sum("restartsLastHour"),
+  };
 }
 
 function healthMeta(project: MonitoringProjectMetrics) {
@@ -81,19 +107,18 @@ function healthMeta(project: MonitoringProjectMetrics) {
 export function ProjectMonitoringCard({
   projectIds = [],
   projectName,
+  workloadNames = [],
+  releaseNames = [],
+  namespace,
 }: ProjectMonitoringCardProps) {
   const { t } = useDashboardI18n();
   const [project, setProject] = useState<MonitoringProjectMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const idsKey = projectIds
-    .map((id) => id?.trim())
-    .filter(Boolean)
-    .join("|");
-  const ids = useMemo(
-    () => idsKey.split("|").filter((id): id is string => Boolean(id)),
-    [idsKey],
-  );
+  const namesKey = toKey([...projectIds, projectName, ...workloadNames]);
+  const releasesKey = toKey(releaseNames);
+  const names = useMemo(() => namesKey.split("|").filter(Boolean), [namesKey]);
+  const releases = useMemo(() => releasesKey.split("|").filter(Boolean), [releasesKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +130,7 @@ export function ProjectMonitoringCard({
         includeSeries: false,
         includeProjects: true,
         includeNamespaceDetails: false,
+        namespace,
       });
 
       if (cancelled) {
@@ -118,7 +144,7 @@ export function ProjectMonitoringCard({
         return;
       }
 
-      setProject(findProjectMetrics(result.data.projects, ids, projectName || ""));
+      setProject(sumProjectMetrics(result.data.projects, names, releases));
       setLoading(false);
     }
 
@@ -127,10 +153,10 @@ export function ProjectMonitoringCard({
     return () => {
       cancelled = true;
     };
-  }, [ids, idsKey, projectName]);
+  }, [names, releases, namespace]);
 
   useMonitoringWebSocket((newData) => {
-    const updatedProject = findProjectMetrics(newData.projects, ids, projectName || "");
+    const updatedProject = sumProjectMetrics(newData.projects, names, releases);
     if (updatedProject) {
       setProject(updatedProject);
       setError(null);

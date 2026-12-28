@@ -14,6 +14,8 @@ type FetchMonitoringOverviewOptions = {
   includeProjects?: boolean;
   includeNamespaceDetails?: boolean;
   cluster?: string;
+  /** Only this namespace; the backend still checks that the caller may see it. */
+  namespace?: string | null;
 };
 
 async function parseClientPayload(response: Response) {
@@ -68,6 +70,9 @@ export async function fetchMonitoringOverview(
   }
   if (options.cluster && options.cluster.trim().length > 0 && options.cluster !== "all") {
     searchParams.set("cluster", options.cluster.trim());
+  }
+  if (options.namespace?.trim()) {
+    searchParams.set("namespace", options.namespace.trim());
   }
 
   const queryString = searchParams.toString();
