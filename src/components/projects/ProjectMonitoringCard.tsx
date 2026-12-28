@@ -169,7 +169,7 @@ export function ProjectMonitoringCard({
         <EmptyState
           compact
           title={t("No metrics yet")}
-          description={t("No live monitoring data has been returned for this project yet.")}
+          description={t("Metrics appear here once the project is deployed and running.")}
         />
       ) : (
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4">

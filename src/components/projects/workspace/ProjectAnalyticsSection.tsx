@@ -16,7 +16,6 @@ import {
   fetchLiveSonarQubeProjectSummary,
   provisionLiveSonarQubeDashboardAccess,
 } from "@/lib/live-project-client";
-import { getGrafanaDashboardUrl } from "@/lib/monitoring-client";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type {
@@ -600,33 +599,17 @@ export function ProjectAnalyticsSection({
     <div className="grid grid-cols-1 gap-6">
       <PageHeader
         title={t("Project analytics")}
-        description={t("How this project is running right now, with its full Grafana dashboard below.")}
+        description={t("How this project is running right now.")}
         actions={
-          <>
-            <a
-              href={getGrafanaDashboardUrl(
-                clusterProject?.namespace ||
-                  latestDatabaseDeployment?.namespace ||
-                  microserviceProject?.workspaceNamespace,
-                "project-overview",
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="a8s-btn-glass h-9 px-4 text-[13px] no-underline"
-            >
-              {t("Open full dashboard")}
-              <ExternalLink size={13} />
-            </a>
-            <button
-              type="button"
-              onClick={() => {
-                setRefreshSeed((current) => (current + 1) % 5);
-              }}
-              className="a8s-btn-glass h-9 px-4 text-[13px]"
-            >
-              {t("Refresh panels")}
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => {
+              setRefreshSeed((current) => (current + 1) % 5);
+            }}
+            className="a8s-btn-glass h-9 px-4 text-[13px]"
+          >
+            {t("Refresh")}
+          </button>
         }
       />
 
@@ -635,6 +618,7 @@ export function ProjectAnalyticsSection({
       />
 
       <ProjectMonitoringCard
+        key={refreshSeed}
         projectIds={[
           projectId,
           monolithDetail?.project.id,
@@ -644,24 +628,6 @@ export function ProjectAnalyticsSection({
         ]}
         projectName={projectName}
       />
-
-      <section className="a8s-glass-card overflow-hidden rounded-2xl">
-          <iframe
-            src={getGrafanaDashboardUrl(
-              clusterProject?.namespace ||
-                latestDatabaseDeployment?.namespace ||
-                microserviceProject?.workspaceNamespace,
-              "project-overview",
-            )}
-            style={{
-              width: "100%",
-              height: 600,
-              border: "none",
-              display: "block",
-            }}
-            title="Grafana Project Dashboard"
-          />
-      </section>
     </div>
   );
 }
