@@ -91,39 +91,11 @@ export function useSystemCapabilities(options?: { poll?: boolean }) {
     [capabilities],
   );
 
-  const toggleFeature = useCallback(
-    async (featureKey: string, enabled: boolean, reason?: string) => {
-      const res = await fetch("/api/system/capabilities", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ featureKey, enabled, reason }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        capability?: SystemCapabilityRecord;
-        message?: string;
-      };
-      if (res.ok && data.ok && data.capability) {
-        const next = { ...(sharedCache || capabilities), [featureKey]: data.capability };
-        sharedCache = next;
-        sharedLastFetched = Date.now();
-        setCapabilities(next);
-        return { ok: true as const, capability: data.capability };
-      }
-      return {
-        ok: false as const,
-        message: data.message || "Could not update feature toggle.",
-      };
-    },
-    [capabilities],
-  );
-
   return {
     capabilities,
     loading,
     refresh: () => refresh(true),
     isAvailable,
     getUnavailableReason,
-    toggleFeature,
   };
 }
