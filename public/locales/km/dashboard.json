@@ -2318,6 +2318,7 @@
     "No previous stable microservice deployment is available to roll back to.": "មិនមាន Microservice deployment មុនដែលមានស្ថិរភាពសម្រាប់ Rollback ទេ។",
     "Rollback queued": "Rollback កំពុងរង់ចាំ",
     "Redeploy queued": "ការ Deploy ម្តងទៀតកំពុងរង់ចាំ",
+    "This project name is already used in your workspace. Choose another name for this project.": "ឈ្មោះគម្រោងនេះត្រូវបានប្រើរួចហើយក្នុង workspace របស់អ្នក។ សូមជ្រើសរើសឈ្មោះផ្សេងសម្រាប់គម្រោងនេះ។",
     "Project removed successfully.": "បានលុបគម្រោងដោយជោគជ័យ។",
     "Saved snapshot from {0}": "បានរក្សាទុកពី {0}",
     "No stable rollback snapshot is available yet.": "មិនទាន់មាន Snapshot ដែលមានស្ថិរភាពសម្រាប់ Rollback ទេ។",

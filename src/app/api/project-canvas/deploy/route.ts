@@ -15,6 +15,7 @@ type BackendLiveProjectListItem = {
   kind?: string | null;
   name?: string | null;
   projectName?: string | null;
+  repoUrl?: string | null;
   status?: string | null;
 };
 
@@ -114,6 +115,10 @@ function extractErrorMessage(payload: unknown, fallback: string) {
 
 function normalizeProjectNameKey(value: string | null | undefined) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+function normalizeRepositoryKey(value: string | null | undefined) {
+  return normalizeProjectNameKey(value).replace(/\/+$/, "").replace(/\.git$/, "");
 }
 
 async function findDuplicateMicroserviceProject(
@@ -413,7 +418,15 @@ export async function POST(request: Request) {
       if (duplicateProject) {
         const existingStatus = (duplicateProject.status ?? "").trim().toUpperCase();
         const existingId = typeof duplicateProject.id === "string" ? duplicateProject.id.trim() : "";
+        // Trying again is only for the same app. Another one with this name would replace it.
+        const existingRepository = normalizeRepositoryKey(duplicateProject.repoUrl);
+        const isSameApp =
+          !existingRepository ||
+          payload.services.some(
+            (service) => normalizeRepositoryKey(service.repoUrl) === existingRepository,
+          );
         const canRetryExisting =
+          isSameApp &&
           existingId.length > 0 &&
           (existingStatus === "" ||
             existingStatus === "INITIALIZING" ||

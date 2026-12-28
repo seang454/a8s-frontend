@@ -43,6 +43,10 @@ type MonolithEnvVarDraft = {
 type ProjectSetupState = {
   architecture: ArchitectureId;
   projectName: string;
+  /** The user typed the name and has not deployed it yet, so choosing a repository must not change it. */
+  projectNameTyped: boolean;
+  /** The repository or ZIP file the name belongs to. */
+  projectNameSource: string;
   repository: string;
   deployTarget: string;
   targetClusterId: string | null;
@@ -151,9 +155,17 @@ function createInitialDatabaseSetupState(): DatabaseSetupState {
   };
 }
 
+function currentSource(state: ProjectSetupState) {
+  return state.monolithSourceType === "ZIP_URL"
+    ? `zip:${state.monolithZipFileName ?? ""}`
+    : state.repository;
+}
+
 const initialState: ProjectSetupState = {
   architecture: "microservice",
   projectName: "",
+  projectNameTyped: false,
+  projectNameSource: "",
   repository: "",
   deployTarget: "Web application",
   targetClusterId: null,
@@ -189,6 +201,25 @@ const projectSetupSlice = createSlice({
     },
     setProjectSetupProjectName(state, action: PayloadAction<string>) {
       state.projectName = action.payload;
+      state.projectNameTyped = action.payload.trim().length > 0;
+      state.projectNameSource = currentSource(state);
+      state.draftState = "idle";
+    },
+    /**
+     * Names the project after the chosen repository or ZIP file. Dispatch it after that choice.
+     * The name of an earlier project must not stay: a second project with it would replace the first.
+     */
+    suggestProjectSetupProjectName(state, action: PayloadAction<string>) {
+      const source = currentSource(state);
+      if (
+        state.projectName.trim() &&
+        (state.projectNameTyped || state.projectNameSource === source)
+      ) {
+        return;
+      }
+      state.projectName = action.payload;
+      state.projectNameTyped = false;
+      state.projectNameSource = source;
       state.draftState = "idle";
     },
     setProjectSetupRepository(state, action: PayloadAction<string>) {
@@ -286,6 +317,11 @@ const projectSetupSlice = createSlice({
       action: PayloadAction<Partial<MonolithDeploymentState>>,
     ) {
       Object.assign(state.monolithDeployment, action.payload);
+      if (action.payload.response) {
+        // From here on the name is this project's. Another repository gets its own.
+        state.projectNameTyped = false;
+        state.projectNameSource = currentSource(state);
+      }
     },
     appendProjectSetupMonolithStreamOutput(
       state,
@@ -359,6 +395,7 @@ export const {
   setProjectSetupMonolithZipSource,
   setProjectSetupProjectName,
   setProjectSetupRepository,
+  suggestProjectSetupProjectName,
   updateProjectSetupMonolithDeployment,
   resetProjectSetupDatabaseSetup,
 } = projectSetupSlice.actions;

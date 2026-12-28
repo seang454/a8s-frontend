@@ -54,7 +54,6 @@ import {
   selectRepoImportSelectedRepository,
   selectRepoImportVisibleLimit,
 } from "@/store/selectors/repo-import-selectors";
-import { selectProjectSetupProjectName } from "@/store/selectors/project-setup-selectors";
 import {
   buildRepoImportRequestCacheKey,
   cacheRepoImportProviderState,
@@ -89,7 +88,7 @@ import {
   setProjectSetupMonolithBranch,
   setProjectSetupMonolithGitSource,
   setProjectSetupMonolithZipSource,
-  setProjectSetupProjectName,
+  suggestProjectSetupProjectName,
   setProjectSetupRepository,
 } from "@/store/slices/project-setup-slice";
 import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
@@ -476,7 +475,6 @@ export function MonolithRepositoryImportPageContent() {
       ),
     [selectedRepository],
   );
-  const projectName = useAppSelector(selectProjectSetupProjectName);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
   const [hoveredProviderOption, setHoveredProviderOption] = useState<ProviderKey | null>(null);
   const deferredSearchValue = useDeferredValue(searchValue.trim());
@@ -564,12 +562,9 @@ export function MonolithRepositoryImportPageContent() {
     dispatch(setProjectSetupRepository(selectedRepositoryUrl));
     dispatch(setProjectSetupMonolithBranch(selectedRepositoryDefaultBranch));
 
-    if (!projectName.trim()) {
-      dispatch(setProjectSetupProjectName(suggestProjectName(selectedRepository)));
-    }
+    dispatch(suggestProjectSetupProjectName(suggestProjectName(selectedRepository)));
   }, [
     dispatch,
-    projectName,
     selectedRepository,
     selectedRepositoryDefaultBranch,
     selectedRepositoryUrl,
@@ -1356,9 +1351,7 @@ export function MonolithRepositoryImportPageContent() {
     setSelectedZipSource(nextZipSource);
     dispatch(setRepoImportSelectedRepository(null));
     dispatch(setProjectSetupMonolithZipSource(nextZipSource));
-    if (!projectName.trim()) {
-      dispatch(setProjectSetupProjectName(sourceName));
-    }
+    dispatch(suggestProjectSetupProjectName(sourceName));
     dispatch(resetProjectSetupMonolithDeployment());
     setZipImportOpen(false);
     toast.success(translateNow("ZIP source selected."));
@@ -1390,9 +1383,7 @@ export function MonolithRepositoryImportPageContent() {
       dispatch(setProjectSetupMonolithBranch(repository.defaultBranch || "main"));
       dispatch(resetProjectSetupMonolithDeployment());
 
-      if (!projectName.trim()) {
-        dispatch(setProjectSetupProjectName(suggestProjectName(repository)));
-      }
+      dispatch(suggestProjectSetupProjectName(suggestProjectName(repository)));
       setPendingRepositoryKey(null);
     }, 550);
   }
