@@ -1,3 +1,9 @@
+/**
+ * The backend has no Telegram and email channels yet, so nothing could be saved or sent.
+ * Set this to true once it answers /api/v1/alerts/channels, /user-config and /projects/{id}/config.
+ */
+export const ALERT_CHANNELS_READY: boolean = false;
+
 export interface AlertChannel {
   id?: string;
   name: string;

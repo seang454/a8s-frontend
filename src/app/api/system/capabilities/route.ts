@@ -9,9 +9,18 @@ import {
 
 export async function GET() {
   try {
+    // Without the login, the public address answers with the sign-in page instead of the list
+    const session = await resolveBackendUserSession(await headers());
+    if (!session.ok) {
+      return session.response;
+    }
+
     const response = await fetch(`${getBackendApiBaseUrl()}/api/v1/system/capabilities`, {
       method: "GET",
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${session.data.keycloakAccessToken}`,
+      },
       cache: "no-store",
     });
 

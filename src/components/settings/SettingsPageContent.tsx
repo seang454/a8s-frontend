@@ -7,6 +7,7 @@ import { ThemeSettingsSection } from "@/components/settings/settings-sections/Th
 import { PageHeader } from "@/components/ui/page-header";
 import { SettingsList, SettingsSection } from "@/components/ui/settings-section";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { ALERT_CHANNELS_READY } from "@/lib/alerts-client";
 
 type SettingsPageContentProps = {
   initialAlertConfig?: {
@@ -30,13 +31,15 @@ export function SettingsPageContent({
     <div className="grid grid-cols-1 gap-6">
       <PageHeader
         title={t("Workspace settings")}
-        description={t("Alerts, platform services, and how A8S looks for you.")}
+        description={t(ALERT_CHANNELS_READY ? "Alerts, platform services, and how A8S looks for you." : "Platform services, and how A8S looks for you.")}
       />
       <SettingsList>
-        <AlertSettingsSection
-          baseUserId={baseUserId}
-          projectOptions={projectOptions}
-        />
+        {ALERT_CHANNELS_READY ? (
+          <AlertSettingsSection
+            baseUserId={baseUserId}
+            projectOptions={projectOptions}
+          />
+        ) : null}
         <SystemKillSwitchesSection />
         <SettingsSection
           title={t("Appearance")}
