@@ -1,8 +1,8 @@
 /**
- * The backend has no Telegram and email channels yet, so nothing could be saved or sent.
- * Set this to true once it answers /api/v1/alerts/channels, /user-config and /projects/{id}/config.
+ * Alerts for one project, such as a failed deployment, have no backend yet, so nothing could be saved or sent.
+ * Set this to true once it answers /api/v1/alerts/projects/{id}/config. Alerts about clusters work: see alert-channels-client.
  */
-export const ALERT_CHANNELS_READY: boolean = false;
+export const PROJECT_ALERTS_READY: boolean = false;
 
 export interface AlertChannel {
   id?: string;

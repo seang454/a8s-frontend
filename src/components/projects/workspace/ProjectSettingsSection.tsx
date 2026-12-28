@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { DatabaseBackupSettingsPanel } from "@/components/projects/DatabaseBackupSettingsPanel";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { ALERT_CHANNELS_READY } from "@/lib/alerts-client";
+import { PROJECT_ALERTS_READY } from "@/lib/alerts-client";
 import { fetchAlertSettings, updateProjectAlertConfig } from "@/store/slices/alerts-slice";
 import {
   updateClusterSettings,
@@ -97,7 +97,7 @@ export function ProjectSettingsSection({
   const activeClusterDeploymentId = clusterProject?.clusterId ?? null;
 
   useEffect(() => {
-    if (ALERT_CHANNELS_READY) dispatch(fetchAlertSettings());
+    if (PROJECT_ALERTS_READY) dispatch(fetchAlertSettings());
   }, [dispatch]);
 
   useEffect(() => {
@@ -229,7 +229,7 @@ export function ProjectSettingsSection({
         throw new Error(result.message || "Failed to save project settings");
       }
 
-      if (ALERT_CHANNELS_READY) try {
+      if (PROJECT_ALERTS_READY) try {
         await dispatch(updateProjectAlertConfig({
           id: projectId,
           updates: {
@@ -393,7 +393,7 @@ export function ProjectSettingsSection({
     <div className="grid grid-cols-1 gap-6">
       <PageHeader
         title={t("Project settings")}
-        description={t(ALERT_CHANNELS_READY ? "Name, safeguards and alerts for {0}." : "Name and safeguards for {0}.", [settings.alias || projectName])}
+        description={t(PROJECT_ALERTS_READY ? "Name, safeguards and alerts for {0}." : "Name and safeguards for {0}.", [settings.alias || projectName])}
         actions={
           <>
             <button
@@ -467,7 +467,7 @@ export function ProjectSettingsSection({
           />
         </SettingsSection>
 
-        {ALERT_CHANNELS_READY ? <SettingsSection
+        {PROJECT_ALERTS_READY ? <SettingsSection
           title={t("Notifications & Alerts")}
           description={t("These channels override your workspace defaults for this project.")}
         >
