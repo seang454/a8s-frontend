@@ -1,3 +1,4 @@
+import { parseEnv } from "node:util";
 import { NextResponse } from "next/server";
 import { backendAuthorizationHeaders, requireBackendApiSession } from "@/lib/api-security";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
@@ -126,6 +127,21 @@ function normalizeEnvVars(value: unknown) {
   return envVars.length > 0 ? envVars : undefined;
 }
 
+/** The uploaded .env file and the settings typed in the form. A typed one wins. */
+function mergeEnvVars(envFileContent: string | undefined, typed: unknown) {
+  const typedVars = normalizeEnvVars(typed) ?? [];
+  const typedNames = new Set(typedVars.map((envVar) => envVar.name));
+  const fileVars = Object.entries(envFileContent ? parseEnv(envFileContent) : {}).flatMap(
+    ([name, value]) =>
+      /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !typedNames.has(name)
+        ? [{ name, secret: Boolean(value) && !name.startsWith("NEXT_PUBLIC_"), value: value ?? "" }]
+        : [],
+  );
+  const envVars = [...fileVars, ...typedVars];
+
+  return envVars.length > 0 ? envVars : undefined;
+}
+
 function parseJsonArray(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || value.trim().length === 0) {
     return undefined;
@@ -249,8 +265,10 @@ export async function POST(request: Request) {
       : undefined,
     autoDeployTrigger: normalizeOptionalText(deploymentPayload.autoDeployTrigger),
     releaseTagPattern: normalizeOptionalText(deploymentPayload.releaseTagPattern),
-    envFileContent: normalizeOptionalText(deploymentPayload.envFileContent),
-    envVars: normalizeEnvVars(deploymentPayload.envVars ?? deploymentPayload.environmentVariables ?? deploymentPayload.env),
+    envVars: mergeEnvVars(
+      normalizeOptionalText(deploymentPayload.envFileContent),
+      deploymentPayload.envVars ?? deploymentPayload.environmentVariables ?? deploymentPayload.env,
+    ),
   };
 
   try {
