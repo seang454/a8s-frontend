@@ -688,7 +688,7 @@ export function K8sClusterDashboard({ clusterId }: { clusterId: string }) {
                   fillColor="rgba(16, 185, 129, 0.18)"
                   subtitle={
                     overview
-                      ? t("Capacity: {0} cores{1}", [overview.totalCpuCapacityCores.toFixed(1), overview.metricsServerAvailable ? "" : " (Metrics Server missing)"])
+                      ? t("Capacity: {0} cores{1}", [overview.totalCpuCapacityCores.toFixed(1), overview.metricsServerAvailable ? "" : ` (${t("no live usage")})`])
                       : t("Loading...")
                   }
                 />
@@ -701,7 +701,7 @@ export function K8sClusterDashboard({ clusterId }: { clusterId: string }) {
                   fillColor="rgba(59, 130, 246, 0.18)"
                   subtitle={
                     overview
-                      ? t("Capacity: {0}{1}", [formatMemory(overview.totalMemoryCapacityBytes), overview.metricsServerAvailable ? "" : " (Metrics Server missing)"])
+                      ? t("Capacity: {0}{1}", [formatMemory(overview.totalMemoryCapacityBytes), overview.metricsServerAvailable ? "" : ` (${t("no live usage")})`])
                       : t("Loading...")
                   }
                 />

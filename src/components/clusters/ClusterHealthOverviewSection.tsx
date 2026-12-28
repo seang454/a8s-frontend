@@ -18,6 +18,7 @@ type NodeHealthMetric = {
 type ClusterHealthResponse = {
   connected: boolean;
   metricsServerAvailable: boolean;
+  metricsServerInstalled?: boolean;
   totalPods: number;
   runningPods: number;
   failedPods: number;
@@ -220,7 +221,9 @@ export function ClusterHealthOverviewSection({
                   <span className="text-sm font-semibold text-content">
                     {health.metricsServerAvailable
                       ? t("Available (Live CPU/RAM Usage)")
-                      : t("Not Installed")}
+                      : health.metricsServerInstalled
+                        ? t("Installed, but not working")
+                        : t("Not Installed")}
                   </span>
                 </div>
               </div>

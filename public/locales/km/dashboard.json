@@ -1044,6 +1044,8 @@
     "Total Pods": "Pod សរុប",
     "Available (Live CPU/RAM Usage)": "មាន (ការប្រើ CPU/RAM ផ្ទាល់)",
     "Not Installed": "មិនទាន់ដំឡើង",
+    "Installed, but not working": "បានដំឡើង ប៉ុន្តែមិនដំណើរការ",
+    "no live usage": "គ្មានទិន្នន័យប្រើប្រាស់ផ្ទាល់",
     "Cluster \"{0}\" removed.": "បានលុប Cluster \"{0}\"។",
     "Failed to delete cluster.": "លុប Cluster មិនបានសម្រេច។",
     "Network error while deleting cluster.": "មានបញ្ហាបណ្តាញពេលលុប Cluster។",
