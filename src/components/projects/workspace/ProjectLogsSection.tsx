@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import Link from "next/link";
 import { Filter, FileText, Pause, Play, RotateCcw, Search, Settings2, Check, MoreHorizontal } from "lucide-react";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
@@ -448,6 +449,7 @@ function parseDatabaseStatusLogs(
 
 function resolveMonolithJenkinsLogTarget(
   monolithDetail: LiveMonolithProjectDetailRecord | null,
+  releaseId: string | null = null,
 ): JenkinsLogTarget | null {
   if (!monolithDetail) {
     return null;
@@ -457,7 +459,7 @@ function resolveMonolithJenkinsLogTarget(
     const buildNumber = parsePositiveInteger(release.buildNumber);
     const queueItemId = parsePositiveInteger(release.queueItemId);
 
-    if (!buildNumber && !queueItemId) {
+    if ((!buildNumber && !queueItemId) || (releaseId && release.id !== releaseId)) {
       continue;
     }
 
@@ -641,11 +643,14 @@ export function ProjectLogsSection({
   clusterProject,
   monolithDetail,
   microserviceProject,
+  releaseId = null,
 }: {
   databaseDeployments: DatabaseDeploymentRecord[];
   clusterProject?: ClusterConfigRecord | null;
   monolithDetail: LiveMonolithProjectDetailRecord | null;
   microserviceProject: LiveMicroserviceProjectRecord | null;
+  /** The deployment whose build log is wanted; the newest without it */
+  releaseId?: string | null;
 }) {
   const { t } = useDashboardI18n();
   const dbStatusLog = databaseDeployments[0]?.statusLog;
@@ -745,14 +750,15 @@ export function ProjectLogsSection({
     return "";
   }, [latestClusterDeployment, latestDatabaseDeployment]);
 
+  const newestJenkinsLogTarget = useMemo(() => resolveMonolithJenkinsLogTarget(monolithDetail), [monolithDetail]);
+  // The build that was asked for; the newest when there is none, or when it was deleted
   const monolithJenkinsLogTarget = useMemo(
-    () => resolveMonolithJenkinsLogTarget(monolithDetail),
-    [monolithDetail],
+    () => (releaseId ? resolveMonolithJenkinsLogTarget(monolithDetail, releaseId) : null) ?? newestJenkinsLogTarget,
+    [monolithDetail, newestJenkinsLogTarget, releaseId],
   );
-  // const monolithJenkinsLogTarget = useMemo(
-  //   () => resolveMonolithJenkinsLogTarget(monolithDetail),
-  //   [monolithDetail],
-  // );
+  const isOlderBuild = Boolean(
+    monolithJenkinsLogTarget && monolithJenkinsLogTarget.release.id !== newestJenkinsLogTarget?.release.id,
+  );
   const jenkinsLogKey = useMemo(
     () => buildJenkinsLogTargetKey(monolithJenkinsLogTarget),
     [monolithJenkinsLogTarget],
@@ -895,7 +901,8 @@ export function ProjectLogsSection({
   );
   const diagnosis = useDiagnosis(
     monolithDetail?.project.id ?? "",
-    Boolean(monolithDetail) && (deploymentOutcome === "failed" || deploymentOutcome === "success"),
+    Boolean(monolithDetail) && (deploymentOutcome === "failed" || (deploymentOutcome === "success" && !isOlderBuild)),
+    isOlderBuild ? monolithReleaseId : null,
   );
   const activeEntries = shouldUseKubernetesLogs
     ? kubernetesEntries
@@ -1466,6 +1473,16 @@ export function ProjectLogsSection({
 
   return (
     <div className="grid grid-cols-1 gap-4">
+      {isOlderBuild && monolithDetail && monolithJenkinsLogTarget ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <p className="m-0 text-[13.5px] text-soft">
+            {t("You are looking at build #{0}. It is not the newest one.", [monolithJenkinsLogTarget.buildNumber ?? "-"])}
+          </p>
+          <Link href={`/project/${monolithDetail.project.id}/logs`} className="a8s-btn-glass h-9 px-4 text-[13px] no-underline">
+            {t("Show the newest build")}
+          </Link>
+        </div>
+      ) : null}
       {deploymentOutcome && monolithDetail && monolithJenkinsLogTarget ? (
         <DeploymentResultBox
           key={jenkinsLogKey}
@@ -1474,10 +1491,11 @@ export function ProjectLogsSection({
           buildNumber={liveJenkinsEntryState?.buildNumber ?? monolithJenkinsLogTarget.buildNumber}
           deployUrl={monolithDetail.project.deployUrl}
           reason={diagnosis ? "See below what went wrong and how to fix it." : failureReason}
+          older={isOlderBuild}
         />
       ) : null}
       {deploymentOutcome && monolithDetail && diagnosis ? (
-        <ProblemBox projectId={monolithDetail.project.id} diagnosis={diagnosis} linkToLog={diagnosis.source === "app"} />
+        <ProblemBox projectId={monolithDetail.project.id} diagnosis={diagnosis} linkToLog={diagnosis.source === "app"} older={isOlderBuild} />
       ) : null}
       <div className="a8s-glass-card grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl p-5 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
         <WorkspaceStat
@@ -1521,7 +1539,9 @@ export function ProjectLogsSection({
                 : t("Streaming Kubernetes logs from the single database pod. This follows the actual runtime container output for the selected deployment.")
               : shouldUseKubernetesLogs
               ? t("Streaming live Kubernetes pod logs for the project services. Once workloads exist, this view follows runtime logs instead of the earlier Jenkins deploy phase.")
-              : t("Replaying Jenkins output for the latest monolith release. Refreshing this page reconnects to the stored queue item or build number.")
+              : isOlderBuild
+                ? t("This is the log of an earlier build.")
+                : t("Replaying Jenkins output for the latest monolith release. Refreshing this page reconnects to the stored queue item or build number.")
           }
           actions={
             <div className="relative" ref={actionsMenuRef}>

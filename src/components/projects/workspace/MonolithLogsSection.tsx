@@ -13,7 +13,8 @@ export function MonolithLogsSection({
   ...build
 }: { projectId: string } & ComponentProps<typeof ProjectLogsSection>) {
   const { t } = useDashboardI18n();
-  const [view, setView] = useState<"build" | "app">(useSearchParams().get("view") === "app" ? "app" : "build");
+  const parameters = useSearchParams();
+  const [view, setView] = useState<"build" | "app">(parameters.get("view") === "app" ? "app" : "build");
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -27,7 +28,7 @@ export function MonolithLogsSection({
         onChange={setView}
         className="justify-self-start"
       />
-      {view === "app" ? <AppLogSection projectId={projectId} /> : <ProjectLogsSection {...build} />}
+      {view === "app" ? <AppLogSection projectId={projectId} /> : <ProjectLogsSection {...build} releaseId={parameters.get("build")} />}
     </div>
   );
 }

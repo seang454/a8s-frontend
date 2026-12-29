@@ -1,6 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
+import { SWRConfig } from "swr";
 import { ProjectLogsSection } from "@/components/projects/workspace/ProjectLogsSection";
 
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock("@/hooks/useDashboardI18n", () => ({
   useDashboardI18n: () => ({
     t: (text: string, values?: unknown[]) =>
@@ -191,6 +193,44 @@ describe("the build log of a monolith", () => {
     render(view(detail("DEPLOYED")));
     expect(lines()).toEqual(["Started", "Pushing image", "Finished: SUCCESS"]);
     expect(FakeEventSource.opened).toHaveLength(1);
+  });
+
+  it("opens the build that was asked for, and not the newest one", async () => {
+    const problem = { id: "code-check", title: "The code check of A8S failed.", values: [], steps: ["Click Redeploy."], owner: "platform", action: "redeploy", evidence: "" };
+    global.fetch = jest.fn().mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => (url.includes("diagnosis") ? { source: "build", buildNumber: 8, stillOnline: false, problem } : { state: "online" }),
+    }));
+    const two = {
+      project: { ...monolith.project, id: "p1" },
+      releases: [
+        { ...release, id: "run-9", buildNumber: 9, status: "DEPLOYED" },
+        { ...release, id: "run-8", buildNumber: 8, status: "FAILED" },
+      ],
+    } as unknown as Props["monolithDetail"];
+    const page = (releaseId: string | null) => (
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <ProjectLogsSection databaseDeployments={[]} monolithDetail={two} microserviceProject={null} releaseId={releaseId} />
+      </SWRConfig>
+    );
+
+    const { rerender } = render(page("run-8"));
+    expect(stream().url).toMatch(/build=8\b/);
+    expect(screen.getByText("Build #8 on monolith-deploy-pipeline")).toBeInTheDocument();
+    expect(screen.getByText("You are looking at build #8. It is not the newest one.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Show the newest build" })).toHaveAttribute("href", "/project/p1/logs");
+    expect(screen.getByText("Deployment failed")).toBeInTheDocument();
+    expect(await screen.findByText("The code check of A8S failed.")).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledWith("/api/projects/live/p1/diagnosis?deployment=run-8", expect.anything());
+    // There is nothing left to do about an old build
+    expect(screen.queryByRole("button", { name: "Redeploy" })).toBeNull();
+
+    rerender(page(null));
+    expect(stream().url).toMatch(/build=9\b/);
+    expect(screen.queryByText(/It is not the newest one/)).toBeNull();
+
+    rerender(page("deleted"));
+    expect(screen.getByText("Build #9 on monolith-deploy-pipeline")).toBeInTheDocument();
   });
 
   it("shows each line of a running build once", () => {

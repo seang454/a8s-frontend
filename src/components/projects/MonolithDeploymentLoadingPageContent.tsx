@@ -120,6 +120,8 @@ import type {
 import type { MonolithEnvVarDraft } from "@/store/slices/project-setup-slice";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { detectJenkinsBuildFailure } from "@/lib/jenkins-build-failure";
+import { ProblemBox } from "@/components/projects/workspace/ProblemBox";
+import { useDiagnosis } from "@/lib/diagnosis";
 import { toProjectName } from "@/lib/project-name";
 
 const monolithFlowSteps = [
@@ -262,6 +264,10 @@ export function MonolithDeploymentLoadingPageContent({
     projectName.trim() ||
     (isZipSource ? toProjectName(zipLabel) : "") ||
     (selectedRepository ? suggestProjectName(selectedRepository) : "");
+
+  const startedProjectId = queuedProjectId?.trim() || deployment.response?.projectId || "";
+  // The page also stops with an error when only the log is interrupted. Nothing is said about a build that still runs.
+  const diagnosis = useDiagnosis(startedProjectId, Boolean(startedProjectId) && deployment.phase === "error");
 
   useEffect(() => {
     if (!streamLogContainerRef.current) {
@@ -1145,6 +1151,12 @@ export function MonolithDeploymentLoadingPageContent({
         steps={monolithFlowSteps}
       />
 
+      {diagnosis ? (
+        <div className="mx-auto w-full max-w-[1140px]">
+          <ProblemBox projectId={startedProjectId} diagnosis={diagnosis} linkToLog={diagnosis.source === "app"} />
+        </div>
+      ) : null}
+
       <article
         className="grid w-full gap-5 rounded-2xl border border-(--dashboard-border)"
         style={{
@@ -1385,7 +1397,7 @@ export function MonolithDeploymentLoadingPageContent({
           })}
         </div>
 
-        {deployment.streamError ? (
+        {deployment.streamError && !diagnosis ? (
           <div
             className="flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs"
             style={{

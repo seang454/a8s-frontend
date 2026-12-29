@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import {
   Activity,
+  AlertTriangle,
   ArrowUpRight,
   Boxes,
   Check,
@@ -16,6 +17,7 @@ import {
   GitBranch,
   Globe,
   LayoutDashboard,
+  LoaderCircle,
   Server,
   ShieldCheck,
   Terminal,
@@ -33,12 +35,55 @@ import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-impor
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import type { LiveMonolithProjectRecord } from "@/types/live-project";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { useAppRuntime } from "@/lib/app-runtime";
+import { ProblemBox } from "@/components/projects/workspace/ProblemBox";
+import { useDiagnosis } from "@/lib/diagnosis";
 
 const PIPELINE_STEPS = [
   "Queued in Pipeline",
   "Built & Security Scanned",
   "Live on Cluster",
 ];
+
+/** A build that worked does not mean that the app runs, so the page says what the cluster says. */
+const HEALTH = {
+  online: {
+    title: "is live",
+    text: "Your monolithic application has been built, scanned, and synced to your cluster. You can inspect live endpoints, runtime telemetry, code quality, and security posture from your project workspace.",
+    label: "Ready",
+    note: "Synced & healthy",
+    icon: CheckCircle2,
+    tone: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    dot: "bg-emerald-500",
+  },
+  starting: {
+    title: "is built and starts now",
+    text: "The build worked. The app is online as soon as it answers in your cluster, usually after one or two minutes.",
+    label: "Starting",
+    note: "Waiting until the app answers",
+    icon: LoaderCircle,
+    tone: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    dot: "bg-amber-500",
+  },
+  down: {
+    title: "is built, but does not run",
+    text: "The build worked, but the app does not start in your cluster. The box above says what went wrong and how to fix it.",
+    label: "Not running",
+    note: "See above what went wrong",
+    icon: AlertTriangle,
+    tone: "border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    dot: "bg-rose-500",
+  },
+  unknown: {
+    title: "is built",
+    text: "The build worked. A8S cannot see whether the app runs, because your cluster is not connected right now.",
+    label: "Unknown",
+    note: "The cluster does not answer",
+    icon: CheckCircle2,
+    tone: "border-(--dashboard-border) bg-(--dashboard-panel-soft) text-(--dashboard-muted)",
+    dot: "bg-slate-400",
+  },
+} as const;
 
 export function MonolithDeploymentSuccessPageContent({
   projectId,
@@ -66,6 +111,12 @@ export function MonolithDeploymentSuccessPageContent({
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
   const resolvedProjectId = deploymentResponse?.projectId || projectId;
+  const { data: runtime } = useAppRuntime(resolvedProjectId ?? "", Boolean(resolvedProjectId));
+  const online = runtime?.state === "RUNNING";
+  const diagnosis = useDiagnosis(resolvedProjectId ?? "", Boolean(resolvedProjectId) && Boolean(runtime) && !online);
+  const health = HEALTH[online ? "online" : diagnosis ? "down" : runtime?.state === "UNKNOWN" ? "unknown" : "starting"];
+  const HealthIcon = health.icon;
+  const copies = runtime?.pods.length ? `${runtime.pods.filter((pod) => pod.ready).length}/${runtime.pods.length}` : "0/1";
 
   useEffect(() => {
     if (!resolvedProjectId) return;
@@ -148,7 +199,12 @@ export function MonolithDeploymentSuccessPageContent({
   }
 
   return (
-    <section className="mx-auto flex min-h-[calc(100vh-140px)] w-full max-w-[1060px] items-center justify-center px-4 py-8">
+    <section className="mx-auto flex min-h-[calc(100vh-140px)] w-full max-w-[1060px] flex-col items-center justify-center gap-5 px-4 py-8">
+      {diagnosis && resolvedProjectId ? (
+        <div className="w-full">
+          <ProblemBox projectId={resolvedProjectId} diagnosis={diagnosis} />
+        </div>
+      ) : null}
       <motion.article
         initial={{ opacity: 0, y: 18, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -169,9 +225,17 @@ export function MonolithDeploymentSuccessPageContent({
           >
             {PIPELINE_STEPS.map((step, idx) => (
               <div key={step} className="inline-flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
-                  {step}
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                    idx < PIPELINE_STEPS.length - 1 ? HEALTH.online.tone : health.tone
+                  }`}
+                >
+                  {idx < PIPELINE_STEPS.length - 1 ? (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  ) : (
+                    <HealthIcon className={`h-3.5 w-3.5 ${HealthIcon === LoaderCircle ? "animate-spin" : ""}`} />
+                  )}
+                  {t(step)}
                 </span>
                 {idx < PIPELINE_STEPS.length - 1 && (
                   <span
@@ -194,20 +258,18 @@ export function MonolithDeploymentSuccessPageContent({
                 stiffness: 260,
                 damping: 20,
               }}
-              className="relative mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              className={`relative mb-5 flex h-16 w-16 items-center justify-center rounded-full border ${health.tone}`}
             >
-              <CheckCircle2 className="relative h-8 w-8 stroke-[2.2]" />
+              <HealthIcon className={`relative h-8 w-8 stroke-[2.2] ${HealthIcon === LoaderCircle ? "animate-spin" : ""}`} />
             </motion.div>
 
             <h1 className="m-0 text-2xl font-semibold tracking-tight text-(--dashboard-text)">
               {resolvedProjectName}{" "}
-              <span className="text-[var(--success-fg)]">
-                {t("is live")}
-              </span>
+              <span className={online ? "text-[var(--success-fg)]" : undefined}>{t(health.title)}</span>
             </h1>
 
             <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-(--dashboard-muted)">
-              {t("Your monolithic application has been built, scanned, and synced to your cluster. You can inspect live endpoints, runtime telemetry, code quality, and security posture from your project workspace.")}
+              {t(health.text)}
             </p>
           </div>
 
@@ -266,17 +328,17 @@ export function MonolithDeploymentSuccessPageContent({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+            <div className={`rounded-2xl border p-4 ${health.tone}`}>
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+                <ShieldCheck className="h-3.5 w-3.5" />
                 {t("Cluster Health")}
               </div>
-              <div className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                {t("Ready")}
+              <div className="mt-1.5 flex items-center gap-2 text-sm font-semibold">
+                <span className={`h-2 w-2 rounded-full ${health.dot}`} />
+                {t(health.label)}
               </div>
-              <div className="mt-1 text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
-                {t("Synced & healthy")}
+              <div className="mt-1 text-[11px]">
+                {t(health.note)}
               </div>
             </div>
           </motion.div>
@@ -298,8 +360,8 @@ export function MonolithDeploymentSuccessPageContent({
                   {t("Application Service")}
                 </h2>
               </div>
-              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                {t("1/1 Running")}
+              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${health.tone}`}>
+                {t(health.label)}
               </span>
             </div>
 
@@ -313,9 +375,9 @@ export function MonolithDeploymentSuccessPageContent({
                   {normalizedRootDir && normalizedRootDir !== "." ? ` · ${normalizedRootDir}` : ""}
                 </div>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                1/1
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${health.tone}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${health.dot}`} />
+                {copies}
               </span>
             </div>
 
@@ -426,10 +488,12 @@ export function MonolithDeploymentSuccessPageContent({
               )}
             </div>
 
-            <div className="flex items-center gap-2 border-t border-(--dashboard-border) pt-3 text-[11px] text-(--dashboard-muted)">
-              <Activity className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
-              {t("GitOps synced & signed — ready for live cluster traffic.")}
-            </div>
+            {online ? (
+              <div className="flex items-center gap-2 border-t border-(--dashboard-border) pt-3 text-[11px] text-(--dashboard-muted)">
+                <Activity className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+                {t("GitOps synced & signed — ready for live cluster traffic.")}
+              </div>
+            ) : null}
           </div>
         </motion.div>
 
@@ -444,7 +508,7 @@ export function MonolithDeploymentSuccessPageContent({
           </Link>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {primaryPublicUrl && (
+            {primaryPublicUrl && online && (
               <a
                 href={primaryPublicUrl}
                 target="_blank"

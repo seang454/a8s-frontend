@@ -25,6 +25,16 @@ describe("the result of a deployment", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
+  it("says nothing about the app of today for an earlier build", async () => {
+    answers({ state: "online", status: 200 });
+    render(<DeploymentResultBox projectId="p1" outcome="success" buildNumber={8} deployUrl="https://shop.test" older />);
+    await wait(10000);
+    expect(screen.getByText("This build worked")).toBeInTheDocument();
+    expect(screen.getByText("Build #8 is done. A newer build has followed it.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open app" })).toBeNull();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
   it("says online only when the app answers", async () => {
     answers({ state: "waiting" }, { state: "certificate" }, { state: "online", status: 200 });
     render(box("success"));

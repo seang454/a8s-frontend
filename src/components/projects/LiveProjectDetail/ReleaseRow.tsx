@@ -60,7 +60,7 @@ export function ReleaseRow({
   const rollbackBusy = rollbackReleaseId === release.id;
 
   const logsHref = release.projectId
-    ? `/project/${release.projectId}/logs`
+    ? `/project/${release.projectId}/logs?build=${encodeURIComponent(release.id)}`
     : null;
 
   const details = [

@@ -28,5 +28,6 @@ describe("status of a build", () => {
     show(status);
     expect(screen.getByText("Build #9")).toBeInTheDocument();
     expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Build Logs" })).toHaveAttribute("href", "/project/p1/logs?build=r9");
   });
 });

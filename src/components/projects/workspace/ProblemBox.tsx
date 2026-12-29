@@ -21,11 +21,14 @@ export function ProblemBox({
   projectId,
   diagnosis,
   linkToLog = true,
+  older = false,
 }: {
   projectId: string;
   diagnosis: Diagnosis;
   /** Not needed where the log is already on the page */
   linkToLog?: boolean;
+  /** For a build that a newer one has followed: it is explained, but there is nothing left to do */
+  older?: boolean;
 }) {
   const { t } = useDashboardI18n();
   const router = useRouter();
@@ -92,36 +95,38 @@ export function ProblemBox({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        {problem.action === "environment" ? (
-          <Link href={`/project/${projectId}/environment-variables`} className="a8s-btn-primary h-9 px-4 text-[13px] no-underline">
-            {t("Environment Variables")}
-          </Link>
-        ) : null}
-        {problem.action === "new" ? (
-          <Link href="/project/new" className="a8s-btn-primary h-9 px-4 text-[13px] no-underline">
-            {t("New project")}
-          </Link>
-        ) : (
-          <button
-            type="button"
-            disabled={redeploying}
-            onClick={() => void redeploy()}
-            className={`${problem.action === "redeploy" ? "a8s-btn-primary" : "a8s-btn-glass"} h-9 gap-1.5 px-4 text-[13px]`}
-          >
-            {redeploying ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : null}
-            {t("Redeploy")}
-          </button>
-        )}
-        {linkToLog ? (
-          <Link
-            href={`/project/${projectId}/logs${fromApp ? "?view=app" : ""}`}
-            className="a8s-btn-glass h-9 px-4 text-[13px] no-underline"
-          >
-            {fromApp ? t("App log") : t("Build log")}
-          </Link>
-        ) : null}
-      </div>
+      {older ? null : (
+        <div className="flex flex-wrap items-center gap-2">
+          {problem.action === "environment" ? (
+            <Link href={`/project/${projectId}/environment-variables`} className="a8s-btn-primary h-9 px-4 text-[13px] no-underline">
+              {t("Environment Variables")}
+            </Link>
+          ) : null}
+          {problem.action === "new" ? (
+            <Link href="/project/new" className="a8s-btn-primary h-9 px-4 text-[13px] no-underline">
+              {t("New project")}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={redeploying}
+              onClick={() => void redeploy()}
+              className={`${problem.action === "redeploy" ? "a8s-btn-primary" : "a8s-btn-glass"} h-9 gap-1.5 px-4 text-[13px]`}
+            >
+              {redeploying ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : null}
+              {t("Redeploy")}
+            </button>
+          )}
+          {linkToLog ? (
+            <Link
+              href={`/project/${projectId}/logs${fromApp ? "?view=app" : ""}`}
+              className="a8s-btn-glass h-9 px-4 text-[13px] no-underline"
+            >
+              {fromApp ? t("App log") : t("Build log")}
+            </Link>
+          ) : null}
+        </div>
+      )}
     </section>
   );
 }

@@ -92,16 +92,19 @@ export function DeploymentResultBox({
   buildNumber,
   deployUrl,
   reason,
+  older = false,
 }: {
   projectId: string;
   outcome: DeploymentOutcome;
   buildNumber?: number | null;
   deployUrl?: string | null;
   reason?: string | null;
+  /** A newer build has followed, so the app that runs now says nothing about this one */
+  older?: boolean;
 }) {
   const { t } = useDashboardI18n();
   const [attempt, setAttempt] = useState(0);
-  const app = useAppState(projectId, outcome === "success" && Boolean(deployUrl), attempt);
+  const app = useAppState(projectId, outcome === "success" && Boolean(deployUrl) && !older, attempt);
   const build = buildNumber ? t("Build #{0}", [buildNumber]) : t("The build");
 
   let tone = TONES.neutral;
@@ -114,6 +117,11 @@ export function DeploymentResultBox({
     Icon = AlertTriangle;
     title = t("Deployment failed");
     text = reason ? t(reason) : t("The log below shows what went wrong.");
+  } else if (outcome === "success" && older) {
+    tone = TONES.success;
+    Icon = CheckCircle2;
+    title = t("This build worked");
+    text = t("{0} is done. A newer build has followed it.", [build]);
   } else if (outcome === "success") {
     if (!deployUrl || app?.state === "online") {
       tone = TONES.success;
@@ -167,7 +175,7 @@ export function DeploymentResultBox({
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        {outcome === "failed" ? (
+        {outcome === "failed" && !older ? (
           <Link href={`/project/${projectId}/settings`} className="a8s-btn-glass h-9 px-4 text-[13px] no-underline">
             {t("Project settings")}
           </Link>
