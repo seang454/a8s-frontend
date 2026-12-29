@@ -200,6 +200,8 @@ export interface SecurityPostureResponse {
     declinedReason?: string;
     declinedBy?: string;
     declinedAt?: string;
+    /** After a refusal: when the user may ask again. Empty when that is now. */
+    requestAgainAt?: string;
   };
   signedImages: {
     configured: boolean;

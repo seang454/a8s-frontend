@@ -48,9 +48,11 @@ export function fetchSecurityPosture(
   projectId: string,
   productName: string,
   fallbackProjectName: string,
+  /** One of the user's own clusters; without it the state of the workspace is shown. */
+  clusterId: string,
 ) {
   return requestJson<SecurityPostureResponse>(
-    buildQuery(projectId, "posture", { productName, fallbackProjectName }),
+    buildQuery(projectId, "posture", { productName, fallbackProjectName, clusterId }),
   );
 }
 

@@ -100,6 +100,8 @@ export function ProjectSecurityReportSection({
   >([]);
   const [selectedClusterId, setSelectedClusterId] = useState("");
   const [clustersLoaded, setClustersLoaded] = useState(false);
+  // Also true when the clusters could not be loaded: then the state of the workspace is shown.
+  const [clustersAsked, setClustersAsked] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -167,6 +169,9 @@ export function ProjectSecurityReportSection({
       })
       .catch(() => {
         // Non-blocking fallback
+      })
+      .finally(() => {
+        if (active) setClustersAsked(true);
       });
     return () => {
       active = false;
@@ -194,7 +199,16 @@ export function ProjectSecurityReportSection({
       .finally(() => {
         if (active) setLoadingOverview(false);
       });
-    fetchSecurityPosture(projectId, effectiveProductName, projectName)
+    return () => {
+      active = false;
+    };
+  }, [projectId, effectiveProductName, projectName, refreshTick]);
+
+  // Load the posture of the selected cluster, so a user sees the same state as the admin does
+  useEffect(() => {
+    if (!clustersAsked) return;
+    let active = true;
+    fetchSecurityPosture(projectId, effectiveProductName, projectName, selectedClusterId)
       .then((res) => {
         if (active) setPosture(res);
       })
@@ -204,13 +218,15 @@ export function ProjectSecurityReportSection({
     return () => {
       active = false;
     };
-  }, [projectId, effectiveProductName, projectName, refreshTick]);
+  }, [projectId, effectiveProductName, projectName, selectedClusterId, clustersAsked, refreshTick]);
 
   // Silent real-time refresh for Security Posture & Overview (WebSocket + focus + adaptive polling)
   const silentSyncPostureAndOverview = useCallback(async () => {
     try {
       const [nextPosture, nextOverview] = await Promise.all([
-        fetchSecurityPosture(projectId, effectiveProductName, projectName).catch(() => null),
+        clustersAsked
+          ? fetchSecurityPosture(projectId, effectiveProductName, projectName, selectedClusterId).catch(() => null)
+          : null,
         fetchSecurityOverview(projectId, effectiveProductName, projectName).catch(() => null),
       ]);
       if (nextPosture) setPosture(nextPosture);
@@ -218,7 +234,7 @@ export function ProjectSecurityReportSection({
     } catch {
       // Non-blocking silent sync
     }
-  }, [projectId, effectiveProductName, projectName]);
+  }, [projectId, effectiveProductName, projectName, selectedClusterId, clustersAsked]);
 
   const addonStatus = posture?.addonState?.status?.toUpperCase() || "";
   const isWaitingForAdminOrAgent =
@@ -466,14 +482,15 @@ export function ProjectSecurityReportSection({
                   toast.success(translateNow("Security monitoring request submitted"), {
                     description: translateNow("Requested cluster security for {0}. A platform admin will dispatch installation and activate access.", [targetName]),
                   });
-                  setRefreshTick((t) => t + 1);
                 } catch (err) {
                   toast.error(translateNow("Could not submit security request"), {
                     description:
-                      err instanceof Error ? err.message : translateNow("Please try again in a moment."),
+                      err instanceof Error ? translateNow(err.message) : translateNow("Please try again in a moment."),
                   });
                 } finally {
                   setRequestingAddon(false);
+                  // Also after a refusal: the page may still have shown an older state
+                  setRefreshTick((t) => t + 1);
                 }
               }}
               onSelectSeverity={(sev) => jumpToVulnerabilities({ severity: sev })}

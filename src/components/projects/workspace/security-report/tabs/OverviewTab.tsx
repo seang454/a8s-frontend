@@ -630,6 +630,21 @@ export function OverviewTab({
                       : t("Not Active")}
             </span>
           </div>
+          {/* Always there, because every cluster has its own state */}
+          {availableClusters && availableClusters.length > 0 && onSelectClusterId ? (
+            <Select value={selectedClusterId || availableClusters[0].id} onValueChange={onSelectClusterId}>
+              <SelectTrigger size="sm" className="justify-self-start" aria-label={t("Select cluster")}>
+                <SelectValue placeholder={t("Select cluster")} />
+              </SelectTrigger>
+              <SelectContent>
+                {availableClusters.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name} ({c.clusterType})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
           {posture?.addonState?.clientVisible && posture?.policyCompliance?.configured ? (
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-xl border border-(--dashboard-border-soft) bg-(--dashboard-panel-soft) p-2.5">
@@ -676,6 +691,13 @@ export function OverviewTab({
                       {t("Previous request was declined")}{posture.addonState.declinedBy ? ` by ${posture.addonState.declinedBy}` : ""}
                     </span>
                     <span>{t("Reason:")}{" "}{t(posture.addonState.declinedReason)}</span>
+                    {posture.addonState.requestAgainAt ? (
+                      <span>
+                        {t("You can ask again after {0}.", [
+                          new Date(posture.addonState.requestAgainAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }),
+                        ])}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               )}
@@ -687,26 +709,9 @@ export function OverviewTab({
                 </p>
                 {onRequestAddon && !hasNoOwnCluster && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {availableClusters && availableClusters.length > 0 && onSelectClusterId && (
-                      <Select
-                        value={selectedClusterId || availableClusters[0]?.id || ""}
-                        onValueChange={onSelectClusterId}
-                      >
-                        <SelectTrigger size="sm">
-                          <SelectValue placeholder={t("Select cluster")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableClusters.map((c) => (
-                            <SelectItem key={c.id} value={c.id}>
-                              {c.name} ({c.clusterType})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
                     <button
                       type="button"
-                      disabled={requestingAddon}
+                      disabled={requestingAddon || Boolean(posture?.addonState?.requestAgainAt)}
                       onClick={onRequestAddon}
                       className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-(--dashboard-accent) px-3 py-1.5 text-xs font-medium text-white transition hover:opacity-95 disabled:opacity-50"
                     >
