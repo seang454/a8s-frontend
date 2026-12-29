@@ -120,6 +120,7 @@ import type {
 import type { MonolithEnvVarDraft } from "@/store/slices/project-setup-slice";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { detectJenkinsBuildFailure } from "@/lib/jenkins-build-failure";
+import { toProjectName } from "@/lib/project-name";
 
 const monolithFlowSteps = [
   { number: 1, label: "Import" },
@@ -259,7 +260,7 @@ export function MonolithDeploymentLoadingPageContent({
   const resolvedProjectName =
     normalizedQueuedProjectName ||
     projectName.trim() ||
-    (isZipSource ? zipLabel : "") ||
+    (isZipSource ? toProjectName(zipLabel) : "") ||
     (selectedRepository ? suggestProjectName(selectedRepository) : "");
 
   useEffect(() => {

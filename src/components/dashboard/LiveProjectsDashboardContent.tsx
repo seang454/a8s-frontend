@@ -18,6 +18,8 @@ import { MicroserviceJenkinsStatusBridge } from "@/components/projects/Microserv
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { removeProjectFromCachedProjects, useProjects } from "@/hooks/use-projects";
+import useSWR from "swr";
+import { fetchJson, resolveAppStatus, type AppRuntimeState } from "@/lib/app-runtime";
 import { WorkspaceErrorState } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { useWorkspaceEntitlements } from "@/hooks/use-workspace-entitlements";
 import {
@@ -213,6 +215,11 @@ export function LiveProjectsDashboardContent() {
     error: loadError,
     mutate,
   } = useProjects();
+  // Apart from the projects, because clusters answer more slowly
+  const { data: appStates } = useSWR<Record<string, AppRuntimeState>>("/api/projects/runtime-states", fetchJson, {
+    refreshInterval: 30000,
+    shouldRetryOnError: false,
+  });
   const { data: entitlements } = useWorkspaceEntitlements();
   const [clusterFilter, setClusterFilter] = useState<string>("ALL");
   const [knownClusters, setKnownClusters] = useState<
@@ -341,12 +348,14 @@ export function LiveProjectsDashboardContent() {
         meta: buildMonolithMeta(project),
         timestamp: `Updated ${formatDeploymentTimestamp(project.updatedAt)} · ${formatDeploymentAge(project.updatedAt)}`,
         sortTimestamp: project.updatedAt,
-        statusPalette: getLiveMonolithProjectStatusPalette(project.status),
+        statusPalette: getLiveMonolithProjectStatusPalette(
+          resolveAppStatus(project.status, appStates?.[project.id], project.updatedAt),
+        ),
         engineLogoSrc: null,
         lockedReason,
       };
     }),
-  [entitlements, projects]);
+  [appStates, entitlements, projects]);
 
   const totalDatabaseDeployments = useMemo(
     () =>

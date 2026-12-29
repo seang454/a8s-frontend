@@ -38,6 +38,7 @@ import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
 import { putMonolithZipFile } from "@/lib/monolith-zip-file-cache";
 import { MAX_ZIP_BYTES, ZIP_TOO_LARGE_MESSAGE } from "@/lib/monolith-zip-limits";
 import { suggestProjectName } from "@/lib/monolith-deployment";
+import { toProjectName } from "@/lib/project-name";
 import {
   fetchRepositoryProviderPreference,
   persistRepositoryProviderPreference as persistPreferredProvider,
@@ -1357,7 +1358,7 @@ export function MonolithRepositoryImportPageContent() {
     setSelectedZipSource(nextZipSource);
     dispatch(setRepoImportSelectedRepository(null));
     dispatch(setProjectSetupMonolithZipSource(nextZipSource));
-    dispatch(suggestProjectSetupProjectName(sourceName));
+    dispatch(suggestProjectSetupProjectName(toProjectName(sourceName)));
     dispatch(resetProjectSetupMonolithDeployment());
     setZipImportOpen(false);
     toast.success(translateNow("ZIP source selected."));

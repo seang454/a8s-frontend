@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2, CircleSlash, ExternalLink, LoaderCircle } from "lucide-react";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import type { AppCheck, AppState } from "@/lib/app-check";
+import { explainAppProblem, fetchJson, type AppRuntime } from "@/lib/app-runtime";
 
 export type DeploymentOutcome = "success" | "failed" | "canceled";
 
@@ -21,7 +22,12 @@ const TONES = {
 
 /** Asks until the app answers. `null` before the first answer, "silent" or "uncertified" when that took too long. */
 function useAppState(projectId: string, enabled: boolean, attempt: number) {
-  const [found, setFound] = useState<{ attempt: number; state: AppState | "silent" | "uncertified"; status?: number } | null>(null);
+  const [found, setFound] = useState<{
+    attempt: number;
+    state: AppState | "silent" | "uncertified" | "crashing";
+    status?: number;
+    runtime?: AppRuntime;
+  } | null>(null);
 
   useEffect(() => {
     if (!enabled) {
@@ -43,10 +49,27 @@ function useAppState(projectId: string, enabled: boolean, attempt: number) {
       if (cancelled) {
         return;
       }
+      // The cluster knows earlier than the address that an app cannot start
+      const runtime =
+        answer.state === "waiting" && checks % 3 === 0
+          ? await fetchJson<AppRuntime>(`/api/projects/live/${encodeURIComponent(projectId)}/app-runtime`).catch(() => undefined)
+          : undefined;
+      if (cancelled) {
+        return;
+      }
       const done = answer.state === "online" || answer.state === "error";
       const last = !done && checks >= MAX_CHECKS;
       const gaveUp = answer.state === "certificate" ? "uncertified" : "silent";
-      setFound({ attempt, state: last ? gaveUp : answer.state, status: answer.status });
+      setFound((before) => {
+        const known = runtime ?? (before?.attempt === attempt ? before.runtime : undefined);
+        const crashing = answer.state === "waiting" && known?.state === "CRASHING";
+        return {
+          attempt,
+          state: crashing ? "crashing" : last ? gaveUp : answer.state,
+          status: answer.status,
+          runtime: known,
+        };
+      });
       if (!done && !last) {
         timer = window.setTimeout(check, CHECK_EVERY_MS);
       }
@@ -102,6 +125,11 @@ export function DeploymentResultBox({
       Icon = AlertTriangle;
       title = t("The app shows an error");
       text = t("{0} is done, but the app answers with error {1}. Its own log shows why.", [build, app.status ?? 500]);
+    } else if (app?.state === "crashing" && app.runtime) {
+      tone = TONES.danger;
+      Icon = AlertTriangle;
+      title = t("The app keeps crashing");
+      text = `${t("{0} is done, but the app cannot start.", [build])} ${explainAppProblem(app.runtime, t)}`;
     } else if (app?.state === "uncertified") {
       tone = TONES.warning;
       Icon = AlertTriangle;
@@ -143,6 +171,11 @@ export function DeploymentResultBox({
           <Link href={`/project/${projectId}/settings`} className="a8s-btn-glass h-9 px-4 text-[13px] no-underline">
             {t("Project settings")}
           </Link>
+        ) : null}
+        {app?.state === "crashing" || app?.state === "silent" || app?.state === "error" ? (
+          <a href={`/project/${projectId}/logs?view=app`} className="a8s-btn-glass h-9 px-4 text-[13px] no-underline">
+            {t("App log")}
+          </a>
         ) : null}
         {app?.state === "silent" || app?.state === "uncertified" ? (
           <button type="button" onClick={() => setAttempt((current) => current + 1)} className="a8s-btn-glass h-9 px-4 text-[13px]">

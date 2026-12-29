@@ -2138,6 +2138,15 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
         border: "color-mix(in srgb, var(--success-fg) 24%, transparent)",
         background: "var(--success-bg)",
       };
+    // Not from a build, but from the cluster: see resolveAppStatus
+    case "CRASHING":
+    case "NOT_RUNNING":
+      return {
+        label: normalized === "CRASHING" ? "Crashing" : "Not running",
+        text: "var(--danger-fg)",
+        border: "color-mix(in srgb, var(--danger-fg) 24%, transparent)",
+        background: "var(--danger-bg)",
+      };
     case "FAILED":
     case "FAIL":
     case "FAILURE":
@@ -2169,9 +2178,15 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
         border: "color-mix(in srgb, var(--warning-fg) 24%, transparent)",
         background: "var(--warning-bg)",
       };
+    case "STARTING":
+      return {
+        label: "Starting",
+        text: "var(--warning-fg)",
+        border: "color-mix(in srgb, var(--warning-fg) 24%, transparent)",
+        background: "var(--warning-bg)",
+      };
     case "DEPLOYING":
     case "INITIALIZING":
-    case "STARTING":
     case "PENDING":
     case "WAITING":
       return {

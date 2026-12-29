@@ -24,6 +24,8 @@ import {
   redeployLiveMonolithProject,
   rollbackLiveMonolithRelease,
 } from "@/lib/live-project-client";
+import { resolveAppStatus, useAppRuntime } from "@/lib/app-runtime";
+import { AppProblemNotice } from "@/components/projects/workspace/AppProblemNotice";
 import {
   parsePositiveInteger,
   resolveJenkinsJobName,
@@ -249,6 +251,8 @@ export function MonolithProjectDetailView({
   const resolvedCurrentReleaseId = currentRelease?.id ?? project.currentReleaseId ?? null;
   const historicalReleases = releases.filter((release) => release.id !== resolvedCurrentReleaseId);
   const versionLabel = formatReleaseVersionLabel(currentRelease);
+  const { data: runtime } = useAppRuntime(projectId);
+  const appStatus = resolveAppStatus(project.status, runtime?.state, project.updatedAt);
 
   const normalizedPreviewUrl = project.deployUrl ? (normalizeWebTarget(project.deployUrl) || project.deployUrl) : "";
 
@@ -266,9 +270,10 @@ export function MonolithProjectDetailView({
 
       {activeTab === "overview" && (
         <>
+          <AppProblemNotice projectId={projectId} runtime={runtime} linkToLog />
           <MonolithProjectOverviewCard
             projectName={project.name}
-            status={project.status}
+            status={appStatus}
             branch={project.branch || "master"}
             deployUrl={project.deployUrl}
             updatedAt={project.updatedAt}

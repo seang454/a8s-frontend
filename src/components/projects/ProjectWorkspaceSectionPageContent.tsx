@@ -9,6 +9,7 @@ import { ProjectDeploymentsSection } from "@/components/projects/workspace/Proje
 import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { ProjectEnvironmentVariablesSection } from "@/components/projects/workspace/ProjectEnvironmentVariablesSection";
 import { MicroserviceProjectLogsSection } from "@/components/projects/workspace/MicroserviceProjectLogsSection";
+import { MonolithLogsSection } from "@/components/projects/workspace/MonolithLogsSection";
 import { ProjectLogsSection } from "@/components/projects/workspace/ProjectLogsSection";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
 import {
@@ -122,6 +123,14 @@ export function ProjectWorkspaceSectionPageContent({
     case "logs":
       sectionContent = microserviceProject ? (
         <MicroserviceProjectLogsSection
+          microserviceProject={microserviceProject}
+        />
+      ) : monolithDetail ? (
+        <MonolithLogsSection
+          projectId={projectId}
+          databaseDeployments={databaseDeployments}
+          clusterProject={clusterProject}
+          monolithDetail={monolithDetail}
           microserviceProject={microserviceProject}
         />
       ) : (

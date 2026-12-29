@@ -26,6 +26,7 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import { SetupFlowHeader } from "@/components/projects/SetupFlowHeader";
 import { TargetClusterSelector } from "@/components/projects/TargetClusterSelector";
 import { suggestProjectName } from "@/lib/monolith-deployment";
+import { isValidProjectName, MAX_PROJECT_NAME_LENGTH, toProjectName } from "@/lib/project-name";
 import { selectRepoImportSelectedRepository } from "@/store/selectors/repo-import-selectors";
 import {
   selectProjectSetupMonolithEnvFileContent,
@@ -138,10 +139,11 @@ export function MonolithProjectConfigPageContent() {
   const resolvedProjectName =
     projectName.trim() ||
     (isZipSource
-      ? zipSourceName || (zipFileName ? zipFileName.replace(/\.zip$/i, "") : "")
+      ? toProjectName(zipSourceName || (zipFileName || "").replace(/\.zip$/i, ""))
       : selectedRepository
         ? suggestProjectName(selectedRepository)
         : "");
+  const nameIsValid = isValidProjectName(resolvedProjectName);
   const manualEnvVarCount = useMemo(
     () =>
       envVars.filter(
@@ -419,13 +421,15 @@ export function MonolithProjectConfigPageContent() {
                   {t("Project Name *")}
                 </span>
                 <span className="text-[11px] font-mono text-(--dashboard-muted)">
-                  {(projectName || resolvedProjectName).length}/32
+                  {(projectName || resolvedProjectName).length}/{MAX_PROJECT_NAME_LENGTH}
                 </span>
               </div>
               <input
                 type="text"
                 value={projectName}
                 placeholder={resolvedProjectName || "my-monolith-app"}
+                aria-invalid={!nameIsValid}
+                aria-describedby="project-name-hint"
                 onChange={(event) => {
                   dispatch(setProjectSetupProjectName(event.target.value));
                   dispatch(resetProjectSetupMonolithDeployment());
@@ -435,8 +439,16 @@ export function MonolithProjectConfigPageContent() {
                   minHeight: 52,
                 }}
               />
-              <span className="text-[11px] text-(--dashboard-muted)">
-                {t("Lowercase letters, numbers, and hyphens. Used for your live HTTPS subdomain.")}
+              <span
+                id="project-name-hint"
+                role={nameIsValid ? undefined : "alert"}
+                className={nameIsValid ? "text-[11px] text-(--dashboard-muted)" : "text-[13px] text-(--danger-fg)"}
+              >
+                {nameIsValid
+                  ? t("Lowercase letters, numbers, and hyphens. Used for your live HTTPS subdomain.")
+                  : t("Use 1 to 32 lowercase letters, numbers and single hyphens. Start with a letter, for example {0}.", [
+                      toProjectName(resolvedProjectName),
+                    ])}
               </span>
             </label>
 
@@ -831,9 +843,9 @@ export function MonolithProjectConfigPageContent() {
 
             <button
               type="button"
-              disabled={Boolean(envValidationMessage) || isPending}
+              disabled={Boolean(envValidationMessage) || !nameIsValid || isPending}
               onClick={() => {
-                if (envValidationMessage) {
+                if (envValidationMessage || !nameIsValid) {
                   return;
                 }
 

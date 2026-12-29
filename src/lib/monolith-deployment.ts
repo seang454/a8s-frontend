@@ -2,6 +2,7 @@ import type {
   JenkinsStreamMessage,
   MonolithDeployResponse,
 } from "@/types/monolith-deployment";
+import { toProjectName } from "@/lib/project-name";
 import type { RepositoryListItem } from "@/store/slices/repo-import-slice";
 
 const JENKINS_CONSOLE_NOTE_PATTERN = /\u001B\[8m[\s\S]*?\u001B\[0m/g;
@@ -97,9 +98,9 @@ function parseStreamMessage(payload: string) {
 }
 
 function suggestProjectName(repository: RepositoryListItem) {
-  return ((repository.fullName || repository.name).split("/").at(-1) || repository.name)
-    .replace(/\.git$/i, "")
-    .trim();
+  return toProjectName(
+    ((repository.fullName || repository.name).split("/").at(-1) || repository.name).replace(/\.git$/i, ""),
+  );
 }
 
 function normalizeMonolithDeployResponse(payload: unknown) {

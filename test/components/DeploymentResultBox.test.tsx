@@ -53,6 +53,23 @@ describe("the result of a deployment", () => {
     expect(screen.getByText("Deployed successfully")).toBeInTheDocument();
   });
 
+  it("says early that an app keeps crashing, and why", async () => {
+    global.fetch = jest.fn().mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url.includes("app-runtime")
+          ? { state: "CRASHING", reason: "OOMKilled", exitCode: 137, restarts: 3, pods: [] }
+          : { state: "waiting" },
+    }));
+    render(box("success"));
+    await wait(10000);
+    expect(screen.getByText("The app keeps crashing")).toBeInTheDocument();
+    expect(screen.getByText(/more memory/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "App log" })).toHaveAttribute("href", "/project/p1/logs?view=app");
+    await wait(10000);
+    expect(screen.getByText("The app keeps crashing")).toBeInTheDocument();
+  });
+
   it("says when the home page is broken", async () => {
     answers({ state: "error", status: 500 });
     render(box("success"));
