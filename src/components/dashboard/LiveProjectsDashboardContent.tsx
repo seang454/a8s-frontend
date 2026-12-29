@@ -92,6 +92,8 @@ function formatRepoProviderLabel(value: string | null | undefined) {
       return "GitHub";
     case "gitlab":
       return "GitLab";
+    case "zip":
+      return "ZIP";
     default:
       return "Repository";
   }

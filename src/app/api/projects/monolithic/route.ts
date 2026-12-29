@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { backendAuthorizationHeaders, requireBackendApiSession } from "@/lib/api-security";
 import { getBackendApiBaseUrl } from "@/lib/backend-api-env";
 import { readEnvFile } from "@/lib/env-file";
+import { MAX_ZIP_BYTES, ZIP_TOO_LARGE_MESSAGE } from "@/lib/monolith-zip-limits";
 
 type CreateMonolithicProjectPayload = {
   architectureType?: string;
@@ -179,6 +180,11 @@ async function parseRequest(request: Request): Promise<ParsedMonolithicRequest> 
       envVars: parseJsonArray(formData.get("envVars")),
       projectName: normalizeOptionalText(formData.get("projectName")),
       releaseTagPattern: normalizeOptionalText(formData.get("releaseTagPattern")),
+      rootDirectory: normalizeOptionalText(formData.get("rootDirectory")),
+      targetClusterId: normalizeOptionalText(formData.get("targetClusterId")),
+      enableSonarQubeScan: formData.get("enableSonarQubeScan") !== "false",
+      enableTrivyScan: formData.get("enableTrivyScan") !== "false",
+      uploadDefectDojo: formData.get("uploadDefectDojo") !== "false",
       repoFullName: normalizeOptionalText(formData.get("repoFullName")),
       repoUrl: normalizeOptionalText(formData.get("repoUrl")),
       sourceType: normalizeOptionalText(formData.get("sourceType")),
@@ -227,6 +233,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  if (zipFile && zipFile.size > MAX_ZIP_BYTES) {
+    return NextResponse.json({ message: ZIP_TOO_LARGE_MESSAGE }, { status: 413 });
+  }
   if (isZipFileSource && !zipFile) {
     return NextResponse.json(
       {
@@ -272,16 +281,11 @@ export async function POST(request: Request) {
     let backendResponse: Response;
     if (isZipFileSource && zipFile) {
       const backendFormData = new FormData();
-      Object.entries(backendBody).forEach(([key, value]) => {
-        if (value == null) {
-          return;
-        }
-        backendFormData.set(key, typeof value === "string" ? value : JSON.stringify(value));
-      });
-      backendFormData.set("zipFileName", zipFileName || zipFile.name);
+      // Two parts only: the server refuses forms with many parts
+      backendFormData.set("request", new Blob([JSON.stringify(backendBody)], { type: "application/json" }));
       backendFormData.set("zipFile", zipFile, zipFileName || zipFile.name);
 
-      backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects`, {
+      backendResponse = await fetch(`${backendApiBaseUrl}/api/v1/projects/monolithic/deploy-zip`, {
         method: "POST",
         headers: backendAuthorizationHeaders(sessionResult.data, {
           Accept: "application/json",

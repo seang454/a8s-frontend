@@ -890,6 +890,10 @@ export function MonolithDeploymentLoadingPageContent({
           formData.set("repoFullName", repositoryLabel || zipLabel);
           formData.set("zipFileName", zipFile.name);
           formData.set("zipFile", zipFile, zipFile.name);
+          formData.set("rootDirectory", monolithRootDirectory.trim() || ".");
+          formData.set("enableSonarQubeScan", String(enableCodeQuality));
+          formData.set("enableTrivyScan", String(enableVulnerabilityScan));
+          formData.set("uploadDefectDojo", String(enableSecurityReport));
           if (envFileContent.trim().length > 0) {
             formData.set("envFileContent", envFileContent);
           }
@@ -940,15 +944,16 @@ export function MonolithDeploymentLoadingPageContent({
         const normalizedResponse = normalizeMonolithDeployResponse(payload);
 
         if (!response.ok || !normalizedResponse) {
+          const reason = extractErrorMessage(
+            payload,
+            "The backend rejected the monolithic deployment request.",
+          );
           updateStreamState({
             isStreamingLogs: false,
-            message: extractErrorMessage(
-              payload,
-              "The backend rejected the monolithic deployment request.",
-            ),
+            message: reason,
             phase: "error",
             response: null,
-            streamError: null,
+            streamError: reason,
             streamStatus: "Deployment could not start.",
           });
           return;

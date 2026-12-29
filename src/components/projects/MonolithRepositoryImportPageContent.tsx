@@ -36,6 +36,7 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import { isGitProviderNotConfiguredMessage } from "@/lib/git-provider-sync";
 import { openGitProviderOAuthPopup } from "@/lib/git-provider-oauth-popup";
 import { putMonolithZipFile } from "@/lib/monolith-zip-file-cache";
+import { MAX_ZIP_BYTES, ZIP_TOO_LARGE_MESSAGE } from "@/lib/monolith-zip-limits";
 import { suggestProjectName } from "@/lib/monolith-deployment";
 import {
   fetchRepositoryProviderPreference,
@@ -1321,6 +1322,10 @@ export function MonolithRepositoryImportPageContent() {
       toast.error(translateNow("Choose a .zip file for ZIP source deploy."));
       return;
     }
+    if (file.size > MAX_ZIP_BYTES) {
+      toast.error(translateNow(ZIP_TOO_LARGE_MESSAGE));
+      return;
+    }
 
     setZipDraftFile(file);
     setZipDraftFileName(file.name);
@@ -1963,7 +1968,7 @@ export function MonolithRepositoryImportPageContent() {
                       {t("Deploy via ZIP")}
                     </h2>
                     <p className="m-0 text-xs leading-relaxed text-muted">
-                      {t("Jenkins receives this ZIP during deploy, unzips it, then cleans the workspace.")}
+                      {t("Deploy without a Git repository. For a new version, upload again with the same project name.")}
                     </p>
                   </div>
                 </div>
@@ -2021,7 +2026,7 @@ export function MonolithRepositoryImportPageContent() {
                     <span className="text-xs text-muted">
                       {zipDraftFileName
                         ? t("{0} · Click to replace archive", [formatZipFileSize(zipDraftFileSize)])
-                        : t("The archive is used only for this deploy flow.")}
+                        : t("Up to 25 MB. Leave out node_modules, vendor and .git.")}
                     </span>
                   </div>
                 </button>
