@@ -451,21 +451,26 @@ function getProjectNavigation(
           href: `/project/${projectId}/environment-variables`,
           match: "prefix",
         },
-        {
-          key: "domains",
-          label: copy.projectItems.domains,
-          icon: Globe2,
-          href: isApplicationProject
-            ? `${projectRootHref}?${projectDetailTabParam}=domains`
-            : `/project/${projectId}/domains`,
-          match: isApplicationProject ? "exact" : "prefix",
-          activeSearchParam: isApplicationProject
-            ? {
-                key: projectDetailTabParam,
-                values: ["domains"],
-              }
-            : undefined,
-        },
+        // Single-app projects cannot use an own domain yet
+        ...(!isApplicationProject || showArchitecture
+          ? [
+              {
+                key: "domains",
+                label: copy.projectItems.domains,
+                icon: Globe2,
+                href: isApplicationProject
+                  ? `${projectRootHref}?${projectDetailTabParam}=domains`
+                  : `/project/${projectId}/domains`,
+                match: isApplicationProject ? ("exact" as const) : ("prefix" as const),
+                activeSearchParam: isApplicationProject
+                  ? {
+                      key: projectDetailTabParam,
+                      values: ["domains"],
+                    }
+                  : undefined,
+              },
+            ]
+          : []),
         {
           key: "settings",
           label: copy.projectItems.settings,

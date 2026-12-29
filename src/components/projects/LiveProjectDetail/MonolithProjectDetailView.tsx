@@ -12,7 +12,6 @@ import { ReleaseRow } from "@/components/projects/LiveProjectDetail/ReleaseRow";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { WebhookSettingsCard } from "@/components/projects/LiveProjectDetail/WebhookSettingsCard";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
-import { ProjectDomainsSection } from "@/components/projects/workspace/ProjectDomainsSection";
 import { MonolithBenchmarkView } from "@/components/projects/LiveProjectDetail/MonolithBenchmarkView";
 import { useWebSocketNotifications } from "@/hooks/useWebSocketNotifications";
 import { removeProjectFromCachedProjects } from "@/hooks/use-projects";
@@ -25,8 +24,10 @@ import {
   rollbackLiveMonolithRelease,
 } from "@/lib/live-project-client";
 import { resolveAppStatus, useAppRuntime } from "@/lib/app-runtime";
+import { MonolithRollbackConfirmModal } from "@/components/projects/LiveProjectDetail/MonolithRollbackConfirmModal";
 import { AppProblemNotice } from "@/components/projects/workspace/AppProblemNotice";
 import {
+  getOnlineBuild,
   parsePositiveInteger,
   resolveJenkinsJobName,
 } from "@/lib/monolith-deployment";
@@ -46,14 +47,13 @@ type MonolithProjectDetailViewProps = {
   mutate?: () => void;
 };
 
-type ActiveTab = "overview" | "versions" | "webhook" | "domains" | "settings" | "benchmark";
+type ActiveTab = "overview" | "versions" | "webhook" | "settings" | "benchmark";
 
 function resolveActiveTab(value: string | null): ActiveTab {
   return (
     value === "overview"
     || value === "versions"
     || value === "webhook"
-    || value === "domains"
     || value === "settings"
     || value === "benchmark"
   )
@@ -96,6 +96,7 @@ export function MonolithProjectDetailView({
   
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [rollbackReleaseId, setRollbackReleaseId] = useState<string | null>(null);
+  const [rollbackTarget, setRollbackTarget] = useState<LiveMonolithProjectReleaseRecord | null>(null);
   const [webhook, setWebhook] = useState<LiveMonolithWebhookRecord | null>(null);
   const [redeploying, setRedeploying] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
@@ -143,7 +144,6 @@ export function MonolithProjectDetailView({
     overview: "Overview",
     versions: "Versions",
     webhook: "Webhook",
-    domains: "Domains",
     settings: "Settings",
     benchmark: "Testing Kit",
   };
@@ -162,6 +162,8 @@ export function MonolithProjectDetailView({
     router.replace(`?${params.toString()}`);
   };
 
+  const closeRollback = useCallback(() => setRollbackTarget(null), []);
+
   const handleRollback = async (release: LiveMonolithProjectReleaseRecord) => {
     setRollbackReleaseId(release.id);
     const result = await rollbackLiveMonolithRelease(projectId, release.id);
@@ -174,10 +176,11 @@ export function MonolithProjectDetailView({
       );
       const queueText = queueItemId ? ` Queue #${queueItemId} on ${jenkinsJobName}.` : "";
       toast.success(translateNow("Rollback queued.{0}", [queueText]));
+      setRollbackTarget(null);
       if (mutate) {
         mutate();
       }
-      router.refresh();
+      router.push(`/project/${projectId}/logs`);
     } else {
       toast.error(result.message || translateNow("Rollback failed"));
     }
@@ -249,6 +252,8 @@ export function MonolithProjectDetailView({
     releases[0] ??
     null;
   const resolvedCurrentReleaseId = currentRelease?.id ?? project.currentReleaseId ?? null;
+  const onlineBuild =
+    currentRelease && currentRelease.status?.toUpperCase() === "DEPLOYED" ? getOnlineBuild(currentRelease) : null;
   const historicalReleases = releases.filter((release) => release.id !== resolvedCurrentReleaseId);
   const versionLabel = formatReleaseVersionLabel(currentRelease);
   const { data: runtime } = useAppRuntime(projectId);
@@ -355,7 +360,7 @@ export function MonolithProjectDetailView({
                       release={release}
                       currentReleaseId={resolvedCurrentReleaseId}
                       rollbackReleaseId={rollbackReleaseId}
-                      onRollback={handleRollback}
+                      onRollback={setRollbackTarget}
                       minimal
                     />
                   ))}
@@ -400,7 +405,7 @@ export function MonolithProjectDetailView({
               <dl className="m-0 px-5 py-1.5 text-[13px]">
                 {[
                   { label: "Repository", value: project.repoFullName || project.repoUrl || t("Managed source") },
-                  { label: t("Custom Domain"), value: project.customDomain || t("Default platform HTTPS") },
+                  ...(project.customDomain ? [{ label: t("Custom Domain"), value: project.customDomain }] : []),
                 ].map((row) => (
                   <div
                     key={row.label}
@@ -446,8 +451,9 @@ export function MonolithProjectDetailView({
                     key={release.id}
                     release={release}
                     currentReleaseId={resolvedCurrentReleaseId}
+                    onlineBuild={onlineBuild}
                     rollbackReleaseId={rollbackReleaseId}
-                    onRollback={handleRollback}
+                    onRollback={setRollbackTarget}
                   />
                 ))}
               </div>
@@ -485,15 +491,6 @@ export function MonolithProjectDetailView({
         </div>
       )}
 
-      {activeTab === "domains" && (
-        <ProjectDomainsSection 
-          projectId={projectId}
-          databaseDeployments={[]}
-          monolithDetail={{ project, releases }}
-          microserviceProject={null}
-        />
-      )}
-
       {activeTab === "settings" && (
         <ProjectSettingsSection 
           projectId={projectId}
@@ -509,6 +506,14 @@ export function MonolithProjectDetailView({
       {activeTab === "benchmark" && (
         <MonolithBenchmarkView projectId={projectId} deployUrl={project.deployUrl} />
       )}
+
+      <MonolithRollbackConfirmModal
+        release={rollbackTarget}
+        projectName={project.name}
+        loading={rollbackReleaseId !== null}
+        onCancel={closeRollback}
+        onConfirm={(release) => void handleRollback(release)}
+      />
 
       {removalModalOpen && (
         <ProjectRemovalConfirmModal

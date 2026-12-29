@@ -97,6 +97,8 @@ type LiveMonolithProjectReleaseRecord = {
   triggerType: string | null;
   status: string;
   statusMessage: string | null;
+  /** Set for a rollback: the build whose version it put online again. */
+  rollbackTo?: number | null;
   buildNumber: number | null;
   queueItemId: string | null;
   jenkinsJobName: string | null;

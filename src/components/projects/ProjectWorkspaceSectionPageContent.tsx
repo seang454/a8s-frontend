@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Globe2 } from "lucide-react";
 import { RouteLoader } from "@/components/loading/RouteLoader";
 import { ProjectAnalyticsSection } from "@/components/projects/workspace/ProjectAnalyticsSection";
 import { ProjectCodeQualitySection } from "@/components/projects/workspace/ProjectCodeQualitySection";
@@ -22,6 +23,7 @@ import {
   type ProjectWorkspaceSectionId,
   useProjectWorkspaceData,
 } from "@/components/projects/workspace/useProjectWorkspaceData";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 type ProjectWorkspaceSectionPageContentProps = {
@@ -180,7 +182,14 @@ export function ProjectWorkspaceSectionPageContent({
       );
       break;
     case "domains":
-      sectionContent = (
+      sectionContent = monolithDetail ? (
+        <EmptyState
+          framed
+          icon={Globe2}
+          title={t("Own domains are not available for this project yet")}
+          description={t("Your app stays online at the address that A8S gave it.")}
+        />
+      ) : (
         <ProjectDomainsSection
           projectId={projectId}
           databaseDeployments={databaseDeployments}

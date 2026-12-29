@@ -1185,6 +1185,7 @@ function normalizeLiveMonolithProjectReleaseRecord(
     status,
     statusMessage: readTrimmedString(payload.statusMessage),
     buildNumber: readInteger(payload.buildNumber),
+    rollbackTo: readInteger(payload.rollbackTo),
     queueItemId: readTrimmedString(payload.queueItemId),
     jenkinsJobName: readTrimmedString(payload.jenkinsJobName),
     logText: readOptionalText(payload.logText),

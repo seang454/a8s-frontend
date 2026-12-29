@@ -174,6 +174,11 @@ function normalizeMonolithDeployResponse(payload: unknown) {
   return normalizedResponse;
 }
 
+/** The build whose version a deployment put online: of a rollback this is an earlier build. */
+export function getOnlineBuild(release: { buildNumber: number | null; rollbackTo?: number | null }) {
+  return release.rollbackTo ?? release.buildNumber;
+}
+
 export {
   buildJenkinsQueueWsUrl,
   buildJenkinsQueueSseUrl,

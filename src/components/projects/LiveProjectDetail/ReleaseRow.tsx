@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { ExternalLink, LoaderCircle } from "lucide-react";
-import { toast } from "sonner";
 import { formatDetailedDeploymentTimestamp } from "@/lib/database-deployment-ui";
 import { getLiveMonolithProjectStatusPalette } from "@/lib/live-project-client";
+import { getOnlineBuild } from "@/lib/monolith-deployment";
 import type { LiveMonolithProjectReleaseRecord } from "@/types/live-project";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
-import { translateNow } from "@/lib/i18n/dashboardCopy";
 
 function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
   if (release.versionTag) {
@@ -25,28 +24,18 @@ function resolveReleaseLabel(release: LiveMonolithProjectReleaseRecord) {
   return release.appName;
 }
 
-function getRollbackUnavailableReason(
-  release: LiveMonolithProjectReleaseRecord,
-  isCurrentRelease: boolean,
-) {
-  if (isCurrentRelease) {
-    return "This release is already current.";
-  }
-  if (!release.versionTag) {
-    return "This release is missing a saved image tag.";
-  }
-  return null;
-}
-
 export function ReleaseRow({
   release,
   currentReleaseId,
+  onlineBuild = null,
   rollbackReleaseId,
   onRollback,
   minimal = false,
 }: {
   release: LiveMonolithProjectReleaseRecord;
   currentReleaseId: string | null | undefined;
+  /** The build whose version visitors see now */
+  onlineBuild?: number | null;
   rollbackReleaseId: string | null;
   onRollback: (release: LiveMonolithProjectReleaseRecord) => void;
   minimal?: boolean;
@@ -66,11 +55,8 @@ export function ReleaseRow({
     normalizedReleaseStatus === "ERROR" ||
     normalizedReleaseStatus === "CANCELED";
   const isCurrentRelease = currentReleaseId === release.id;
-  const rollbackUnavailableReason = getRollbackUnavailableReason(
-    release,
-    isCurrentRelease,
-  );
-  const canRollback = rollbackUnavailableReason === null;
+  const build = getOnlineBuild(release);
+  const isOnline = build !== null && build === onlineBuild;
   const rollbackBusy = rollbackReleaseId === release.id;
 
   const logsHref = release.projectId
@@ -90,7 +76,7 @@ export function ReleaseRow({
       <div className="grid min-w-0 flex-[1_1_260px] gap-0.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3">
           <span className="truncate text-[13.5px] font-medium text-content">
-            {t(resolveReleaseLabel(release))}
+            {release.rollbackTo ? t("Back to build #{0}", [release.rollbackTo]) : t(resolveReleaseLabel(release))}
           </span>
           <span
             className="inline-flex items-center gap-1.5 text-[13px] font-medium"
@@ -113,22 +99,16 @@ export function ReleaseRow({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        {!minimal && !isCurrentRelease ? (
+        {!minimal && !isCurrentRelease && isSuccessStatus && build !== null ? (
           <button
             type="button"
-            disabled={rollbackBusy}
-            onClick={() => {
-              if (!canRollback) {
-                toast.info(rollbackUnavailableReason || translateNow("Rollback unavailable."));
-                return;
-              }
-              onRollback(release);
-            }}
-            className={`a8s-btn-glass h-9 px-4 text-[13px] ${canRollback ? "" : "opacity-50"}`}
-            title={t(rollbackUnavailableReason) || t("Roll back to this version")}
+            disabled={rollbackBusy || isOnline}
+            onClick={() => onRollback(release)}
+            className="a8s-btn-glass h-9 px-4 text-[13px] disabled:cursor-not-allowed disabled:opacity-50"
+            title={isOnline ? t("This version is already online.") : t("Roll back to this version")}
           >
             {rollbackBusy ? <LoaderCircle size={14} className="animate-spin" /> : null}
-            Rollback
+            {t("Rollback")}
           </button>
         ) : null}
         {logsHref ? (
