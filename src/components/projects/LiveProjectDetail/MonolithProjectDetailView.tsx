@@ -351,7 +351,6 @@ export function MonolithProjectDetailView({
                       currentReleaseId={resolvedCurrentReleaseId}
                       rollbackReleaseId={rollbackReleaseId}
                       onRollback={handleRollback}
-                      statusOverride={release.id === resolvedCurrentReleaseId ? project.status : null}
                       minimal
                     />
                   ))}
@@ -444,7 +443,6 @@ export function MonolithProjectDetailView({
                     currentReleaseId={resolvedCurrentReleaseId}
                     rollbackReleaseId={rollbackReleaseId}
                     onRollback={handleRollback}
-                    statusOverride={release.id === resolvedCurrentReleaseId ? project.status : null}
                   />
                 ))}
               </div>

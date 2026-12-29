@@ -2154,7 +2154,21 @@ export function getLiveMonolithProjectStatusPalette(status: string) {
         border: "color-mix(in srgb, var(--danger-fg) 24%, transparent)",
         background: "var(--danger-bg)",
       };
+    case "CANCELED":
+    case "CANCELLED":
+      return {
+        label: "Canceled",
+        text: "var(--app-text-muted)",
+        border: "var(--app-border)",
+        background: "var(--app-surface-strong)",
+      };
     case "BUILDING":
+      return {
+        label: "Building",
+        text: "var(--warning-fg)",
+        border: "color-mix(in srgb, var(--warning-fg) 24%, transparent)",
+        background: "var(--warning-bg)",
+      };
     case "DEPLOYING":
     case "INITIALIZING":
     case "STARTING":

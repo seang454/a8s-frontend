@@ -44,20 +44,17 @@ export function ReleaseRow({
   rollbackReleaseId,
   onRollback,
   minimal = false,
-  statusOverride,
 }: {
   release: LiveMonolithProjectReleaseRecord;
   currentReleaseId: string | null | undefined;
   rollbackReleaseId: string | null;
   onRollback: (release: LiveMonolithProjectReleaseRecord) => void;
   minimal?: boolean;
-  statusOverride?: string | null;
 }) {
   const { t } = useDashboardI18n();
-  const status = getLiveMonolithProjectStatusPalette(
-    statusOverride || release.status,
-  );
-  const normalizedReleaseStatus = (statusOverride || release.status || "")
+  // The build's own status: the project's one may still be about the build before
+  const status = getLiveMonolithProjectStatusPalette(release.status);
+  const normalizedReleaseStatus = (release.status || "")
     .trim()
     .toUpperCase();
   const isSuccessStatus =
