@@ -26,6 +26,8 @@ import {
 import { resolveAppStatus, useAppRuntime } from "@/lib/app-runtime";
 import { MonolithRollbackConfirmModal } from "@/components/projects/LiveProjectDetail/MonolithRollbackConfirmModal";
 import { AppProblemNotice } from "@/components/projects/workspace/AppProblemNotice";
+import { ProblemBox } from "@/components/projects/workspace/ProblemBox";
+import { useDiagnosis } from "@/lib/diagnosis";
 import {
   getOnlineBuild,
   parsePositiveInteger,
@@ -257,6 +259,13 @@ export function MonolithProjectDetailView({
   const historicalReleases = releases.filter((release) => release.id !== resolvedCurrentReleaseId);
   const versionLabel = formatReleaseVersionLabel(currentRelease);
   const { data: runtime } = useAppRuntime(projectId);
+  const diagnosis = useDiagnosis(
+    projectId,
+    releases[0]?.status?.toUpperCase() === "FAILED" ||
+      runtime?.state === "CRASHING" ||
+      runtime?.state === "UPDATE_FAILING" ||
+      runtime?.state === "STARTING",
+  );
   const appStatus = resolveAppStatus(project.status, runtime?.state, project.updatedAt);
 
   const normalizedPreviewUrl = project.deployUrl ? (normalizeWebTarget(project.deployUrl) || project.deployUrl) : "";
@@ -275,7 +284,11 @@ export function MonolithProjectDetailView({
 
       {activeTab === "overview" && (
         <>
-          <AppProblemNotice projectId={projectId} runtime={runtime} linkToLog />
+          {diagnosis ? (
+            <ProblemBox projectId={projectId} diagnosis={diagnosis} />
+          ) : (
+            <AppProblemNotice projectId={projectId} runtime={runtime} linkToLog />
+          )}
           <MonolithProjectOverviewCard
             projectName={project.name}
             status={appStatus}

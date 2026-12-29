@@ -39,6 +39,8 @@ import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSect
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { DeploymentResultBox, type DeploymentOutcome } from "@/components/projects/workspace/DeploymentResultBox";
 import { findBuildFailureReason } from "@/lib/jenkins-build-failure";
+import { ProblemBox } from "@/components/projects/workspace/ProblemBox";
+import { useDiagnosis } from "@/lib/diagnosis";
 
 type LogEntry = {
   id: string;
@@ -891,6 +893,10 @@ export function ProjectLogsSection({
         : null,
     [deploymentOutcome, jenkinsEntries],
   );
+  const diagnosis = useDiagnosis(
+    monolithDetail?.project.id ?? "",
+    Boolean(monolithDetail) && (deploymentOutcome === "failed" || deploymentOutcome === "success"),
+  );
   const activeEntries = shouldUseKubernetesLogs
     ? kubernetesEntries
     : isDatabaseProject
@@ -1467,8 +1473,11 @@ export function ProjectLogsSection({
           outcome={deploymentOutcome}
           buildNumber={liveJenkinsEntryState?.buildNumber ?? monolithJenkinsLogTarget.buildNumber}
           deployUrl={monolithDetail.project.deployUrl}
-          reason={failureReason}
+          reason={diagnosis ? "See below what went wrong and how to fix it." : failureReason}
         />
+      ) : null}
+      {deploymentOutcome && monolithDetail && diagnosis ? (
+        <ProblemBox projectId={monolithDetail.project.id} diagnosis={diagnosis} linkToLog={diagnosis.source === "app"} />
       ) : null}
       <div className="a8s-glass-card grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl p-5 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
         <WorkspaceStat

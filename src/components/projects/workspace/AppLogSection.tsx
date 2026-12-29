@@ -7,6 +7,8 @@ import { inferLogLevel } from "@/components/dashboard/workspace-pages/LogsSectio
 import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
 import { LogLinesSkeleton } from "@/components/logs/LogLinesSkeleton";
 import { AppProblemNotice } from "@/components/projects/workspace/AppProblemNotice";
+import { ProblemBox } from "@/components/projects/workspace/ProblemBox";
+import { useDiagnosis } from "@/lib/diagnosis";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
@@ -18,6 +20,10 @@ export function AppLogSection({ projectId }: { projectId: string }) {
   const [chosenPod, setChosenPod] = useState("");
   const [filter, setFilter] = useState("");
   const { data: runtime, error: runtimeError } = useAppRuntime(projectId);
+  const diagnosis = useDiagnosis(
+    projectId,
+    runtime?.state === "CRASHING" || runtime?.state === "UPDATE_FAILING" || runtime?.state === "STARTING",
+  );
   const pods = runtime?.pods ?? [];
   // The newest one, unless the user chose another that still exists
   const pod = pods.find((item) => item.name === chosenPod) ?? pods[0];
@@ -68,7 +74,11 @@ export function AppLogSection({ projectId }: { projectId: string }) {
 
   return (
     <div className="grid grid-cols-1 gap-4">
-      <AppProblemNotice projectId={projectId} runtime={runtime} />
+      {diagnosis?.source === "app" ? (
+        <ProblemBox projectId={projectId} diagnosis={diagnosis} linkToLog={false} />
+      ) : (
+        <AppProblemNotice projectId={projectId} runtime={runtime} />
+      )}
       <section className="a8s-glass-card grid grid-cols-1 gap-4 rounded-2xl p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="grid gap-0.5">
