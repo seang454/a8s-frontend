@@ -38,7 +38,7 @@ function getFrameworkLogoPath(framework: string | null | undefined): string | nu
     return "/deploy_icon/fastapi.svg";
   }
   if (fw.includes("flask")) {
-    return "/deploy_icon/flask_api.png";
+    return "/deploy_icon/flask.svg";
   }
   return null;
 }

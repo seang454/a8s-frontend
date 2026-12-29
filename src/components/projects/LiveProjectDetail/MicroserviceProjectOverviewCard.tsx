@@ -69,7 +69,7 @@ function getFrameworkLogoPath(framework: string | null | undefined): string | nu
   if (fw.includes("laravel")) return "/deploy_icon/laravel.svg";
   if (fw.includes("spring")) return "/deploy_icon/spring.svg";
   if (fw.includes("fastapi")) return "/deploy_icon/fastapi.svg";
-  if (fw.includes("flask")) return "/deploy_icon/flask_api.png";
+  if (fw.includes("flask")) return "/deploy_icon/flask.svg";
   return null;
 }
 
