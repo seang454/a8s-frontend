@@ -78,6 +78,7 @@ import {
   type RepoImportRequestCacheEntry,
   type RepositoryListItem,
 } from "@/store/slices/repo-import-slice";
+import { PublicRepositoryField } from "@/components/projects/repository-selection/PublicRepositoryField";
 import { RepositoryBrowser } from "@/components/projects/repository-selection/RepositoryBrowser";
 import {
   buildLoadMoreSummary as buildSummary,
@@ -1693,6 +1694,7 @@ export function MonolithRepositoryImportPageContent() {
 
           </div>
 
+          <PublicRepositoryField onFound={handleSelectRepository} />
 
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="grid gap-1">
