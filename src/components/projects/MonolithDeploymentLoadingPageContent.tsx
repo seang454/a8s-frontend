@@ -205,6 +205,14 @@ function detectJenkinsBuildFailure(chunk: string | null | undefined) {
     return null;
   }
 
+  // The pipeline's own explanations say more than the lines Jenkins adds after them
+  const explained = content.match(
+    /(?:No app found (?:at the top of the repository|in the folder ")|The app needs settings that were not given)[^\r\n]*/,
+  );
+  if (explained) {
+    return explained[0].trim();
+  }
+
   const finishedMatch = content.match(
     /Finished:\s*(FAILURE|ABORTED|UNSTABLE|NOT_BUILT)/i,
   );
