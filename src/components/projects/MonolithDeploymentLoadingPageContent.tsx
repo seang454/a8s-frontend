@@ -119,6 +119,7 @@ import type {
 } from "@/types/monolith-deployment";
 import type { MonolithEnvVarDraft } from "@/store/slices/project-setup-slice";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { detectJenkinsBuildFailure } from "@/lib/jenkins-build-failure";
 
 const monolithFlowSteps = [
   { number: 1, label: "Import" },
@@ -197,46 +198,6 @@ function normalizeEnvVarsForDeploy(envVars: MonolithEnvVarDraft[]) {
 function normalizeJenkinsBuildResult(result: string | null | undefined) {
   const normalized = result?.trim().toUpperCase() || "";
   return normalized || "UNKNOWN";
-}
-
-function detectJenkinsBuildFailure(chunk: string | null | undefined) {
-  const content = chunk?.trim();
-  if (!content) {
-    return null;
-  }
-
-  // The pipeline's own explanations say more than the lines Jenkins adds after them
-  const explained = content.match(
-    /(?:No app found (?:at the top of the repository|in the folder ")|The app needs settings that were not given)[^\r\n]*/,
-  );
-  if (explained) {
-    return explained[0].trim();
-  }
-
-  const finishedMatch = content.match(
-    /Finished:\s*(FAILURE|ABORTED|UNSTABLE|NOT_BUILT)/i,
-  );
-  if (finishedMatch) {
-    return `Jenkins finished with ${finishedMatch[1].toUpperCase()}.`;
-  }
-
-  if (/NoSuchMethodError/i.test(content)) {
-    return "Jenkins pipeline failed with a NoSuchMethodError.";
-  }
-
-  if (/Pipeline error/i.test(content)) {
-    return "Jenkins reported a pipeline error.";
-  }
-
-  if (/deployment blocked by .*security gate/i.test(content)) {
-    return "Deployment blocked by security gate due to CRITICAL vulnerabilities.";
-  }
-
-  if (/script returned exit code\s+\d+/i.test(content)) {
-    return "Jenkins pipeline exited with a non-zero status.";
-  }
-
-  return null;
 }
 
 export function MonolithDeploymentLoadingPageContent({

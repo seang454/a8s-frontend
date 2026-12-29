@@ -37,6 +37,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { LogLinesSkeleton } from "@/components/logs/LogLinesSkeleton";
 import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { DeploymentResultBox, type DeploymentOutcome } from "@/components/projects/workspace/DeploymentResultBox";
+import { findBuildFailureReason } from "@/lib/jenkins-build-failure";
 
 type LogEntry = {
   id: string;
@@ -613,6 +615,25 @@ function isTerminalReleaseStatus(status: string | null | undefined) {
   return normalizedStatus === "DEPLOYED" || normalizedStatus === "FAILED";
 }
 
+/** How a build ended, from the result of Jenkins or the saved status. Null while it is running. */
+function readDeploymentOutcome(value: string | null | undefined): DeploymentOutcome | null {
+  switch (value?.trim().toUpperCase()) {
+    case "SUCCESS":
+    case "DEPLOYED":
+      return "success";
+    case "FAILURE":
+    case "FAILED":
+    case "UNSTABLE":
+      return "failed";
+    case "ABORTED":
+    case "CANCELED":
+    case "NOT_BUILT":
+      return "canceled";
+    default:
+      return null;
+  }
+}
+
 export function ProjectLogsSection({
   databaseDeployments,
   clusterProject,
@@ -686,6 +707,8 @@ export function ProjectLogsSection({
     entries: [],
   });
 
+  // With the key of its log, so the result of the build before is never shown for a new one
+  const [buildResult, setBuildResult] = useState<{ key: string; result: string } | null>(null);
   const [jenkinsEntryState, setJenkinsEntryState] = useState<JenkinsEntryState>(
     {
       buildNumber: null,
@@ -856,6 +879,18 @@ export function ProjectLogsSection({
   const jenkinsError = liveJenkinsEntryState
     ? liveJenkinsEntryState.error
     : null;
+  const deploymentOutcome =
+    shouldUseJenkinsLogs && monolithJenkinsLogTarget
+      ? (readDeploymentOutcome(buildResult?.key === jenkinsLogKey ? buildResult.result : null) ??
+        readDeploymentOutcome(monolithJenkinsLogTarget.release.status))
+      : null;
+  const failureReason = useMemo(
+    () =>
+      deploymentOutcome === "failed"
+        ? findBuildFailureReason(jenkinsEntries.map((entry) => entry.message).join("\n"))
+        : null,
+    [deploymentOutcome, jenkinsEntries],
+  );
   const activeEntries = shouldUseKubernetesLogs
     ? kubernetesEntries
     : isDatabaseProject
@@ -912,6 +947,7 @@ export function ProjectLogsSection({
       : latestDatabaseDeployment?.releaseName || "Saved status log";
   const streamHealthy =
     streaming &&
+    deploymentOutcome !== "failed" &&
     !kubernetesError &&
     !jenkinsError &&
     !isShowingStoredJenkinsLog &&
@@ -1342,13 +1378,22 @@ export function ProjectLogsSection({
       onDone: (message) => {
         // Only a complete log is kept, so a replay never shows half of one.
         writeBrowserStoredReleaseLog(monolithReleaseId, logText);
+        if (message?.result) {
+          setBuildResult({ key: currentKey, result: message.result });
+        }
+        const outcome = readDeploymentOutcome(message?.result);
         setJenkinsEntryState((currentState) => ({
           ...currentState,
           buildNumber: message?.build ?? currentState.buildNumber,
           done: true,
           error: null,
           key: currentKey,
-          status: "Jenkins build completed",
+          status:
+            outcome === "failed"
+              ? "Jenkins build failed"
+              : outcome === "canceled"
+                ? "Jenkins build canceled"
+                : "Jenkins build completed",
         }));
       },
       onError: (detail) =>
@@ -1415,6 +1460,16 @@ export function ProjectLogsSection({
 
   return (
     <div className="grid grid-cols-1 gap-4">
+      {deploymentOutcome && monolithDetail && monolithJenkinsLogTarget ? (
+        <DeploymentResultBox
+          key={jenkinsLogKey}
+          projectId={monolithDetail.project.id}
+          outcome={deploymentOutcome}
+          buildNumber={liveJenkinsEntryState?.buildNumber ?? monolithJenkinsLogTarget.buildNumber}
+          deployUrl={monolithDetail.project.deployUrl}
+          reason={failureReason}
+        />
+      ) : null}
       <div className="a8s-glass-card grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl p-5 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
         <WorkspaceStat
           label={t("Entries")}
