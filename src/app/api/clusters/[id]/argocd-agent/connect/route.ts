@@ -12,7 +12,10 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const backendUrl = `${getBackendApiBaseUrl()}/api/v1/clusters/${encodeURIComponent(id)}/argocd-agent/connect`;
+  const bridge = new URL(request.url).searchParams.get("bridge");
+  const backendUrl = `${getBackendApiBaseUrl()}/api/v1/clusters/${encodeURIComponent(id)}/argocd-agent/connect${
+    bridge ? `?bridge=${encodeURIComponent(bridge)}` : ""
+  }`;
 
   try {
     const backendResponse = await fetch(backendUrl, {

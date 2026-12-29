@@ -38,6 +38,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClusterRow, PortForwardLine } from "@/components/clusters/ClusterRow";
 import { LiveMetricsStatus } from "@/components/clusters/LiveMetricsStatus";
+import { ArgoCdDialog } from "@/components/clusters/ArgoCdDialog";
 import { MonitoringDialog } from "@/components/clusters/MonitoringDialog";
 import { RemoveClusterDialog } from "@/components/clusters/RemoveClusterDialog";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
@@ -144,6 +145,7 @@ export default function ClustersPage() {
   const [isBuyModalOpen, setIsBuyModalOpen] = useState(false);
   const [clusterToDelete, setClusterToDelete] = useState<ClusterItem | null>(null);
   const [monitoringTarget, setMonitoringTarget] = useState<ClusterItem | null>(null);
+  const [argoCdTarget, setArgoCdTarget] = useState<{ id: string; name: string } | null>(null);
   const [monitoringVersion, setMonitoringVersion] = useState(0);
   const [portForwardingId, setPortForwardingId] = useState<string | null>(null);
   const [portForwards, setPortForwards] = useState<Record<string, PortForwardInfo>>({});
@@ -391,26 +393,6 @@ export default function ClustersPage() {
     }
   };
 
-  const handleConnectArgoCdAgent = async (clusterId: string) => {
-    setArgoCdLoadingId(clusterId);
-    try {
-      const res = await fetch(`/api/clusters/${encodeURIComponent(clusterId)}/argocd-agent/connect`, {
-        method: "POST",
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(data.message || translateNow("Failed to connect cluster to Central Argo CD."));
-        return;
-      }
-      toast.success(data.message || translateNow("argocd-agent deployed for Central Argo CD Hub."));
-      fetchClusters();
-    } catch {
-      toast.error(translateNow("Network error connecting to Central Argo CD."));
-    } finally {
-      setArgoCdLoadingId(null);
-    }
-  };
-
   const handleDisconnectArgoCdAgent = async (clusterId: string) => {
     setArgoCdLoadingId(clusterId);
     try {
@@ -582,21 +564,23 @@ export default function ClustersPage() {
           ]
         : []),
       { key: "divider", separator: true },
-      argoConnected || argoConnecting
-        ? {
-            key: "argocd-disconnect",
-            label: t("Disconnect Argo CD"),
-            icon: Unplug,
-            loading: argoCdLoadingId === c.id,
-            onSelect: () => void handleDisconnectArgoCdAgent(c.id),
-          }
-        : {
-            key: "argocd-connect",
-            label: t("Connect Argo CD"),
-            icon: PlugZap,
-            loading: argoCdLoadingId === c.id,
-            onSelect: () => void handleConnectArgoCdAgent(c.id),
-          },
+      {
+        key: "argocd-connect",
+        label: argoConnected || argoConnecting ? t("Argo CD connection") : t("Connect Argo CD"),
+        icon: PlugZap,
+        onSelect: () => setArgoCdTarget(c),
+      },
+      ...(argoConnected || argoConnecting
+        ? [
+            {
+              key: "argocd-disconnect",
+              label: t("Disconnect Argo CD"),
+              icon: Unplug,
+              loading: argoCdLoadingId === c.id,
+              onSelect: () => void handleDisconnectArgoCdAgent(c.id),
+            },
+          ]
+        : []),
       {
         key: "remove",
         label: t("Remove Cluster"),
@@ -1185,7 +1169,9 @@ export default function ClustersPage() {
                     bootstrapping={bootstrappingId === selectedProcessTarget.clusterId}
                     connectingArgoCd={argoCdLoadingId === selectedProcessTarget.clusterId}
                     onBootstrap={() => handleBootstrapCluster(selectedProcessTarget.clusterId)}
-                    onConnectArgoCd={() => handleConnectArgoCdAgent(selectedProcessTarget.clusterId)}
+                    onConnectArgoCd={() =>
+                      setArgoCdTarget({ id: selectedProcessTarget.clusterId, name: selectedProcessTarget.clusterName })
+                    }
                   />
                 </div>
               </div>
@@ -1193,6 +1179,13 @@ export default function ClustersPage() {
           </ViewportPortal>
         );
       })()}
+      {argoCdTarget && (
+        <ArgoCdDialog
+          cluster={argoCdTarget}
+          onClose={() => setArgoCdTarget(null)}
+          onChanged={() => void fetchClusters()}
+        />
+      )}
     </div>
   );
 }
