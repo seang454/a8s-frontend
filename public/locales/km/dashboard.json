@@ -1216,6 +1216,7 @@
     "Removing \"{0}\". It leaves the list once everything is gone.": "កំពុងលុប \"{0}\"។ វានឹងបាត់ពីបញ្ជី ពេលលុបអស់ហើយ។",
     "Removing · Cleaning up tools...": "កំពុងលុប · កំពុងសម្អាតឧបករណ៍...",
     "Cleanup failed · Some tools are still there": "សម្អាតមិនជោគជ័យ · នៅមានឧបករណ៍ខ្លះ",
+    "This machine is down, so A8S removes its tools without waiting for it. A line with # a8s-bridge can stay in its /etc/hosts.": "ម៉ាស៊ីននេះមិនដំណើរការទេ ដូច្នេះ A8S លុបឧបករណ៍របស់ខ្លួនដោយមិនរង់ចាំវា។ បន្ទាត់ដែលមាន # a8s-bridge អាចនៅសល់ក្នុង /etc/hosts របស់វា។",
     "It was not installed by A8S.": "វាមិនត្រូវបានដំឡើងដោយ A8S ទេ។",
     "Still used by {0}.": "នៅតែប្រើដោយ {0}។",
     "These sites use the Traefik that A8S installed and will stop working: {0}.": "គេហទំព័រទាំងនេះប្រើ Traefik ដែល A8S បានដំឡើង ហើយនឹងឈប់ដំណើរការ៖ {0}។",
