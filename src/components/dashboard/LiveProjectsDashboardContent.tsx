@@ -18,11 +18,14 @@ import { MicroserviceJenkinsStatusBridge } from "@/components/projects/Microserv
 import { ProjectActionMenu } from "@/components/projects/ProjectActionMenu";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { removeProjectFromCachedProjects, useProjects } from "@/hooks/use-projects";
-import useSWR from "swr";
+import useSWR, { mutate as refresh } from "swr";
+import { toast } from "sonner";
+import { PROJECT_REMOVALS_KEY, ProjectRemovals } from "@/components/dashboard/ProjectRemovals";
 import { fetchJson, resolveAppStatus, type AppRuntimeState } from "@/lib/app-runtime";
 import { WorkspaceErrorState } from "@/components/projects/workspace/ProjectWorkspaceShared";
 import { useWorkspaceEntitlements } from "@/hooks/use-workspace-entitlements";
 import {
+  APP_KEPT,
   deleteLiveApplicationProject,
   getLiveMonolithProjectStatusPalette,
 } from "@/lib/live-project-client";
@@ -183,7 +186,8 @@ async function performProjectDeletion(project: LiveProjectListItemRecord) {
       deleteData: true,
     });
   } else if (project.kind === "monolith" || project.kind === "microservices") {
-    return await deleteLiveApplicationProject(project.id);
+    const result = await deleteLiveApplicationProject(project.id);
+    return { ok: result.ok, message: result.message, appKept: result.data?.appKept };
   } else if (project.kind === "database") {
     const deploymentIds = project.databaseDeploymentIds.length > 0
       ? project.databaseDeploymentIds
@@ -422,6 +426,10 @@ export function LiveProjectsDashboardContent() {
       await mutate(performProjectDeletion(projectToLink).then(res => {
         if (!res.ok) throw new Error(res.message || "Failed to delete");
         removeProjectFromCachedProjects(projectId);
+        if ("appKept" in res && res.appKept) {
+          toast.info(t(APP_KEPT));
+        }
+        void refresh(PROJECT_REMOVALS_KEY);
         return updatedProjects;
       }), {
         optimisticData: updatedProjects,
@@ -563,6 +571,8 @@ export function LiveProjectsDashboardContent() {
           ))}
         </div>
       ) : null}
+
+      <ProjectRemovals />
 
       {!isLoading && !projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
 

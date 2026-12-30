@@ -19,6 +19,7 @@ import { normalizeWebTarget } from "@/components/projects/LiveProjectDetail/Proj
 
 import { 
   fetchLiveMonolithWebhook,
+  APP_KEPT,
   deleteLiveApplicationProject,
   redeployLiveMonolithProject,
   rollbackLiveMonolithRelease,
@@ -235,10 +236,9 @@ export function MonolithProjectDetailView({
 
     if (result.ok) {
       removeProjectFromCachedProjects(projectId);
-      const queueText = result.data?.queueItemId
-        ? ` Queue #${result.data.queueItemId}${result.data.jenkinsJobName ? ` on ${result.data.jenkinsJobName}` : ""}.`
-        : "";
-      toast.success(`${result.data?.message || "Project removal queued."}${queueText}`);
+      if (result.data?.appKept) {
+        toast.info(translateNow(APP_KEPT));
+      }
       setRemovalModalOpen(false);
       router.replace("/project");
       return;

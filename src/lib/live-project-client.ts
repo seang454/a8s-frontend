@@ -41,7 +41,11 @@ type ClientLiveProjectResult<TData> = {
   status: number;
 };
 
+export const APP_KEPT = "The app keeps running, because another project uses the same name.";
+
 type LiveProjectDeleteResult = {
+  /** Another project has the same name, so the app is also that project's. */
+  appKept: boolean;
   status: string | null;
   message: string | null;
   queueItemId: string | null;
@@ -1384,6 +1388,7 @@ export async function deleteLiveApplicationProject(projectId: string) {
         return null;
       }
       return {
+        appKept: payload.appKept === true,
         status: readOptionalText(payload.status),
         message: readOptionalText(payload.message),
         queueItemId: readOptionalText(payload.queueItemId),
