@@ -32,7 +32,7 @@ function open(engine: "postgresql" | "mysql" | "redis" | "sqlserver" | "oracle",
       deploymentMode: isCluster ? "cluster" : "single-instance",
       engine,
       version: "17",
-      databaseName: "shop",
+      databaseName: engine === "redis" ? "0" : "shop",
       databaseUsername: "shop_user",
       usernameTouched: true,
       databasePassword,
@@ -99,10 +99,12 @@ describe("internet access of a new database", () => {
     expect(sent[0].deploymentMode).toBe("cluster");
   });
 
-  it("cannot be switched on for other clusters", () => {
+  it("works for every other cluster, too", async () => {
     open("redis", "Long-Enough-2026", true);
-    expect(screen.getByRole("switch")).toBeDisabled();
-    expect(screen.getByText("Available for PostgreSQL clusters.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.queryByText(/needs a port of its own/)).toBeNull();
+    await deploy("Deploy Database Cluster");
+    expect(sent[0].externalAccess).toBe(true);
   });
 
   it("refuses passwords SQL Server and Oracle would not take, and shows their license", () => {
@@ -115,14 +117,16 @@ describe("internet access of a new database", () => {
     expect(screen.getByText("Use 8 to 30 letters, numbers or _ . # + -")).toBeInTheDocument();
     cleanup();
     open("sqlserver", "Long-Enough-2026");
-    expect(screen.getByRole("switch")).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByText(/not for production/)).toBeInTheDocument();
   });
 
-  it("cannot be switched on for MySQL", () => {
+  it("warns about the firewall when a database needs a port of its own", async () => {
     open("mysql", "Long-Enough-2026");
-    expect(screen.getByRole("switch")).toBeDisabled();
-    expect(screen.getByText("Available for PostgreSQL, MongoDB and Redis.")).toBeInTheDocument();
+    expect(screen.queryByText(/needs a port of its own/)).toBeNull();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(screen.getByText(/needs a port of its own/)).toBeInTheDocument();
+    await deploy();
+    expect(sent[0].externalAccess).toBe(true);
   });
 });

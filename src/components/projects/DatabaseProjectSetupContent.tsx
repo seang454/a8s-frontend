@@ -41,7 +41,7 @@ import {
   DATABASE_ENGINE_OPTIONS,
   type DatabaseEngineCatalogEntry,
 } from "@/lib/database-engine-catalog";
-import { canBePublicDatabase, licenseNote, publicPasswordProblem } from "@/lib/single-database";
+import { OWN_PORT_RANGE, licenseNote, needsOwnPort, publicPasswordProblem } from "@/lib/single-database";
 import { Switch } from "@/components/ui/switch";
 import {
   selectProjectSetupDatabaseSetup,
@@ -1956,21 +1956,24 @@ function ConfigureStagePanel({
             </label>
             <span id="database-external-access-help" className="max-w-[62ch] text-[13px] leading-relaxed text-(--dashboard-muted)">
               {t(
-                !canBePublicDatabase(engine, isClusterMode)
-                  ? isClusterMode
-                    ? "Available for PostgreSQL clusters."
-                    : "Available for PostgreSQL, MongoDB and Redis."
-                  : externalAccess
-                    ? "Everyone who knows the address can try to log in, so choose a strong password. The connection is always encrypted."
-                    : "Off: only apps in the same cluster can connect. This is the safest choice, and it can't be changed after the database is created.",
+                externalAccess
+                  ? "Everyone who knows the address can try to log in, so choose a strong password. The connection is always encrypted."
+                  : "Off: only apps in the same cluster can connect. This is the safest choice, and it can't be changed after the database is created.",
               )}
             </span>
+            {externalAccess && needsOwnPort(engine) ? (
+              <span className="max-w-[62ch] text-[13px] leading-relaxed text-(--dashboard-text)">
+                {t(
+                  "{0} needs a port of its own. Open TCP ports {1} in the firewall of your cluster once, or nobody can connect from outside.",
+                  [selectedEngine.label, OWN_PORT_RANGE],
+                )}
+              </span>
+            ) : null}
           </div>
           <Switch
             id="database-external-access"
             aria-describedby="database-external-access-help"
             checked={externalAccess}
-            disabled={!canBePublicDatabase(engine, isClusterMode)}
             onCheckedChange={onExternalAccessChange}
           />
         </div>
@@ -2649,7 +2652,7 @@ export function DatabaseProjectSetupContent() {
     redisAclPermissions,
     redisFollowersEnabled,
     databasePassword,
-    externalAccess: wantsExternalAccess,
+    externalAccess,
     usernameTouched,
     version,
     sizeProfile,
@@ -2660,10 +2663,6 @@ export function DatabaseProjectSetupContent() {
     quotaBlockedMessage,
     isCheckingProjectNames,
   } = useAppSelector(selectProjectSetupDatabaseSetup);
-
-  // Kept when the engine changes, but only used where it is possible.
-  const externalAccess =
-    wantsExternalAccess && canBePublicDatabase(engine, deploymentMode === "cluster");
 
   const projectName = useAppSelector(selectProjectSetupProjectName);
 

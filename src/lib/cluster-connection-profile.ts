@@ -124,7 +124,7 @@ export function buildClusterConnectionArtifacts({
     storageSize: "Managed by cluster",
     storageClassName: null,
     environment: cluster.environment,
-    status: "DEPLOYED",
+    status: cluster.status,
     statusMessage: null,
     statusLog: null,
     serviceName,

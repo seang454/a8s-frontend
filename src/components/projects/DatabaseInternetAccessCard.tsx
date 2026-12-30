@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Check, Copy, Globe, Lock } from "lucide-react";
-import { getPublicConnection } from "@/lib/single-database";
+import { OWN_PORT_RANGE, getPublicConnection, needsOwnPort } from "@/lib/single-database";
+import { normalizeDatabaseEngineId } from "@/lib/database-deployment-ui";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 
@@ -16,6 +17,12 @@ export function DatabaseInternetAccessCard({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const connection = getPublicConnection(deployment);
   const ready = deployment?.publicReady === true;
+  // Only seen from outside: the database runs, but nothing answers on its port.
+  const portMayBeClosed =
+    connection !== null &&
+    deployment?.publicReady === false &&
+    ["RUNNING", "DEPLOYED"].includes(deployment.status) &&
+    needsOwnPort(normalizeDatabaseEngineId(deployment.engine));
 
   const handleCopy = async (id: string, value: string) => {
     try {
@@ -56,6 +63,15 @@ export function DatabaseInternetAccessCard({
               : "The address and its certificate are being prepared. This usually takes a few minutes after the database starts.",
         )}
       </p>
+
+      {connection && portMayBeClosed ? (
+        <p className="m-0 rounded-xl border border-(--warning-fg)/40 px-3 py-2.5 text-[13.5px] leading-relaxed text-(--app-text)">
+          {t(
+            "Nothing answers on port {0}. If this stays, open TCP ports {1} in the firewall of your cluster. One rule is enough for all databases.",
+            [String(connection.port), OWN_PORT_RANGE],
+          )}
+        </p>
+      ) : null}
 
       {connection ? (
         <dl className="m-0 grid gap-3">

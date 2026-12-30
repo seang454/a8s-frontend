@@ -3,7 +3,7 @@ import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseIntern
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 
 jest.mock("@/hooks/useDashboardI18n", () => ({
-  useDashboardI18n: () => ({ t: (text: string) => text }),
+  useDashboardI18n: () => ({ t: (text: string, values?: string[]) => text.replace(/\{(\d)\}/g, (_, i) => values?.[Number(i)] ?? "") }),
 }));
 
 const database = (fields: Partial<DatabaseDeploymentRecord>) =>
@@ -23,6 +23,16 @@ describe("DatabaseInternetAccessCard", () => {
     for (const publicReady of [false, null, undefined]) {
       rerender(<DatabaseInternetAccessCard deployment={database({ publicReady })} />);
       expect(screen.getByRole("status")).toHaveTextContent("Not reachable yet");
+    }
+  });
+
+  it("points to the firewall only when a port of its own does not answer", () => {
+    const mysql = { engine: "mysql", publicPort: 31000, publicReady: false, status: "RUNNING" };
+    const { rerender } = render(<DatabaseInternetAccessCard deployment={database(mysql)} />);
+    expect(screen.getByText(/Nothing answers on port 31000.*31000-31100/)).toBeInTheDocument();
+    for (const other of [{ publicReady: true }, { status: "PROVISIONING" }, { engine: "redis", publicPort: 443 }]) {
+      rerender(<DatabaseInternetAccessCard deployment={database({ ...mysql, ...other })} />);
+      expect(screen.queryByText(/Nothing answers/)).toBeNull();
     }
   });
 

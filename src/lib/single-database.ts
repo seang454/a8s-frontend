@@ -7,14 +7,14 @@ import { normalizeDatabaseEngineId } from "@/lib/database-deployment-ui";
  */
 export const SINGLE_DATABASE_TOOLS_READY: boolean = false;
 
-const PUBLIC_ENGINES = ["postgresql", "mongodb", "redis"];
+/** These share port 443 with the websites. The others get a port of their own, which a firewall may block. */
+const SHARED_PORT_ENGINES = ["postgresql", "mongodb", "redis"];
 
-/**
- * These can share port 443 with the websites. Clients of the other clusters also have to reach every
- * single server of them, so only a PostgreSQL cluster can. The backend refuses the others.
- */
-export function canBePublicDatabase(engine: string, isCluster = false) {
-  return isCluster ? engine === "postgresql" : PUBLIC_ENGINES.includes(engine);
+/** The ports the backend gives out; one rule in the firewall can open all of them. */
+export const OWN_PORT_RANGE = "31000-31100";
+
+export function needsOwnPort(engine: string) {
+  return !SHARED_PORT_ENGINES.includes(engine);
 }
 
 /** The same rule as in the backend; null when the password is strong enough. */
@@ -64,6 +64,7 @@ export function getPublicConnection(
   const user = encodeURIComponent(deployment.username);
   const database = encodeURIComponent(deployment.databaseName);
   const login = `${user}:<password>@${host}:${port}`;
+  const isCluster = deployment.deploymentMode === "cluster";
   const fields = [
     { id: "publicHost", label: "Address", value: host },
     { id: "publicPort", label: "Port", value: String(port) },
@@ -74,14 +75,70 @@ export function getPublicConnection(
       fields.push({
         id: "publicUri",
         label: "Connection string",
-        value: `mongodb://${login}/${database}?authSource=${database}&tls=true`,
+        value: isCluster
+          ? // A proxy leads to the server that accepts changes, so the client must not look for the others.
+            `mongodb://${login}/${database}?authSource=admin&tls=true&directConnection=true`
+          : `mongodb://${login}/${database}?authSource=${database}&tls=true`,
       });
       break;
     case "redis":
       fields.push({
         id: "publicUri",
         label: "Connection string",
-        value: `rediss://${login}/${database}`,
+        // a Redis cluster has only database 0
+        value: `rediss://${login}/${isCluster ? "0" : database}`,
+      });
+      break;
+    case "mysql": {
+      // A MySQL cluster starts without a database of its own.
+      const path = isCluster ? "" : database;
+      fields.push(
+        {
+          id: "publicUri",
+          label: "Connection string",
+          value: `mysql://${login}/${path}?ssl-mode=REQUIRED`,
+        },
+        {
+          id: "publicJdbc",
+          label: "JDBC URL",
+          value: `jdbc:mysql://${host}:${port}/${path}?sslMode=VERIFY_IDENTITY`,
+        },
+      );
+      break;
+    }
+    case "sqlserver":
+      fields.push(
+        {
+          id: "publicUri",
+          label: "Connection string",
+          value: `Server=${host},${port};Database=${deployment.databaseName};User Id=${deployment.username};Password=<password>;Encrypt=True`,
+        },
+        {
+          id: "publicJdbc",
+          label: "JDBC URL",
+          value: `jdbc:sqlserver://${host}:${port};databaseName=${deployment.databaseName};encrypt=true`,
+        },
+      );
+      break;
+    case "oracle":
+      fields.push(
+        {
+          id: "publicUri",
+          label: "Connection string",
+          value: `tcps://${host}:${port}/${deployment.databaseName}`,
+        },
+        {
+          id: "publicJdbc",
+          label: "JDBC URL",
+          value: `jdbc:oracle:thin:@tcps://${host}:${port}/${deployment.databaseName}`,
+        },
+      );
+      break;
+    case "cassandra":
+      fields.push({
+        id: "publicUri",
+        label: "cqlsh command",
+        value: `cqlsh ${host} ${port} --ssl -u ${deployment.username}${isCluster ? "" : ` -k ${deployment.databaseName}`}`,
       });
       break;
     default:

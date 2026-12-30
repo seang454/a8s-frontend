@@ -2,9 +2,9 @@ import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profil
 import { DATABASE_ENGINE_OPTIONS } from "@/lib/database-engine-catalog";
 import { normalizeDatabaseDeploymentRecord } from "@/lib/database-deployment-normalize";
 import {
-  canBePublicDatabase,
   getPublicConnection,
   licenseNote,
+  needsOwnPort,
   publicPasswordProblem,
 } from "@/lib/single-database";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
@@ -12,7 +12,7 @@ import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 const read = (raw: Record<string, unknown>) =>
   normalizeDatabaseDeploymentRecord({ id: "1", name: "shop", ...raw }) as DatabaseDeploymentRecord;
 
-const publicDatabase = (engine: string, databaseName = "shop") =>
+const publicDatabase = (engine: string, databaseName = "shop", fields: Partial<DatabaseDeploymentRecord> = {}) =>
   getPublicConnection(
     read({
       engine,
@@ -20,6 +20,7 @@ const publicDatabase = (engine: string, databaseName = "shop") =>
       username: "shop_user",
       publicHostnames: ["shop-db.example.test"],
       publicPort: 443,
+      ...fields,
     }),
   )?.fields.map((field) => field.value);
 
@@ -46,8 +47,7 @@ describe("single databases", () => {
       "sqlserver",
     ]);
     const engines = ["postgresql", "mongodb", "redis", "mysql", "cassandra", "sqlserver", "oracle"];
-    expect(engines.filter((engine) => canBePublicDatabase(engine))).toEqual(["postgresql", "mongodb", "redis"]);
-    expect(engines.filter((engine) => canBePublicDatabase(engine, true))).toEqual(["postgresql"]);
+    expect(engines.filter(needsOwnPort)).toEqual(["mysql", "cassandra", "sqlserver", "oracle"]);
   });
 
   it("tells how to connect to SQL Server and Oracle", () => {
@@ -85,5 +85,26 @@ describe("single databases", () => {
     expect(publicDatabase("redis", "3")?.at(-1)).toBe(
       "rediss://shop_user:<password>@shop-db.example.test:443/3",
     );
+  });
+
+  it("tells how to connect to databases with a port of their own", () => {
+    const last = (engine: string, fields = {}) =>
+      publicDatabase(engine, "shop", { publicPort: 31004, ...fields })?.at(-1);
+    expect(last("mysql")).toBe("jdbc:mysql://shop-db.example.test:31004/shop?sslMode=VERIFY_IDENTITY");
+    expect(last("sqlserver")).toBe("jdbc:sqlserver://shop-db.example.test:31004;databaseName=shop;encrypt=true");
+    expect(last("oracle")).toBe("jdbc:oracle:thin:@tcps://shop-db.example.test:31004/shop");
+    expect(last("cassandra")).toBe("cqlsh shop-db.example.test 31004 --ssl -u shop_user -k shop");
+  });
+
+  it("tells how to connect to clusters", () => {
+    const cluster = (engine: string, publicPort: number) =>
+      publicDatabase(engine, "shop", { publicPort, deploymentMode: "cluster" });
+    expect(cluster("mongodb", 443)?.at(-1)).toBe(
+      "mongodb://shop_user:<password>@shop-db.example.test:443/shop?authSource=admin&tls=true&directConnection=true",
+    );
+    expect(cluster("redis", 443)?.at(-1)).toBe("rediss://shop_user:<password>@shop-db.example.test:443/0");
+    // these two start without a database of their own
+    expect(cluster("mysql", 31000)?.at(-1)).toBe("jdbc:mysql://shop-db.example.test:31000/?sslMode=VERIFY_IDENTITY");
+    expect(cluster("cassandra", 31001)?.at(-1)).toBe("cqlsh shop-db.example.test 31001 --ssl -u shop_user");
   });
 });
