@@ -132,6 +132,7 @@ export function buildClusterConnectionArtifacts({
     serviceHost,
     publicHostnames: cluster.publicHostnames,
     publicPort: cluster.publicPort ?? null,
+    targetClusterName: cluster.targetClusterName,
     publicReady: cluster.publicReady ?? null,
     servicePort,
     authSecretName: null,

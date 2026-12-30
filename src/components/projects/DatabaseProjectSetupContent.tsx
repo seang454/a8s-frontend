@@ -41,7 +41,9 @@ import {
   DATABASE_ENGINE_OPTIONS,
   type DatabaseEngineCatalogEntry,
 } from "@/lib/database-engine-catalog";
-import { OWN_PORT_RANGE, licenseNote, needsOwnPort, publicPasswordProblem } from "@/lib/single-database";
+import { licenseNote, needsOwnPort, publicPasswordProblem } from "@/lib/single-database";
+import { DatabasePublicPortNote } from "@/components/projects/DatabasePublicPortNote";
+import { usePublicPorts } from "@/hooks/usePublicPorts";
 import { Switch } from "@/components/ui/switch";
 import {
   selectProjectSetupDatabaseSetup,
@@ -1410,6 +1412,7 @@ function DatabaseStagePanel({
 function ConfigureStagePanel({
   engine,
   deploymentMode,
+  targetCluster,
   projectName,
   duplicateProjectName,
   duplicateProjectHref,
@@ -1438,6 +1441,7 @@ function ConfigureStagePanel({
 }: {
   engine: DatabaseEngineId;
   deploymentMode: DatabaseDeploymentMode;
+  targetCluster: string;
   projectName: string;
   duplicateProjectName: boolean;
   duplicateProjectHref: string | null;
@@ -1496,8 +1500,10 @@ function ConfigureStagePanel({
     deploymentMode,
   );
 
+  const publicPorts = usePublicPorts(targetCluster, externalAccess && needsOwnPort(engine));
+
   const canContinue =
-    Object.keys(fieldErrors).length === 0 && !duplicateProjectName;
+    Object.keys(fieldErrors).length === 0 && !duplicateProjectName && publicPorts?.free !== 0;
 
   const selectedRedisAclUserType =
     redisAclUserTypeOptions.find((option) => option.id === redisAclUserMode) ??
@@ -1962,12 +1968,7 @@ function ConfigureStagePanel({
               )}
             </span>
             {externalAccess && needsOwnPort(engine) ? (
-              <span className="max-w-[62ch] text-[13px] leading-relaxed text-(--dashboard-text)">
-                {t(
-                  "{0} needs a port of its own. Open TCP ports {1} in the firewall of your cluster once, or nobody can connect from outside.",
-                  [selectedEngine.label, OWN_PORT_RANGE],
-                )}
-              </span>
+              <DatabasePublicPortNote engineLabel={selectedEngine.label} ports={publicPorts} />
             ) : null}
           </div>
           <Switch
@@ -3469,6 +3470,7 @@ export function DatabaseProjectSetupContent() {
             <ConfigureStagePanel
               engine={engine}
               deploymentMode={deploymentMode}
+              targetCluster={selectedTargetCluster}
               projectName={projectName}
               duplicateProjectName={duplicateProjectName}
               duplicateProjectHref={duplicateProjectHref}

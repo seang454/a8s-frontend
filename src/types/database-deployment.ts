@@ -36,6 +36,7 @@ type DatabaseDeploymentRecord = {
   publicHostnames?: string[];
   /** Only for a single database with internet access. */
   publicPort?: number | null;
+  targetClusterName?: string | null;
   /** Whether the public address was seen working; null when unknown. */
   publicReady?: boolean | null;
   servicePort: number | null;

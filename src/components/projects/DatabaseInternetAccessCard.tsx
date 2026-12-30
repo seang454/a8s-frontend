@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Globe, Lock } from "lucide-react";
 import { OWN_PORT_RANGE, getPublicConnection, needsOwnPort } from "@/lib/single-database";
 import { normalizeDatabaseEngineId } from "@/lib/database-deployment-ui";
+import { usePublicPorts } from "@/hooks/usePublicPorts";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 
@@ -23,6 +24,7 @@ export function DatabaseInternetAccessCard({
     deployment?.publicReady === false &&
     ["RUNNING", "DEPLOYED"].includes(deployment.status) &&
     needsOwnPort(normalizeDatabaseEngineId(deployment.engine));
+  const ports = usePublicPorts(deployment?.targetClusterName, portMayBeClosed);
 
   const handleCopy = async (id: string, value: string) => {
     try {
@@ -64,12 +66,16 @@ export function DatabaseInternetAccessCard({
         )}
       </p>
 
-      {connection && portMayBeClosed ? (
+      {connection && portMayBeClosed && ports !== undefined ? (
         <p className="m-0 rounded-xl border border-(--warning-fg)/40 px-3 py-2.5 text-[13.5px] leading-relaxed text-(--app-text)">
-          {t(
-            "Nothing answers on port {0}. If this stays, open TCP ports {1} in the firewall of your cluster. One rule is enough for all databases.",
-            [String(connection.port), OWN_PORT_RANGE],
-          )}
+          {ports?.ownCluster === false
+            ? t("Nothing answers on port {0}. This is a shared cluster, so contact A8S if this stays.", [
+                String(connection.port),
+              ])
+            : t(
+                "Nothing answers on port {0}. If this stays, open TCP ports {1} in the firewall of your cluster. One rule is enough for all databases.",
+                [String(connection.port), OWN_PORT_RANGE],
+              )}
         </p>
       ) : null}
 

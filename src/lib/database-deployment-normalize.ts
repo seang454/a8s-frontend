@@ -108,6 +108,7 @@ export function normalizeDatabaseDeploymentRecord(
     serviceHost: asOptionalString(obj.serviceHost),
     publicHostnames: Array.isArray(obj.publicHostnames) ? (obj.publicHostnames as string[]) : [],
     publicPort: typeof obj.publicPort === "number" ? obj.publicPort : null,
+    targetClusterName: asOptionalString(obj.targetClusterName),
     publicReady: typeof obj.publicReady === "boolean" ? obj.publicReady : null,
     servicePort: typeof obj.servicePort === "number" ? obj.servicePort : defaultPortForEngine(engine),
     authSecretName: asOptionalString(obj.authSecretName) ?? `${name}-auth`,

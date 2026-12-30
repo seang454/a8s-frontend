@@ -15,13 +15,14 @@ jest.mock("@/hooks/use-workspace-entitlements", () => ({
   useWorkspaceEntitlements: () => ({ data: { planTier: "PREMIUM", features: { DATABASE_CLUSTER: true } } }),
 }));
 jest.mock("@/hooks/useDashboardI18n", () => ({
-  useDashboardI18n: () => ({ t: (text: string) => text, language: "en" }),
+  useDashboardI18n: () => ({ t: (text: string, values?: string[]) => text.replace(/\{(\d)\}/g, (_, i) => values?.[Number(i)] ?? ""), language: "en" }),
 }));
 
 // draws on a canvas, which the test browser has not
 jest.mock("@/components/logs/EnterpriseLogViewer", () => ({ EnterpriseLogViewer: () => null }));
 
 const sent: Array<Record<string, unknown>> = [];
+let ports: { free: number; ownCluster: boolean } | null = null;
 
 function open(engine: "postgresql" | "mysql" | "redis" | "sqlserver" | "oracle", databasePassword: string, isCluster = false) {
   const store = makeStore();
@@ -48,13 +49,21 @@ function open(engine: "postgresql" | "mysql" | "redis" | "sqlserver" | "oracle",
 
 beforeEach(() => {
   sent.length = 0;
-  global.fetch = jest.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+  ports = null;
+  global.fetch = jest.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === "POST") sent.push(JSON.parse(String(init.body)));
     return {
-      ok: true,
+      ok: !String(url).includes("public-ports") || ports !== null,
       status: 200,
       headers: new Headers({ "content-type": "application/json" }),
-      json: async () => (init?.method === "POST" ? { id: "1", projectName: "shop", status: "PROVISIONING", createdAt: "" } : []),
+      json: async () =>
+        init?.method === "POST"
+          ? { id: "1", projectName: "shop", status: "PROVISIONING", createdAt: "" }
+          : String(url).includes("public-ports")
+            ? { first: 31000, last: 31100, ...ports }
+            : String(url).startsWith("/api/clusters")
+              ? [{ id: "1", name: "mine", status: "ACTIVE" }]
+              : [],
     } as unknown as Response;
   }) as typeof fetch;
 });
@@ -121,12 +130,34 @@ describe("internet access of a new database", () => {
     expect(screen.getByText(/not for production/)).toBeInTheDocument();
   });
 
-  it("warns about the firewall when a database needs a port of its own", async () => {
+  it("shows the free ports, and the firewall note only for the user's own cluster", async () => {
+    ports = { free: 98, ownCluster: true };
     open("mysql", "Long-Enough-2026");
     expect(screen.queryByText(/needs a port of its own/)).toBeNull();
     fireEvent.click(screen.getByRole("switch"));
-    expect(screen.getByText(/needs a port of its own/)).toBeInTheDocument();
+    expect(await screen.findByText(/98 of 101 public ports on this cluster are free/)).toBeInTheDocument();
+    expect(screen.getByText(/Open TCP ports 31000-31100 in the firewall/)).toBeInTheDocument();
     await deploy();
     expect(sent[0].externalAccess).toBe(true);
+    cleanup();
+
+    ports = { free: 98, ownCluster: false };
+    open("mysql", "Long-Enough-2026");
+    fireEvent.click(screen.getByRole("switch"));
+    await screen.findByText(/98 of 101/);
+    expect(screen.queryByText(/firewall/)).toBeNull();
+  });
+
+  it("does not go on when all ports are in use", async () => {
+    ports = { free: 0, ownCluster: true };
+    open("mysql", "Long-Enough-2026");
+    fireEvent.click(screen.getByRole("switch"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("All public ports of this cluster are in use");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.queryByRole("button", { name: "Deploy Database" })).toBeNull();
+    // private is still possible
+    fireEvent.click(screen.getByRole("switch"));
+    await deploy();
+    expect(sent[0].externalAccess).toBe(false);
   });
 });
