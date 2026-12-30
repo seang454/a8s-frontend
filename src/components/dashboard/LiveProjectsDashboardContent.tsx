@@ -566,7 +566,7 @@ export function LiveProjectsDashboardContent() {
 
       {!isLoading && !projectError && projectCards.length === 0 ? <EmptyProjectsState /> : null}
 
-      {!isLoading && !projectError && projectCards.length > 0 ? (
+      {projectCards.length > 0 ? (
         <section className="grid min-w-0 grid-cols-1 gap-4">
           <div className="flex flex-wrap items-center gap-2.5">
             <SegmentedControl

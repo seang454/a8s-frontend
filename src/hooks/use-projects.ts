@@ -20,6 +20,7 @@ type ProjectsFetcherKey = [
 ];
 
 const PROJECTS_LIVE_KEY = "/api/projects/live";
+export const PROJECTS_UNREACHABLE = "A8S cannot reach the project service right now. This page tries again by itself.";
 
 function isProjectsFetcherKey(key?: unknown): key is ProjectsFetcherKey {
   return Array.isArray(key) && key[0] === PROJECTS_LIVE_KEY;
@@ -126,7 +127,10 @@ const projectsFetcher = async ([, requestedNamespace, ensureWorkspaceNamespace]:
   ]);
 
   if (!projectsResult.ok || !projectsResult.data) {
-    throw new Error(projectsResult.message || "Failed to fetch projects");
+    // "Internal Server Error" helps nobody; the list is asked for again by itself
+    throw new Error(
+      (projectsResult.status ?? 0) >= 500 || !projectsResult.message ? PROJECTS_UNREACHABLE : projectsResult.message,
+    );
   }
 
   const clusterProjects = clustersResult.ok
@@ -160,6 +164,7 @@ export function useProjects(options: UseProjectsOptions = {}) {
       revalidateOnReconnect: true,
       dedupingInterval: 5000,
       keepPreviousData: true,
+      errorRetryInterval: 5000,
       refreshWhenHidden: false,
       refreshInterval: (latestData) => {
         const hasTransitional =

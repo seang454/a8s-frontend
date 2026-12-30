@@ -230,7 +230,7 @@ export function LiveDeploymentsPageContent() {
             </div>
           ))}
         </div>
-      ) : pageError ? (
+      ) : pageError && deploymentItems.length === 0 ? (
         <EmptyState
           framed
           tone="danger"
@@ -252,6 +252,12 @@ export function LiveDeploymentsPageContent() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4">
+          {pageError ? (
+            <p role="status" className="m-0 flex items-center gap-2 text-sm text-muted">
+              <AlertTriangle size={15} className="shrink-0 text-(--warning-fg)" aria-hidden="true" />
+              {t(pageError)}
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-center gap-2.5">
             <SegmentedControl
               label={t("Status")}
