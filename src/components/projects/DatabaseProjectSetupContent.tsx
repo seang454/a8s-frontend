@@ -1925,34 +1925,34 @@ function ConfigureStagePanel({
           />
         </ConfigField>
 
-        {!isClusterMode ? (
-          <div className="md:col-span-2 flex items-start justify-between gap-4 border-t border-(--dashboard-border-soft) pt-5">
-            <div className="grid gap-1">
-              <label
-                htmlFor="database-external-access"
-                className="text-sm font-semibold text-(--dashboard-text)"
-              >
-                {t("Allow access from the internet")}
-              </label>
-              <span id="database-external-access-help" className="max-w-[62ch] text-[13px] leading-relaxed text-(--dashboard-muted)">
-                {t(
-                  !canBePublicDatabase(engine)
-                    ? "Available for PostgreSQL, MongoDB and Redis."
-                    : externalAccess
-                      ? "Everyone who knows the address can try to log in, so choose a strong password. The connection is always encrypted."
-                      : "Off: only apps in the same cluster can connect. This is the safest choice, and it can't be changed after the database is created.",
-                )}
-              </span>
-            </div>
-            <Switch
-              id="database-external-access"
-              aria-describedby="database-external-access-help"
-              checked={externalAccess}
-              disabled={!canBePublicDatabase(engine)}
-              onCheckedChange={onExternalAccessChange}
-            />
+        <div className="md:col-span-2 flex items-start justify-between gap-4 border-t border-(--dashboard-border-soft) pt-5">
+          <div className="grid gap-1">
+            <label
+              htmlFor="database-external-access"
+              className="text-sm font-semibold text-(--dashboard-text)"
+            >
+              {t("Allow access from the internet")}
+            </label>
+            <span id="database-external-access-help" className="max-w-[62ch] text-[13px] leading-relaxed text-(--dashboard-muted)">
+              {t(
+                !canBePublicDatabase(engine, isClusterMode)
+                  ? isClusterMode
+                    ? "Available for PostgreSQL clusters."
+                    : "Available for PostgreSQL, MongoDB and Redis."
+                  : externalAccess
+                    ? "Everyone who knows the address can try to log in, so choose a strong password. The connection is always encrypted."
+                    : "Off: only apps in the same cluster can connect. This is the safest choice, and it can't be changed after the database is created.",
+              )}
+            </span>
           </div>
-        ) : null}
+          <Switch
+            id="database-external-access"
+            aria-describedby="database-external-access-help"
+            checked={externalAccess}
+            disabled={!canBePublicDatabase(engine, isClusterMode)}
+            onCheckedChange={onExternalAccessChange}
+          />
+        </div>
 
         <div className="md:col-span-2 border-t border-(--dashboard-border-soft) pt-5">
           <ConfigField
@@ -2195,9 +2195,7 @@ function ReviewStagePanel({
     ],
     ["Size", selectedSizeSummary],
     ["Version", version],
-    ...(deploymentMode === "cluster"
-      ? []
-      : [["Internet access", t(externalAccess ? "On, encrypted" : "Off")]]),
+    ["Internet access", t(externalAccess ? "On, encrypted" : "Off")],
   ];
   const deployBlocked = duplicateProjectName || Boolean(quotaBlockedMessage);
 
@@ -2638,7 +2636,7 @@ export function DatabaseProjectSetupContent() {
 
   // Kept when the engine changes, but only used where it is possible.
   const externalAccess =
-    wantsExternalAccess && deploymentMode !== "cluster" && canBePublicDatabase(engine);
+    wantsExternalAccess && canBePublicDatabase(engine, deploymentMode === "cluster");
 
   const projectName = useAppSelector(selectProjectSetupProjectName);
 
@@ -2955,6 +2953,7 @@ export function DatabaseProjectSetupContent() {
               sizeProfile: normalizedSizeProfile,
               storageSize: selectedClusterResourceProfile?.storageSize,
               sharedGatewayEnabled,
+              externalAccess,
               targetClusterName:
                 selectedTargetCluster || clusterDefaultTargetName,
             }),
@@ -3288,6 +3287,7 @@ export function DatabaseProjectSetupContent() {
           applyDeployFailureState(
             isCluster
               ? deploymentResult.message ||
+                  anyData?.statusMessage ||
                   "The database cluster deployment failed."
               : anyData?.statusMessage || "The database deployment failed.",
           );

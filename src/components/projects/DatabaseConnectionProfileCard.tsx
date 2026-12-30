@@ -149,8 +149,8 @@ export function DatabaseConnectionProfileCard({
         credentials?.databaseName || deployment?.databaseName || null,
       username: credentials?.username || deployment?.username || null,
       serviceHost: credentials?.serviceHost || deployment?.serviceHost,
-      // the public address of a single database has its own card and port
-      serviceHosts: isSingleDatabase ? undefined : deployment?.publicHostnames,
+      // an address on the shared public port has its own card
+      serviceHosts: isSingleDatabase || deployment?.publicPort ? undefined : deployment?.publicHostnames,
       servicePort: credentials?.servicePort || deployment?.servicePort,
       connectionTlsEnabled:
         credentials?.connectionTlsEnabled ?? deployment?.connectionTlsEnabled ?? false,

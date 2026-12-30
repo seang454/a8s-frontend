@@ -107,6 +107,9 @@ export function buildClusterConnectionArtifacts({
   );
   const connectionTlsEnabled = Boolean(cluster.tlsEnabled);
   const now = new Date().toISOString();
+  // What the backend really created comes before a guess.
+  const resolvedDatabaseName = cluster.databaseName || databaseName?.trim() || cluster.name;
+  const resolvedUsername = cluster.username || username?.trim() || `app_${cluster.name}`;
 
   const deployment: DatabaseDeploymentRecord = {
     id: cluster.clusterId,
@@ -115,8 +118,8 @@ export function buildClusterConnectionArtifacts({
     engine: cluster.engine,
     deploymentMode: "cluster",
     projectName: cluster.name,
-    databaseName: databaseName?.trim() || cluster.name,
-    username: username?.trim() || `app_${cluster.name}`,
+    databaseName: resolvedDatabaseName,
+    username: resolvedUsername,
     version: version?.trim() || "Pending",
     storageSize: "Managed by cluster",
     storageClassName: null,
@@ -128,6 +131,8 @@ export function buildClusterConnectionArtifacts({
     connectionServiceName: serviceName,
     serviceHost,
     publicHostnames: cluster.publicHostnames,
+    publicPort: cluster.publicPort ?? null,
+    publicReady: cluster.publicReady ?? null,
     servicePort,
     authSecretName: null,
     tlsSecretName: null,
@@ -143,8 +148,8 @@ export function buildClusterConnectionArtifacts({
     releaseName: cluster.releaseName,
     namespace: cluster.namespace,
     engine: cluster.engine,
-    databaseName: databaseName?.trim() || cluster.name,
-    username: username?.trim() || `app_${cluster.name}`,
+    databaseName: resolvedDatabaseName,
+    username: resolvedUsername,
     password: password || "",
     serviceName,
     connectionServiceName: serviceName,

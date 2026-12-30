@@ -17,6 +17,8 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchClusterConsoleCredentials } from "@/lib/cluster-console-client";
+import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
+import { buildClusterConnectionArtifacts } from "@/lib/cluster-connection-profile";
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import {
   normalizeDatabaseEngineLabel,
@@ -360,14 +362,17 @@ export function ClusterDeploymentSuccessPageContent({
   const passwordValue = clusterCredentials?.password || quickAccess?.password || null;
   const usernameValue =
     clusterCredentials?.username ||
+    deployment?.username ||
     quickAccess?.username ||
     defaultUsernameForEngine(resolvedEngine);
   const databaseValue =
     clusterCredentials?.databaseName ||
+    deployment?.databaseName ||
     quickAccess?.databaseName ||
     defaultDatabaseForEngine(resolvedEngine);
+  // An address on the shared public port has its own box below.
   const deploymentHostnames =
-    deployment?.publicHostnames
+    (deployment?.publicPort ? [] : deployment?.publicHostnames)
       ?.map((hostname) => hostname.trim())
       .filter((hostname) => hostname.length > 0) ?? [];
   const hostnamesValue =
@@ -405,9 +410,10 @@ export function ClusterDeploymentSuccessPageContent({
   const cloneRestorePending =
     deploymentPending && isCloneSuccessPage;
   const deploymentStartupPending = deploymentPending && !cloneRestorePending;
+  const waitsForAddress = deployment?.publicReady === false;
 
   useEffect(() => {
-    if (!clusterId || !deploymentPending) {
+    if (!clusterId || !(deploymentPending || waitsForAddress)) {
       return;
     }
 
@@ -418,7 +424,7 @@ export function ClusterDeploymentSuccessPageContent({
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [clusterId, deploymentPending, dispatch]);
+  }, [clusterId, deploymentPending, waitsForAddress, dispatch]);
 
   const handleCopy = async (
     field: string,
@@ -822,19 +828,24 @@ export function ClusterDeploymentSuccessPageContent({
                   fullWidth
                 />
 
-                <ReadonlyField
-                  label="SSL Certificate"
-                  value={
-                    deployment?.tlsEnabled
-                      ? "CA Root Certificate (TLS)"
-                      : "TLS disabled for this cluster"
-                  }
-                  onAction={deployment?.tlsEnabled ? handleDownloadSSL : undefined}
-                  actionIcon={deployment?.tlsEnabled ? <Download size={15} /> : undefined}
-                  actionLabel={t("Download Certificate")}
-                  fullWidth
-                />
+                {deployment?.tlsEnabled ? (
+                  <ReadonlyField
+                    label="SSL Certificate"
+                    value="CA Root Certificate (TLS)"
+                    onAction={handleDownloadSSL}
+                    actionIcon={<Download size={15} />}
+                    actionLabel={t("Download Certificate")}
+                    fullWidth
+                  />
+                ) : null}
               </div>
+              {deployment ? (
+                <div className="grid pt-3">
+                  <DatabaseInternetAccessCard
+                    deployment={buildClusterConnectionArtifacts({ cluster: deployment }).deployment}
+                  />
+                </div>
+              ) : null}
             </div>
 
             <div className="flex justify-end gap-2 flex-wrap pt-1">

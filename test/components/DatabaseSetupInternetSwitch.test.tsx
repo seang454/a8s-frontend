@@ -12,20 +12,24 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 jest.mock("@/hooks/use-workspace-entitlements", () => ({
-  useWorkspaceEntitlements: () => ({ data: null }),
+  useWorkspaceEntitlements: () => ({ data: { planTier: "PREMIUM", features: { DATABASE_CLUSTER: true } } }),
 }));
 jest.mock("@/hooks/useDashboardI18n", () => ({
   useDashboardI18n: () => ({ t: (text: string) => text, language: "en" }),
 }));
 
+// draws on a canvas, which the test browser has not
+jest.mock("@/components/logs/EnterpriseLogViewer", () => ({ EnterpriseLogViewer: () => null }));
+
 const sent: Array<Record<string, unknown>> = [];
 
-function open(engine: "postgresql" | "mysql", databasePassword: string) {
+function open(engine: "postgresql" | "mysql" | "redis", databasePassword: string, isCluster = false) {
   const store = makeStore();
   store.dispatch(setProjectSetupProjectName("shop"));
   store.dispatch(
     setProjectSetupDatabaseSetup({
       stage: "configure",
+      deploymentMode: isCluster ? "cluster" : "single-instance",
       engine,
       version: engine === "mysql" ? "8.4" : "17",
       databaseName: "shop",
@@ -55,9 +59,9 @@ beforeEach(() => {
   }) as typeof fetch;
 });
 
-const deploy = async () => {
+const deploy = async (button = "Deploy Database") => {
   fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Deploy Database" }));
+  fireEvent.click(await screen.findByRole("button", { name: button }));
   await waitFor(() => expect(sent).toHaveLength(1));
 };
 
@@ -84,6 +88,20 @@ describe("internet access of a new database", () => {
     fireEvent.click(screen.getByRole("switch"));
     await deploy();
     expect(sent[0].externalAccess).toBe(true);
+  });
+
+  it("works the same for a PostgreSQL cluster", async () => {
+    open("postgresql", "Long-Enough-2026", true);
+    fireEvent.click(screen.getByRole("switch"));
+    await deploy("Deploy Database Cluster");
+    expect(sent[0].externalAccess).toBe(true);
+    expect(sent[0].deploymentMode).toBe("cluster");
+  });
+
+  it("cannot be switched on for other clusters", () => {
+    open("redis", "Long-Enough-2026", true);
+    expect(screen.getByRole("switch")).toBeDisabled();
+    expect(screen.getByText("Available for PostgreSQL clusters.")).toBeInTheDocument();
   });
 
   it("cannot be switched on for MySQL", () => {

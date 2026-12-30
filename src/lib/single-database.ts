@@ -9,9 +9,12 @@ export const SINGLE_DATABASE_TOOLS_READY: boolean = false;
 
 const PUBLIC_ENGINES = ["postgresql", "mongodb", "redis"];
 
-/** These can share port 443 with the websites. The backend refuses the others. */
-export function canBePublicDatabase(engine: string) {
-  return PUBLIC_ENGINES.includes(engine);
+/**
+ * These can share port 443 with the websites. Clients of the other clusters also have to reach every
+ * single server of them, so only a PostgreSQL cluster can. The backend refuses the others.
+ */
+export function canBePublicDatabase(engine: string, isCluster = false) {
+  return isCluster ? engine === "postgresql" : PUBLIC_ENGINES.includes(engine);
 }
 
 /** The same rule as in the backend; null when the password is strong enough. */

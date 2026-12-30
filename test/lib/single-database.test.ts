@@ -41,8 +41,9 @@ describe("single databases", () => {
       "postgresql",
       "redis",
     ]);
-    expect(["postgresql", "mongodb", "redis"].every(canBePublicDatabase)).toBe(true);
-    expect(["mysql", "cassandra"].some(canBePublicDatabase)).toBe(false);
+    const engines = ["postgresql", "mongodb", "redis", "mysql", "cassandra"];
+    expect(engines.filter((engine) => canBePublicDatabase(engine))).toEqual(["postgresql", "mongodb", "redis"]);
+    expect(engines.filter((engine) => canBePublicDatabase(engine, true))).toEqual(["postgresql"]);
   });
 
   it("asks for a strong password on the internet", () => {

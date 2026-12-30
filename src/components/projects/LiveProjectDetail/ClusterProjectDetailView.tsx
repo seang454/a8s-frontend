@@ -13,6 +13,7 @@ import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/Pub
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
 import { ClusterSettingsSection } from "@/components/projects/LiveProjectDetail/ClusterSettingsSection";
+import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { typography } from "@/styles/typography";
 
@@ -151,6 +152,17 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
       cancelled = true;
     };
   }, [project.clusterId, project.namespace]);
+
+  // Only the detail request tries the public address, and its certificate can come later than the servers.
+  const notSettled = project.status === "PROVISIONING" || project.publicReady === false;
+  useEffect(() => {
+    const load = () =>
+      dispatch(loadClusterDeployment(project.clusterId, { force: true }, project.namespace || "default"));
+    void load();
+    if (!notSettled) return;
+    const intervalId = window.setInterval(() => void load(), 10_000);
+    return () => window.clearInterval(intervalId);
+  }, [project.clusterId, project.namespace, notSettled, dispatch]);
 
   const [redeploying, setRedeploying] = useState(false);
   const [triggeringBackup, setTriggeringBackup] = useState(false);
@@ -326,6 +338,16 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
         deployTime={project.createdAt}
         alias={project.alias}
         operatorNote={project.operatorNote}
+        security={t(project.publicPort ? "Internet, encrypted" : "Only inside the cluster")}
+        statusMessage={
+          project.statusMessage && (project.status !== "DEPLOYED" || (project.readyPods ?? 0) < (project.totalPods ?? 0))
+            ? [
+                t(project.statusMessage),
+                project.statusReason ? `(${project.statusReason})` : "",
+                project.totalPods ? `${project.readyPods ?? 0}/${project.totalPods}` : "",
+              ].filter(Boolean).join(" ")
+            : null
+        }
         actions={
           <div className="relative" ref={actionsMenuRef}>
             <button
@@ -377,9 +399,11 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             deployment={connectionArtifacts.deployment}
             credentials={profileCredentials}
             credentialsLoading={credentialsLoading}
-            credentialsError={credentialsError}
+            credentialsError={project.username ? null : credentialsError}
             consoleHref={consoleHref}
           />
+
+          <DatabaseInternetAccessCard deployment={connectionArtifacts.deployment} />
 
           <ClusterSettingsSection
             cluster={project}

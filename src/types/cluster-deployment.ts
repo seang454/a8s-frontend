@@ -21,6 +21,13 @@ export type ClusterConfigRecord = {
   port?: number;
   instances?: number;
   publicHostnames?: string[];
+  /** Only with internet access. */
+  publicPort?: number | null;
+  /** Whether the public address was seen working; missing when unknown. */
+  publicReady?: boolean | null;
+  statusReason?: string | null;
+  databaseName?: string | null;
+  username?: string | null;
   publicUrls?: Array<{ serviceName: string; serviceType: string; url: string; primary: boolean }>;
   tlsEnabled?: boolean;
   tlsMode?: string | null;
@@ -87,6 +94,7 @@ export type CreateClusterDeploymentInput = {
   publicHostnames?: string[];
   externalPort?: number | string;
   sharedGatewayEnabled?: boolean;
+  externalAccess?: boolean;
   backupEnabled?: boolean;
   backupSchedule?: string;
   backupCredentialSecret?: string;

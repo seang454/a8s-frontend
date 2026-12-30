@@ -3377,6 +3377,8 @@
     "The database starts but stops again.": "មូលដ្ឋានទិន្នន័យចាប់ផ្ដើម ប៉ុន្តែឈប់វិញ។",
     "The cluster has no room for the database. It needs more free CPU, memory or storage.": "Cluster គ្មានកន្លែងសម្រាប់មូលដ្ឋានទិន្នន័យទេ។ វាត្រូវការ CPU អង្គចងចាំ ឬទំហំផ្ទុកទំនេរបន្ថែម។",
     "This name is too long for an internet address. Use a shorter name.": "ឈ្មោះនេះវែងពេកសម្រាប់អាសយដ្ឋានអ៊ីនធឺណិត។ ប្រើឈ្មោះខ្លីជាងនេះ។",
+    "Available for PostgreSQL clusters.": "មានសម្រាប់ cluster PostgreSQL។",
+    "The database works, but not all of its servers are running.": "មូលដ្ឋានទិន្នន័យដំណើរការ ប៉ុន្តែម៉ាស៊ីនមេរបស់វាមិនដំណើរការទាំងអស់ទេ។",
     "Jenkins finished with {0}.": "Jenkins បានបញ្ចប់ដោយ {0}។",
     "Jenkins pipeline failed with a NoSuchMethodError.": "Jenkins pipeline បរាជ័យដោយ NoSuchMethodError។",
     "Jenkins reported a pipeline error.": "Jenkins រាយការណ៍កំហុសក្នុង Pipeline។",

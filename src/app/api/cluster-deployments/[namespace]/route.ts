@@ -280,6 +280,7 @@ function buildSimpleClusterDeploymentPayload(
   const payload = {
     releaseName: toOptionalTrimmedString(rawPayload.releaseName) || projectName,
     namespace,
+    externalAccess: rawPayload.externalAccess === true,
     cluster: {
       name: projectName,
       clusterKey: toOptionalTrimmedString(rawPayload.clusterKey),
@@ -513,10 +514,9 @@ export async function POST(
             ...backendPayload,
             publicHostnames: freshPublicHostnames,
             serviceHost:
-              freshPublicHostnames[0] ||
               (typeof backendPayload.serviceHost === "string"
                 ? backendPayload.serviceHost
-                : null),
+                : null) || freshPublicHostnames[0],
             servicePort:
               freshServicePort ??
               toOptionalInteger(backendPayload.servicePort),
@@ -571,8 +571,8 @@ export async function POST(
                 ? matchedCluster.publicHostnames
                 : [],
           serviceHost:
-            freshPublicHostnames[0] ||
-            ("serviceHost" in matchedCluster ? matchedCluster.serviceHost : null),
+            ("serviceHost" in matchedCluster ? matchedCluster.serviceHost : null) ||
+            freshPublicHostnames[0],
           servicePort:
             freshServicePort ??
             ("servicePort" in matchedCluster ? matchedCluster.servicePort : null),
