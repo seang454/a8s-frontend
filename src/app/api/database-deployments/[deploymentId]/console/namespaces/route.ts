@@ -9,7 +9,7 @@ export async function GET(
   return proxyDatabaseConsoleRequest({
     request,
     method: "GET",
-    backendPath: `/api/v1/database-deployments/${encodeURIComponent(deploymentId)}/console/namespaces`,
+    backendPath: `/api/v1/databases/${encodeURIComponent(deploymentId)}/console/namespaces`,
     fallbackMessage:
       "Could not reach the backend database console namespaces endpoint.",
   });

@@ -43,12 +43,8 @@ function isKubernetesPodSummaryRecord(
 }
 
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
-import { DATABASE_CONSOLE_READY } from "@/lib/single-database";
+import { CLUSTER_CONSOLE_READY, hasConsole, mayOpenConsole } from "@/lib/single-database";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
-
-function isConsoleReadyDatabaseDeployment(status: string | null | undefined) {
-  return status?.trim().toUpperCase() === "DEPLOYED";
-}
 
 export function ProjectConsoleRedirectPageContent({
   projectId,
@@ -75,7 +71,8 @@ export function ProjectConsoleRedirectPageContent({
     if (workspaceLoading) return;
 
     if (databaseProject) {
-      const preferredDeployment = DATABASE_CONSOLE_READY && isConsoleReadyDatabaseDeployment(databaseProject.latestDeployment.status)
+      const opens = hasConsole(databaseProject.latestDeployment.engine);
+      const preferredDeployment = opens && mayOpenConsole(databaseProject.latestDeployment.status)
         ? databaseProject.latestDeployment
         : null;
       if (preferredDeployment) {
@@ -83,7 +80,7 @@ export function ProjectConsoleRedirectPageContent({
         return;
       }
       queueMicrotask(() => setDatabaseConsoleError(
-        DATABASE_CONSOLE_READY
+        opens
           ? "Database console is available after the database deploys successfully."
           : "A8S cannot do this yet.",
       ));
@@ -91,7 +88,7 @@ export function ProjectConsoleRedirectPageContent({
     }
 
     if (matchingCluster) {
-      if (!DATABASE_CONSOLE_READY) {
+      if (!CLUSTER_CONSOLE_READY) {
         queueMicrotask(() => setDatabaseConsoleError("A8S cannot do this yet."));
         return;
       }

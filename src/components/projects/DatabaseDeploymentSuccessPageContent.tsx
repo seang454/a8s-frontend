@@ -13,18 +13,16 @@ import {
 } from "@/lib/database-deployment-ui";
 import {
   selectDatabaseDeploymentById,
-  selectDatabaseDeploymentCredentialsError,
   selectDatabaseDeploymentDetailError,
   selectDatabaseDeploymentDetailLoading,
 } from "@/store/selectors/database-deployments-selectors";
 import {
   loadDatabaseDeployment,
-  loadDatabaseDeploymentCredentials,
 } from "@/store/slices/database-deployments-slice";
 import { typography } from "@/styles/typography";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { DatabaseConnectPanel, OneTimePassword, PublicBadge } from "@/components/projects/DatabaseConnectPanel";
-import { DATABASE_CONSOLE_READY } from "@/lib/single-database";
+import { hasConsole } from "@/lib/single-database";
 
 export function DatabaseDeploymentSuccessPageContent({
   deploymentId,
@@ -44,11 +42,6 @@ export function DatabaseDeploymentSuccessPageContent({
   const deploymentError = useAppSelector((state) =>
     deploymentId
       ? selectDatabaseDeploymentDetailError(state, deploymentId)
-      : null,
-  );
-  const credentialsError = useAppSelector((state) =>
-    deploymentId
-      ? selectDatabaseDeploymentCredentialsError(state, deploymentId)
       : null,
   );
   const [oneTimePassword] = useState<string | null>(() => {
@@ -80,9 +73,6 @@ export function DatabaseDeploymentSuccessPageContent({
     }
 
     void dispatch(loadDatabaseDeployment(deploymentId, { force: true }));
-    if (DATABASE_CONSOLE_READY) {
-      void dispatch(loadDatabaseDeploymentCredentials(deploymentId));
-    }
   }, [deploymentId, dispatch]);
 
   // The certificate of a public address comes a little later than the database itself.
@@ -161,7 +151,7 @@ export function DatabaseDeploymentSuccessPageContent({
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {deploymentId && DATABASE_CONSOLE_READY ? (
+              {deploymentId && running && hasConsole(deployment.engine) ? (
                 <Link href={`/database-deployments/${deploymentId}/console`} className="a8s-btn-glass min-h-9 px-4 text-sm no-underline">
                   <Server size={15} aria-hidden="true" />
                   {t("Open Console")}
@@ -178,9 +168,6 @@ export function DatabaseDeploymentSuccessPageContent({
 
           <DatabaseConnectPanel deployment={deployment} password={oneTimePassword} />
 
-          {credentialsError ? (
-            <p role="alert" className="m-0 text-sm text-(--danger-fg)">{t(credentialsError)}</p>
-          ) : null}
         </article>
       ) : null}
     </section>

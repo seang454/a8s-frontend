@@ -60,6 +60,7 @@ import {
   resolveDatabaseEngineLogoSrc,
   toProjectSlug,
 } from "@/lib/database-deployment-ui";
+import { hasConsole, mayOpenConsole } from "@/lib/single-database";
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import type {
@@ -136,10 +137,6 @@ const MANUAL_DATA_SOURCE_ENGINES: ManualDataSourceEngine[] = [
   "cassandra",
   "mongodb",
 ];
-
-function isConsoleReadyDeployment(status: string | null | undefined) {
-  return status?.trim().toUpperCase() === "DEPLOYED";
-}
 
 function defaultPortForManualDataSource(engine: ManualDataSourceEngine) {
   switch (engine) {
@@ -375,7 +372,8 @@ function engineSupportsSqlRunner(engine: string | null | undefined) {
     normalized === "mysql" ||
     normalized === "sqlserver" ||
     normalized === "oracle" ||
-    normalized === "mongodb"
+    normalized === "mongodb" ||
+    normalized === "redis"
   );
 }
 
@@ -660,7 +658,7 @@ function ResultTable({
               {columns.map((column) => (
                 <th key={column.id}>
                   <div className="grid gap-0.5">
-                    <span>{t(column.label)}</span>
+                    <span>{column.label}</span>
                     <span className="text-[11px] font-medium opacity-75">
                       {column.type}
                     </span>
@@ -753,6 +751,8 @@ export function DatabaseConsolePageContent({
   const [queryLoadingTabId, setQueryLoadingTabId] = useState<string | null>(null);
   const [testLoading, setTestLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Something in the explorer failed; what was typed must stay. */
+  const [explorerError, setExplorerError] = useState<string | null>(null);
   const [activeNamespace, setActiveNamespace] = useState<string | null>(null);
   const [activeObject, setActiveObject] = useState<string | null>(null);
   const [filterText, setFilterText] = useState("");
@@ -791,7 +791,7 @@ export function DatabaseConsolePageContent({
   const [isDeploymentMenuOpen, setIsDeploymentMenuOpen] = useState(false);
   const [workspaceTab, setWorkspaceTab] = useState<"preview" | "query" | "fields">("preview");
   const [reloadToken, setReloadToken] = useState(0);
-  const [resultsPaneHeight, setResultsPaneHeight] = useState(44);
+  const [resultsPaneHeight, setResultsPaneHeight] = useState(320);
   const [isExplorerVisible, setIsExplorerVisible] = useState(true);
   const [expandedDeploymentIds, setExpandedDeploymentIds] = useState<
     Record<string, boolean>
@@ -826,20 +826,11 @@ export function DatabaseConsolePageContent({
       }
 
       const nextDeployments = deploymentsResult.data.filter((item) =>
-        isConsoleReadyDeployment(item.status),
+        mayOpenConsole(item.status) && hasConsole(item.engine),
       );
       setAvailableDeployments(nextDeployments);
-      setActiveDeploymentId((current) => {
-        if (current && nextDeployments.some((item) => item.id === current)) {
-          return current;
-        }
-
-        if (deploymentId && nextDeployments.some((item) => item.id === deploymentId)) {
-          return deploymentId;
-        }
-
-        return nextDeployments[0]?.id || deploymentId || "";
-      });
+      // never another database than the one that was opened
+      setActiveDeploymentId((current) => current || deploymentId || nextDeployments[0]?.id || "");
       setDeploymentSwitcherLoading(false);
     }
 
@@ -860,6 +851,7 @@ export function DatabaseConsolePageContent({
     async function loadActiveDeployment() {
       setLoading(true);
       setError(null);
+      setExplorerError(null);
       setConnectionTest(null);
       setNamespaces(null);
       setObjects(null);
@@ -898,7 +890,7 @@ export function DatabaseConsolePageContent({
       }
 
       const loadedDeployment = deploymentResult.data;
-      if (!isClusterConsole && !isConsoleReadyDeployment(loadedDeployment.status)) {
+      if (!isClusterConsole && !mayOpenConsole(loadedDeployment.status)) {
         setDeployment(null);
         setCredentials(null);
         setError("Database console is available after the database deploys successfully.");
@@ -946,8 +938,7 @@ export function DatabaseConsolePageContent({
         setNamespaces(loadedNamespaces);
         setActiveNamespace(loadedNamespaces.items[0]?.id || null);
       } else {
-        // We don't block the UI if namespaces fail, just set an error or empty state
-        console.warn("Could not load database explorer namespaces:", namespacesResult.message);
+        setExplorerError(namespacesResult.message || "Could not load database objects.");
       }
       
       setNamespacesLoading(false);
@@ -993,7 +984,7 @@ export function DatabaseConsolePageContent({
       }
 
       if (!result.ok || !result.data) {
-        setError(result.message || "Could not load database objects.");
+        setExplorerError(result.message || "Could not load database objects.");
         setObjectsLoading(false);
         return;
       }
@@ -1001,6 +992,7 @@ export function DatabaseConsolePageContent({
       const loadedObjects = result.data;
 
       setObjects(loadedObjects);
+      setExplorerError(null);
       setActiveObject((current) =>
         current && loadedObjects.items.some((item) => item.id === current)
           ? current
@@ -1074,13 +1066,14 @@ export function DatabaseConsolePageContent({
       }
 
       if (!result.ok || !result.data) {
-        setError(result.message || "Could not load data preview.");
+        setExplorerError(result.message || "Could not load data preview.");
         setDataLoading(false);
         return;
       }
 
       const previewData = result.data;
       setDataPreview(previewData);
+      setExplorerError(null);
       setObjectColumnCache((current) => ({
         ...current,
         [objectId]: previewData.columns,
@@ -1139,7 +1132,7 @@ export function DatabaseConsolePageContent({
   const deploymentOptions =
     availableDeployments.length > 0
       ? availableDeployments
-      : deployment && isConsoleReadyDeployment(deployment.status)
+      : deployment && mayOpenConsole(deployment.status)
         ? [deployment]
         : [];
   const activeDeploymentOption =
@@ -2290,7 +2283,7 @@ export function DatabaseConsolePageContent({
                               />
                               <Folder size={14} style={{ color: CONSOLE_COLORS.muted }} />
                               <span style={{ flex: 1, minWidth: 0 }}>
-                                {t(namespaceItem.label)}
+                                {namespaceItem.label}
                               </span>
                             </button>
 
@@ -2400,7 +2393,7 @@ export function DatabaseConsolePageContent({
                                             style={{ color: CONSOLE_COLORS.muted }}
                                           />
                                           <span style={{ flex: 1, minWidth: 0 }}>
-                                            {t(objectItem.label)}
+                                            {objectItem.label}
                                           </span>
                                         </button>
                                         <button
@@ -2494,7 +2487,7 @@ export function DatabaseConsolePageContent({
                                                     ...typography.bodySm,
                                                   }}
                                                 >
-                                                  {t(column.label)}
+                                                  {column.label}
                                                 </span>
                                                 <span
                                                   style={{ color: CONSOLE_COLORS.muted }}
@@ -2533,6 +2526,15 @@ export function DatabaseConsolePageContent({
         >
           {/* Header area with gap */}
           <div className="flex-none grid gap-3" style={{ paddingBottom: 12 }}>
+          {explorerError ? (
+            <p
+              role="alert"
+              className="m-0 rounded-xl px-3 py-2 text-sm [overflow-wrap:anywhere]"
+              style={{ background: "rgba(225, 29, 72,0.14)", color: CONSOLE_COLORS.danger }}
+            >
+              {t(explorerError)}
+            </p>
+          ) : null}
           <div
             className="flex items-center justify-between gap-2 flex-wrap"
             style={{
@@ -3053,6 +3055,7 @@ export function DatabaseConsolePageContent({
                               position: "absolute",
                               top: 12,
                               left: 16,
+                              zIndex: 1,
                               pointerEvents: "none",
                               color: CONSOLE_COLORS.muted,
                               fontFamily: "var(--font-jetbrains-mono)",
@@ -3063,6 +3066,8 @@ export function DatabaseConsolePageContent({
                           >
                             {normalizeDatabaseEngineId(resolvedEngine) === "mongodb"
                               ? t("Write MongoDB script in {0}. Example: db.items.insertOne({ \"name\": \"demo\" });", [activeQueryTab.title])
+                              : normalizeDatabaseEngineId(resolvedEngine) === "redis"
+                              ? t("Write one Redis command in {0}. Example: SET name \"demo\"", [activeQueryTab.title])
                               : t("Write SQL in {0}. Use this console for SELECT, CREATE, INSERT, UPDATE, or DELETE statements.", [activeQueryTab.title])}
                           </div>
                         ) : null}
@@ -3171,6 +3176,8 @@ export function DatabaseConsolePageContent({
                           >
                             {normalizeDatabaseEngineId(resolvedEngine) === "mongodb"
                               ? t("Open a new console to write and run MongoDB scripts for this database.")
+                              : normalizeDatabaseEngineId(resolvedEngine) === "redis"
+                              ? t("Open a new console to run Redis commands for this database.")
                               : t("Open a new console to write and run SQL for this database.")}
                           </span>
                         </div>
@@ -3292,7 +3299,7 @@ export function DatabaseConsolePageContent({
                             <SelectItem value="__all__">{t("All columns")}</SelectItem>
                             {resultsColumns.map((col) => (
                               <SelectItem key={col.id} value={col.id}>
-                                {t(col.label)}
+                                {col.label}
                               </SelectItem>
                             ))}
                           </SelectContent>

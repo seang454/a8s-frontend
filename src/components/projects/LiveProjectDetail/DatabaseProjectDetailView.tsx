@@ -14,7 +14,7 @@ import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseIntern
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
 import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
-import { DATABASE_CONSOLE_READY, canBackUp } from "@/lib/single-database";
+import { canBackUp } from "@/lib/single-database";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
@@ -26,7 +26,6 @@ import {
   deleteDatabaseDeployment,
   loadDatabaseDeployment,
   loadDatabaseDeployments,
-  loadDatabaseDeploymentCredentials,
 } from "@/store/slices/database-deployments-slice";
 import { 
   backupStarted,
@@ -126,12 +125,8 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
 
   useEffect(() => {
     if (!latestDeployment?.id) return;
-    if (DATABASE_CONSOLE_READY) {
-      dispatch(loadDatabaseDeploymentCredentials(latestDeployment.id));
-    } else {
-      // Only this shows whether its public address works; the list does not try it.
-      dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
-    }
+    // Only this shows whether its public address works; the list does not try it.
+    dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
   }, [latestDeployment?.id, dispatch]);
 
   // Real-time status polling for transition states (Updating, Starting, etc.)
