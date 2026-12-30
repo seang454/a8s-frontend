@@ -15,7 +15,7 @@ import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseCon
 import { ClusterSettingsSection } from "@/components/projects/LiveProjectDetail/ClusterSettingsSection";
 import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
-import { CLUSTER_BACKUPS_READY, CLUSTER_CONSOLE_READY } from "@/lib/single-database";
+import { CLUSTER_BACKUPS_READY, hasConsole } from "@/lib/single-database";
 import { typography } from "@/styles/typography";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
@@ -109,7 +109,6 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
   }, [project.clusterId]);
 
   useEffect(() => {
-    if (!CLUSTER_CONSOLE_READY) return;
     let cancelled = false;
     const namespace = project.namespace || "default";
 
@@ -402,7 +401,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             credentials={profileCredentials}
             credentialsLoading={credentialsLoading}
             credentialsError={project.username ? null : credentialsError}
-            consoleHref={CLUSTER_CONSOLE_READY ? consoleHref : null}
+            consoleHref={hasConsole(project.engine) ? consoleHref : null}
           />
 
           <DatabaseInternetAccessCard deployment={connectionArtifacts.deployment} />

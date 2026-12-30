@@ -43,7 +43,7 @@ function isKubernetesPodSummaryRecord(
 }
 
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
-import { CLUSTER_CONSOLE_READY, hasConsole, mayOpenConsole } from "@/lib/single-database";
+import { hasConsole, mayOpenConsole } from "@/lib/single-database";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 export function ProjectConsoleRedirectPageContent({
@@ -88,7 +88,7 @@ export function ProjectConsoleRedirectPageContent({
     }
 
     if (matchingCluster) {
-      if (!CLUSTER_CONSOLE_READY) {
+      if (!hasConsole(matchingCluster.engine)) {
         queueMicrotask(() => setDatabaseConsoleError("A8S cannot do this yet."));
         return;
       }

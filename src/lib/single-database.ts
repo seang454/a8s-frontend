@@ -7,7 +7,6 @@ import { normalizeDatabaseEngineId } from "@/lib/database-deployment-ui";
  */
 export const CLUSTER_BACKUPS_READY: boolean = false;
 export const BACKUP_CLONES_READY: boolean = false;
-export const CLUSTER_CONSOLE_READY: boolean = false;
 /** The charts of the clusters always use one version. */
 export const CLUSTER_UPGRADES_READY: boolean = false;
 
@@ -176,7 +175,7 @@ export function mayOpenConsole(status: string | null | undefined) {
   return ["RUNNING", "DEPLOYED", "UPDATING"].includes(status?.trim().toUpperCase() ?? "");
 }
 
-/** The single databases that the backend can look into. */
+/** The databases that the backend can look into, single or as a cluster. */
 const CONSOLE_ENGINES = ["postgresql", "mysql", "mongodb", "redis"];
 
 export function hasConsole(engine: string | null | undefined) {

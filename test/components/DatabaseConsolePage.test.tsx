@@ -52,6 +52,16 @@ it("shows the tables, their rows and the answer to a query", async () => {
   expect(JSON.parse(init.body)).toEqual({ query: "select 1" });
 });
 
+it("opens a cluster through its own address", async () => {
+  answers.deployment = { ...deployment, id: "shop-1", deploymentMode: "cluster", databaseName: "clusterdb" };
+  render(<DatabaseConsolePageContent clusterId="shop-1" clusterNamespace="ws-a" />);
+  await act(async () => void (await new Promise((done) => setTimeout(done, 50))));
+  expect(screen.getAllByText("users").length).toBeGreaterThan(0);
+  const urls = (global.fetch as jest.Mock).mock.calls.map(([url]) => String(url));
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.filter((url) => !url.includes("/api/cluster-deployments/ws-a/shop-1/console/"))).toEqual([]);
+});
+
 it("keeps the page when a table cannot be read", async () => {
   answers.data = new Error("permission denied for table users");
   await open();

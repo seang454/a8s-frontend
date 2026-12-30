@@ -18,7 +18,7 @@ import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { fetchClusterConsoleCredentials } from "@/lib/cluster-console-client";
 import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
-import { CLUSTER_CONSOLE_READY } from "@/lib/single-database";
+import { hasConsole } from "@/lib/single-database";
 import { buildClusterConnectionArtifacts } from "@/lib/cluster-connection-profile";
 import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import {
@@ -354,10 +354,10 @@ export function ClusterDeploymentSuccessPageContent({
   const projectHref = resolvedClusterId
     ? `/project/${encodeURIComponent(resolvedClusterId)}?kind=dbcluster`
     : "/dashboard";
-  const consoleHref = resolvedClusterId && CLUSTER_CONSOLE_READY
+  const resolvedEngine = deployment?.engine || quickAccess?.engine;
+  const consoleHref = resolvedClusterId && hasConsole(resolvedEngine)
     ? `/project/${encodeURIComponent(resolvedClusterId)}/console?kind=dbcluster`
     : null;
-  const resolvedEngine = deployment?.engine || quickAccess?.engine;
   const accessLabels = connectionFieldLabels(resolvedEngine);
   const databaseLogoSrc = resolveDatabaseEngineLogoSrc(resolvedEngine);
   const passwordValue = clusterCredentials?.password || quickAccess?.password || null;
