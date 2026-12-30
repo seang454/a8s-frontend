@@ -12,10 +12,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: "Sign in again to continue." }, { status: 401 });
   }
 
-  const targetCluster = new URL(request.url).searchParams.get("targetCluster")?.trim();
-  if (!targetCluster) {
-    return NextResponse.json({ message: "Choose a cluster first." }, { status: 400 });
-  }
+  // Empty for the shared cluster, which the backend finds itself.
+  const targetCluster = new URL(request.url).searchParams.get("targetCluster")?.trim() ?? "";
 
   try {
     const response = await fetch(

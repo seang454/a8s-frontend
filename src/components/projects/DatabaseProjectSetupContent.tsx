@@ -135,7 +135,6 @@ type RedisAclUserMode = DatabaseSetupState["redisAclUserMode"];
 
 const configureErrorBorderColor = "color-mix(in srgb, #e11d48 30%, var(--dashboard-border) 70%)";
 const configureErrorTextColor = "#e11d48";
-const clusterDefaultTargetName = "k8s-cluster2";
 const redisReservedAclUsers = new Set(["default", "readonly", "admin"]);
 const redisDefaultAclPermissions = [
   "+@read",
@@ -2981,8 +2980,8 @@ export function DatabaseProjectSetupContent() {
               storageSize: selectedClusterResourceProfile?.storageSize,
               sharedGatewayEnabled,
               externalAccess,
-              targetClusterName:
-                selectedTargetCluster || clusterDefaultTargetName,
+              // without one, the backend takes the shared cluster
+              targetClusterName: selectedTargetCluster || undefined,
             }),
           )
         : await dispatch(

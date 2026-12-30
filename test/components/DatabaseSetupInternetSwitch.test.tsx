@@ -22,6 +22,7 @@ jest.mock("@/hooks/useDashboardI18n", () => ({
 jest.mock("@/components/logs/EnterpriseLogViewer", () => ({ EnterpriseLogViewer: () => null }));
 
 const sent: Array<Record<string, unknown>> = [];
+let ownClusters: Array<Record<string, string>> = [];
 let ports: { free: number; ownCluster: boolean } | null = null;
 
 function open(engine: "postgresql" | "mysql" | "redis" | "sqlserver" | "oracle", databasePassword: string, isCluster = false) {
@@ -50,6 +51,7 @@ function open(engine: "postgresql" | "mysql" | "redis" | "sqlserver" | "oracle",
 beforeEach(() => {
   sent.length = 0;
   ports = null;
+  ownClusters = [{ id: "1", name: "mine", status: "ACTIVE" }];
   global.fetch = jest.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === "POST") sent.push(JSON.parse(String(init.body)));
     return {
@@ -62,7 +64,7 @@ beforeEach(() => {
           : String(url).includes("public-ports")
             ? { first: 31000, last: 31100, ...ports }
             : String(url).startsWith("/api/clusters")
-              ? [{ id: "1", name: "mine", status: "ACTIVE" }]
+              ? ownClusters
               : [],
     } as unknown as Response;
   }) as typeof fetch;
@@ -146,6 +148,23 @@ describe("internet access of a new database", () => {
     fireEvent.click(screen.getByRole("switch"));
     await screen.findByText(/98 of 101/);
     expect(screen.queryByText(/firewall/)).toBeNull();
+  });
+
+  it("leaves the choice of the shared cluster to the backend", async () => {
+    ownClusters = [];
+    ports = { free: 98, ownCluster: false };
+    open("mysql", "Long-Enough-2026");
+    fireEvent.click(screen.getByRole("switch"));
+    expect(await screen.findByText(/98 of 101/)).toBeInTheDocument();
+    await deploy();
+    expect(sent[0]).not.toHaveProperty("targetClusterName");
+    expect(sent[0].externalAccess).toBe(true);
+    cleanup();
+
+    sent.length = 0;
+    open("postgresql", "Long-Enough-2026", true);
+    await deploy("Deploy Database Cluster");
+    expect(sent[0]).not.toHaveProperty("targetClusterName");
   });
 
   it("does not go on when all ports are in use", async () => {

@@ -12,8 +12,9 @@ import {
 export const maxDuration = 300;
 
 
+// Unset, the backend takes the shared cluster.
 const clusterDefaultTargetName =
-  process.env.A8S_DEFAULT_TARGET_CLUSTER?.trim() || "k8s-cluster2";
+  process.env.A8S_DEFAULT_TARGET_CLUSTER?.trim() || undefined;
 
 function resolveTargetClusterName(rawPayload: Record<string, unknown>) {
   const explicitTargetName = toOptionalTrimmedString(rawPayload.targetClusterName);
