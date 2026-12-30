@@ -29,7 +29,7 @@ import {
 } from "@/lib/database-engine-catalog";
 import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
 import { currentSizeProfile } from "@/lib/database-size";
-import { DATABASE_BACKUPS_READY } from "@/lib/single-database";
+import { BACKUP_CLONES_READY } from "@/lib/single-database";
 import { typography } from "@/styles/typography";
 import type {
   DatabaseDeploymentRecord,
@@ -843,7 +843,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
           ) : null}
         </OperationSection>
 
-        {DATABASE_BACKUPS_READY ? (
+        {BACKUP_CLONES_READY ? (
         <OperationSection
           icon={<ArchiveRestore size={16} color="var(--dashboard-text)" />}
           title={t("Clone from backup")}

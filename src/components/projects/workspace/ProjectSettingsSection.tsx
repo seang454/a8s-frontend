@@ -13,7 +13,7 @@ import {
   updateLiveProjectSettings,
 } from "@/lib/live-project-client";
 import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
-import { DATABASE_BACKUPS_READY } from "@/lib/single-database";
+import { CLUSTER_BACKUPS_READY, canBackUp } from "@/lib/single-database";
 import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
@@ -585,11 +585,11 @@ export function ProjectSettingsSection({
         </SettingsSection>
       </SettingsList>
 
-      {activeDatabaseDeploymentId && DATABASE_BACKUPS_READY ? (
+      {activeDatabaseDeploymentId && canBackUp(databaseDeployments[0]?.engine) ? (
         <DatabaseBackupSettingsPanel deploymentId={activeDatabaseDeploymentId} />
       ) : null}
 
-      {activeClusterDeploymentId && DATABASE_BACKUPS_READY ? (
+      {activeClusterDeploymentId && CLUSTER_BACKUPS_READY ? (
         <DatabaseBackupSettingsPanel
           deploymentId={activeClusterDeploymentId}
           targetType="CLUSTER"

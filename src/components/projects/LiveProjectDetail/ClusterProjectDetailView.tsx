@@ -15,7 +15,7 @@ import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseCon
 import { ClusterSettingsSection } from "@/components/projects/LiveProjectDetail/ClusterSettingsSection";
 import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
-import { DATABASE_BACKUPS_READY, DATABASE_CONSOLE_READY } from "@/lib/single-database";
+import { CLUSTER_BACKUPS_READY, DATABASE_CONSOLE_READY } from "@/lib/single-database";
 import { typography } from "@/styles/typography";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
@@ -421,7 +421,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
               status={project.status}
             />
 
-            {DATABASE_BACKUPS_READY ? (
+            {CLUSTER_BACKUPS_READY ? (
             <DatabaseBackupCard 
               deploymentId={project.clusterId}
               targetType="CLUSTER"
@@ -439,7 +439,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
             status={project.status}
           />
 
-          {DATABASE_BACKUPS_READY ? (
+          {CLUSTER_BACKUPS_READY ? (
           <DatabaseBackupCard 
             deploymentId={project.clusterId}
             targetType="CLUSTER"

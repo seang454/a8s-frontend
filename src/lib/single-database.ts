@@ -5,7 +5,8 @@ import { normalizeDatabaseEngineId } from "@/lib/database-deployment-ui";
  * These pages exist, but their backend is still missing, for single databases and for clusters. Nothing that would only
  * fail is shown, so switch each on together with its backend.
  */
-export const DATABASE_BACKUPS_READY: boolean = false;
+export const CLUSTER_BACKUPS_READY: boolean = false;
+export const BACKUP_CLONES_READY: boolean = false;
 export const DATABASE_CONSOLE_READY: boolean = false;
 /** The charts of the clusters always use one version. */
 export const CLUSTER_UPGRADES_READY: boolean = false;
@@ -161,4 +162,11 @@ export function getPublicConnection(
   }
 
   return { host, port, fields };
+}
+
+/** The same list as in the backup service. */
+const BACKUP_ENGINES = ["postgresql", "mysql", "mongodb", "redis"];
+
+export function canBackUp(engine: string | null | undefined) {
+  return Boolean(engine) && BACKUP_ENGINES.includes(normalizeDatabaseEngineId(engine as string));
 }

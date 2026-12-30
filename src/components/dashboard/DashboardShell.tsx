@@ -76,7 +76,7 @@ import {
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
-import { DATABASE_BACKUPS_READY, DATABASE_CONSOLE_READY } from "@/lib/single-database";
+import { CLUSTER_BACKUPS_READY, DATABASE_CONSOLE_READY } from "@/lib/single-database";
 import { selectClusterDeployments } from "@/store/selectors/cluster-deployments-selectors";
 import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
@@ -502,7 +502,7 @@ function getDatabaseProjectNavigation(
   const kindQuery = `kind=${encodeURIComponent(projectKind)}`;
   const withKind = (href: string) => `${href}?${kindQuery}`;
   const overviewHref = withKind(`/project/${projectId}`);
-  const missing = [!DATABASE_BACKUPS_READY && "backups", !DATABASE_CONSOLE_READY && "console"];
+  const missing = [projectKind === "dbcluster" && !CLUSTER_BACKUPS_READY && "backups", !DATABASE_CONSOLE_READY && "console"];
 
   return [
     {

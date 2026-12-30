@@ -31,7 +31,7 @@ import {
 } from "@/lib/database-engine-catalog";
 import { currentSizeProfile } from "@/lib/database-size";
 import { getClusterResourceProfile } from "@/lib/cluster-deployment-resources";
-import { CLUSTER_UPGRADES_READY, DATABASE_BACKUPS_READY } from "@/lib/single-database";
+import { BACKUP_CLONES_READY, CLUSTER_UPGRADES_READY } from "@/lib/single-database";
 import { typography } from "@/styles/typography";
 import type {
   ClusterConfigRecord,
@@ -918,7 +918,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
         </OperationSection>
         ) : null}
 
-        {DATABASE_BACKUPS_READY ? (
+        {BACKUP_CLONES_READY ? (
         <OperationSection
           icon={<ArchiveRestore size={16} color="var(--dashboard-text)" />}
           title={t("Clone from backup")}

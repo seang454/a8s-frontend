@@ -14,7 +14,7 @@ import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseIntern
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
 import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
-import { DATABASE_BACKUPS_READY, DATABASE_CONSOLE_READY } from "@/lib/single-database";
+import { DATABASE_CONSOLE_READY, canBackUp } from "@/lib/single-database";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
@@ -282,7 +282,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
                   <span>{t("Restart Database")}</span>
                 </button>
 
-                {DATABASE_BACKUPS_READY ? (
+                {canBackUp(latestDeployment?.engine) ? (
                 <button
                   onClick={() => {
                     setActionsMenuOpen(false);
@@ -325,7 +325,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
 
         <DatabaseInternetAccessCard deployment={latestDeployment} />
 
-        {DATABASE_BACKUPS_READY ? <>
+        {canBackUp(latestDeployment?.engine) ? <>
         <div className="relative hidden lg:block">
           <div className="absolute inset-0">
             <DatabaseBackupCard 

@@ -13,7 +13,7 @@ import {
 import { TopNavBar } from "@/components/dashboard/TopNavBar";
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
 import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
-import { DATABASE_BACKUPS_READY } from "@/lib/single-database";
+import { CLUSTER_BACKUPS_READY, canBackUp } from "@/lib/single-database";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { 
   loadDatabaseBackupSettings,
@@ -121,7 +121,8 @@ export function DatabaseProjectSectionPageContent({
     );
   }
 
-  const notBuiltYet = !DATABASE_BACKUPS_READY && section === "backups";
+  const notBuiltYet =
+    section === "backups" && (clusterProject ? !CLUSTER_BACKUPS_READY : !canBackUp(latestDeployment?.engine));
 
   let sectionContent = null;
   switch (section) {
@@ -211,7 +212,7 @@ export function DatabaseProjectSectionPageContent({
           {notBuiltYet ? (
             <EmptySection
               title={t("Not available yet")}
-              body="A8S cannot do this yet."
+              body={clusterProject ? "A8S cannot back up database clusters yet." : "A8S cannot back up this type of database yet."}
             />
           ) : sectionContent}
         </div>

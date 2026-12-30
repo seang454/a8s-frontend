@@ -584,7 +584,7 @@ function BackupRunRow({
                     }}
                   >
                     <RotateCcw size={14} />
-                    Restore
+                    {t("Restore")}
                   </button>
                 ) : null}
                 {showCancelRestoreAction ? (
@@ -615,7 +615,7 @@ function BackupRunRow({
                     ) : (
                       <Ban size={14} />
                     )}
-                    {cancellingRestore ? t("Cancelling...") : t("Unrestore")}
+                    {cancellingRestore ? t("Cancelling...") : t("Stop restore")}
                   </button>
                 ) : null}
                 {showRemoveAction ? (
@@ -716,6 +716,16 @@ export function DatabaseBackupCard({
       ) ?? false,
     [settings],
   );
+
+  // The backup runs on the cluster; ask until it is done.
+  const waiting = hasRunningBackup || hasRunningRestore;
+  useEffect(() => {
+    if (!deploymentId || !waiting) return;
+    const intervalId = window.setInterval(() => {
+      void dispatch(loadDatabaseBackupSettings(deploymentId, { force: true, silent: true, targetType }));
+    }, 5_000);
+    return () => window.clearInterval(intervalId);
+  }, [deploymentId, waiting, targetType, dispatch]);
 
   const nextScheduledCountdown = useMemo(
     () => {

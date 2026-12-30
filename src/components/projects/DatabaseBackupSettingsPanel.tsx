@@ -721,6 +721,11 @@ export function DatabaseBackupSettingsPanel({
           ) : null}
 
           {enabled && scheduleMode !== "manual" ? (
+            <p className="m-0" style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+              {t("The newest {0} scheduled backups stay. Backups you make yourself stay until you delete them.", [retentionPolicy])}
+            </p>
+          ) : null}
+          {enabled && scheduleMode !== "manual" ? (
             <div
               className="a8s-glass-subcard rounded-xl flex items-center justify-between p-3.5"
             >
