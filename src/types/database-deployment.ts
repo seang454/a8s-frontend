@@ -73,6 +73,7 @@ type CreateDatabaseDeploymentInput = {
   password: string;
   version: string;
   sizeProfile: DatabaseDeploymentSizeProfile;
+  storageSize?: string;
   targetClusterName?: string;
   externalAccess?: boolean;
   externalIp?: string;

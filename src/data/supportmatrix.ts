@@ -78,7 +78,9 @@ export const supportMatrix: Record<ArchitectureId, SupportContent> = {
         items: [
           { name: "PostgreSQL", logoSrc: resolveDatabaseEngineLogoSrc("postgresql") },
           { name: "MySQL", logoSrc: resolveDatabaseEngineLogoSrc("mysql") },
+          { name: "SQL Server", logoSrc: resolveDatabaseEngineLogoSrc("sqlserver") },
           { name: "Cassandra", logoSrc: resolveDatabaseEngineLogoSrc("cassandra") },
+          { name: "Oracle", logoSrc: resolveDatabaseEngineLogoSrc("oracle") },
           { name: "MongoDB",logoSrc: resolveDatabaseEngineLogoSrc("mongodb") },
           { name: "Redis", logoSrc: resolveDatabaseEngineLogoSrc("redis") },
         ],

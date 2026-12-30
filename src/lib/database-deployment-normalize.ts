@@ -15,6 +15,10 @@ function defaultPortForEngine(engine: string): number {
       return 6379;
     case "cassandra":
       return 9042;
+    case "sqlserver":
+      return 1433;
+    case "oracle":
+      return 1521;
     default:
       return 5432;
   }
@@ -97,7 +101,10 @@ export function normalizeDatabaseDeploymentRecord(
     statusReason: asOptionalString(obj.statusReason),
     statusLog: asOptionalString(obj.statusLog),
     serviceName: asOptionalString(obj.serviceName) ?? name,
-    connectionServiceName: asOptionalString(obj.connectionServiceName) ?? name,
+    // Oracle clients ask for the database by this name, not for the Kubernetes service
+    connectionServiceName:
+      asOptionalString(obj.connectionServiceName) ??
+      (engine === "oracle" ? asOptionalString(obj.databaseName) : name),
     serviceHost: asOptionalString(obj.serviceHost),
     publicHostnames: Array.isArray(obj.publicHostnames) ? (obj.publicHostnames as string[]) : [],
     publicPort: typeof obj.publicPort === "number" ? obj.publicPort : null,

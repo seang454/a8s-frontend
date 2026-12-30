@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { DatabaseProjectSetupContent } from "@/components/projects/DatabaseProjectSetupContent";
 import { makeStore } from "@/store";
@@ -23,7 +23,7 @@ jest.mock("@/components/logs/EnterpriseLogViewer", () => ({ EnterpriseLogViewer:
 
 const sent: Array<Record<string, unknown>> = [];
 
-function open(engine: "postgresql" | "mysql" | "redis", databasePassword: string, isCluster = false) {
+function open(engine: "postgresql" | "mysql" | "redis" | "sqlserver" | "oracle", databasePassword: string, isCluster = false) {
   const store = makeStore();
   store.dispatch(setProjectSetupProjectName("shop"));
   store.dispatch(
@@ -31,7 +31,7 @@ function open(engine: "postgresql" | "mysql" | "redis", databasePassword: string
       stage: "configure",
       deploymentMode: isCluster ? "cluster" : "single-instance",
       engine,
-      version: engine === "mysql" ? "8.4" : "17",
+      version: "17",
       databaseName: "shop",
       databaseUsername: "shop_user",
       usernameTouched: true,
@@ -71,6 +71,7 @@ describe("internet access of a new database", () => {
     expect(screen.getByRole("switch")).not.toBeChecked();
     await deploy();
     expect(sent[0].externalAccess).toBe(false);
+    expect(sent[0].storageSize).toBe("1Gi"); // what the form shows
   });
 
   it("needs a strong password when it is on", async () => {
@@ -102,6 +103,21 @@ describe("internet access of a new database", () => {
     open("redis", "Long-Enough-2026", true);
     expect(screen.getByRole("switch")).toBeDisabled();
     expect(screen.getByText("Available for PostgreSQL clusters.")).toBeInTheDocument();
+  });
+
+  it("refuses passwords SQL Server and Oracle would not take, and shows their license", () => {
+    open("sqlserver", "onlylowercase");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByText("Use 8+ chars with 3 of: upper, lower, number, symbol.")).toBeInTheDocument();
+    cleanup();
+    open("oracle", 'has"quote-2026');
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByText("Use 8 to 30 letters, numbers or _ . # + -")).toBeInTheDocument();
+    cleanup();
+    open("sqlserver", "Long-Enough-2026");
+    expect(screen.getByRole("switch")).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByText(/not for production/)).toBeInTheDocument();
   });
 
   it("cannot be switched on for MySQL", () => {

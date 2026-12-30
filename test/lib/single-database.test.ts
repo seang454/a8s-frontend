@@ -1,8 +1,10 @@
+import { buildDatabaseConnectionProfile } from "@/lib/database-connection-profile";
 import { DATABASE_ENGINE_OPTIONS } from "@/lib/database-engine-catalog";
 import { normalizeDatabaseDeploymentRecord } from "@/lib/database-deployment-normalize";
 import {
   canBePublicDatabase,
   getPublicConnection,
+  licenseNote,
   publicPasswordProblem,
 } from "@/lib/single-database";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
@@ -38,12 +40,29 @@ describe("single databases", () => {
       "cassandra",
       "mongodb",
       "mysql",
+      "oracle",
       "postgresql",
       "redis",
+      "sqlserver",
     ]);
-    const engines = ["postgresql", "mongodb", "redis", "mysql", "cassandra"];
+    const engines = ["postgresql", "mongodb", "redis", "mysql", "cassandra", "sqlserver", "oracle"];
     expect(engines.filter((engine) => canBePublicDatabase(engine))).toEqual(["postgresql", "mongodb", "redis"]);
     expect(engines.filter((engine) => canBePublicDatabase(engine, true))).toEqual(["postgresql"]);
+  });
+
+  it("tells how to connect to SQL Server and Oracle", () => {
+    const url = (engine: string) => {
+      const record = read({ engine, databaseName: "shop", username: "shop_user", serviceHost: "x.ws.svc" });
+      return buildDatabaseConnectionProfile({ ...record, serviceHosts: undefined }).connectionField?.value;
+    };
+    expect(url("SQLSERVER")).toBe(
+      "jdbc:sqlserver://x.ws.svc:1433;databaseName=shop;encrypt=false;trustServerCertificate=true",
+    );
+    // the service name is the database, not the project
+    expect(url("ORACLE")).toBe("jdbc:oracle:thin:@//x.ws.svc:1521/shop");
+    expect(licenseNote("sqlserver")).toContain("not for production");
+    expect(licenseNote("oracle")).toContain("12 GB");
+    expect(licenseNote("postgresql")).toBeNull();
   });
 
   it("asks for a strong password on the internet", () => {

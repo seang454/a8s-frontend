@@ -33,6 +33,18 @@ export function publicPasswordProblem(password: string, username: string) {
     : null;
 }
 
+/** What the makers of these databases allow; shown before one is created. */
+export function licenseNote(engine: string) {
+  switch (engine) {
+    case "sqlserver":
+      return "This is the free Developer edition. Microsoft allows it for development and tests, but not for production. By creating it you accept Microsoft's license terms.";
+    case "oracle":
+      return "Oracle Free uses at most 2 CPU threads, 2 GB of memory and 12 GB of data. By creating it you accept Oracle's license terms.";
+    default:
+      return null;
+  }
+}
+
 export type PublicConnection = {
   host: string;
   port: number;

@@ -54,6 +54,22 @@ export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
     description: "Wide-column engine for resilient, horizontally scaled datasets.",
     versions: ["5.0.5", "4.1.3"],
   },
+  {
+    id: "sqlserver",
+    label: "Microsoft SQL Server",
+    shortLabel: "MS",
+    accent: "#38bdf8",
+    description: "SQL Server on Linux for development and tests.",
+    versions: ["2022-latest", "2019-latest"],
+  },
+  {
+    id: "oracle",
+    label: "Oracle Database",
+    shortLabel: "OR",
+    accent: "#f97316",
+    description: "Oracle Free for development and application integration testing.",
+    versions: ["23-slim"],
+  },
 ];
 
 export function getDatabaseEngineOption(

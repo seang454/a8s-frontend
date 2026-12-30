@@ -41,7 +41,7 @@ import {
   DATABASE_ENGINE_OPTIONS,
   type DatabaseEngineCatalogEntry,
 } from "@/lib/database-engine-catalog";
-import { canBePublicDatabase, publicPasswordProblem } from "@/lib/single-database";
+import { canBePublicDatabase, licenseNote, publicPasswordProblem } from "@/lib/single-database";
 import { Switch } from "@/components/ui/switch";
 import {
   selectProjectSetupDatabaseSetup,
@@ -408,6 +408,11 @@ function isSqlServerCompatiblePassword(value: string) {
   return groups >= 3;
 }
 
+/** Accounts SQL Server and Oracle create themselves; the backend refuses them too. */
+const reservedLogins = new Set([
+  "sa", "dbo", "guest", "public", "sys", "system", "pdbadmin", "dbsnmp", "outln", "xdb", "admin",
+]);
+
 function requiresClusterDatabaseIdentity(
   engine: DatabaseEngineId,
   deploymentMode: DatabaseDeploymentMode,
@@ -553,6 +558,8 @@ function validateConfigureFields({
           "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedDatabaseName.length > 30) {
         errors.databaseName = "Max 30 characters.";
+      } else if (/^free(pdb1)?$/i.test(trimmedDatabaseName)) {
+        errors.databaseName = "The database uses this name itself.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
@@ -560,6 +567,12 @@ function validateConfigureFields({
           "Start with a letter. Use only letters, numbers, _.";
       } else if (trimmedUsername.length > 30) {
         errors.databaseUsername = "Max 30 characters.";
+      } else if (reservedLogins.has(trimmedUsername.toLowerCase())) {
+        errors.databaseUsername = "The database uses this name itself.";
+      }
+
+      if (!/^[A-Za-z0-9_.#+-]{8,30}$/.test(databasePassword)) {
+        errors.databasePassword = "Use 8 to 30 letters, numbers or _ . # + -";
       }
       break;
     }
@@ -567,15 +580,19 @@ function validateConfigureFields({
       if (!isLetterIdentifier(trimmedDatabaseName)) {
         errors.databaseName =
           "Start with a letter. Use only letters, numbers, _.";
-      } else if (trimmedDatabaseName.length > 64) {
-        errors.databaseName = "Max 64 characters.";
+      } else if (trimmedDatabaseName.length > 30) {
+        errors.databaseName = "Max 30 characters.";
+      } else if (/^(master|model|msdb|tempdb)$/i.test(trimmedDatabaseName)) {
+        errors.databaseName = "The database uses this name itself.";
       }
 
       if (!isLetterIdentifier(trimmedUsername)) {
         errors.databaseUsername =
           "Start with a letter. Use only letters, numbers, _.";
-      } else if (trimmedUsername.length > 32) {
-        errors.databaseUsername = "Max 32 characters.";
+      } else if (trimmedUsername.length > 30) {
+        errors.databaseUsername = "Max 30 characters.";
+      } else if (reservedLogins.has(trimmedUsername.toLowerCase())) {
+        errors.databaseUsername = "The database uses this name itself.";
       }
       break;
     }
@@ -611,6 +628,8 @@ function validateConfigureFields({
     if (!isSqlServerCompatiblePassword(databasePassword)) {
       errors.databasePassword =
         "Use 8+ chars with 3 of: upper, lower, number, symbol.";
+    } else if (databasePassword.toLowerCase().includes(trimmedUsername.toLowerCase())) {
+      errors.databasePassword = "The password must not contain the username.";
     }
   }
 
@@ -1178,11 +1197,13 @@ function DatabaseStagePanel({
   onContinue: () => void;
 }) {
   const { t } = useDashboardI18n();
-  const engineOptions = databaseEngineOptions.map((option) =>
-    deploymentMode === "cluster" && !canUseClusterEngine(option.id, planTier)
-      ? { ...option, available: false }
-      : option,
-  );
+  const engineOptions = databaseEngineOptions
+    .filter((option) => deploymentMode !== "cluster" || clusterSupportedEngineIds.has(option.id))
+    .map((option) =>
+      deploymentMode === "cluster" && !canUseClusterEngine(option.id, planTier)
+        ? { ...option, available: false }
+        : option,
+    );
   const selectedEngine =
     engineOptions.find((option) => option.id === engine) ?? engineOptions[0];
   const isClusterMode = deploymentMode === "cluster";
@@ -2281,6 +2302,12 @@ function ReviewStagePanel({
         ))}
       </div>
 
+      {licenseNote(engine) ? (
+        <p className="m-0 rounded-xl border border-(--dashboard-border) px-4 py-3.5 text-[13px] leading-relaxed text-(--dashboard-text)">
+          {t(licenseNote(engine))}
+        </p>
+      ) : null}
+
       {duplicateProjectName ? (
         <div className="grid gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 py-3.5">
           <span className="text-sm font-semibold text-rose-700 dark:text-rose-300">
@@ -2968,6 +2995,8 @@ export function DatabaseProjectSetupContent() {
               password: databasePassword,
               version,
               sizeProfile: normalizedSizeProfile,
+              // the size the form shows, or the backend would take a much larger one
+              storageSize: getDatabaseDeploymentPresetStorage(engine, normalizedSizeProfile),
               targetClusterName: selectedTargetCluster || undefined,
               externalAccess,
             }),
