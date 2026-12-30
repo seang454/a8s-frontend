@@ -1,8 +1,11 @@
 import useSWR, { mutate } from "swr";
 import { fetchLiveProjects } from "@/lib/live-project-client";
 import { fetchClusterDeployments } from "@/lib/cluster-deployment-client";
+import { fetchDatabaseDeployments } from "@/lib/database-deployment-client";
+import { groupDeploymentsByProject } from "@/lib/database-deployment-ui";
 import { resolveWorkspaceNamespace } from "@/lib/workspace-namespace-client";
 import type { ClusterConfigRecord } from "@/types/cluster-deployment";
+import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import type { LiveProjectListItemRecord } from "@/types/live-project";
 
 type UseProjectsOptions = {
@@ -65,6 +68,47 @@ function mapClusterToProject(
   };
 }
 
+/** Single databases have a service of their own, so the list of the apps does not contain them. */
+function mapDatabasesToProjects(databases: DatabaseDeploymentRecord[]): LiveProjectListItemRecord[] {
+  return groupDeploymentsByProject(databases).map(({ latestDeployment: database, ...project }) => ({
+    kind: "database",
+    id: project.id,
+    name: project.projectName,
+    status: database.status,
+    statusMessage: database.statusMessage,
+    createdAt: safeTimestamp(database.createdAt),
+    updatedAt: safeTimestamp(database.updatedAt || database.createdAt),
+    engine: database.engine,
+    deploymentMode: database.deploymentMode,
+    version: database.version,
+    projectName: project.projectName,
+    databaseName: database.databaseName,
+    namespace: database.namespace,
+    deploymentCount: project.deploymentCount,
+    databaseDeploymentIds: databases
+      .filter((other) => other.projectName.trim().toLowerCase() === project.projectName.trim().toLowerCase())
+      .map((other) => other.id),
+    architectureType: "database",
+    repoUrl: null,
+    repoFullName: null,
+    repoProvider: null,
+    branch: null,
+    framework: null,
+    appPort: null,
+    deployUrl: null,
+    currentReleaseId: null,
+    autoDeployEnabled: false,
+    autoDeployTrigger: "BRANCH",
+    releaseTagPattern: null,
+    deletable: true,
+    // the logs are found by it
+    clusterReleaseName: database.releaseName,
+    targetClusterName: database.targetClusterName ?? null,
+    protectFromDelete: database.protectFromDelete,
+    maintenanceMode: database.maintenanceMode,
+  }));
+}
+
 /**
  * Fetcher for SWR that uses our existing client library
  */
@@ -72,11 +116,13 @@ const projectsFetcher = async ([, requestedNamespace, ensureWorkspaceNamespace]:
   const namespace =
     requestedNamespace ||
     (ensureWorkspaceNamespace ? await resolveWorkspaceNamespace("default") : null);
-  const [projectsResult, clustersResult] = await Promise.all([
+  const [projectsResult, clustersResult, databasesResult] = await Promise.all([
     fetchLiveProjects(),
     namespace
       ? fetchClusterDeployments(namespace)
       : Promise.resolve({ ok: false as const, data: [] }),
+    // without them the apps are still worth showing
+    fetchDatabaseDeployments().catch(() => ({ ok: false as const, data: null })),
   ]);
 
   if (!projectsResult.ok || !projectsResult.data) {
@@ -92,9 +138,11 @@ const projectsFetcher = async ([, requestedNamespace, ensureWorkspaceNamespace]:
   const combinedProjects = [
     ...projectsResult.data.filter(
       (project) =>
-        project.kind !== "dbcluster" || !clusterProjectIds.has(project.id),
+        project.kind !== "database" &&
+        (project.kind !== "dbcluster" || !clusterProjectIds.has(project.id)),
     ),
     ...clusterProjects,
+    ...(databasesResult.ok && Array.isArray(databasesResult.data) ? mapDatabasesToProjects(databasesResult.data) : []),
   ].sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   
   return combinedProjects;
