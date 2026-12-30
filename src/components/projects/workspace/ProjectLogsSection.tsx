@@ -37,6 +37,7 @@ import { EnterpriseLogViewer } from "@/components/logs/EnterpriseLogViewer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LogLinesSkeleton } from "@/components/logs/LogLinesSkeleton";
 import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
+import { takeNewLines, type DatabaseServerLog } from "@/lib/database-logs";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { DeploymentResultBox, type DeploymentOutcome } from "@/components/projects/workspace/DeploymentResultBox";
 import { findBuildFailureReason } from "@/lib/jenkins-build-failure";
@@ -217,44 +218,6 @@ function inferLogLevel(message: string): LogEntry["level"] {
   return "info";
 }
 
-function extractDeploymentStreamLogLine(
-  eventName: string,
-  eventData: string | null | undefined,
-) {
-  if (!eventData) {
-    return null;
-  }
-
-  try {
-    const payload = JSON.parse(eventData) as Record<string, unknown>;
-
-    if (eventName === "deployment-event") {
-      const reason =
-        typeof payload.reason === "string" ? payload.reason : "Event";
-      const message =
-        typeof payload.message === "string" ? payload.message : "";
-      return message ? `[${reason}] ${message}` : null;
-    }
-
-    if (eventName === "pod-log") {
-      const pod = typeof payload.pod === "string" ? payload.pod : "pod";
-      const content =
-        typeof payload.content === "string" ? payload.content : "";
-      return content ? `${pod}: ${content}` : null;
-    }
-
-    if (eventName === "console-log") {
-      const content =
-        typeof payload.content === "string" ? payload.content : "";
-      return content || null;
-    }
-  } catch {
-    return eventData.trim();
-  }
-
-  return null;
-}
-
 function matchProjectPods(
   microserviceProject: LiveMicroserviceProjectRecord,
   pods: KubernetesPodRecord[],
@@ -291,82 +254,6 @@ function matchProjectPods(
   }
 
   return matches;
-}
-
-function matchDatabaseDeploymentPods(
-  deployment: DatabaseDeploymentRecord,
-  pods: KubernetesPodRecord[],
-) {
-  const candidates = new Set(
-    [
-      deployment.releaseName,
-      deployment.serviceName,
-      deployment.connectionServiceName,
-    ]
-      .map((value) => value?.trim())
-      .filter((value): value is string => Boolean(value)),
-  );
-
-  return pods
-    .filter((pod) =>
-      Array.from(candidates).some(
-        (candidate) =>
-          pod.name === candidate || pod.name.startsWith(`${candidate}-`),
-      ),
-    )
-    .sort((left, right) => left.name.localeCompare(right.name))
-    .map((pod) => ({
-      podName: pod.name,
-      sourceLabel: deployment.engine || deployment.releaseName || "database",
-    }));
-}
-
-function matchClusterDeploymentPods(
-  cluster: ClusterConfigRecord,
-  pods: KubernetesPodRecord[],
-) {
-  const releaseName = cluster.releaseName?.trim();
-  const projectName = cluster.name?.trim();
-  const engineName = cluster.engine?.trim();
-  const candidates = Array.from(
-    new Set(
-      [
-        releaseName,
-        projectName,
-        releaseName && engineName ? `${releaseName}-${engineName}` : null,
-        projectName && engineName ? `${projectName}-${engineName}` : null,
-      ]
-        .map((value) => value?.trim())
-        .filter((value): value is string => Boolean(value)),
-    ),
-  );
-
-  if (candidates.length === 0) {
-    return [];
-  }
-
-  return pods
-    .filter(
-      (pod) =>
-        pod.phase.toLowerCase() === "running" &&
-        !pod.name.includes("-initdb-") &&
-        !pod.name.includes("-join-") &&
-        !pod.name.startsWith("wait-") &&
-        candidates.some(
-          (candidate) =>
-            pod.name === candidate || pod.name.startsWith(`${candidate}-`),
-        ),
-    )
-    .sort((left, right) => left.name.localeCompare(right.name))
-    .map((pod) => ({
-      containerName: pod.name.includes("-pooler-")
-        ? "pgbouncer"
-        : "postgres",
-      podName: pod.name,
-      sourceLabel: pod.name.includes("-pooler-")
-        ? `${cluster.engine || releaseName || projectName || "database"} pooler`
-        : cluster.engine || releaseName || projectName || "database",
-    }));
 }
 
 async function fetchNamespacePods(
@@ -691,6 +578,7 @@ export function ProjectLogsSection({
   const [jenkinsStreamResetKey, setJenkinsStreamResetKey] = useState(0);
   const kubernetesEventSourcesRef = useRef<EventSource[]>([]);
   const logSequenceRef = useRef(0);
+  const seenDatabaseLinesRef = useRef({ key: "", lines: new Set<string>() });
   const [podDiscoveryState, setPodDiscoveryState] = useState<PodDiscoveryState>(
     {
       key: "",
@@ -1021,67 +909,75 @@ export function ProjectLogsSection({
     };
   }, [microserviceLogKey, microserviceProject, shouldUseKubernetesLogs]);
 
-  useEffect(() => {
-    const deployment = latestDatabaseDeployment;
-    const cluster = latestClusterDeployment;
-    const namespace =
-      deployment?.namespace?.trim() || cluster?.namespace?.trim() || "";
-    const targetClusterName = cluster?.targetClusterName?.trim() || null;
+  const databaseLogsUrl = latestDatabaseDeployment
+    ? `/api/database-deployments/${encodeURIComponent(latestDatabaseDeployment.id)}/logs`
+    : latestClusterDeployment
+      ? `/api/cluster-deployments/${encodeURIComponent(latestClusterDeployment.namespace)}/${encodeURIComponent(latestClusterDeployment.clusterId)}/logs`
+      : null;
 
-    if (!shouldUseDatabasePodLogs || (!deployment && !cluster) || !namespace) {
+  useEffect(() => {
+    if (!databaseLogsUrl || !shouldUseDatabasePodLogs || !streaming) {
       return;
     }
 
-    const resolvedDeployment = deployment;
-    const resolvedCluster = cluster;
+    const url = databaseLogsUrl;
     let cancelled = false;
+    let timer: number | undefined;
 
-    async function loadDatabasePods() {
-      const result = await fetchNamespacePods(namespace, targetClusterName);
-      if (cancelled) {
-        return;
+    async function loadLines() {
+      let servers: DatabaseServerLog[] | null = null;
+      let error: string | null = null;
+      try {
+        const response = await fetch(url, { cache: "no-store" });
+        const payload = (await response.json().catch(() => null)) as { servers?: DatabaseServerLog[]; message?: string } | null;
+        if (response.ok && Array.isArray(payload?.servers)) {
+          servers = payload.servers;
+        } else {
+          error = payload?.message || "Could not load the database logs.";
+        }
+      } catch {
+        error = "Could not load the database logs.";
       }
+      if (cancelled) return;
 
-      if (!result.ok) {
-        setDatabasePodDiscoveryState({
-          key: databaseLogKey,
-          targets: [],
-          error: result.message,
-        });
-        return;
-      }
-
-      const targets = resolvedDeployment
-        ? matchDatabaseDeploymentPods(resolvedDeployment, result.data.pods)
-        : resolvedCluster
-          ? matchClusterDeploymentPods(resolvedCluster, result.data.pods)
-          : [];
-      // Keep the same list while the pods are unchanged. A new one reopens the
-      // stream, which replays its last lines as if they had just arrived.
+      const names = servers?.map((server) => server.name);
       setDatabasePodDiscoveryState((current) => ({
         key: databaseLogKey,
-        targets:
-          current.key === databaseLogKey &&
-          JSON.stringify(current.targets) === JSON.stringify(targets)
-            ? current.targets
-            : targets,
-        error: null,
+        targets: names
+          ? names.map((name) => ({ podName: name, sourceLabel: name }))
+          : current.key === databaseLogKey ? current.targets : [],
+        error,
       }));
+      if (seenDatabaseLinesRef.current.key !== databaseLogKey) {
+        seenDatabaseLinesRef.current = { key: databaseLogKey, lines: new Set() };
+      }
+      const lines = takeNewLines(servers ?? [], seenDatabaseLinesRef.current.lines);
+      if (lines.length > 0) {
+        const added = lines.map<LogEntry>((line) => {
+          logSequenceRef.current += 1;
+          const message = sanitizeLogText(line.text);
+          return {
+            id: `database-pod-${logSequenceRef.current}`,
+            timestamp: line.time ? new Date(line.time).toLocaleTimeString() : "",
+            source: line.server,
+            level: inferLogLevel(message),
+            message,
+          };
+        });
+        setDatabaseStreamState((current) => ({
+          key: databaseLogKey,
+          entries: [...(current.key === databaseLogKey ? current.entries : []), ...added].slice(-500),
+        }));
+      }
+      timer = window.setTimeout(() => void loadLines(), 5000);
     }
 
-    void loadDatabasePods();
-    const timer = window.setInterval(loadDatabasePods, 10000);
-
+    void loadLines();
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
-  }, [
-    databaseLogKey,
-    latestClusterDeployment,
-    latestDatabaseDeployment,
-    shouldUseDatabasePodLogs,
-  ]);
+  }, [databaseLogKey, databaseLogsUrl, shouldUseDatabasePodLogs, streaming]);
 
   useEffect(() => {
     kubernetesEventSourcesRef.current.forEach((eventSource) =>
@@ -1154,173 +1050,6 @@ export function ProjectLogsSection({
     streaming,
   ]);
 
-  useEffect(() => {
-    if (
-      !shouldUseDatabasePodLogs ||
-      !streaming ||
-      (!latestDatabaseDeployment && !latestClusterDeployment)
-    ) {
-      return;
-    }
-
-    const namespace =
-      latestDatabaseDeployment?.namespace?.trim() ||
-      latestClusterDeployment?.namespace?.trim();
-    const releaseName = latestClusterDeployment?.releaseName?.trim() || "";
-    const targetClusterName =
-      latestClusterDeployment?.targetClusterName?.trim() || null;
-    if (!namespace || (!latestClusterDeployment && databasePodTargets.length === 0)) {
-      return;
-    }
-
-    if (latestClusterDeployment) {
-      if (!releaseName) {
-        return;
-      }
-
-      const streamUrl = new URL(
-        `/api/kubernetes/namespaces/${encodeURIComponent(namespace)}/releases/${encodeURIComponent(releaseName)}/deployment-stream`,
-        window.location.origin,
-      );
-
-      if (targetClusterName) {
-        streamUrl.searchParams.set("targetClusterName", targetClusterName);
-      }
-
-      const eventSource = new EventSource(streamUrl.toString());
-      const appendStreamEntry = (
-        eventName: string,
-        event: MessageEvent<string>,
-      ) => {
-        const message = extractDeploymentStreamLogLine(eventName, event.data);
-        if (!message) {
-          return;
-        }
-
-        setDatabaseStreamState((currentState) => {
-          const currentEntries =
-            currentState.key === databaseLogKey
-              ? currentState.entries
-              : [];
-          logSequenceRef.current += 1;
-          const nextEntry: LogEntry = {
-            id: `database-deployment-${logSequenceRef.current}`,
-            timestamp: new Date().toLocaleTimeString(),
-            source: releaseName,
-            level: inferLogLevel(message),
-            message,
-          };
-          return {
-            key: databaseLogKey,
-            entries: [...currentEntries.slice(-299), nextEntry],
-          };
-        });
-      };
-
-      eventSource.addEventListener("open", (event) =>
-        appendStreamEntry("console-log", event as MessageEvent<string>),
-      );
-      eventSource.addEventListener("console-log", (event) =>
-        appendStreamEntry("console-log", event as MessageEvent<string>),
-      );
-      eventSource.addEventListener("deployment-event", (event) =>
-        appendStreamEntry("deployment-event", event as MessageEvent<string>),
-      );
-      eventSource.addEventListener("pod-log", (event) =>
-        appendStreamEntry("pod-log", event as MessageEvent<string>),
-      );
-      eventSource.onerror = () => {
-        setDatabasePodDiscoveryState((currentState) =>
-          currentState.key === databaseLogKey
-            ? {
-                ...currentState,
-                error:
-                  "Database cluster deployment stream paused. Refresh the stream to reconnect.",
-              }
-            : currentState,
-        );
-      };
-
-      return () => {
-        eventSource.close();
-      };
-    }
-
-    const nextSources = databasePodTargets.map((target) => {
-      const streamUrl = new URL(
-        `/api/kubernetes/namespaces/${encodeURIComponent(
-          namespace,
-        )}/pods/${encodeURIComponent(target.podName)}/logs`,
-        window.location.origin,
-      );
-      streamUrl.searchParams.set("tailLines", "80");
-      if (target.containerName) {
-        streamUrl.searchParams.set("container", target.containerName);
-      }
-      if (targetClusterName) {
-        streamUrl.searchParams.set("targetClusterName", targetClusterName);
-      }
-
-      const eventSource = new EventSource(streamUrl.toString());
-      eventSource.addEventListener("open", () => {
-        setDatabasePodDiscoveryState((currentState) =>
-          currentState.key === databaseLogKey
-            ? { ...currentState, error: null }
-            : currentState,
-        );
-      });
-      eventSource.addEventListener("log", (event) => {
-        const rawMessage =
-          typeof event.data === "string" ? event.data.trimEnd() : "";
-        const message = sanitizeLogText(rawMessage, [namespace, target.podName]);
-        if (!message) {
-          return;
-        }
-
-        setDatabaseStreamState((currentState) => {
-          const currentEntries =
-            currentState.key === databaseLogKey
-              ? currentState.entries
-              : [];
-          logSequenceRef.current += 1;
-          const nextEntry: LogEntry = {
-            id: `database-pod-${logSequenceRef.current}`,
-            timestamp: new Date().toLocaleTimeString(),
-            source: sanitizeLogText(target.sourceLabel, [target.podName]),
-            level: inferLogLevel(message),
-            message,
-          };
-          return {
-            key: databaseLogKey,
-            entries: [...currentEntries.slice(-299), nextEntry],
-          };
-        });
-      });
-      eventSource.onerror = () => {
-        setDatabasePodDiscoveryState((currentState) =>
-          currentState.key === databaseLogKey
-            ? {
-                ...currentState,
-                error:
-                  "Database pod log stream is not returning lines yet. Check the backend log stream route or try refreshing the stream.",
-              }
-            : currentState,
-        );
-      };
-      return eventSource;
-    });
-
-    return () => {
-      nextSources.forEach((eventSource) => eventSource.close());
-    };
-  }, [
-    databaseLogKey,
-    databasePodTargets,
-    latestClusterDeployment,
-    latestDatabaseDeployment,
-    shouldUseDatabasePodLogs,
-    streaming,
-  ]);
   useEffect(() => {
     if (
       !shouldUseJenkinsLogs ||

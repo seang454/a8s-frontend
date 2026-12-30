@@ -3458,6 +3458,7 @@
     "Another backup or restore of this database is running. Wait until it is done.": "ការបម្រុងទុក ឬការស្តារផ្សេងទៀតនៃមូលដ្ឋានទិន្នន័យនេះកំពុងដំណើរការ។ សូមរង់ចាំរហូតដល់វាចប់។",
     "Stopped before the end. Check your data, or restore again.": "បានបញ្ឈប់មុនពេលចប់។ សូមពិនិត្យទិន្នន័យរបស់អ្នក ឬស្តារម្តងទៀត។",
     "The backup storage or the cluster cannot be reached right now.": "មិនអាចភ្ជាប់ទៅកន្លែងផ្ទុកបម្រុង ឬ Cluster បាននៅពេលនេះទេ។",
+    "Could not load the database logs.": "មិនអាចផ្ទុក Log របស់មូលដ្ឋានទិន្នន័យបានទេ។",
     "Open TCP ports {0} in the firewall of your cluster once, or nobody can connect from outside.": "សូមបើក port TCP {0} ក្នុង firewall នៃ cluster របស់អ្នកម្តង បើមិនដូច្នេះទេ គ្មាននរណាអាចភ្ជាប់ពីខាងក្រៅបានទេ។",
     "All public ports of this cluster are in use, so {0} cannot be reached from the internet here.": "Port សាធារណៈទាំងអស់នៃ cluster នេះកំពុងប្រើ ដូច្នេះមិនអាចភ្ជាប់ {0} ពីអ៊ីនធឺណិតនៅទីនេះបានទេ។",
     "PostgreSQL, MongoDB and Redis need no port of their own, so they have no such limit.": "PostgreSQL, MongoDB និង Redis មិនត្រូវការ port ផ្ទាល់ខ្លួនទេ ដូច្នេះមិនមានដែនកំណត់នេះទេ។",

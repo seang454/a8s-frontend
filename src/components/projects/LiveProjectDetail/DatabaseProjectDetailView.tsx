@@ -325,24 +325,15 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
 
         <DatabaseInternetAccessCard deployment={latestDeployment} />
 
-        {canBackUp(latestDeployment?.engine) ? <>
-        <div className="relative hidden lg:block">
-          <div className="absolute inset-0">
-            <DatabaseBackupCard 
-              deploymentId={latestDeployment?.id} 
+        {canBackUp(latestDeployment?.engine) ? (
+          <div className="min-w-0 lg:col-span-2">
+            <DatabaseBackupCard
+              deploymentId={latestDeployment?.id}
               onTriggerBackup={handleBackup}
               isTriggering={triggeringBackup}
             />
           </div>
-        </div>
-        <div className="lg:hidden">
-          <DatabaseBackupCard 
-            deploymentId={latestDeployment?.id} 
-            onTriggerBackup={handleBackup}
-            isTriggering={triggeringBackup}
-          />
-        </div>
-        </> : null}
+        ) : null}
       </div>
 
 

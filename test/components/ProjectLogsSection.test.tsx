@@ -58,12 +58,11 @@ const monolith = {
   releases: [],
 };
 
-function mockPods(pods: unknown[], ok = true) {
+function mockServers(servers: { name: string; log: string }[], ok = true) {
   global.fetch = jest.fn().mockResolvedValue({
     ok,
-    status: ok ? 200 : 500,
-    json: async () => (ok ? { namespace: "ns", total: pods.length, pods } : { message: "no access" }),
-    text: async () => "",
+    status: ok ? 200 : 409,
+    json: async () => (ok ? { servers } : { message: "The cluster cannot be reached right now." }),
   }) as unknown as typeof fetch;
 }
 
@@ -86,7 +85,7 @@ describe("ProjectLogsSection shows only real log lines", () => {
     jest.useFakeTimers();
     FakeEventSource.opened = [];
     (global as unknown as { EventSource: unknown }).EventSource = FakeEventSource;
-    mockPods([]);
+    mockServers([]);
   });
   afterEach(() => jest.useRealTimers());
 
@@ -120,35 +119,28 @@ describe("ProjectLogsSection shows only real log lines", () => {
   });
 
   it("says so when the pods cannot be loaded", async () => {
-    mockPods([], false);
+    mockServers([], false);
     await renderFor({ databases: [{ ...database, namespace: "ns" }] });
     expect(screen.getByText("Could not load database logs")).toBeTruthy();
+    expect(screen.getByText("The cluster cannot be reached right now.")).toBeTruthy();
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   });
 
-  it("shows exactly the lines the pod stream sends", async () => {
-    mockPods([
-      { name: "shop-db-0", phase: "Running", podIP: null, nodeName: null },
-    ]);
+  it("shows each line of the database once, also when it is sent again", async () => {
+    const first = "2026-01-01T00:00:01Z ready for connections";
+    mockServers([{ name: "shop-db-0", log: first }]);
     await renderFor({ databases: [{ ...database, namespace: "ns" }] });
-    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
-    expect(FakeEventSource.opened).toHaveLength(1);
-    act(() => FakeEventSource.opened[0].listeners.log({ data: "ready for connections" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByRole("listitem").textContent).toContain("ready for connections");
+    expect(global.fetch).toHaveBeenCalledWith("/api/database-deployments/db-1/logs", { cache: "no-store" });
+    const lines = () => screen.getAllByRole("listitem").map((item) => item.textContent?.split("|")[1]);
+    expect(lines()).toEqual(["ready for connections"]);
     expect(screen.getByText("Live")).toBeTruthy();
-  });
 
-  it("does not reopen the stream, and so replay old lines, on each pod check", async () => {
-    mockPods([
-      { name: "shop-db-0", phase: "Running", podIP: null, nodeName: null },
-    ]);
-    await renderFor({ databases: [{ ...database, namespace: "ns" }] });
+    mockServers([{ name: "shop-db-0", log: `${first}\n2026-01-01T00:00:09Z checkpoint complete` }]);
     await act(async () => {
       await jest.advanceTimersByTimeAsync(35000);
     });
     expect((global.fetch as jest.Mock).mock.calls.length).toBeGreaterThan(3);
-    expect(FakeEventSource.opened).toHaveLength(1);
+    expect(lines()).toEqual(["ready for connections", "checkpoint complete"]);
   });
 });
 
