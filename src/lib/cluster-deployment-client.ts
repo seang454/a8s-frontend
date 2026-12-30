@@ -264,6 +264,19 @@ export async function fetchClusterDeploymentRecords(namespace: string, clusterId
   }
 }
 
+export async function rotateClusterPassword(namespace: string, clusterId: string, password?: string) {
+  const resolvedNamespace = await resolveClusterNamespace(namespace);
+  const response = await fetch(
+    `/api/cluster-deployments/${encodeURIComponent(resolvedNamespace)}/${encodeURIComponent(clusterId)}/rotate-password`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    },
+  );
+  return createClientResult<{ password: string; message: string }>(response, "Could not rotate the cluster password.");
+}
+
 export async function updateClusterDeployment(
   namespace: string,
   clusterId: string,

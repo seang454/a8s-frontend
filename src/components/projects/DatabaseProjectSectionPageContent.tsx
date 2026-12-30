@@ -13,7 +13,7 @@ import {
 import { TopNavBar } from "@/components/dashboard/TopNavBar";
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
 import { triggerDatabaseDeploymentBackup } from "@/lib/database-deployment-client";
-import { SINGLE_DATABASE_TOOLS_READY } from "@/lib/single-database";
+import { DATABASE_BACKUPS_READY } from "@/lib/single-database";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { 
   loadDatabaseBackupSettings,
@@ -121,8 +121,7 @@ export function DatabaseProjectSectionPageContent({
     );
   }
 
-  // see SINGLE_DATABASE_TOOLS_READY
-  const notBuiltYet = !SINGLE_DATABASE_TOOLS_READY && !clusterProject && section !== "metrics";
+  const notBuiltYet = !DATABASE_BACKUPS_READY && section === "backups";
 
   let sectionContent = null;
   switch (section) {
@@ -165,13 +164,13 @@ export function DatabaseProjectSectionPageContent({
             )}
             namespace={latestDeployment?.namespace ?? clusterProject?.namespace}
           />
-          {SINGLE_DATABASE_TOOLS_READY || clusterProject ? <DatabaseMetricsCard
+          <DatabaseMetricsCard
             deploymentId={latestDeploymentId}
             clusterId={clusterProject?.clusterId ?? null}
             clusterNamespace={clusterProject?.namespace ?? null}
             refreshNonce={refreshNonce}
             pageMode
-          /> : null}
+          />
         </div>
       );
       break;
@@ -212,7 +211,7 @@ export function DatabaseProjectSectionPageContent({
           {notBuiltYet ? (
             <EmptySection
               title={t("Not available yet")}
-              body="A8S cannot do this for single databases yet."
+              body="A8S cannot do this yet."
             />
           ) : sectionContent}
         </div>

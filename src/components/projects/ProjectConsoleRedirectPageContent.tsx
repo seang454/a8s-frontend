@@ -43,7 +43,7 @@ function isKubernetesPodSummaryRecord(
 }
 
 import { useProjectWorkspaceData } from "@/components/projects/workspace/useProjectWorkspaceData";
-import { SINGLE_DATABASE_TOOLS_READY } from "@/lib/single-database";
+import { DATABASE_CONSOLE_READY } from "@/lib/single-database";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 
 function isConsoleReadyDatabaseDeployment(status: string | null | undefined) {
@@ -75,7 +75,7 @@ export function ProjectConsoleRedirectPageContent({
     if (workspaceLoading) return;
 
     if (databaseProject) {
-      const preferredDeployment = SINGLE_DATABASE_TOOLS_READY && isConsoleReadyDatabaseDeployment(databaseProject.latestDeployment.status)
+      const preferredDeployment = DATABASE_CONSOLE_READY && isConsoleReadyDatabaseDeployment(databaseProject.latestDeployment.status)
         ? databaseProject.latestDeployment
         : null;
       if (preferredDeployment) {
@@ -83,14 +83,18 @@ export function ProjectConsoleRedirectPageContent({
         return;
       }
       queueMicrotask(() => setDatabaseConsoleError(
-        SINGLE_DATABASE_TOOLS_READY
+        DATABASE_CONSOLE_READY
           ? "Database console is available after the database deploys successfully."
-          : "A8S cannot do this for single databases yet.",
+          : "A8S cannot do this yet.",
       ));
       return;
     }
 
     if (matchingCluster) {
+      if (!DATABASE_CONSOLE_READY) {
+        queueMicrotask(() => setDatabaseConsoleError("A8S cannot do this yet."));
+        return;
+      }
       if (
         matchingCluster.clusterId
         && matchingCluster.namespace

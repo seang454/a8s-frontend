@@ -4,7 +4,6 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { 
   Database, 
-  Rocket, 
   RotateCcw,
   Trash2,
   MoreHorizontal
@@ -15,14 +14,13 @@ import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseIntern
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
 import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
-import { SINGLE_DATABASE_TOOLS_READY } from "@/lib/single-database";
+import { DATABASE_BACKUPS_READY, DATABASE_CONSOLE_READY } from "@/lib/single-database";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
 import { 
   restartDatabaseDeployment, 
   triggerDatabaseDeploymentBackup,
-  updateDatabaseDeployment 
 } from "@/lib/database-deployment-client";
 import { 
   deleteDatabaseDeployment,
@@ -70,7 +68,6 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
   const router = useRouter();
   const [triggeringBackup, setTriggeringBackup] = useState(false);
   const [restarting, setRestarting] = useState(false);
-  const [redeploying, setRedeploying] = useState(false);
   const [removalModalOpen, setRemovalModalOpen] = useState(false);
   const [removingProject, setRemovingProject] = useState(false);
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -129,7 +126,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
 
   useEffect(() => {
     if (!latestDeployment?.id) return;
-    if (SINGLE_DATABASE_TOOLS_READY) {
+    if (DATABASE_CONSOLE_READY) {
       dispatch(loadDatabaseDeploymentCredentials(latestDeployment.id));
     } else {
       // Only this shows whether its public address works; the list does not try it.
@@ -195,22 +192,6 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     }
 
     setTriggeringBackup(false);
-  }
-  async function handleRedeploy() {
-    if (!latestDeployment?.id || redeploying) return;
-    setRedeploying(true);
-    
-    const toastId = toast.loading(translateNow("Initiating database redeploy..."));
-    
-    const result = await updateDatabaseDeployment(latestDeployment.id, {});
-    if (result.ok) {
-      toast.success(translateNow("Database redeploy initiated."), { id: toastId });
-      dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
-    } else {
-      toast.error(result.message || translateNow("Could not redeploy database."), { id: toastId });
-    }
-
-    setRedeploying(false);
   }
 
   async function handleRemoveProject() {
@@ -288,7 +269,6 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
               <div
                 className="a8s-glass-panel absolute right-0 top-12 w-64 p-1.5 rounded-xl z-50 flex flex-col gap-0.5"
               >
-                {SINGLE_DATABASE_TOOLS_READY ? <>
                 <button
                   onClick={() => {
                     setActionsMenuOpen(false);
@@ -302,19 +282,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
                   <span>{t("Restart Database")}</span>
                 </button>
 
-                <button
-                  onClick={() => {
-                    setActionsMenuOpen(false);
-                    handleRedeploy();
-                  }}
-                  disabled={redeploying}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-full hover:bg-[var(--glass-tray-bg)] text-[var(--app-text)] transition-colors text-left"
-                  style={{ ...typography.bodySm }}
-                >
-                  <Rocket className="w-4 h-4" />
-                  <span>{t("Redeploy Database")}</span>
-                </button>
-
+                {DATABASE_BACKUPS_READY ? (
                 <button
                   onClick={() => {
                     setActionsMenuOpen(false);
@@ -327,9 +295,9 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
                   <Database className="w-4 h-4" />
                   <span>{t("Trigger Backup")}</span>
                 </button>
+                ) : null}
 
                 <div className="h-px my-1 bg-[var(--app-border)]" />
-                </> : null}
 
                 <button
                   onClick={() => {
@@ -357,7 +325,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
 
         <DatabaseInternetAccessCard deployment={latestDeployment} />
 
-        {SINGLE_DATABASE_TOOLS_READY ? <>
+        {DATABASE_BACKUPS_READY ? <>
         <div className="relative hidden lg:block">
           <div className="absolute inset-0">
             <DatabaseBackupCard 

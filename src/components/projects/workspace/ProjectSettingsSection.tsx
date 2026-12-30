@@ -13,7 +13,7 @@ import {
   updateLiveProjectSettings,
 } from "@/lib/live-project-client";
 import { loadClusterDeployments } from "@/store/slices/cluster-deployments-slice";
-import { SINGLE_DATABASE_TOOLS_READY } from "@/lib/single-database";
+import { DATABASE_BACKUPS_READY } from "@/lib/single-database";
 import { loadDatabaseDeployments } from "@/store/slices/database-deployments-slice";
 
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
@@ -295,8 +295,6 @@ export function ProjectSettingsSection({
     Boolean(monolithDetail) ||
     Boolean(microserviceProject);
 
-  const canSaveSettings = SINGLE_DATABASE_TOOLS_READY || !activeDatabaseDeploymentId || Boolean(clusterProject);
-
   if (!hasProjectData) {
     return (
       <EmptySection
@@ -398,7 +396,7 @@ export function ProjectSettingsSection({
         title={t("Project settings")}
         description={t(PROJECT_ALERTS_READY ? "Name, safeguards and alerts for {0}." : "Name and safeguards for {0}.", [settings.alias || projectName])}
         actions={
-          canSaveSettings ? <>
+          <>
             <button
               type="button"
               onClick={handleReset}
@@ -413,12 +411,11 @@ export function ProjectSettingsSection({
             >
               {t("Save Settings")}
             </button>
-          </> : null
+          </>
         }
       />
 
       <SettingsList>
-        {canSaveSettings ? <>
         <SettingsSection
           title={t("General")}
           description={t("Shown to operators across the workspace.")}
@@ -471,9 +468,8 @@ export function ProjectSettingsSection({
           />
         </SettingsSection>
 
-        </> : null}
 
-        {PROJECT_ALERTS_READY && canSaveSettings ? <SettingsSection
+        {PROJECT_ALERTS_READY ? <SettingsSection
           title={t("Notifications & Alerts")}
           description={t("These channels override your workspace defaults for this project.")}
         >
@@ -589,11 +585,11 @@ export function ProjectSettingsSection({
         </SettingsSection>
       </SettingsList>
 
-      {activeDatabaseDeploymentId && SINGLE_DATABASE_TOOLS_READY ? (
+      {activeDatabaseDeploymentId && DATABASE_BACKUPS_READY ? (
         <DatabaseBackupSettingsPanel deploymentId={activeDatabaseDeploymentId} />
       ) : null}
 
-      {activeClusterDeploymentId ? (
+      {activeClusterDeploymentId && DATABASE_BACKUPS_READY ? (
         <DatabaseBackupSettingsPanel
           deploymentId={activeClusterDeploymentId}
           targetType="CLUSTER"

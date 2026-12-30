@@ -75,7 +75,7 @@ export async function GET(
 
   try {
     const backendResponse = await fetch(
-      `${getBackendApiBaseUrl()}/api/v1/database-deployments/${encodeURIComponent(deploymentId)}/metrics`,
+      `${getBackendApiBaseUrl()}/api/v1/databases/${encodeURIComponent(deploymentId)}/metrics`,
       {
         method: "GET",
         headers: {

@@ -2,10 +2,13 @@ import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import { normalizeDatabaseEngineId } from "@/lib/database-deployment-ui";
 
 /**
- * Backups, console, restart, upgrades and settings of a single database have no backend yet, so
- * nothing that would only fail is shown. Database clusters are not affected.
+ * These pages exist, but their backend is still missing, for single databases and for clusters. Nothing that would only
+ * fail is shown, so switch each on together with its backend.
  */
-export const SINGLE_DATABASE_TOOLS_READY: boolean = false;
+export const DATABASE_BACKUPS_READY: boolean = false;
+export const DATABASE_CONSOLE_READY: boolean = false;
+/** The charts of the clusters always use one version. */
+export const CLUSTER_UPGRADES_READY: boolean = false;
 
 /** These share port 443 with the websites. The others get a port of their own, which a firewall may block. */
 const SHARED_PORT_ENGINES = ["postgresql", "mongodb", "redis"];

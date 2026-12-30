@@ -8,7 +8,7 @@ import {
 } from "@/lib/database-deployment-client";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { DatabaseDeploymentMetricsRecord } from "@/types/database-deployment";
+import type { DatabaseDeploymentMetricsRecord, DatabaseServerUsage } from "@/types/database-deployment";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { cn } from "@/lib/utils";
 
@@ -20,99 +20,78 @@ type DatabaseMetricsCardProps = {
   pageMode?: boolean;
 };
 
-function parseCpu(value: string | null | undefined) {
-  const text = (value || "").trim().toLowerCase();
-  if (!text) {
-    return null;
-  }
-  if (text.endsWith("m")) {
-    const parsed = Number.parseFloat(text.slice(0, -1));
-    return Number.isFinite(parsed) ? parsed / 1000 : null;
-  }
-  const parsed = Number.parseFloat(text);
-  return Number.isFinite(parsed) ? parsed : null;
+const GIB = 1024 ** 3;
+
+function cores(value: number) {
+  return value < 1 ? `${Math.round(value * 1000)}m` : `${Number(value.toFixed(2))}`;
 }
 
-function parseStorage(value: string | null | undefined) {
-  const text = (value || "").trim().toLowerCase();
-  const match = text.match(/^([\d.]+)\s*([kmgt]i?|)$/);
-  if (!match) {
-    return null;
-  }
-  const amount = Number.parseFloat(match[1]);
-  if (!Number.isFinite(amount)) {
-    return null;
-  }
-  const unit = match[2];
-  const multipliers: Record<string, number> = {
-    "": 1,
-    k: 1000,
-    ki: 1024,
-    m: 1000 ** 2,
-    mi: 1024 ** 2,
-    g: 1000 ** 3,
-    gi: 1024 ** 3,
-    t: 1000 ** 4,
-    ti: 1024 ** 4,
-  };
-  return amount * (multipliers[unit] ?? 1);
+function bytes(value: number) {
+  return value >= GIB ? `${Number((value / GIB).toFixed(1))} GiB` : `${Math.round(value / 1024 ** 2)} MiB`;
 }
 
-function quotaPercent(used: string | null | undefined, limit: string | null | undefined, parser: (value: string | null | undefined) => number | null) {
-  const usedValue = parser(used);
-  const limitValue = parser(limit);
-  if (!usedValue || !limitValue || limitValue <= 0) {
-    return 0;
-  }
-  return Math.min(Math.max((usedValue / limitValue) * 100, 0), 100);
-}
-
-function QuotaMeter({
+function UsageMeter({
   label,
   used,
   limit,
-  remaining,
-  percent,
+  format,
 }: {
   label: string;
-  used: string;
-  limit: string;
-  remaining: string;
-  percent: number;
+  used: number | null;
+  limit: number | null;
+  format: (value: number) => string;
 }) {
   const { t } = useDashboardI18n();
+  const percent = used != null && limit ? Math.min((used / limit) * 100, 100) : null;
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-2">
-      <div className="flex items-baseline justify-between gap-3 text-[13px]">
+    <div className="grid min-w-0 content-start gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
         <span className="text-muted">{label}</span>
         <span className="font-medium tabular-nums text-content">
-          {used} / {limit}
+          {used == null
+            ? limit ? t("Not measured, limit {0}", [format(limit)]) : t("Not measured")
+            : limit ? t("{0} of {1}", [format(used), format(limit)]) : format(used)}
         </span>
       </div>
-      <div
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(percent)}
-        className="h-1.5 overflow-hidden rounded-full bg-(--app-surface-strong)"
-      >
+      {percent == null ? null : (
         <div
-          className={cn(
-            "h-full rounded-full",
-            percent >= 90
-              ? "bg-(--danger-fg)"
-              : percent >= 75
-                ? "bg-(--warning-fg)"
-                : "bg-(--primary-fill)",
-          )}
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-      <span className="text-xs tabular-nums text-muted">
-        {remaining} {t("left")}
-      </span>
+          role="meter"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(percent)}
+          className="h-1.5 overflow-hidden rounded-full bg-(--app-surface-strong)"
+        >
+          <div
+            className={cn(
+              "h-full rounded-full",
+              percent >= 90 ? "bg-(--danger-fg)" : percent >= 75 ? "bg-(--warning-fg)" : "bg-(--primary-fill)",
+            )}
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      )}
     </div>
+  );
+}
+
+function ServerUsage({ server }: { server: DatabaseServerUsage }) {
+  const { t } = useDashboardI18n();
+  return (
+    <section aria-label={server.name} className="grid gap-4 p-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h4 className="m-0 text-sm font-semibold text-content [overflow-wrap:anywhere]">{server.name}</h4>
+        <span className={cn("text-[13px]", server.ready ? "text-(--success-fg)" : "text-(--warning-fg)")}>
+          {t(server.ready ? "Ready" : "Not ready")}
+        </span>
+        <span className="text-[13px] tabular-nums text-muted">{t("{0} restarts", [String(server.restarts)])}</span>
+      </div>
+      <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
+        <UsageMeter label="CPU" used={server.cpuUsed} limit={server.cpuLimit} format={cores} />
+        <UsageMeter label={t("Memory")} used={server.memoryUsed} limit={server.memoryLimit} format={bytes} />
+        <UsageMeter label={t("Disk")} used={server.diskUsed} limit={server.diskSize} format={bytes} />
+      </div>
+    </section>
   );
 }
 
@@ -207,6 +186,8 @@ export function DatabaseMetricsCard({
           title={t("Metrics are unavailable")}
           description={t(error)}
         />
+      ) : metrics?.servers.length === 0 ? (
+        <EmptyState compact title={t("No metrics yet")} description={t("The database does not run on the cluster.")} />
       ) : !metrics ? (
         <div role="status" aria-label={t("Loading metrics…")} className="grid grid-cols-2 gap-6 p-5 sm:grid-cols-4">
           {[0, 1, 2, 3].map((index) => (
@@ -217,52 +198,11 @@ export function DatabaseMetricsCard({
           ))}
         </div>
       ) : (
-        <>
-          <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-5 p-5 md:grid-cols-3 xl:grid-cols-5">
-            {[
-              { label: "Pod", value: metrics.podPhase, detail: metrics.podName },
-              { label: "Container", value: metrics.containerName || "database" },
-              { label: "CPU", value: metrics.cpuRequest, detail: t("{0} limit", [metrics.cpuLimit]) },
-              { label: t("Memory"), value: metrics.memoryRequest, detail: t("{0} limit", [metrics.memoryLimit]) },
-              { label: t("Storage"), value: metrics.storageRequested, detail: metrics.pvcPhase },
-            ].map((stat) => (
-              <div key={stat.label} className="min-w-0">
-                <dt className="text-xs text-muted">{stat.label}</dt>
-                <dd className="m-0 mt-0.5 truncate text-[15px] font-semibold tabular-nums text-content" title={stat.value}>
-                  {stat.value}
-                </dd>
-                {stat.detail ? (
-                  <dd className="m-0 mt-0.5 truncate text-xs text-muted" title={stat.detail}>
-                    {stat.detail}
-                  </dd>
-                ) : null}
-              </div>
-            ))}
-          </dl>
-          <div className="grid gap-x-8 gap-y-5 border-t border-(--app-border) p-5 md:grid-cols-3">
-            <QuotaMeter
-              label={t("CPU quota")}
-              used={metrics.cpuQuotaUsed}
-              limit={metrics.cpuQuotaLimit}
-              remaining={metrics.cpuQuotaRemaining}
-              percent={quotaPercent(metrics.cpuQuotaUsed, metrics.cpuQuotaLimit, parseCpu)}
-            />
-            <QuotaMeter
-              label={t("Memory quota")}
-              used={metrics.memoryQuotaUsed}
-              limit={metrics.memoryQuotaLimit}
-              remaining={metrics.memoryQuotaRemaining}
-              percent={quotaPercent(metrics.memoryQuotaUsed, metrics.memoryQuotaLimit, parseStorage)}
-            />
-            <QuotaMeter
-              label={t("Storage quota")}
-              used={metrics.storageQuotaUsed}
-              limit={metrics.storageQuotaLimit}
-              remaining={metrics.storageQuotaRemaining}
-              percent={quotaPercent(metrics.storageQuotaUsed, metrics.storageQuotaLimit, parseStorage)}
-            />
-          </div>
-        </>
+        <div className="grid divide-y divide-(--app-border)">
+          {metrics.servers.map((server) => (
+            <ServerUsage key={server.name} server={server} />
+          ))}
+        </div>
       )}
     </article>
   );

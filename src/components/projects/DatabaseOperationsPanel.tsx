@@ -28,6 +28,8 @@ import {
   getDatabaseVersionScopeSummary,
 } from "@/lib/database-engine-catalog";
 import { normalizeDatabaseDeploymentQuotaErrorMessage } from "@/lib/database-deployment-error-message";
+import { currentSizeProfile } from "@/lib/database-size";
+import { DATABASE_BACKUPS_READY } from "@/lib/single-database";
 import { typography } from "@/styles/typography";
 import type {
   DatabaseDeploymentRecord,
@@ -54,15 +56,11 @@ const SIZE_PROFILE_OPTIONS: ThemedSelectOption[] = [
   { value: "large", label: "Large" },
 ];
 
-function inferSizeProfileFromStorage(storageSize: string): DatabaseDeploymentSizeProfile {
-  const normalized = (storageSize || "").trim().toLowerCase();
-  if (normalized === "1gi" || normalized === "2gi") {
-    return "small";
-  }
-  if (normalized === "5gi" || normalized === "8gi") {
-    return "medium";
-  }
-  return "large";
+function sizeOf(deployment: DatabaseDeploymentRecord) {
+  return currentSizeProfile(deployment.profile, deployment.storageSize, {
+    small: ["1gi", "2gi"],
+    medium: ["5gi", "8gi"],
+  });
 }
 
 function fieldStyle() {
@@ -349,7 +347,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
 
   const isChanged = useMemo(() => {
     if (!deployment) return false;
-    const inferredSize = inferSizeProfileFromStorage(deployment.storageSize);
+    const inferredSize = sizeOf(deployment);
     return (
       sizeProfile !== inferredSize ||
       networkPolicyEnabled !== Boolean(deployment.networkPolicyEnabled)
@@ -372,7 +370,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
     // Only sync from props if it's a new deployment or an update just finished
     if (isNewDeployment || justFinishedUpdating) {
       window.setTimeout(() => {
-        const inferredSize = inferSizeProfileFromStorage(deployment.storageSize);
+        const inferredSize = sizeOf(deployment);
         setSizeProfile(inferredSize);
         setNetworkPolicyEnabled(Boolean(deployment.networkPolicyEnabled));
         setVersionDraft(
@@ -431,12 +429,12 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
       errorToastIdRef.current = null;
     }
 
-    toast.error(error, {
+    toast.error(t(error), {
       id: "action-failed",
       duration: 4600,
     });
 
-  }, [error]);
+  }, [error, t]);
 
   useEffect(() => {
     if (!message) {
@@ -448,13 +446,15 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
       messageToastIdRef.current = null;
     }
 
-    toast.success(message, {
+    toast.success(t(message), {
       duration: 3200,
     });
 
-  }, [message]);
+  }, [message, t]);
 
   const operationsDisabled = !deployment?.id;
+  // Everybody may reach it, so there is no network to close.
+  const isPublic = Boolean(deployment?.publicPort);
   const recentBackups = useMemo(() => {
     return backupSettings?.recentBackups.filter(
       (run) =>
@@ -501,7 +501,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
 
     const result = await updateDatabaseDeployment(deployment.id, {
       sizeProfile,
-      networkPolicyEnabled,
+      ...(isPublic ? {} : { networkPolicyEnabled }),
     });
 
     setSavingEdit(false);
@@ -516,7 +516,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
       return;
     }
 
-    setMessage("Update started.");
+    setMessage("Saved. The cluster applies it within a few minutes and restarts the database.");
     await refresh();
   }
 
@@ -545,7 +545,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
       return;
     }
 
-    setMessage("Version upgrade started.");
+    setMessage("Saved. The cluster applies it within a few minutes and restarts the database.");
     await refresh();
   }
 
@@ -560,7 +560,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
     setRotatedPassword(null);
 
     const result = await rotateDatabaseDeploymentPassword(deployment.id, {
-      password: passwordDraft.trim() || undefined,
+      password: passwordDraft || undefined,
     });
 
     setRotating(false);
@@ -648,9 +648,9 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             </strong>
           </div>
           <div className="flex items-center gap-2">
-            <span style={fieldLabelStyle()}>Network policy</span>
+            <span style={fieldLabelStyle()}>{t("Who can connect")}</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
-              {networkPolicyEnabled ? t("Enabled") : t("Disabled")}
+              {t(isPublic ? "Everyone with the password" : deployment?.networkPolicyEnabled ? "Only my workspace" : "Apps in the cluster")}
             </strong>
           </div>
         </div>
@@ -660,7 +660,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
         <OperationSection
           icon={<ServerCog size={16} color="var(--dashboard-text)" />}
           title={t("Edit deployment")}
-          description={t("Adjust the deployment profile and traffic policy.")}
+          description={t("Give the database more or less CPU and memory. Its disk stays as it is.")}
           open={openSection === "edit"}
           onToggle={() =>
             setOpenSection((current) => (current === "edit" ? null : "edit"))
@@ -681,6 +681,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
                 options={SIZE_PROFILE_OPTIONS}
               />
             </div>
+            {isPublic ? null : (
             <label
               className="a8s-glass-subcard rounded-full inline-flex items-center gap-3 px-3.5"
               style={{
@@ -697,8 +698,9 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
                 onChange={(event) => setNetworkPolicyEnabled(event.target.checked)}
                 disabled={operationsDisabled || savingEdit}
               />
-              NetworkPolicy
+              {t("Only my workspace can connect")}
             </label>
+            )}
             <button
               type="button"
               onClick={() => void handleEditSave()}
@@ -780,7 +782,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
         <OperationSection
           icon={<KeyRound size={16} color="var(--dashboard-text)" />}
           title={t("Password rotation")}
-          description={t("Rotate the application password and sync the deployment secret.")}
+          description={t("Set a new password for your user. The old one stops working at once, so change it in your apps too.")}
           open={openSection === "password"}
           onToggle={() =>
             setOpenSection((current) => (current === "password" ? null : "password"))
@@ -841,6 +843,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
           ) : null}
         </OperationSection>
 
+        {DATABASE_BACKUPS_READY ? (
         <OperationSection
           icon={<ArchiveRestore size={16} color="var(--dashboard-text)" />}
           title={t("Clone from backup")}
@@ -992,6 +995,7 @@ export const DatabaseOperationsPanel = memo(function DatabaseOperationsPanel({
             {cloning ? t("Cloning...") : t("Clone from backup")}
           </button>
         </OperationSection>
+        ) : null}
       </div>
 
     </div>

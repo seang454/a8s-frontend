@@ -95,6 +95,11 @@ export function getDatabaseSupportedUpgradeTargets(
     return versions;
   }
 
+  // 2022 did not start with the files of 2019 when it was tried.
+  if ((engine || "").trim().toLowerCase() === "sqlserver") {
+    return [];
+  }
+
   if ((engine || "").trim().toLowerCase() === "postgresql") {
     const currentMajor = getVersionMajor(normalizedCurrentVersion);
     return versions.filter(

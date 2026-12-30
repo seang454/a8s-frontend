@@ -15,6 +15,7 @@ import {
 import {
   cloneClusterDeploymentFromBackup,
   fetchClusterDeployments,
+  rotateClusterPassword,
   updateClusterDeployment,
   upgradeClusterDeploymentVersion,
 } from "@/lib/cluster-deployment-client";
@@ -28,6 +29,9 @@ import {
   getDatabaseSupportedVersions,
   getDatabaseVersionScopeSummary,
 } from "@/lib/database-engine-catalog";
+import { currentSizeProfile } from "@/lib/database-size";
+import { getClusterResourceProfile } from "@/lib/cluster-deployment-resources";
+import { CLUSTER_UPGRADES_READY, DATABASE_BACKUPS_READY } from "@/lib/single-database";
 import { typography } from "@/styles/typography";
 import type {
   ClusterConfigRecord,
@@ -63,14 +67,6 @@ const SIZE_PROFILE_OPTIONS: ThemedSelectOption[] = [
   { value: "large", label: "Large" },
 ];
 
-const CLUSTER_PASSWORD_SECRET_KEYS: Partial<Record<DatabaseEngineId, string>> = {
-  postgresql: "pgPassword",
-  mongodb: "mongoPassword",
-  mysql: "mysqlPassword",
-  redis: "redisPassword",
-  cassandra: "cassandraPassword",
-};
-
 function normalizeClusterEngine(engine?: string | null): DatabaseEngineId | null {
   const normalized = engine?.trim().toLowerCase();
   if (
@@ -87,16 +83,15 @@ function normalizeClusterEngine(engine?: string | null): DatabaseEngineId | null
   return null;
 }
 
-function inferClusterSizeProfileFromStorage(storageSize?: string): DatabaseDeploymentSizeProfile {
-  const normalized = (storageSize || "").trim().toLowerCase();
-  if (normalized === "3gi" || normalized === "4gi" || normalized === "5gi") {
-    return "small";
-  }
-  if (normalized === "8gi" || normalized === "10gi") {
-    return "medium";
-  }
-  return "large";
+function sizeOf(cluster: ClusterConfigRecord) {
+  return currentSizeProfile(cluster.profile, cluster.storage, {
+    small: ["3gi", "4gi", "5gi"],
+    medium: ["8gi", "10gi"],
+  });
 }
+
+/** Their operators can add and remove a server without losing data. */
+const SCALABLE_ENGINES = ["postgresql", "mysql", "mongodb"];
 
 function formatSizeProfile(sizeProfile: DatabaseDeploymentSizeProfile) {
   return sizeProfile.charAt(0).toUpperCase() + sizeProfile.slice(1);
@@ -386,7 +381,6 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
   const router = useRouter();
   const [sizeProfile, setSizeProfile] = useState<DatabaseDeploymentSizeProfile>("small");
   const [instanceCount, setInstanceCount] = useState(1);
-  const [storageSize, setStorageSize] = useState("");
   const [versionDraft, setVersionDraft] = useState("");
   const [passwordDraft, setPasswordDraft] = useState("");
   const [rotatedPassword, setRotatedPassword] = useState<string | null>(null);
@@ -416,9 +410,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     clusterId ? Boolean(state.databaseBackups.loadingById[clusterId]) : false,
   );
   const normalizedEngine = normalizeClusterEngine(cluster?.engine);
-  const passwordSecretKey = normalizedEngine
-    ? CLUSTER_PASSWORD_SECRET_KEYS[normalizedEngine]
-    : null;
+  const scalable = SCALABLE_ENGINES.includes(normalizedEngine ?? "");
   const supportedVersions = useMemo(
     () => getDatabaseSupportedVersions(cluster?.engine),
     [cluster?.engine],
@@ -452,10 +444,9 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     }
 
     initializedClusterIdRef.current = nextClusterId;
-    const inferredSize = inferClusterSizeProfileFromStorage(cluster.storage);
+    const inferredSize = sizeOf(cluster);
     setSizeProfile(inferredSize);
     setInstanceCount(Math.max(1, Number(cluster.instances) || 1));
-    setStorageSize(cluster.storage || "");
     setVersionDraft(
       getDatabaseSupportedUpgradeTargets(cluster.engine, cluster.version)[0] ?? "",
     );
@@ -524,16 +515,11 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
       return false;
     }
 
-    const currentSize = inferClusterSizeProfileFromStorage(cluster.storage);
+    const currentSize = sizeOf(cluster);
     const currentInstances = Math.max(1, Number(cluster.instances) || 1);
-    const currentStorage = (cluster.storage || "").trim();
 
-    return (
-      sizeProfile !== currentSize ||
-      instanceCount !== currentInstances ||
-      storageSize.trim() !== currentStorage
-    );
-  }, [cluster, instanceCount, sizeProfile, storageSize]);
+    return sizeProfile !== currentSize || instanceCount !== currentInstances;
+  }, [cluster, instanceCount, sizeProfile]);
 
   const operationsDisabled = !clusterId;
   const currentSizeLabel = formatSizeProfile(sizeProfile);
@@ -555,24 +541,26 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
 
     setSavingEdit(true);
 
+    const size = getClusterResourceProfile(cluster?.engine ?? "", sizeProfile);
     const result = await updateClusterDeployment(namespace, clusterId, {
-      database: {
-        instances: Math.max(1, Math.trunc(Number(instanceCount) || 1)),
-        storageSize: storageSize.trim() || undefined,
-        resource: {
-          resourceProfile: sizeProfile.toUpperCase(),
-        },
+      sizeProfile,
+      size: {
+        cpuRequest: size.cpuRequest,
+        memoryRequest: size.memRequest,
+        cpuLimit: size.cpuLimit,
+        memoryLimit: size.memLimit,
       },
+      ...(scalable ? { instances: instanceCount } : {}),
     });
 
     setSavingEdit(false);
 
     if (!result.ok) {
-      toast.error(result.message || translateNow("Could not update this database cluster."));
+      toast.error(translateNow(result.message || "Could not update this database cluster."));
       return;
     }
 
-    toast.success(translateNow("Cluster update started."));
+    toast.success(translateNow("Saved. The cluster applies it within a few minutes and restarts the database."));
     await refreshCluster();
   }
 
@@ -590,7 +578,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     setUpgrading(false);
 
     if (!result.ok) {
-      toast.error(result.message || translateNow("Could not start the cluster version upgrade."));
+      toast.error(translateNow(result.message || "Could not start the cluster version upgrade."));
       return;
     }
 
@@ -599,31 +587,23 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
   }
 
   async function handleRotatePassword() {
-    if (!clusterId || !passwordSecretKey) {
-      toast.error(translateNow("Password rotation is not available for this database engine."));
+    if (!clusterId) {
       return;
     }
 
     setRotating(true);
     setRotatedPassword(null);
-
-    const nextPassword = passwordDraft.trim() || createPassword();
-    const result = await updateClusterDeployment(namespace, clusterId, {
-      secrets: {
-        [passwordSecretKey]: nextPassword,
-      },
-    });
-
+    const result = await rotateClusterPassword(namespace, clusterId, passwordDraft || undefined);
     setRotating(false);
 
-    if (!result.ok) {
-      toast.error(result.message || translateNow("Could not rotate the cluster password."));
+    if (!result.ok || !result.data) {
+      toast.error(translateNow(result.message || "Could not rotate the cluster password."));
       return;
     }
 
     setPasswordDraft("");
-    setRotatedPassword(nextPassword);
-    toast.success(translateNow("Cluster password rotation started."));
+    setRotatedPassword(result.data.password);
+    toast.success(translateNow(result.data.message));
     await refreshCluster();
   }
 
@@ -644,7 +624,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
       password: nextClonePassword,
       version: cloneVersion.trim() || undefined,
       sizeProfile: cloneSizeProfile,
-      storageSize: storageSize.trim() || undefined,
+      storageSize: cluster?.storage || undefined,
       instances: Math.max(1, Math.trunc(Number(instanceCount) || 1)),
       tlsEnabled: cluster?.tlsEnabled,
       monitoringEnabled: true,
@@ -653,7 +633,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
     setCloning(false);
 
     if (!result.ok || !result.data) {
-      toast.error(result.message || translateNow("Could not start the cluster clone."));
+      toast.error(translateNow(result.message || "Could not start the cluster clone."));
       return;
     }
 
@@ -725,7 +705,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
           }}
         >
           <div className="flex items-center gap-2">
-            <span style={fieldLabelStyle()}>Engine</span>
+            <span style={fieldLabelStyle()}>{t("Engine")}</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
               {t(formatEngineLabel(cluster?.engine))}
             </strong>
@@ -737,7 +717,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             </strong>
           </div>
           <div className="flex items-center gap-2">
-            <span style={fieldLabelStyle()}>Instances</span>
+            <span style={fieldLabelStyle()}>{t("Servers")}</span>
             <strong style={{ ...typography.bodySm, color: "var(--dashboard-text)" }}>
               {cluster?.instances ?? instanceCount}
             </strong>
@@ -755,7 +735,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
         <OperationSection
           icon={<ServerCog size={16} color="var(--dashboard-text)" />}
           title={t("Edit deployment")}
-          description={t("Adjust the cluster profile, storage, and replica count.")}
+          description={t("Give each server more or less CPU and memory. The disks stay as they are.")}
           open={openSection === "edit"}
           onToggle={() =>
             setOpenSection((current) => (current === "edit" ? null : "edit"))
@@ -776,31 +756,20 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                 options={SIZE_PROFILE_OPTIONS}
               />
             </div>
-            <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>Instances</label>
-              <input
-                type="number"
-                min={1}
-                value={instanceCount}
-                onChange={(event) =>
-                  setInstanceCount(Math.max(1, Math.trunc(Number(event.target.value) || 1)))
-                }
-                className="a8s-form-input"
-                style={fieldStyle()}
-                disabled={operationsDisabled || savingEdit}
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <label style={fieldLabelStyle()}>{t("Storage size")}</label>
-              <input
-                value={storageSize}
-                onChange={(event) => setStorageSize(event.target.value)}
-                placeholder="5Gi"
-                className="a8s-form-input"
-                style={fieldStyle()}
-                disabled={operationsDisabled || savingEdit}
-              />
-            </div>
+            {scalable ? (
+              <div className="grid gap-1.5">
+                <label style={fieldLabelStyle()}>{t("Servers")}</label>
+                <ThemedSelect
+                  value={String(instanceCount)}
+                  onChange={(nextValue) => setInstanceCount(Number(nextValue))}
+                  disabled={operationsDisabled || savingEdit}
+                  options={(normalizedEngine === "postgresql" ? [3, 4, 5, 6, 7, 8, 9] : [3, 5, 7, 9]).map((count) => ({
+                    value: String(count),
+                    label: String(count),
+                  }))}
+                />
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={() => void handleEditSave()}
@@ -821,6 +790,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
           </div>
         </OperationSection>
 
+        {CLUSTER_UPGRADES_READY ? (
         <OperationSection
           icon={<Rocket size={16} color="var(--dashboard-text)" />}
           title={t("Version upgrade")}
@@ -877,11 +847,13 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             {versionScopeSummary ? ` ${versionScopeSummary}` : ""}
           </span>
         </OperationSection>
+        ) : null}
 
+        {scalable ? (
         <OperationSection
           icon={<KeyRound size={16} color="var(--dashboard-text)" />}
           title={t("Password rotation")}
-          description={t("Rotate the cluster application password and sync the cluster secret.")}
+          description={t("Set a new password for your user. It works within a few minutes, so change it in your apps too.")}
           open={openSection === "password"}
           onToggle={() =>
             setOpenSection((current) => (current === "password" ? null : "password"))
@@ -899,16 +871,16 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
                 placeholder={t("Leave empty to auto-generate")}
                 className="a8s-form-input"
                 style={fieldStyle()}
-                disabled={operationsDisabled || rotating || !passwordSecretKey}
+                disabled={operationsDisabled || rotating}
               />
             </div>
             <button
               type="button"
               onClick={() => void handleRotatePassword()}
-              disabled={operationsDisabled || rotating || !passwordSecretKey}
+              disabled={operationsDisabled || rotating}
               className="a8s-btn-primary inline-flex items-center justify-center gap-2"
               style={{
-                ...primaryButtonStyle(operationsDisabled || rotating || !passwordSecretKey),
+                ...primaryButtonStyle(operationsDisabled || rotating),
                 alignSelf: "end",
               }}
             >
@@ -944,7 +916,9 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             </div>
           ) : null}
         </OperationSection>
+        ) : null}
 
+        {DATABASE_BACKUPS_READY ? (
         <OperationSection
           icon={<ArchiveRestore size={16} color="var(--dashboard-text)" />}
           title={t("Clone from backup")}
@@ -1098,6 +1072,7 @@ export const ClusterOperationsPanel = memo(function ClusterOperationsPanel({
             {cloning ? t("Cloning...") : t("Clone from backup")}
           </button>
         </OperationSection>
+        ) : null}
       </div>
     </div>
   );

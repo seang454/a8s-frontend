@@ -40,6 +40,8 @@ export type ClusterConfigRecord = {
   failureAlerts?: boolean;
   maintenanceMode?: boolean;
   protectFromDelete?: boolean;
+  /** e.g. SMALL_1C_2G; missing when it was never saved. */
+  profile?: string | null;
 };
 
 export type KubernetesDeploymentResult = {

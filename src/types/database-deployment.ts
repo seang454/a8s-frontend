@@ -53,6 +53,8 @@ type DatabaseDeploymentRecord = {
   failureAlerts?: boolean;
   maintenanceMode?: boolean;
   protectFromDelete?: boolean;
+  /** e.g. SMALL_1C_2G; missing when it was never saved. */
+  profile?: string | null;
 };
 
 type DatabaseProjectSummary = {
@@ -183,34 +185,22 @@ type DatabaseDeploymentBackupRestoreRecord = {
   restoredAt: string | null;
 };
 
+/** A use is null when the cluster does not measure it. CPU in cores, the others in bytes. */
+type DatabaseServerUsage = {
+  name: string;
+  status: string;
+  ready: boolean;
+  restarts: number;
+  cpuUsed: number | null;
+  cpuLimit: number | null;
+  memoryUsed: number | null;
+  memoryLimit: number | null;
+  diskUsed: number | null;
+  diskSize: number | null;
+};
+
 type DatabaseDeploymentMetricsRecord = {
-  deploymentId: string;
-  releaseName: string;
-  namespace: string;
-  serviceHost: string | null;
-  servicePort: number | null;
-  podName: string;
-  podPhase: string;
-  containerName: string;
-  restartCount: number | null;
-  readyReplicas: number | null;
-  replicas: number | null;
-  pvcName: string;
-  pvcPhase: string;
-  storageRequested: string;
-  storageQuotaUsed: string;
-  storageQuotaLimit: string;
-  storageQuotaRemaining: string;
-  cpuRequest: string;
-  cpuLimit: string;
-  cpuQuotaUsed: string;
-  cpuQuotaLimit: string;
-  cpuQuotaRemaining: string;
-  memoryRequest: string;
-  memoryLimit: string;
-  memoryQuotaUsed: string;
-  memoryQuotaLimit: string;
-  memoryQuotaRemaining: string;
+  servers: DatabaseServerUsage[];
 };
 
 type DatabaseDeploymentPasswordRotationRecord = {
@@ -254,6 +244,7 @@ export type {
   DatabaseDeploymentBackupTriggerRecord,
   DatabaseDeploymentBackupRestoreRecord,
   DatabaseDeploymentMetricsRecord,
+  DatabaseServerUsage,
   DatabaseDeploymentPasswordRotationRecord,
   DatabaseDeploymentPasswordVerificationRecord,
 };
