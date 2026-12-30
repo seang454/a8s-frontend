@@ -1,5 +1,6 @@
 "use client";
 
+import { warnAboutKeptDisks } from "@/lib/database-disks";
 import type {
   CloneDatabaseDeploymentFromBackupInput,
   CreateDatabaseDeploymentInput,
@@ -316,6 +317,7 @@ export async function deleteDatabaseDeploymentById(deploymentId: string) {
       method: "DELETE",
     },
   );
+  await warnAboutKeptDisks(response);
 
   if (response.ok) {
     return {

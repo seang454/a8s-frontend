@@ -200,8 +200,8 @@ export async function DELETE(
       );
     }
 
-    return new NextResponse(null, {
-      status: backendResponse.status === 204 ? 204 : 200,
+    return NextResponse.json({
+      disksDeleted: (backendPayload as { disksDeleted?: boolean } | null)?.disksDeleted !== false,
     });
   } catch (error) {
     const message =

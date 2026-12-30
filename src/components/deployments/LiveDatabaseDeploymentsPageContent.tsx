@@ -41,6 +41,7 @@ import type { ClusterConfigRecord } from "@/types/cluster-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { translateNow } from "@/lib/i18n/dashboardCopy";
+import { DELETE_CLUSTER_NOTE, DELETE_DATABASE_NOTE } from "@/lib/database-disks";
 
 type DeploymentListItem = {
   kind: "database" | "dbcluster";
@@ -207,7 +208,7 @@ export function LiveDatabaseDeploymentsPageContent() {
     deployment: DatabaseDeploymentRecord,
   ) => {
     const confirmed = window.confirm(
-      translateNow(`Remove deployment "${deployment.projectName}"? This will uninstall the release and delete its database PVCs.`),
+      translateNow(`Remove deployment "${deployment.projectName}"?`) + "\n\n" + translateNow(DELETE_DATABASE_NOTE),
     );
     if (!confirmed) {
       return;
@@ -229,7 +230,7 @@ export function LiveDatabaseDeploymentsPageContent() {
 
   const handleDeleteCluster = async (cluster: ClusterConfigRecord) => {
     const confirmed = window.confirm(
-      translateNow(`Remove database cluster "${cluster.name}"? This will uninstall the release and delete its database resources.`),
+      translateNow(`Remove database cluster "${cluster.name}"?`) + "\n\n" + translateNow(DELETE_CLUSTER_NOTE),
     );
     if (!confirmed) {
       return;

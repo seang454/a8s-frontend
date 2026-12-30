@@ -46,6 +46,16 @@ describe("how to connect to a database", () => {
     expect(clusterConnection(database("MONGODB", { serviceHost: null }))).toBeNull();
   });
 
+  it("connects apps to a database cluster the way a cluster needs it", () => {
+    const inside = (engine: string) => clusterConnection(database(engine, { deploymentMode: "cluster" }))!.texts;
+    expect(inside("MONGODB")[0].value).toBe("mongodb://shop_user:<password>@x.ws.svc:1234/shop?authSource=admin&replicaSet=rs0");
+    expect(inside("REDIS")[0].value).toBe("redis://shop_user:<password>@x.ws.svc:1234/0");
+    expect(inside("REDIS")[1].value).toContain("redis-cli -c -u");
+    // these start without the database that was typed
+    for (const text of [...inside("MYSQL"), ...inside("CASSANDRA")]) expect(text.value).not.toMatch(/:1234\/shop|-k shop| shop$/);
+    expect(command("MYSQL", internetConnection)).toMatch(/ shop$/);
+  });
+
   it("writes the password so that the address stays valid", () => {
     const uri = clusterConnection(database("MONGODB"))!.texts[0].value;
     const password = "a@b:/$&!'";

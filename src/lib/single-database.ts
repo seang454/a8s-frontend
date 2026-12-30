@@ -9,6 +9,12 @@ export const CLUSTER_BACKUPS_READY: boolean = false;
 export const BACKUP_CLONES_READY: boolean = false;
 /** The charts of the clusters always use one version. */
 export const CLUSTER_UPGRADES_READY: boolean = false;
+const CLUSTER_VERSIONS: Record<string, string> = { mongodb: "7.0", mysql: "8.0", redis: "7.2", cassandra: "4.1" };
+
+/** What a cluster really runs. Only for PostgreSQL that is the version somebody chose. */
+export function clusterVersion(engine: string | null | undefined, chosen?: string | null) {
+  return CLUSTER_VERSIONS[normalizeDatabaseEngineId(engine ?? "")] ?? chosen?.trim() ?? "";
+}
 
 /** These share port 443 with the websites. The others get a port of their own, which a firewall may block. */
 const SHARED_PORT_ENGINES = ["postgresql", "mongodb", "redis"];

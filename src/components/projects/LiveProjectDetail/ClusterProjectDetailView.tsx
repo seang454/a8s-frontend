@@ -16,6 +16,7 @@ import { ClusterSettingsSection } from "@/components/projects/LiveProjectDetail/
 import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
 import { CLUSTER_BACKUPS_READY, hasConsole } from "@/lib/single-database";
+import { DELETE_CLUSTER_NOTE } from "@/lib/database-disks";
 import { typography } from "@/styles/typography";
 
 import { ProjectDetailHeader } from "@/components/projects/ProjectDetailHeader";
@@ -453,7 +454,7 @@ export function ClusterProjectDetailView({ project, projectId }: ClusterProjectD
         <ProjectRemovalConfirmModal
           open={true}
           projectName={project.name}
-          description={t("This will permanently delete your database cluster. This action cannot be undone.")}
+          description={t(DELETE_CLUSTER_NOTE)}
           loading={removingProject}
           protectFromDelete={project.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}

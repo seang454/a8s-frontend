@@ -1,5 +1,6 @@
 "use client";
 
+import { warnAboutKeptDisks } from "@/lib/database-disks";
 import type {
   ClusterConfigRecord,
   KubernetesDeploymentResult,
@@ -391,6 +392,8 @@ export async function deleteClusterDeploymentById(
       },
     );
 
+    await warnAboutKeptDisks(response);
+
     if (response.ok) {
       return {
         ok: true,
@@ -433,6 +436,8 @@ export async function deleteClusterDeployment(
         signal: createTimeoutSignal(CLUSTER_DELETE_TIMEOUT_MS),
       },
     );
+
+    await warnAboutKeptDisks(response);
 
     return createClientResult<KubernetesDeploymentResult>(
       response,

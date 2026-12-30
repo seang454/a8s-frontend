@@ -28,7 +28,7 @@ export function internetConnection(deployment: DatabaseDeploymentRecord): Databa
   };
 }
 
-/** How apps in the same cluster connect to a single database; null while the address is unknown. */
+/** How apps in the same Kubernetes cluster connect; null while the address is unknown. */
 export function clusterConnection(deployment: DatabaseDeploymentRecord): DatabaseConnection | null {
   const { serviceHost: host, servicePort: port, databaseName, username } = deployment;
   if (!host || !port) {
@@ -37,6 +37,7 @@ export function clusterConnection(deployment: DatabaseDeploymentRecord): Databas
   const user = encodeURIComponent(username);
   const database = encodeURIComponent(databaseName);
   const login = `${user}:${PASSWORD}@${host}:${port}`;
+  const isCluster = deployment.deploymentMode === "cluster";
   const text = (value: string, jdbc?: string): ConnectionText[] => [
     { id: "uri", label: "Connection string", value },
     ...(jdbc ? [{ id: "jdbc", label: "JDBC URL", value: jdbc }] : []),
@@ -45,12 +46,19 @@ export function clusterConnection(deployment: DatabaseDeploymentRecord): Databas
   let texts: ConnectionText[];
   switch (normalizeDatabaseEngineId(deployment.engine)) {
     case "mongodb":
-      texts = text(`mongodb://${login}/${database}?authSource=${database}`);
+      // The client needs the name of the replica set to find the server that accepts changes.
+      texts = text(`mongodb://${login}/${database}?authSource=${isCluster ? "admin&replicaSet=rs0" : database}`);
       break;
     case "redis":
-      texts = text(`redis://${login}/${database}`);
+      // a Redis cluster has only database 0
+      texts = text(`redis://${login}/${isCluster ? "0" : database}`);
       break;
     case "mysql": {
+      if (isCluster) {
+        // It starts without a database of its own.
+        texts = text(`mysql://${login}/`, `jdbc:mysql://${host}:${port}/?sslMode=PREFERRED&allowPublicKeyRetrieval=true`);
+        break;
+      }
       // With internet access this server refuses every connection that is not encrypted.
       const encrypted = Boolean(deployment.publicPort);
       texts = text(
@@ -69,7 +77,7 @@ export function clusterConnection(deployment: DatabaseDeploymentRecord): Databas
       texts = text(`${host}:${port}/${databaseName}`, `jdbc:oracle:thin:@//${host}:${port}/${databaseName}`);
       break;
     case "cassandra":
-      texts = [{ id: "cqlsh", label: "cqlsh command", value: `cqlsh ${host} ${port} -u ${username} -k ${databaseName}` }];
+      texts = [{ id: "cqlsh", label: "cqlsh command", value: `cqlsh ${host} ${port} -u ${username}${isCluster ? "" : ` -k ${databaseName}`}` }];
       break;
     default:
       texts = text(`postgresql://${login}/${database}`, `jdbc:postgresql://${host}:${port}/${database}`);
@@ -95,16 +103,18 @@ function terminalCommand(
   uri: string,
   fromInternet: boolean,
 ) {
+  const isCluster = deployment.deploymentMode === "cluster";
   switch (normalizeDatabaseEngineId(deployment.engine)) {
     case "mongodb":
       return `mongosh "${uri}"`;
     case "redis":
       // Port 443 is shared, and redis-cli names the database it wants only when told to.
-      return `redis-cli -u "${uri}"${fromInternet ? ` --sni ${host}` : ""}`;
+      // Inside, -c goes on to the server that holds the key; from outside a proxy does that.
+      return `redis-cli${isCluster && !fromInternet ? " -c" : ""} -u "${uri}"${fromInternet ? ` --sni ${host}` : ""}`;
     case "postgresql":
       return `psql "${uri}"`;
     case "mysql": // asks for the password
-      return `mysql -h ${host} -P ${port} -u ${deployment.username} -p${fromInternet || deployment.publicPort ? " --ssl-mode=REQUIRED" : ""} ${deployment.databaseName}`;
+      return `mysql -h ${host} -P ${port} -u ${deployment.username} -p${fromInternet || deployment.publicPort ? " --ssl-mode=REQUIRED" : ""}${isCluster ? "" : ` ${deployment.databaseName}`}`;
     case "sqlserver":
       return `sqlcmd -S ${host},${port} -U ${deployment.username} -d ${deployment.databaseName}${fromInternet ? " -N" : " -C"}`;
     default:

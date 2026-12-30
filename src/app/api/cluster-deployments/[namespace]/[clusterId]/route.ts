@@ -340,7 +340,9 @@ export async function DELETE(
       );
     }
 
-    return new NextResponse(null, { status: 204 });
+    return NextResponse.json({
+      disksDeleted: (backendPayload as { disksDeleted?: boolean } | null)?.disksDeleted !== false,
+    });
   } catch (error) {
     if (error instanceof WorkspaceNamespaceResolutionError) {
       return NextResponse.json(

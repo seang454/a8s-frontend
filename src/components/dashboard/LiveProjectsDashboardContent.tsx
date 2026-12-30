@@ -34,6 +34,7 @@ import {
   subscribeMicroserviceStatusChanges,
 } from "@/lib/microservice-jenkins-context";
 import { deleteClusterDeployment } from "@/lib/cluster-deployment-client";
+import { DELETE_CLUSTER_NOTE, DELETE_DATABASE_NOTE } from "@/lib/database-disks";
 import {
   formatDeploymentAge,
   formatDeploymentTimestamp,
@@ -861,7 +862,13 @@ export function LiveProjectsDashboardContent() {
       <ProjectRemovalConfirmModal
         open={pendingProjectRemoval != null}
         projectName={pendingProjectRemoval?.projectName || "Project"}
-        description={pendingProjectRemoval?.description}
+        description={
+          pendingProjectRemoval?.kind === "database"
+            ? t(DELETE_DATABASE_NOTE)
+            : pendingProjectRemoval?.kind === "dbcluster"
+              ? t(DELETE_CLUSTER_NOTE)
+              : pendingProjectRemoval?.description
+        }
         loading={deletingProjectId != null}
         protectFromDelete={projects.find(p => p.id === pendingProjectRemoval?.projectId)?.protectFromDelete}
         onCancel={() => {

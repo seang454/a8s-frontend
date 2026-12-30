@@ -54,6 +54,7 @@ import type { DatabaseProjectSummary } from "@/types/database-deployment";
 import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
 import { translateNow } from "@/lib/i18n/dashboardCopy";
+import { DELETE_DATABASE_NOTE } from "@/lib/database-disks";
 
 type DatabaseProjectDetailViewProps = {
   project: DatabaseProjectSummary;
@@ -336,7 +337,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         <ProjectRemovalConfirmModal
           open={true}
           projectName={project.projectName}
-          description={t("This will permanently delete your database and all its data.")}
+          description={t(DELETE_DATABASE_NOTE)}
           loading={removingProject}
           protectFromDelete={latestDeployment?.protectFromDelete}
           onCancel={() => setRemovalModalOpen(false)}
