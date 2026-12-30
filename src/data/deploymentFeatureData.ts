@@ -114,9 +114,7 @@ const deploymentFeatureTypeMeta: DeploymentFeatureTypeMeta[] = [
       { name: "MySQL", logoSrc: "/deploy_icon/MySQL_light_dark/MySQL_dark.svg" },
       { name: "MongoDB", logoSrc: "/project/MongoDB.svg" },
       { name: "Redis", logoSrc: "/project/redis.svg" },
-      { name: "SQL Server", logoSrc: "/project/sql-server.svg" },
       { name: "Cassandra", logoSrc: "/project/apache-cassandra.svg" },
-      { name: "Oracle", logoSrc: "/project/Oracle.svg" },
     ],
   },
   {

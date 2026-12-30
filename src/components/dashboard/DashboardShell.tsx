@@ -76,6 +76,7 @@ import {
 import { getSidebarCopy } from "@/lib/i18n/sidebarCopy";
 import { fetchLiveApplicationProjectDetail } from "@/lib/live-project-client";
 import { readCachedProfileSnapshot } from "@/lib/profile-cache";
+import { SINGLE_DATABASE_TOOLS_READY } from "@/lib/single-database";
 import { selectClusterDeployments } from "@/store/selectors/cluster-deployments-selectors";
 import { selectDatabaseDeployments } from "@/store/selectors/database-deployments-selectors";
 import { selectProfileState } from "@/store/selectors/profile-selectors";
@@ -501,6 +502,8 @@ function getDatabaseProjectNavigation(
   const kindQuery = `kind=${encodeURIComponent(projectKind)}`;
   const withKind = (href: string) => `${href}?${kindQuery}`;
   const overviewHref = withKind(`/project/${projectId}`);
+  const hasTools = projectKind === "dbcluster" || SINGLE_DATABASE_TOOLS_READY;
+  const needsTools = ["backups", "operations", "console"];
 
   return [
     {
@@ -549,7 +552,7 @@ function getDatabaseProjectNavigation(
           href: withKind(`/project/${projectId}/console`),
           match: "prefix",
         },
-      ],
+      ].filter((item) => hasTools || !needsTools.includes(item.key)) as NavigationItem[],
     },
     {
       key: "platform",

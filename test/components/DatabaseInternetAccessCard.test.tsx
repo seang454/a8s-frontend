@@ -1,0 +1,35 @@
+import { render, screen } from "@testing-library/react";
+import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
+import type { DatabaseDeploymentRecord } from "@/types/database-deployment";
+
+jest.mock("@/hooks/useDashboardI18n", () => ({
+  useDashboardI18n: () => ({ t: (text: string) => text }),
+}));
+
+const database = (fields: Partial<DatabaseDeploymentRecord>) =>
+  ({
+    engine: "postgresql",
+    databaseName: "shop",
+    username: "shop_user",
+    publicHostnames: ["shop-db.example.test"],
+    publicPort: 443,
+    ...fields,
+  }) as DatabaseDeploymentRecord;
+
+describe("DatabaseInternetAccessCard", () => {
+  it("calls the address reachable only when it was seen working", () => {
+    const { rerender } = render(<DatabaseInternetAccessCard deployment={database({ publicReady: true })} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Reachable");
+    for (const publicReady of [false, null, undefined]) {
+      rerender(<DatabaseInternetAccessCard deployment={database({ publicReady })} />);
+      expect(screen.getByRole("status")).toHaveTextContent("Not reachable yet");
+    }
+  });
+
+  it("shows no address for a private database", () => {
+    render(<DatabaseInternetAccessCard deployment={database({ publicHostnames: [], publicPort: null })} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Private");
+    expect(screen.queryByText(/443/)).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});

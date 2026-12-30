@@ -79,6 +79,7 @@ type DatabaseSetupState = {
   databaseName: string;
   databaseUsername: string;
   databasePassword: string;
+  externalAccess: boolean;
   redisAclUserMode: "default" | "readonly" | "admin" | "custom";
   redisAclPermissions: string[];
   redisFollowersEnabled: boolean;
@@ -129,6 +130,7 @@ function createInitialDatabaseSetupState(): DatabaseSetupState {
     databaseName: "",
     databaseUsername: "",
     databasePassword: "",
+    externalAccess: false,
     redisAclUserMode: "default",
     redisAclPermissions: ["+@read", "+@write", "+@keyspace"],
     redisFollowersEnabled: false,

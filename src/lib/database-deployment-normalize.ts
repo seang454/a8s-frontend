@@ -70,20 +70,13 @@ export function normalizeDatabaseDeploymentRecord(
     asOptionalString(obj.workspaceNamespace) ??
     (fallbackNamespace && fallbackNamespace.trim().length > 0 ? fallbackNamespace.trim() : "default");
 
-  const nowIso = new Date().toISOString();
-  const createdAt = asOptionalString(obj.createdAt) ?? nowIso;
+  // What the backend does not know stays empty: a guessed address or state is worse than none.
+  const createdAt = asOptionalString(obj.createdAt) ?? "";
   const updatedAt = asOptionalString(obj.updatedAt) ?? createdAt;
 
-  const status = asOptionalString(obj.status) ?? "PROVISIONING";
-  const normalizedStatusUpper = status.toUpperCase();
-  const version = asOptionalString(obj.version) ?? asOptionalString(obj.engineVersion) ?? "16";
-  const storageSize = asOptionalString(obj.storageSize) ?? "10Gi";
-  const defaultStatusMessage =
-    normalizedStatusUpper === "RUNNING" || normalizedStatusUpper === "DEPLOYED" || normalizedStatusUpper === "READY"
-      ? `Database ${name} (${engine} ${version}) is provisioned and ready.`
-      : normalizedStatusUpper === "FAILED"
-        ? `Database ${name} provisioning failed.`
-        : `Provisioning ${engine} ${version} (${storageSize}) via GitOps (gitops-db-single + Argo CD)...`;
+  const status = asOptionalString(obj.status) ?? "UNKNOWN";
+  const version = asOptionalString(obj.version) ?? asOptionalString(obj.engineVersion) ?? "";
+  const storageSize = asOptionalString(obj.storageSize) ?? "";
 
   return {
     ...obj,
@@ -93,19 +86,22 @@ export function normalizeDatabaseDeploymentRecord(
     engine,
     deploymentMode,
     projectName: name,
-    databaseName: asOptionalString(obj.databaseName) ?? name.replace(/[^a-zA-Z0-9_]/g, "_"),
-    username: asOptionalString(obj.username) ?? "appuser",
+    databaseName: asOptionalString(obj.databaseName) ?? "",
+    username: asOptionalString(obj.username) ?? "",
     version,
     storageSize,
     storageClassName: asOptionalString(obj.storageClassName),
     environment: asOptionalString(obj.environment) ?? "production",
     status,
-    statusMessage: asOptionalString(obj.statusMessage) ?? defaultStatusMessage,
+    statusMessage: asOptionalString(obj.statusMessage),
+    statusReason: asOptionalString(obj.statusReason),
     statusLog: asOptionalString(obj.statusLog),
     serviceName: asOptionalString(obj.serviceName) ?? name,
     connectionServiceName: asOptionalString(obj.connectionServiceName) ?? name,
-    serviceHost: asOptionalString(obj.serviceHost) ?? `${name}.${namespace}.svc`,
+    serviceHost: asOptionalString(obj.serviceHost),
     publicHostnames: Array.isArray(obj.publicHostnames) ? (obj.publicHostnames as string[]) : [],
+    publicPort: typeof obj.publicPort === "number" ? obj.publicPort : null,
+    publicReady: typeof obj.publicReady === "boolean" ? obj.publicReady : null,
     servicePort: typeof obj.servicePort === "number" ? obj.servicePort : defaultPortForEngine(engine),
     authSecretName: asOptionalString(obj.authSecretName) ?? `${name}-auth`,
     tlsSecretName: asOptionalString(obj.tlsSecretName),

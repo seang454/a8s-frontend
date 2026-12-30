@@ -41,6 +41,8 @@ import {
   DATABASE_ENGINE_OPTIONS,
   type DatabaseEngineCatalogEntry,
 } from "@/lib/database-engine-catalog";
+import { canBePublicDatabase, publicPasswordProblem } from "@/lib/single-database";
+import { Switch } from "@/components/ui/switch";
 import {
   selectProjectSetupDatabaseSetup,
   selectProjectSetupProjectName,
@@ -445,6 +447,7 @@ function validateConfigureFields({
   databaseUsername,
   redisAclUserMode,
   databasePassword,
+  externalAccess,
   version,
   sizeProfile,
 }: {
@@ -455,6 +458,7 @@ function validateConfigureFields({
   databaseUsername: string;
   redisAclUserMode: RedisAclUserMode;
   databasePassword: string;
+  externalAccess: boolean;
   version: string;
   sizeProfile: DatabaseDeploymentSizeSelection;
 }): ConfigureFieldErrors {
@@ -485,6 +489,11 @@ function validateConfigureFields({
 
   if (databasePassword.trim().length === 0) {
     errors.databasePassword = "Password required.";
+  } else if (externalAccess) {
+    const problem = publicPasswordProblem(databasePassword, trimmedUsername);
+    if (problem) {
+      errors.databasePassword = problem;
+    }
   }
 
   if (sizeProfile.trim().length === 0) {
@@ -1397,6 +1406,8 @@ function ConfigureStagePanel({
   onRedisFollowersEnabledChange,
   databasePassword,
   onDatabasePasswordChange,
+  externalAccess,
+  onExternalAccessChange,
   version,
   onVersionChange,
   sizeProfile,
@@ -1423,6 +1434,8 @@ function ConfigureStagePanel({
   onRedisFollowersEnabledChange: (value: boolean) => void;
   databasePassword: string;
   onDatabasePasswordChange: (value: string) => void;
+  externalAccess: boolean;
+  onExternalAccessChange: (value: boolean) => void;
   version: string;
   onVersionChange: (value: string) => void;
   sizeProfile: DatabaseDeploymentSizeSelection;
@@ -1452,6 +1465,7 @@ function ConfigureStagePanel({
     databaseUsername,
     redisAclUserMode,
     databasePassword,
+    externalAccess,
     version,
     sizeProfile,
   });
@@ -1911,6 +1925,35 @@ function ConfigureStagePanel({
           />
         </ConfigField>
 
+        {!isClusterMode ? (
+          <div className="md:col-span-2 flex items-start justify-between gap-4 border-t border-(--dashboard-border-soft) pt-5">
+            <div className="grid gap-1">
+              <label
+                htmlFor="database-external-access"
+                className="text-sm font-semibold text-(--dashboard-text)"
+              >
+                {t("Allow access from the internet")}
+              </label>
+              <span id="database-external-access-help" className="max-w-[62ch] text-[13px] leading-relaxed text-(--dashboard-muted)">
+                {t(
+                  !canBePublicDatabase(engine)
+                    ? "Available for PostgreSQL, MongoDB and Redis."
+                    : externalAccess
+                      ? "Everyone who knows the address can try to log in, so choose a strong password. The connection is always encrypted."
+                      : "Off: only apps in the same cluster can connect. This is the safest choice, and it can't be changed after the database is created.",
+                )}
+              </span>
+            </div>
+            <Switch
+              id="database-external-access"
+              aria-describedby="database-external-access-help"
+              checked={externalAccess}
+              disabled={!canBePublicDatabase(engine)}
+              onCheckedChange={onExternalAccessChange}
+            />
+          </div>
+        ) : null}
+
         <div className="md:col-span-2 border-t border-(--dashboard-border-soft) pt-5">
           <ConfigField
             label={t("Engine Version")}
@@ -2089,6 +2132,7 @@ function ReviewStagePanel({
   databaseName,
   databaseUsername,
   databasePassword,
+  externalAccess,
   version,
   sizeProfile,
   duplicateProjectName,
@@ -2104,6 +2148,7 @@ function ReviewStagePanel({
   databaseName: string;
   databaseUsername: string;
   databasePassword: string;
+  externalAccess: boolean;
   version: string;
   sizeProfile: DatabaseDeploymentSizeSelection;
   duplicateProjectName: boolean;
@@ -2150,6 +2195,9 @@ function ReviewStagePanel({
     ],
     ["Size", selectedSizeSummary],
     ["Version", version],
+    ...(deploymentMode === "cluster"
+      ? []
+      : [["Internet access", t(externalAccess ? "On, encrypted" : "Off")]]),
   ];
   const deployBlocked = duplicateProjectName || Boolean(quotaBlockedMessage);
 
@@ -2576,6 +2624,7 @@ export function DatabaseProjectSetupContent() {
     redisAclPermissions,
     redisFollowersEnabled,
     databasePassword,
+    externalAccess: wantsExternalAccess,
     usernameTouched,
     version,
     sizeProfile,
@@ -2586,6 +2635,10 @@ export function DatabaseProjectSetupContent() {
     quotaBlockedMessage,
     isCheckingProjectNames,
   } = useAppSelector(selectProjectSetupDatabaseSetup);
+
+  // Kept when the engine changes, but only used where it is possible.
+  const externalAccess =
+    wantsExternalAccess && deploymentMode !== "cluster" && canBePublicDatabase(engine);
 
   const projectName = useAppSelector(selectProjectSetupProjectName);
 
@@ -2917,10 +2970,7 @@ export function DatabaseProjectSetupContent() {
               version,
               sizeProfile: normalizedSizeProfile,
               targetClusterName: selectedTargetCluster || undefined,
-              tls: {
-                enabled: true,
-                requireSsl: true,
-              },
+              externalAccess,
             }),
           );
 
@@ -3426,6 +3476,10 @@ export function DatabaseProjectSetupContent() {
               onDatabasePasswordChange={(value) =>
                 updateDatabaseSetup({ databasePassword: value })
               }
+              externalAccess={externalAccess}
+              onExternalAccessChange={(value) =>
+                updateDatabaseSetup({ externalAccess: value })
+              }
               version={version}
               onVersionChange={(value) =>
                 updateDatabaseSetup({ version: value })
@@ -3447,6 +3501,7 @@ export function DatabaseProjectSetupContent() {
               databaseName={databaseName}
               databaseUsername={databaseUsername}
               databasePassword={databasePassword}
+              externalAccess={externalAccess}
               version={version}
               sizeProfile={sizeProfile}
               duplicateProjectName={duplicateProjectName}

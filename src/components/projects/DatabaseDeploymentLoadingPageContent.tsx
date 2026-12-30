@@ -164,8 +164,12 @@ export function DatabaseDeploymentLoadingPageContent({
   const [phaseError, setPhaseError] = useState<string | null>(null);
 
   const logLines = useMemo(
-    () => splitLogLines(deployment?.statusLog || deployment?.statusMessage),
-    [deployment?.statusLog, deployment?.statusMessage],
+    () =>
+      splitLogLines(
+        deployment?.statusLog ||
+          [t(deployment?.statusMessage), deployment?.statusReason].filter(Boolean).join(" · "),
+      ),
+    [deployment?.statusLog, deployment?.statusMessage, deployment?.statusReason, t],
   );
   const logEntries = useMemo(() => toEnterpriseLogEntries(logLines), [logLines]);
 
@@ -230,6 +234,8 @@ export function DatabaseDeploymentLoadingPageContent({
           result.data.statusMessage ||
             "The database deployment did not complete successfully.",
         );
+        // the cluster keeps trying, so it can still start
+        scheduleNextPoll(10_000);
         return;
       }
 

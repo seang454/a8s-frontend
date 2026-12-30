@@ -11,9 +11,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { DatabaseBackupCard } from "@/components/projects/DatabaseBackupCard";
+import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
 import { DatabaseConnectionProfileCard } from "@/components/projects/DatabaseConnectionProfileCard";
 import { DatabaseProjectOverviewCard } from "@/components/projects/LiveProjectDetail/DatabaseProjectOverviewCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
+import { SINGLE_DATABASE_TOOLS_READY } from "@/lib/single-database";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
@@ -34,6 +36,7 @@ import {
 } from "@/store/slices/database-backups-slice";
 
 const TRANSITION_STATUSES = [
+  "PROVISIONING",
   "UPDATING",
   "PENDING",
   "STARTING",
@@ -125,8 +128,12 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
   const loadingCredentials = useAppSelector(state => state.databaseDeployments.credentialsLoadingById[project.latestDeployment?.id || ""]);
 
   useEffect(() => {
-    if (latestDeployment?.id) {
+    if (!latestDeployment?.id) return;
+    if (SINGLE_DATABASE_TOOLS_READY) {
       dispatch(loadDatabaseDeploymentCredentials(latestDeployment.id));
+    } else {
+      // Only this shows whether its public address works; the list does not try it.
+      dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
     }
   }, [latestDeployment?.id, dispatch]);
 
@@ -135,14 +142,15 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
     if (!latestDeployment?.id) return;
 
     const status = latestDeployment.status.trim().toUpperCase();
-    if (!TRANSITION_STATUSES.includes(status)) return;
+    const waitsForAddress = latestDeployment.publicReady === false && status === "RUNNING";
+    if (!TRANSITION_STATUSES.includes(status) && !waitsForAddress) return;
 
     const intervalId = window.setInterval(() => {
       dispatch(loadDatabaseDeployment(latestDeployment.id, { force: true }));
-    }, 2000);
+    }, waitsForAddress ? 10_000 : 4_000);
 
     return () => window.clearInterval(intervalId);
-  }, [latestDeployment?.id, latestDeployment?.status, dispatch]);
+  }, [latestDeployment?.id, latestDeployment?.status, latestDeployment?.publicReady, dispatch]);
 
 
   async function handleRestart() {
@@ -257,7 +265,13 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
         deploymentMode={project.latestDeployment?.deploymentMode || "Single"}
         version={project.latestDeployment?.version}
         storage={project.latestDeployment?.storageSize}
-        storageType={project.latestDeployment?.storageClassName || undefined}
+        storageType={project.latestDeployment?.storageClassName || ""}
+        security={t(latestDeployment?.publicPort ? "Internet, encrypted" : "Only inside the cluster")}
+        statusMessage={
+          latestDeployment && latestDeployment.status !== "RUNNING" && latestDeployment.statusMessage
+            ? `${t(latestDeployment.statusMessage)}${latestDeployment.statusReason ? ` (${latestDeployment.statusReason})` : ""}`
+            : null
+        }
         deployTime={project.latestDeployment?.updatedAt}
         alias={project.latestDeployment?.alias}
         operatorNote={project.latestDeployment?.operatorNote}
@@ -274,6 +288,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
               <div
                 className="a8s-glass-panel absolute right-0 top-12 w-64 p-1.5 rounded-xl z-50 flex flex-col gap-0.5"
               >
+                {SINGLE_DATABASE_TOOLS_READY ? <>
                 <button
                   onClick={() => {
                     setActionsMenuOpen(false);
@@ -314,6 +329,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
                 </button>
 
                 <div className="h-px my-1 bg-[var(--app-border)]" />
+                </> : null}
 
                 <button
                   onClick={() => {
@@ -339,6 +355,9 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
           credentialsLoading={loadingCredentials || false} 
         />
 
+        <DatabaseInternetAccessCard deployment={latestDeployment} />
+
+        {SINGLE_DATABASE_TOOLS_READY ? <>
         <div className="relative hidden lg:block">
           <div className="absolute inset-0">
             <DatabaseBackupCard 
@@ -355,6 +374,7 @@ export function DatabaseProjectDetailView({ project, projectId }: DatabaseProjec
             isTriggering={triggeringBackup}
           />
         </div>
+        </> : null}
       </div>
 
 

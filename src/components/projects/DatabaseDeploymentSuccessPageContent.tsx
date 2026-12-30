@@ -36,6 +36,8 @@ import {
 import { borderRadius } from "@/styles/border";
 import { typography } from "@/styles/typography";
 import { useDashboardI18n } from "@/hooks/useDashboardI18n";
+import { DatabaseInternetAccessCard } from "@/components/projects/DatabaseInternetAccessCard";
+import { SINGLE_DATABASE_TOOLS_READY } from "@/lib/single-database";
 
 type CopyState = "idle" | "copied";
 
@@ -231,9 +233,23 @@ export function DatabaseDeploymentSuccessPageContent({
       return;
     }
 
-    void dispatch(loadDatabaseDeployment(deploymentId));
-    void dispatch(loadDatabaseDeploymentCredentials(deploymentId));
+    void dispatch(loadDatabaseDeployment(deploymentId, { force: true }));
+    if (SINGLE_DATABASE_TOOLS_READY) {
+      void dispatch(loadDatabaseDeploymentCredentials(deploymentId));
+    }
   }, [deploymentId, dispatch]);
+
+  // The certificate of a public address comes a little later than the database itself.
+  const waitsForAddress = deployment?.publicReady === false;
+  useEffect(() => {
+    if (!deploymentId || !waitsForAddress) {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      void dispatch(loadDatabaseDeployment(deploymentId, { force: true }));
+    }, 10_000);
+    return () => window.clearInterval(intervalId);
+  }, [deploymentId, waitsForAddress, dispatch]);
 
   const loading =
     Boolean(deploymentId) &&
@@ -253,7 +269,6 @@ export function DatabaseDeploymentSuccessPageContent({
         databaseName: credentials?.databaseName || deployment.databaseName,
         username: credentials?.username || deployment.username,
         serviceHost: credentials?.serviceHost || deployment.serviceHost,
-        serviceHosts: deployment.publicHostnames,
         servicePort: credentials?.servicePort || deployment.servicePort,
         connectionTlsEnabled:
           credentials?.connectionTlsEnabled ?? deployment.connectionTlsEnabled,
@@ -551,7 +566,7 @@ export function DatabaseDeploymentSuccessPageContent({
                     color: "var(--dashboard-muted)",
                   }}
                 >
-                  {t("After you leave this page, the dashboard can only verify or rotate the password.")}
+                  {t("A8S does not show it again after you leave this page.")}
                 </p>
               </div>
             </div>
@@ -643,7 +658,9 @@ export function DatabaseDeploymentSuccessPageContent({
                 />
               ) : null}
 
-              {connectionProfile?.connectionFields.map((field) => (
+              {connectionProfile?.connectionFields
+                .filter((field) => field.id !== "redisClusterUri")
+                .map((field) => (
                 <ReadonlyField
                   key={field.id}
                   label={field.label}
@@ -655,6 +672,8 @@ export function DatabaseDeploymentSuccessPageContent({
                 />
               ))}
             </div>
+
+            <DatabaseInternetAccessCard deployment={deployment} />
 
             {credentialsError ? (
               <div
@@ -696,7 +715,7 @@ export function DatabaseDeploymentSuccessPageContent({
                 {t("View Details")}
               </Link>
 
-              {deploymentId ? (
+              {deploymentId && SINGLE_DATABASE_TOOLS_READY ? (
                 <Link
                   href={`/database-deployments/${deploymentId}/console`}
                   className="a8s-btn-primary min-h-9 px-[18px] no-underline"

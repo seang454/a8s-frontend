@@ -54,6 +54,8 @@ type DatabaseProjectOverviewCardProps = {
   actions?: React.ReactNode;
   alias?: string | null;
   operatorNote?: string | null;
+  /** Why it does not run, or what it waits for. */
+  statusMessage?: string | null;
 };
 
 export function DatabaseProjectOverviewCard({
@@ -69,7 +71,8 @@ export function DatabaseProjectOverviewCard({
   logoSrc,
   actions,
   alias,
-  operatorNote
+  operatorNote,
+  statusMessage,
 }: DatabaseProjectOverviewCardProps) {
   const { t } = useDashboardI18n();
   const statusPalette = getDatabaseDeploymentStatusPalette(status);
@@ -131,7 +134,11 @@ export function DatabaseProjectOverviewCard({
           </div>
           {actions}
         </div>
-        
+
+        {statusMessage ? (
+          <p role="status" className="m-0 text-sm text-[var(--app-text)]">{statusMessage}</p>
+        ) : null}
+
         {operatorNote && (
           <div className="a8s-glass-tray text-sm text-[var(--app-text)] p-3.5 rounded-xl">
             <span className="font-semibold text-[var(--app-text-muted)] mr-2">{t("Operator Note:")}</span>
@@ -152,7 +159,7 @@ export function DatabaseProjectOverviewCard({
             />
             <MetricBox 
               label={t("Storage")} 
-              value={`${storage} · ${storageType}`} 
+              value={[storage, storageType].filter(Boolean).join(" · ")} 
               icon={<HardDrive size={14} />} 
             />
             <MetricBox 

@@ -27,11 +27,17 @@ type DatabaseDeploymentRecord = {
   environment: string | null;
   status: string;
   statusMessage: string | null;
+  /** The reason as Kubernetes names it, e.g. CrashLoopBackOff. */
+  statusReason?: string | null;
   statusLog: string | null;
   serviceName: string | null;
   connectionServiceName: string | null;
   serviceHost: string | null;
   publicHostnames?: string[];
+  /** Only for a single database with internet access. */
+  publicPort?: number | null;
+  /** Whether the public address was seen working; null when unknown. */
+  publicReady?: boolean | null;
   servicePort: number | null;
   authSecretName: string | null;
   tlsSecretName: string | null;
@@ -68,6 +74,7 @@ type CreateDatabaseDeploymentInput = {
   version: string;
   sizeProfile: DatabaseDeploymentSizeProfile;
   targetClusterName?: string;
+  externalAccess?: boolean;
   externalIp?: string;
   tls?: DatabaseDeploymentTlsInput;
 };

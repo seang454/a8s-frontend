@@ -92,29 +92,15 @@ export async function GET(
       Authorization: `Bearer ${keycloakAccessToken}`,
     };
 
-    let backendResponse = await fetch(
-      `${backendBase}/api/v1/database-deployments/${encodeURIComponent(deploymentId)}`,
+    // dbaas-command: only it asks the cluster whether the database really runs
+    const backendResponse = await fetch(
+      `${backendBase}/api/v1/databases/${encodeURIComponent(deploymentId)}`,
       {
         method: "GET",
         headers: authHeaders,
         cache: "no-store",
       },
     );
-
-    // Fallback to dbaas-command (GET /api/v1/databases/{id}) if dbaas-query hasn't projected yet (404) or is unavailable (5xx)
-    if (!backendResponse.ok && (backendResponse.status === 404 || backendResponse.status >= 500)) {
-      const commandResponse = await fetch(
-        `${backendBase}/api/v1/databases/${encodeURIComponent(deploymentId)}`,
-        {
-          method: "GET",
-          headers: authHeaders,
-          cache: "no-store",
-        },
-      );
-      if (commandResponse.ok) {
-        backendResponse = commandResponse;
-      }
-    }
 
     const backendPayload = await parsePayload(backendResponse);
 

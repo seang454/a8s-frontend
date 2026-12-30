@@ -12,6 +12,7 @@ export type DatabaseEngineCatalogEntry = {
 
 const POSTGRESQL_MINOR_VERSIONS = ["18", "17", "16", "15"];
 
+/** Only what the backend can really create. */
 export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
   {
     id: "mongodb",
@@ -52,22 +53,6 @@ export const DATABASE_ENGINE_OPTIONS: DatabaseEngineCatalogEntry[] = [
     accent: "#06b6d4",
     description: "Wide-column engine for resilient, horizontally scaled datasets.",
     versions: ["5.0.5", "4.1.3"],
-  },
-  {
-    id: "oracle",
-    label: "Oracle Database",
-    shortLabel: "OR",
-    accent: "#f97316",
-    description: "Oracle Free for development and application integration testing.",
-    versions: ["23.26.0-slim", "23-slim", "23", "23-full"],
-  },
-  {
-    id: "sqlserver",
-    label: "Microsoft SQL Server",
-    shortLabel: "MS",
-    accent: "#38bdf8",
-    description: "SQL Server on Linux for application and BI-oriented workloads.",
-    versions: ["2022-latest", "2019-latest"],
   },
 ];
 

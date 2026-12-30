@@ -129,11 +129,14 @@ export function DatabaseConnectionProfileCard({
 }: DatabaseConnectionProfileCardProps) {
   const { t } = useDashboardI18n();
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const isSingleDatabase = deployment?.deploymentMode === "single-instance";
   const usernameValue =
-    credentials?.username || deployment?.username || "Pending";
+    credentials?.username || deployment?.username || (isSingleDatabase ? t("Unknown") : "Pending");
   const passwordValue = credentialsLoading
     ? "Loading..."
-    : "•".repeat(12);
+    : isSingleDatabase
+      ? t("The one you chose")
+      : "•".repeat(12);
 
   const connectionProfile = useMemo(() => {
     if (!deployment && !credentials) {
@@ -146,14 +149,15 @@ export function DatabaseConnectionProfileCard({
         credentials?.databaseName || deployment?.databaseName || null,
       username: credentials?.username || deployment?.username || null,
       serviceHost: credentials?.serviceHost || deployment?.serviceHost,
-      serviceHosts: deployment?.publicHostnames,
+      // the public address of a single database has its own card and port
+      serviceHosts: isSingleDatabase ? undefined : deployment?.publicHostnames,
       servicePort: credentials?.servicePort || deployment?.servicePort,
       connectionTlsEnabled:
         credentials?.connectionTlsEnabled ?? deployment?.connectionTlsEnabled ?? false,
       connectionServiceName:
         credentials?.connectionServiceName || deployment?.connectionServiceName,
     });
-  }, [credentials, deployment]);
+  }, [credentials, deployment, isSingleDatabase]);
 
   const handleCopy = async (field: string, value: string) => {
     try {
@@ -183,9 +187,9 @@ export function DatabaseConnectionProfileCard({
         >
           {t("Connection Profile")}
         </h3>
-        {deployment?.id || consoleHref ? (
+        {consoleHref ? (
           <Link
-            href={consoleHref || `/database-deployments/${deployment?.id}/console`}
+            href={consoleHref}
             className="a8s-btn-glass inline-flex h-9 items-center justify-center gap-2 no-underline px-3.5"
             style={{
               ...typography.caption,
@@ -264,7 +268,9 @@ export function DatabaseConnectionProfileCard({
             />
           </div>
         )}
-        {connectionProfile?.connectionFields.map((field) => (
+        {connectionProfile?.connectionFields
+          .filter((field) => !(isSingleDatabase && field.id === "redisClusterUri"))
+          .map((field) => (
           <div key={field.id} style={{ gridColumn: "1 / -1" }}>
             <ConnectionMetric
               label={field.label}

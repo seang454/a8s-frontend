@@ -99,6 +99,14 @@ export function getDatabaseDeploymentStatusPalette(status: string) {
         border: "color-mix(in srgb, var(--danger-fg) 24%, transparent)",
         background: "var(--danger-bg)",
       };
+    case "UNKNOWN":
+      return {
+        label: "Unknown",
+        text: "var(--app-text-muted)",
+        dot: "var(--app-text-muted)",
+        border: "var(--app-border)",
+        background: "color-mix(in srgb, var(--app-text-muted) 12%, transparent)",
+      };
     default:
       return {
         label: "Pending",

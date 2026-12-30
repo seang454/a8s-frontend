@@ -27,6 +27,7 @@ type DatabaseDeploymentPayload = {
   environment?: string;
   targetClusterId?: string;
   targetClusterName?: string;
+  externalAccess?: boolean;
   existingAuthSecretName?: string;
   networkPolicyEnabled?: boolean;
   tls?: {
@@ -349,6 +350,7 @@ export async function POST(request: Request) {
       ...(hasNonEmptyString(payload.password)
         ? { password: payload.password }
         : {}),
+      externalAccess: payload.externalAccess === true,
     };
 
     const backendResponse = await fetch(
@@ -447,50 +449,16 @@ export async function GET() {
     }
 
     const wsId = encodeURIComponent(resolvedWorkspace.workspaceId);
-    let backendResponse = await fetch(
-      `${backendBase}/api/v1/database-deployments/workspace/${wsId}`,
+    // dbaas-command: only it asks the cluster whether the databases really run
+    const backendResponse = await fetch(
+      `${backendBase}/api/v1/databases/workspace/${wsId}`,
       {
         method: "GET",
         headers: authHeaders,
         cache: "no-store",
       },
     );
-
-    // Fallback to dbaas-command if dbaas-query is unavailable or hasn't projected yet
-    if (!backendResponse.ok && (backendResponse.status === 404 || backendResponse.status >= 500)) {
-      const commandResponse = await fetch(
-        `${backendBase}/api/v1/databases/workspace/${wsId}`,
-        {
-          method: "GET",
-          headers: authHeaders,
-          cache: "no-store",
-        },
-      );
-      if (commandResponse.ok) {
-        backendResponse = commandResponse;
-      }
-    }
-
-    let backendPayload = await parsePayload(backendResponse);
-
-    // Also fall back to dbaas-command if dbaas-query returned 200 [] (eventual consistency lag)
-    if (backendResponse.ok && Array.isArray(backendPayload) && backendPayload.length === 0) {
-      const commandResponse = await fetch(
-        `${backendBase}/api/v1/databases/workspace/${wsId}`,
-        {
-          method: "GET",
-          headers: authHeaders,
-          cache: "no-store",
-        },
-      );
-      if (commandResponse.ok) {
-        const commandPayload = await parsePayload(commandResponse);
-        if (Array.isArray(commandPayload) && commandPayload.length > 0) {
-          backendResponse = commandResponse;
-          backendPayload = commandPayload;
-        }
-      }
-    }
+    const backendPayload = await parsePayload(backendResponse);
 
     if (!backendResponse.ok) {
       return NextResponse.json(
