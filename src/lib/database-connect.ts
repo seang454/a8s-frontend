@@ -77,7 +77,10 @@ export function clusterConnection(deployment: DatabaseDeploymentRecord): Databas
       texts = text(`${host}:${port}/${databaseName}`, `jdbc:oracle:thin:@//${host}:${port}/${databaseName}`);
       break;
     case "cassandra":
-      texts = [{ id: "cqlsh", label: "cqlsh command", value: `cqlsh ${host} ${port} -u ${username}${isCluster ? "" : ` -k ${databaseName}`}` }];
+      texts = [{ id: "cqlsh", label: "cqlsh command", value: isCluster
+        // it speaks only encrypted, with a certificate of its own
+        ? `SSL_VALIDATE=false cqlsh ${host} ${port} --ssl -u ${username}`
+        : `cqlsh ${host} ${port} -u ${username} -k ${databaseName}` }];
       break;
     default:
       texts = text(`postgresql://${login}/${database}`, `jdbc:postgresql://${host}:${port}/${database}`);
