@@ -15,6 +15,7 @@ import {
   updateDatabaseDeploymentBackupSettings,
 } from "@/lib/database-deployment-client";
 import {
+  calculateNextRun,
   parseCron,
   type ScheduleMode,
 } from "@/lib/backup-utils";
@@ -59,7 +60,7 @@ function buildCron({
   const minute = Number.isFinite(Number(minuteValue))
     ? Math.min(59, Math.max(0, Number(minuteValue)))
     : 0;
-  const safeInterval = Math.min(31, Math.max(1, Number(interval) || 1));
+  const safeInterval = clampScheduleInterval(mode, interval);
 
   if (mode === "minutely") {
     return `*/${safeInterval} * * * *`;
@@ -70,7 +71,7 @@ function buildCron({
   }
 
   if (mode === "daily") {
-    return `0 0 */${safeInterval} * *`;
+    return `${minute} ${hour} */${safeInterval} * *`;
   }
 
   return `${minute} ${hour} * * ${Math.min(6, Math.max(0, Number(weekday) || 0))}`;
@@ -342,7 +343,7 @@ export function DatabaseBackupSettingsPanel({
     }
 
     return {
-      target: buildRelativeNextRun(scheduleMode, scheduleInterval, now),
+      target: calculateNextRun(scheduleMode, scheduleInterval, scheduleTime, scheduleWeekday),
       phase: "backup",
     };
   }, [
@@ -355,6 +356,8 @@ export function DatabaseBackupSettingsPanel({
     customStartTime,
     scheduleInterval,
     scheduleMode,
+    scheduleTime,
+    scheduleWeekday,
     settings?.enabled,
     settings?.schedule,
   ]);
@@ -385,6 +388,14 @@ export function DatabaseBackupSettingsPanel({
     parts.push(`${seconds}s`);
     return parts.join(" ");
   }, [nextRun, now]);
+
+  // The switch and the mode say the same thing, so they always change together.
+  function chooseMode(mode: ScheduleMode) {
+    setScheduleMode(mode);
+    setEnabled(mode !== "manual");
+    if (mode === "minutely" && Number(scheduleInterval) < 5) setScheduleInterval("30");
+    if (mode !== "minutely" && scheduleMode === "minutely") setScheduleInterval("1");
+  }
 
   async function handleSave() {
     setSaving(true);
@@ -527,11 +538,14 @@ export function DatabaseBackupSettingsPanel({
             <label className="grid gap-1.5">
               <span className="inline-flex items-center gap-2" style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>
                 <ShieldCheck size={14} />
-                {t("Backup enabled")}
+                {t("Scheduled backups")}
               </span>
               <button
                 type="button"
-                onClick={() => setEnabled((current) => !current)}
+                role="switch"
+                aria-checked={enabled}
+                aria-label={t("Scheduled backups")}
+                onClick={() => chooseMode(enabled ? "manual" : "daily")}
                 className="a8s-glass-subcard rounded-full flex items-center justify-between gap-3 transition-colors hover:border-[var(--app-border-strong)]"
                 style={{
                   ...typography.bodySm,
@@ -541,7 +555,7 @@ export function DatabaseBackupSettingsPanel({
                   cursor: "pointer",
                 }}
               >
-                <span>{enabled ? t("Enabled") : t("Disabled")}</span>
+                <span>{enabled ? t("On") : t("Off")}</span>
                 <span
                   style={{
                     width: 34,
@@ -577,7 +591,7 @@ export function DatabaseBackupSettingsPanel({
               </span>
               <SearchableSelect
                 value={scheduleMode}
-                onChange={(val) => setScheduleMode(val as ScheduleMode)}
+                onChange={(val) => chooseMode(val as ScheduleMode)}
                 searchable={false}
                 options={[
                   { value: "manual", label: "Manual only" },
@@ -595,10 +609,23 @@ export function DatabaseBackupSettingsPanel({
                 </span>
                 <input
                   type="number"
-                  min={1}
+                  min={scheduleMode === "minutely" ? 5 : 1}
                   max={scheduleMode === "minutely" ? 59 : scheduleMode === "hourly" ? 23 : 31}
                   value={scheduleInterval}
                   onChange={(event) => setScheduleInterval(event.target.value)}
+                  className="a8s-form-input"
+                  style={fieldStyle()}
+                />
+              </label>
+            ) : null}
+
+            {scheduleMode === "daily" ? (
+              <label className="grid gap-1.5">
+                <span style={{ ...typography.caption, color: "var(--dashboard-muted)" }}>{t("Time of the backup")}</span>
+                <input
+                  type="time"
+                  value={scheduleTime}
+                  onChange={(event) => setScheduleTime(event.target.value || "02:00")}
                   className="a8s-form-input"
                   style={fieldStyle()}
                 />
@@ -720,6 +747,11 @@ export function DatabaseBackupSettingsPanel({
             </div>
           ) : null}
 
+          {enabled ? null : (
+            <p className="m-0" style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
+              {t("You can still make a backup yourself at any time, on the Backups page.")}
+            </p>
+          )}
           {enabled && scheduleMode !== "manual" ? (
             <p className="m-0" style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}>
               {t("The newest {0} scheduled backups stay. Backups you make yourself stay until you delete them.", [retentionPolicy])}
