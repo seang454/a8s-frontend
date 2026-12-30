@@ -483,13 +483,15 @@ export function MonolithProjectDetailView({
 
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
-          <WebhookSettingsCard 
+          <WebhookSettingsCard
             key={[
               projectId,
-              webhook?.autoDeployTrigger || project.autoDeployTrigger || "BRANCH",
+              webhook?.autoDeployTrigger || "BRANCH",
               webhook?.branch || project.branch || "main",
-              webhook?.releaseTagPattern || project.releaseTagPattern || "",
+              webhook?.releaseTagPattern || "",
+              webhook?.releaseTriggerMode || "BOTH",
               String(webhook?.autoDeployEnabled ?? project.autoDeployEnabled),
+              String(webhook?.webhookConfigured ?? "loading"),
             ].join(":")}
             kind="monolith"
             projectId={projectId}
@@ -497,8 +499,6 @@ export function MonolithProjectDetailView({
             webhook={webhook}
             autoDeployEnabled={project.autoDeployEnabled}
             autoDeployBranch={project.branch || "main"}
-            autoDeployTrigger={project.autoDeployTrigger || "BRANCH"}
-            releaseTagPattern={project.releaseTagPattern || ""}
             onRefresh={fetchWebhook}
           />
         </div>

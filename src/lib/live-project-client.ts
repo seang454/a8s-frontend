@@ -963,6 +963,8 @@ function normalizeLiveMonolithWebhookRecord(
     webhookProviderId: readTrimmedString(payload.webhookProviderId),
     webhookAutoCreated: readBoolean(payload.webhookAutoCreated),
     syncedProvider: readBoolean(payload.syncedProvider),
+    lastDeliveryStatus: readTrimmedString(payload.lastDeliveryStatus),
+    lastDeliveryAt: readTrimmedString(payload.lastDeliveryAt),
     webhook: rawWebhook
       ? {
           events: readTrimmedString(rawWebhook.events),

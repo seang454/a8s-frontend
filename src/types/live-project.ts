@@ -311,6 +311,9 @@ type LiveMonolithWebhookRecord = {
   webhookProviderId: string | null;
   webhookAutoCreated: boolean;
   syncedProvider: boolean;
+  /** What the last message from the repository did, e.g. "triggered (main)". */
+  lastDeliveryStatus?: string | null;
+  lastDeliveryAt?: string | null;
   webhook: {
     events: string | null;
     secret: string | null;
@@ -387,13 +390,7 @@ type MonolithAutoDeployUpdate = {
   releaseTagPattern?: string;
 };
 
-type MonolithWebhookUpdate = {
-  name: string;
-  branch?: string;
-  autoDeployEnabled?: boolean;
-  autoDeployTrigger?: MonolithAutoDeployTrigger;
-  releaseTagPattern?: string;
-};
+type MonolithWebhookUpdate = MicroserviceWebhookUpdate;
 
 type MicroserviceWebhookUpdate = {
   name: string;

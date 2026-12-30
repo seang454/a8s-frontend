@@ -25,7 +25,7 @@ import { ProjectHeroHeader } from "@/components/projects/ProjectHeroHeader";
 import { MicroserviceProjectOverviewCard } from "@/components/projects/LiveProjectDetail/MicroserviceProjectOverviewCard";
 import { MicroserviceRedeployConfirmModal } from "@/components/projects/LiveProjectDetail/MicroserviceRedeployConfirmModal";
 import { MicroserviceRollbackModal } from "@/components/projects/LiveProjectDetail/MicroserviceRollbackModal";
-import { MicroserviceWebhookSettingsCard } from "@/components/projects/LiveProjectDetail/MicroserviceWebhookSettingsCard";
+import { WebhookSettingsCard } from "@/components/projects/LiveProjectDetail/WebhookSettingsCard";
 import { PublicEndpointsCard } from "@/components/projects/LiveProjectDetail/PublicEndpointsCard";
 import { ProjectRemovalConfirmModal } from "@/components/projects/ProjectRemovalConfirmModal";
 import { ProjectSettingsSection } from "@/components/projects/workspace/ProjectSettingsSection";
@@ -1061,7 +1061,8 @@ useEffect(() => {
 
       {activeTab === "webhook" && (
         <div style={{ width: "100%" }}>
-          <MicroserviceWebhookSettingsCard
+          <WebhookSettingsCard
+            kind="microservices"
             key={[
               projectId,
               webhook?.autoDeployTrigger || "BRANCH",
