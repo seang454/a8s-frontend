@@ -77,8 +77,8 @@ import {
 } from "@/store/slices/cluster-deployments-slice";
 import { borderRadius } from "@/styles/border";
 import { getResponsiveTitleTypography, typography } from "@/styles/typography";
-import { EnterpriseLogViewer, type EnterpriseLogEntry } from "@/components/logs/EnterpriseLogViewer";
-import { sanitizeLogText } from "@/components/dashboard/workspace-pages/LogsSections.helpers";
+import { DatabaseDeploymentProgress } from "@/components/projects/DatabaseDeploymentProgress";
+import { useDeploymentLog } from "@/hooks/useDeploymentLog";
 import type {
   DatabaseDeployStatus,
   DatabaseDeploymentMode,
@@ -773,77 +773,6 @@ function isClusterDeploymentStreamSuccessLine(line: string | null | undefined) {
     runningPods === totalRunningPods &&
     totalReadyPods === totalRunningPods
   );
-}
-
-function classifyLogLine(line: string) {
-  const lowered = line.toLowerCase();
-
-  // FailedScheduling is usually transient while PVCs are being created/bound.
-  if (lowered.includes("failedscheduling")) {
-    return "warn";
-  }
-
-  if (
-    lowered.includes(" error ") ||
-    lowered.startsWith("error") ||
-    lowered.includes(" failed") ||
-    lowered.includes("exception")
-  ) {
-    return "error";
-  }
-
-  if (lowered.includes(" warn ") || lowered.startsWith("warn")) {
-    return "warn";
-  }
-
-  if (
-    lowered.includes(" success") ||
-    lowered.includes(" completed") ||
-    lowered.includes(" finished") ||
-    lowered.includes("ready")
-  ) {
-    return "success";
-  }
-
-  if (lowered.includes("stage") || lowered.includes("[pipeline]")) {
-    return "stage";
-  }
-
-  return "default";
-}
-
-function mapDeploymentLogKindToLevel(kind: ReturnType<typeof classifyLogLine>): EnterpriseLogEntry["level"] {
-  switch (kind) {
-    case "error":
-      return "error";
-    case "warn":
-      return "warn";
-    case "success":
-      return "success";
-    default:
-      return "info";
-  }
-}
-
-function toEnterpriseDeploymentLogEntries(lines: string[]): EnterpriseLogEntry[] {
-  const fallbackTimestamp = new Date().toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-
-  return lines.map((line, index) => {
-    const timestampMatch = line.match(/^(\[[^\]]+\])\s*(.*)$/);
-    const timestamp = timestampMatch?.[1]?.replace(/^\[|\]$/g, "") || fallbackTimestamp;
-    const message = sanitizeLogText(timestampMatch?.[2] ?? line);
-
-    return {
-      id: `database-setup-deploy-${index}-${message}`,
-      timestamp,
-      level: mapDeploymentLogKindToLevel(classifyLogLine(message)),
-      message,
-    };
-  });
 }
 
 const databaseEngineOptions: DatabaseEngineOption[] = DATABASE_ENGINE_OPTIONS;
@@ -2403,6 +2332,9 @@ function DeploymentStatusPanel({
   deployResponse,
   deployErrorMessage,
   deploymentMode,
+  projectName,
+  engine,
+  version,
   onReviewAgain,
 }: {
   deployStatus: DatabaseDeployStatus;
@@ -2410,217 +2342,66 @@ function DeploymentStatusPanel({
   deployResponse: any | null;
   deployErrorMessage: string | null;
   deploymentMode: DatabaseDeploymentMode;
+  projectName: string;
+  engine: DatabaseEngineId;
+  version: string;
   onReviewAgain: () => void;
 }) {
   const { t } = useDashboardI18n();
-  const isLoading = deployStatus === "loading";
-  const isSuccess = deployStatus === "success" && deployResponse;
-  const deploymentLogLines = parseDeploymentLogLines(deployResponse?.statusLog);
-  const deploymentLogEntries = toEnterpriseDeploymentLogEntries(deploymentLogLines);
-  const quotaFailureMessage = normalizeDatabaseDeploymentQuotaErrorMessage(
-    deployErrorMessage ||
-      deployResponse?.statusMessage ||
-      deployResponse?.statusLog ||
-      null,
-  );
-  const userFacingFailureMessage =
-    quotaFailureMessage ||
-    deployErrorMessage ||
-    (deploymentMode === "cluster"
-      ? "The database cluster deployment did not complete successfully."
-      : "The database deployment did not complete successfully.");
-  const showFailureLogs =
-    !isLoading &&
-    !isSuccess &&
-    deployResponse !== null &&
-    deploymentLogLines.length > 0 &&
-    !quotaFailureMessage;
+  const isCluster = deploymentMode === "cluster";
+  const phase = deployStatus === "error" ? "error" : deployStatus === "success" ? "success" : "running";
+  const failure =
+    phase === "error"
+      ? normalizeDatabaseDeploymentQuotaErrorMessage(deployErrorMessage) ||
+        deployErrorMessage ||
+        "The database deployment did not complete successfully."
+      : null;
+  const clusterLog = parseDeploymentLogLines(deployResponse?.statusLog);
+  const entries = useDeploymentLog([
+    "Sending the request to A8S.",
+    ...clusterLog,
+    ...(failure ? [failure] : []),
+  ]);
+  const started =
+    Number(deployResponse?.readyPods) > 0 || clusterLog.some((line) => line.includes("The database is starting."));
 
   return (
-    <div
-      className="grid w-full justify-items-center gap-5"
-      style={{
-        minHeight: isLoading ? "calc(100vh - 260px)" : undefined,
-        alignContent: isLoading ? "center" : undefined,
-      }}
-    >
-      <div
-        className="inline-flex items-center justify-center"
-        style={{
-          width: 60,
-          height: 60,
-          borderRadius: borderRadius.circle,
-          background: isSuccess
-            ? "var(--dashboard-accent-soft)"
-            : isLoading
-              ? "color-mix(in srgb, var(--dashboard-panel-soft) 84%, transparent)"
-              : "color-mix(in srgb, #e11d48 16%, var(--dashboard-panel) 84%)",
-          color: isSuccess
-            ? "var(--dashboard-accent)"
-            : isLoading
-              ? "var(--dashboard-text)"
-              : "#e11d48",
-        }}
-      >
-        {isSuccess ? (
-          <Check size={26} />
-        ) : isLoading ? (
-          <LoaderCircle size={26} className="animate-spin" />
-        ) : (
-          <AlertCircle size={26} />
-        )}
-      </div>
-
-      <div
-        className="grid gap-1.5 justify-items-center"
-        style={{
-          maxWidth: 720,
-          textAlign: "center",
-        }}
-      >
-        <h2
-          style={{
-            ...typography.subtitle,
-            margin: 0,
-            color: "var(--dashboard-text)",
-            fontSize: "clamp(24px, 2.5vw, 30px)",
-            lineHeight: 1.14,
-            fontWeight: 600,
-          }}
-        >
-          {isSuccess
-            ? t("Opening success page")
-            : isLoading
-              ? deploymentMode === "cluster"
-                ? t("Deploying database cluster")
-                : t("Deploying database")
-              : deploymentMode === "cluster"
-                ? t("Database cluster deployment failed")
-                : t("Database deployment failed")}
-        </h2>
-        <p
-          style={{
-            ...typography.body,
-            margin: 0,
-            color: "var(--dashboard-muted)",
-          }}
-        >
-          {isSuccess
-            ? t("The deployment finished successfully. Redirecting you to the dedicated success page now.")
-            : isLoading
-              ? t("The backend is rendering Helm values, applying the release, and streaming deployment progress in real time.")
-              : t(userFacingFailureMessage)}
-        </p>
-      </div>
-
-      {isLoading ? (
-        <div
-          className="a8s-glass-card w-full rounded-2xl"
-          style={{
-            maxWidth: 780,
-            padding: "16px 18px",
-          }}
-        >
-          <div
-            className="rounded-xl border border-(--app-border)"
-            style={{
-              overflow: "hidden",
-              background: "#090b0e",
-            }}
-          >
-            {deploymentLogEntries.length > 0 ? (
-              <EnterpriseLogViewer
-                entries={deploymentLogEntries}
-                height={320}
-                showSource={false}
-                showTimestamps
-                wrapText
-              />
-            ) : (
-              <div
-                className="grid h-80 place-items-center px-4 py-3 text-center font-mono"
-                style={{
-                  color: "#cbd5e1",
-                  fontSize: 15,
-                }}
-              >
-                {deployResponse?.statusMessage ||
-                  t("Submitting deployment request and waiting for the first backend progress update...")}
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-center pt-4 mt-4 border-t border-(--dashboard-border-soft)">
-            <Link
-              href="/project"
-              className="a8s-btn-glass min-h-9 px-3.5 no-underline"
-              style={{
-                ...typography.bodySm,
-              }}
-            >
-              <ArrowLeft size={16} />
-              {t("Back to dahboard")}
-            </Link>
-          </div>
-        </div>
-      ) : null}
-
-      {showFailureLogs ? (
-        <div
-          className="a8s-glass-card w-full rounded-2xl"
-          style={{
-            maxWidth: 780,
-            padding: "16px 18px",
-          }}
-        >
-          <div
-            className="grid gap-1"
-            style={{
-              paddingBottom: 12,
-              borderBottom: "1px solid var(--dashboard-border-soft)",
-              marginBottom: 12,
-            }}
-          >
-            <strong
-              style={{
-                ...typography.bodyStrong,
-                color: "var(--dashboard-text)",
-              }}
-            >
-              {t("Deployment logs")}
-            </strong>
-            <span
-              style={{ ...typography.bodySm, color: "var(--dashboard-muted)" }}
-            >
-              {t("Review the latest backend output for the failure details.")}
-            </span>
-          </div>
-
-          <EnterpriseLogViewer
-            entries={deploymentLogEntries}
-            height={220}
-            showSource={false}
-            showTimestamps
-            wrapText
-          />
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        {!isLoading && !isSuccess ? (
-          <button
-            type="button"
-            onClick={onReviewAgain}
-            className="a8s-btn-glass min-h-9 px-4"
-            style={{
-              ...typography.button,
-            }}
-          >
+    <DatabaseDeploymentProgress
+      projectName={projectName}
+      engine={engine}
+      version={version}
+      isCluster={isCluster}
+      phase={phase}
+      stage={!deployResponse ? 0 : started ? 2 : 1}
+      title={
+        phase === "error"
+          ? "Deployment failed"
+          : phase === "success"
+            ? "Deployment completed"
+            : isCluster
+              ? "Deploying database cluster"
+              : "Deploying database"
+      }
+      status={
+        phase === "error"
+          ? "Check the reason below, then go back and try again."
+          : phase === "success"
+            ? "The deployment finished successfully. Redirecting you to the dedicated success page now."
+            : deployResponse
+              ? "The request is saved. The page opens by itself when the database is ready."
+              : "A8S checks your settings and saves them. This takes a few seconds."
+      }
+      error={failure}
+      entries={entries}
+      actions={
+        phase === "error" ? (
+          <button type="button" onClick={onReviewAgain} className="a8s-btn-glass min-h-9 px-4 text-sm">
+            <ArrowLeft size={14} aria-hidden="true" />
             {t("Back to Review")}
           </button>
-        ) : null}
-      </div>
-    </div>
+        ) : null
+      }
+    />
   );
 }
 
@@ -3548,6 +3329,9 @@ export function DatabaseProjectSetupContent() {
               deployResponse={deployResponse}
               deployErrorMessage={deployErrorMessage}
               deploymentMode={deploymentMode}
+              projectName={projectName.trim()}
+              engine={engine}
+              version={version}
               onReviewAgain={handleReviewAgain}
             />
           ) : null}
