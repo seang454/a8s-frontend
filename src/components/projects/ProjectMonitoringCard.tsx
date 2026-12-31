@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ServerCrash } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProjectMetricsCharts } from "@/components/projects/ProjectMetricsCharts";
+import { formatBytes, formatCpu } from "@/lib/metric-format";
 import { fetchMonitoringOverview } from "@/lib/monitoring-client";
 import type { MonitoringProjectMetrics } from "@/types/monitoring";
 import { useMonitoringWebSocket } from "@/hooks/useMonitoringWebSocket";
@@ -18,6 +20,8 @@ type ProjectMonitoringCardProps = {
   /** Releases whose workloads get their own suffix, such as a database. */
   releaseNames?: string[];
   namespace?: string | null;
+  /** Also show how the project did over time. */
+  charts?: boolean;
 };
 
 function safeNumber(value: number | null | undefined) {
@@ -31,24 +35,6 @@ function compactNumber(value: number | null | undefined, maximumFractionDigits =
   }).format(safeNumber(value));
 }
 
-function formatCpu(value: number | null | undefined) {
-  const cpu = safeNumber(value);
-  if (cpu < 1) {
-    return `${Math.round(cpu * 1000)}m`;
-  }
-  return `${cpu.toFixed(cpu >= 10 ? 0 : 2)} cores`;
-}
-
-function formatBytes(value: number | null | undefined) {
-  const bytes = safeNumber(value);
-  if (bytes <= 0) {
-    return "0 B";
-  }
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-  return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
-}
-
 function normalizeText(value: string | null | undefined) {
   return (value || "").trim().toLowerCase();
 }
@@ -57,13 +43,13 @@ function toKey(values: Array<string | null | undefined>) {
   return values.map(normalizeText).filter(Boolean).join("|");
 }
 
-/** A project can run as several workloads, one for each service, so its numbers are their sum. */
-function sumProjectMetrics(
+/** The workloads of one project: one for each of its services. */
+function findWorkloads(
   workloads: MonitoringProjectMetrics[],
   names: string[],
   releases: string[],
-): MonitoringProjectMetrics | null {
-  const parts = workloads.filter((workload) => {
+): MonitoringProjectMetrics[] {
+  return workloads.filter((workload) => {
     const name = normalizeText(workload.name);
     return (
       names.includes(name) ||
@@ -71,6 +57,9 @@ function sumProjectMetrics(
       releases.some((release) => name === release || name.startsWith(`${release}-`))
     );
   });
+}
+
+function sumMetrics(parts: MonitoringProjectMetrics[]): MonitoringProjectMetrics | null {
   if (parts.length === 0) return null;
 
   const sum = (key: "totalPods" | "runningPods" | "pendingPods" | "failedPods" | "cpuCores" | "memoryBytes" | "restartsLastHour") =>
@@ -110,15 +99,18 @@ export function ProjectMonitoringCard({
   workloadNames = [],
   releaseNames = [],
   namespace,
+  charts = false,
 }: ProjectMonitoringCardProps) {
   const { t } = useDashboardI18n();
-  const [project, setProject] = useState<MonitoringProjectMetrics | null>(null);
+  const [workloads, setWorkloads] = useState<MonitoringProjectMetrics[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const namesKey = toKey([...projectIds, projectName, ...workloadNames]);
   const releasesKey = toKey(releaseNames);
   const names = useMemo(() => namesKey.split("|").filter(Boolean), [namesKey]);
   const releases = useMemo(() => releasesKey.split("|").filter(Boolean), [releasesKey]);
+  const historyKey = toKey(workloadNames.length > 0 || releaseNames.length > 0 ? workloadNames : [projectName]);
+  const historyWorkloads = useMemo(() => historyKey.split("|").filter(Boolean), [historyKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,13 +130,13 @@ export function ProjectMonitoringCard({
       }
 
       if (!result.ok || !result.data) {
-        setProject(null);
+        setWorkloads([]);
         setError(result.message || "Could not load project monitoring.");
         setLoading(false);
         return;
       }
 
-      setProject(sumProjectMetrics(result.data.projects, names, releases));
+      setWorkloads(findWorkloads(result.data.projects, names, releases));
       setLoading(false);
     }
 
@@ -156,19 +148,20 @@ export function ProjectMonitoringCard({
   }, [names, releases, namespace]);
 
   useMonitoringWebSocket((newData) => {
-    const updatedProject = sumProjectMetrics(newData.projects, names, releases);
-    if (updatedProject) {
-      setProject(updatedProject);
+    const updated = findWorkloads(newData.projects, names, releases);
+    if (updated.length > 0) {
+      setWorkloads(updated);
       setError(null);
       setLoading(false);
     }
   });
 
+  const project = useMemo(() => sumMetrics(workloads), [workloads]);
   const meta = project ? healthMeta(project) : null;
 
   const restarts = safeNumber(project?.restartsLastHour);
 
-  return (
+  const card = (
     <section className="a8s-glass-card overflow-hidden rounded-2xl">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--app-border) px-5 py-3.5">
         <h3 className="m-0 text-[15px] font-semibold text-content">{t("Project Monitoring")}</h3>
@@ -231,5 +224,21 @@ export function ProjectMonitoringCard({
         </dl>
       )}
     </section>
+  );
+
+  if (!charts) return card;
+  return (
+    <>
+      {card}
+      {loading || project ? (
+        <ProjectMetricsCharts
+          projectName={projectName ?? ""}
+          workloads={historyWorkloads}
+          releases={releases}
+          namespace={namespace}
+          services={loading ? null : workloads}
+        />
+      ) : null}
+    </>
   );
 }

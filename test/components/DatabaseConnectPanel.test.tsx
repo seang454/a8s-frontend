@@ -47,7 +47,7 @@ describe("DatabaseConnectPanel", () => {
 
   it("sends DBeaver users to the address it understands", () => {
     const { rerender } = render(<DatabaseConnectPanel deployment={database({ engine: "mysql", publicPort: 31000 })} password={null} />);
-    expect(screen.getByText(/For DBeaver, use the JDBC URL below/)).toBeInTheDocument();
+    expect(screen.getByText(/For DataGrip or DBeaver, copy the JDBC URL below/)).toBeInTheDocument();
     rerender(<DatabaseConnectPanel deployment={database()} password={null} />);
     expect(screen.queryByText(/DBeaver/)).toBeNull();
   });

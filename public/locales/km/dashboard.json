@@ -681,7 +681,16 @@
     "Loading projects…": "កំពុងផ្ទុកគម្រោង…",
     "Pod count": "ចំនួន Pod",
     "Memory usage": "ការប្រើ Memory",
-    "The metrics could not be loaded right now. Please try again in a minute.": "មិនអាចផ្ទុកទិន្នន័យវាស់វែងបាននៅពេលនេះទេ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលមួយនាទី។"
+    "The metrics could not be loaded right now. Please try again in a minute.": "មិនអាចផ្ទុកទិន្នន័យវាស់វែងបាននៅពេលនេះទេ។ សូមព្យាយាមម្តងទៀតក្នុងរយៈពេលមួយនាទី។",
+    "Over time": "តាមពេលវេលា",
+    "Time range": "រយៈពេល",
+    "The charts could not be loaded": "មិនអាចផ្ទុកក្រាហ្វបានទេ",
+    "Network traffic": "ចរាចរបណ្តាញ",
+    "No history yet. It builds up while the project runs.": "មិនទាន់មានប្រវត្តិទេ។ វានឹងកើនឡើងនៅពេលគម្រោងដំណើរការ។",
+    "Now {0} · Highest {1}": "ឥឡូវ {0} · ខ្ពស់បំផុត {1}",
+    "Memory by service": "Memory តាម Service",
+    "The {0} largest of {1}": "{0} ធំបំផុតក្នុងចំណោម {1}",
+    "Right now": "ឥឡូវនេះ"
   },
   "clusters": {
     "Unknown": "មិនស្គាល់",
@@ -3418,7 +3427,7 @@
     "Paste it into your app. The copied text already contains your password.": "សូមបិទភ្ជាប់វាក្នុងកម្មវិធីរបស់អ្នក។ អត្ថបទដែលបានចម្លងមានពាក្យសម្ងាត់របស់អ្នករួចហើយ។",
     "Paste it into your app, and write your password in place of <password>.": "សូមបិទភ្ជាប់វាក្នុងកម្មវិធីរបស់អ្នក ហើយសរសេរពាក្យសម្ងាត់របស់អ្នកជំនួស <password>។",
     "Use it in your app together with your username and password.": "សូមប្រើវាក្នុងកម្មវិធីរបស់អ្នក ជាមួយឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់របស់អ្នក។",
-    "For DBeaver, use the JDBC URL below.": "សម្រាប់ DBeaver សូមប្រើ JDBC URL ខាងក្រោម។",
+    "For DataGrip or DBeaver, copy the JDBC URL below, and type the username and password there.": "សម្រាប់ DataGrip ឬ DBeaver សូមចម្លង JDBC URL ខាងក្រោម រួចវាយឈ្មោះអ្នកប្រើ និងពាក្យសម្ងាត់នៅទីនោះ។",
     "Engine": "ប្រព័ន្ធ",
     "Servers": "ម៉ាស៊ីនមេ",
     "Disk": "ថាស",

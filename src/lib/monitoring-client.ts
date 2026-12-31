@@ -1,6 +1,6 @@
 "use client";
 
-import type { MonitoringOverviewRecord } from "@/types/monitoring";
+import type { MonitoringMetricPoint, MonitoringOverviewRecord } from "@/types/monitoring";
 
 type ClientMonitoringResult<TData> = {
   ok: boolean;
@@ -100,6 +100,39 @@ export async function fetchMonitoringOverview(
     message: null,
     status: response.status,
   };
+}
+
+export type ProjectHistoryRange = "1h" | "6h" | "24h";
+
+export type ProjectHistory = {
+  stepSeconds: number;
+  cpuCores: MonitoringMetricPoint[];
+  memoryBytes: MonitoringMetricPoint[];
+  networkBytesPerSecond: MonitoringMetricPoint[];
+};
+
+export async function fetchProjectHistory(options: {
+  workloads: string[];
+  releases: string[];
+  namespace?: string | null;
+  range: ProjectHistoryRange;
+}): Promise<{ data: ProjectHistory | null; message: string }> {
+  const query = new URLSearchParams({
+    workloads: options.workloads.join(","),
+    releases: options.releases.join(","),
+    namespace: options.namespace ?? "",
+    range: options.range,
+  });
+  const fallback = "The metrics could not be loaded right now. Please try again in a minute.";
+  try {
+    const response = await fetch(`/api/monitoring/project-history?${query}`, { cache: "no-store" });
+    const payload = await response.json().catch(() => null);
+    return response.ok && payload
+      ? { data: payload as ProjectHistory, message: "" }
+      : { data: null, message: payload?.message || fallback };
+  } catch {
+    return { data: null, message: fallback };
+  }
 }
 
 export function getGrafanaDashboardUrl(

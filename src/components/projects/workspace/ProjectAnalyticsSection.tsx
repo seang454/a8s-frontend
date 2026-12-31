@@ -627,6 +627,7 @@ export function ProjectAnalyticsSection({
 
       <ProjectMonitoringCard
         key={refreshSeed}
+        charts
         projectIds={[
           projectId,
           monolithDetail?.project.id,

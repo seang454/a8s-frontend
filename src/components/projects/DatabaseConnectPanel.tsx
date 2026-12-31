@@ -155,7 +155,7 @@ export function DatabaseConnectPanel({
             <code className="font-mono text-[13px] leading-relaxed text-(--dashboard-text) [overflow-wrap:anywhere]">{toShow(main.value)}</code>
             <p className="m-0 text-[13px] leading-relaxed text-(--dashboard-muted)">
               {t(howToUse(main, Boolean(password)))}
-              {others.some((text) => text.label === "JDBC URL") ? ` ${t("For DBeaver, use the JDBC URL below.")}` : null}
+              {others.some((text) => text.label === "JDBC URL") ? ` ${t("For DataGrip or DBeaver, copy the JDBC URL below, and type the username and password there.")}` : null}
             </p>
           </div>
 
